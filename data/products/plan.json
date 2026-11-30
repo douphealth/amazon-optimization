@@ -1339,7 +1339,7 @@
     "index": "Books",
     "must": [
      "character",
-     "writ"
+     "writing"
     ],
     "role": "A writer's guide to building believable characters"
    }
@@ -1505,7 +1505,7 @@
     "index": "Books",
     "must": [
      "character",
-     "writ"
+     "writing"
     ],
     "role": "A writer's guide to building believable characters"
    }
@@ -3139,7 +3139,7 @@
     "keywords": "self editing book for writers",
     "index": "Books",
     "must": [
-     "edit"
+     "editing"
     ],
     "avoid": [],
     "role": "Walks through revising and polishing a manuscript"
@@ -10148,7 +10148,7 @@
     "keywords": "carbohydrate drink mix endurance",
     "index": "GroceryAndGourmetFood",
     "must": [
-     "carb"
+     "carbohydrate"
     ],
     "avoid": [
      "blocker",
@@ -10266,7 +10266,7 @@
     "keywords": "rowing machine seat cushion",
     "index": "SportsAndOutdoors",
     "must": [
-     "row",
+     "rowing",
      "cushion"
     ],
     "avoid": [
@@ -20888,7 +20888,7 @@
     "keywords": "vitamin d3 supplement",
     "index": "HealthPersonalCare",
     "must": [
-     "vitamin d"
+     "vitamin d3"
     ],
     "avoid": [
      "kids",
@@ -21409,7 +21409,7 @@
     "keywords": "organic ground flaxseed",
     "index": "GroceryAndGourmetFood",
     "must": [
-     "flax"
+     "flaxseed"
     ],
     "avoid": [
      "oil",
@@ -25636,7 +25636,7 @@
     "keywords": "biblical numerology book",
     "index": "Books",
     "must": [
-     "bibl",
+     "biblic",
      "numer"
     ],
     "role": "Explores number symbolism found in scripture"
@@ -28316,7 +28316,7 @@
     "keywords": "biblical numerology book",
     "index": "Books",
     "must": [
-     "bibl",
+     "biblic",
      "numer"
     ],
     "role": "Explores number symbolism found in scripture"
@@ -34738,7 +34738,7 @@
     "keywords": "plant pruning shears",
     "index": "GardenAndOutdoor",
     "must": [
-     "prun"
+     "pruning"
     ],
     "role": "Makes clean cuts for trimming and taking cuttings",
     "avoid": [
@@ -34774,7 +34774,7 @@
     "keywords": "plant pruning shears",
     "index": "GardenAndOutdoor",
     "must": [
-     "prun"
+     "pruning"
     ],
     "role": "Makes clean cuts for trimming and taking cuttings",
     "avoid": [
@@ -34794,7 +34794,7 @@
     "keywords": "plant pruning shears",
     "index": "GardenAndOutdoor",
     "must": [
-     "prun"
+     "pruning"
     ],
     "role": "Makes clean cuts for trimming and taking cuttings",
     "avoid": [
@@ -36544,7 +36544,7 @@
     "keywords": "plant pruning shears",
     "index": "GardenAndOutdoor",
     "must": [
-     "prun"
+     "pruning"
     ],
     "role": "Makes clean cuts for trimming and taking cuttings",
     "avoid": [
@@ -36732,7 +36732,7 @@
     "keywords": "plant pruning shears",
     "index": "GardenAndOutdoor",
     "must": [
-     "prun"
+     "pruning"
     ],
     "role": "Makes clean cuts for trimming and taking cuttings",
     "avoid": [
@@ -36895,7 +36895,7 @@
     "keywords": "plant pruning shears",
     "index": "GardenAndOutdoor",
     "must": [
-     "prun"
+     "pruning"
     ],
     "role": "Makes clean cuts for trimming and taking cuttings",
     "avoid": [
@@ -36923,7 +36923,7 @@
     "keywords": "plant pruning shears",
     "index": "GardenAndOutdoor",
     "must": [
-     "prun"
+     "pruning"
     ],
     "role": "Makes clean cuts for trimming and taking cuttings",
     "avoid": [
@@ -37271,7 +37271,7 @@
     "keywords": "plant pruning shears",
     "index": "GardenAndOutdoor",
     "must": [
-     "prun"
+     "pruning"
     ],
     "role": "Makes clean cuts for trimming and taking cuttings",
     "avoid": [

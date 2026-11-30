@@ -88,15 +88,19 @@ def load_auto_plan(path: Path = PLAN_AUTO) -> dict[str, PlanEntry]:
 
 
 def has_term(title: str, term: str) -> bool:
-    """`term` appears in `title` at the start of a word: "pen" matches "pens" and "Pen-Set", not
-    "open" or "pendulum"... (a stem may run on: "boot" matches "boots"). A number is matched whole:
-    "enduro 3" matches "Enduro 3" but not "Enduro 30" or "Enduro 3.5", and "3" does not match "30mm"."""
+    """`term` appears in `title` at the start of a word. A short word (its last word of four letters
+    or fewer) is matched whole, with an optional plural: "pen" matches "pens" and "Pen-Set", not
+    "open" or "pendulum"; "mat" matches "Mats", not "Mattress". A longer stem may run on: "numerolog"
+    matches "Numerology", "suppl" matches "Supplements". A number is matched whole: "enduro 3"
+    matches "Enduro 3" but not "Enduro 30" or "Enduro 3.5", and "3" does not match "30mm"."""
     t = term.lower()
     pattern = r"(?<![a-z0-9])" + re.escape(t)
     if t[:1].isdigit():
         pattern = r"(?<![0-9][.,])" + pattern
     if t[-1:].isdigit():
         pattern += r"(?![0-9])(?![.,][0-9])"
+    elif re.search(r"(?:^|[^a-z0-9])[a-z]{1,4}$", t):
+        pattern += r"(?:e?s)?(?![a-z0-9])"
     return re.search(pattern, title.lower()) is not None
 
 
@@ -204,6 +208,10 @@ stretch stretches tip tips idea ideas app apps website websites site sites softw
 program programs strategy strategies method methods technique techniques practice practices position positions sport
 sports routine routines course courses job jobs career careers niche niches network networks affiliate affiliates
 number numbers meaning meanings sign signs prompt prompts tool tools service services""".split())
+# Heads of informational listicles: "Top 5 Benefits of Rowing Machines" and "Top 10 Kettlebell Mistakes"
+# are articles about a product, not lists of products to buy.
+INFORMATIONAL = set("""benefits reasons mistakes facts myths uses questions signs things lessons rules habits ways tips
+ideas examples""".split())
 
 
 # Words whose final "s" is not a plural ending (brands and singular nouns).
@@ -351,6 +359,8 @@ def auto_entry(url: str, title: str) -> PlanEntry | None:
     words = name_words(head)
     if not 1 <= len(words) <= 6 or len(thing.split()) > 9 or any(w.lower() in NOT_PRODUCTS for w in words):
         return None
+    if m.re is BEST and any(w.lower() in INFORMATIONAL for w in words):
+        return None  # "Top 5 Benefits of Rowing Machines": an article, not a list of products
     avoid: tuple[str, ...] = ()
     if m.re is REVIEW:  # a named model: every word of the name must be in the product title
         must = model_must(words)

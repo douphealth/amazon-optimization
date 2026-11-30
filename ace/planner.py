@@ -36,7 +36,7 @@ import yaml
 from . import products
 from .config import Config, Site, norm_url
 from .page import GENERIC_ANCHOR, Link, Page
-from .products import NOT_PRODUCTS, Pick, PlanEntry, has_term, model_must, model_token, name_words, stem
+from .products import INFORMATIONAL, NOT_PRODUCTS, Pick, PlanEntry, has_term, model_must, model_token, name_words, stem
 
 LEXICON = Path("data/products/lexicon.yaml")
 PLAN_AUTO = products.PLAN_AUTO
@@ -57,9 +57,32 @@ MEDICAL = re.compile(
     r"treats?|treating|treatments?|heal|heals|healing|weight[- ]loss pills?|diet pills?|fat burners?|arthritis|adhd|autism|"
     r"insomnia|dementia|alzheimer'?s?|asthma|covid|infections?|diseases?|disorders?|hypertension|blood pressure|"
     r"cholesterol|migraines?|ptsd|detox|thyroid|inflammation|anti-inflammatory|immune[- ]boost\w*|relieves? pain|"
-    r"pain relief)\b", re.I)
+    r"pain relief|"
+    # Conditions and health claims. "Recovery" alone is gear (compression boots); "recovery from" is a condition.
+    r"(?:back|lower back|neck|knee|joint|hip|shoulder|foot|feet|heel|ankle|wrist|elbow|leg|muscle|nerve|arch|"
+    r"chest|stomach|period|menstrual|chronic|sciatic|tooth|jaw|head)s? pain|plantar fasciitis|fasciitis|sciatica|"
+    r"neuropathy|apnea|allerg(?:y|ies|ic)|injur(?:y|ies|ed)|varicose|bunions?|glucose|blood sugar|utis?|gut health|"
+    r"weight[- ]loss|fat[- ]loss|lose weight|belly fat|sleep aids?|melatonin|cbd|probiotics?|menopause|pregnan(?:cy|t)|"
+    r"eczema|acne|psoriasis|symptoms?|relief|therap(?:y|ies|eutic)(?![- ](?:bands?|balls?|putty))|recovery from)\b", re.I)
 TOP_OK = re.compile(r"\b(?:tank|crop|tube|halter|table|desk|bench|counter|hard|soft|flip|roll)[ -]tops?\b|"
                     r"\btop[ -](?:load\w*|coat|soil|dressing|handle|rail|mount\w*|layer|cover|grain)\b", re.I)
+# The head of a pick's keywords, before the words that qualify it ("Benefits" in "Benefits of Rowing Machines").
+HEAD_CUT = re.compile(r"\s+(?:for|with|of|about|to|that|you|in|on|from|by|under)\s+", re.I)
+LEAD_WORDS = re.compile(r"^(?:(?:the|best|top|\d+)\s+)+", re.I)
+
+
+def informational(keywords: str) -> str:
+    """The listicle word heading `keywords` ("mistakes", "benefits"), or "" when it names a product."""
+    head = LEAD_WORDS.sub("", HEAD_CUT.split(keywords.strip(), maxsplit=1)[0].strip())
+    words = re.findall(r"[a-z']+", head.lower())
+    # Its first word, or the last of a short head ("Kettlebell Mistakes"); a longer search phrase
+    # may end on its subject ("astrology book zodiac signs").
+    for w in words[:1] + words[-1:] * (len(words) <= 3):
+        if w in INFORMATIONAL:
+            return w
+    return ""
+
+
 SUPERLATIVE = re.compile(r"\b(?:best|top|most|ultimate|perfect|guaranteed|greatest|finest|unbeatable|number one|no\.? ?1)\b|(?<!\w)#\s?1\b", re.I)
 PRICE = re.compile(r"(?<!\w)\$\s?\d|\b\d+\s?(?:dollars|usd|bucks)\b|\b\d+\s?%\s?off\b|\bunder\s+\$?\d+|"
                    r"\b(?:cheap|cheaper|cheapest|affordable|inexpensive|budget|bargain|discount(?:ed)?|on sale|clearance|"
@@ -150,6 +173,9 @@ def critique(entry, title: str = "") -> dict:
         index = _field(p, "index", "All") or "All"
         if SOFTWARE.search(keywords) and not PHYSICAL.search(keywords) and index != "Books":
             flag(f"software-only product type: '{keywords}'")
+        word = informational(keywords)
+        if word:  # "Benefits of Stationary Recumbent Bikes": an article, not a product to search for
+            flag(f"informational listicle, not a product: '{word}' in '{keywords}'")
         must = [m.lower() for m in _field(p, "must", ()) or ()]
         avoid = [a.lower() for a in _field(p, "avoid", ()) or ()]
         if not must:

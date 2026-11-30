@@ -181,13 +181,14 @@ def run(
     clients: dict[str, WordPress] = {}
     locked_sites: set[str] = set()
     errors_in_a_row: Counter = Counter()
-    deadline = time.monotonic() + max_minutes * 60 if max_minutes else None
+    # 0 (or less) minutes left means no time: start no page. None means no budget.
+    deadline = time.monotonic() + max_minutes * 60 if max_minutes is not None else None
     for action in actions:
         site, url = action.row.site, action.row.page.url
         if site.max_fixes_per_run and per_site[site.domain] >= site.max_fixes_per_run:
             action.status = "left_for_next_run_site_limit"
             continue
-        if deadline and time.monotonic() > deadline:
+        if deadline is not None and time.monotonic() >= deadline:
             action.status = "left_for_next_run_time_budget"  # stop cleanly so the run can still commit its work
             continue
         if site.domain in locked_sites:

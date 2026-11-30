@@ -211,3 +211,12 @@ def test_the_per_site_cap_counts_saves_not_planned_actions(tmp_path, monkeypatch
     assert [a.status for a in acts][:2] == ["not_in_wordpress", "nothing_to_change_in_post_body"]
     assert ScriptedWP.saved == [2, 3]  # two real saves, the cap
     assert [a.status for a in acts][4:] == ["left_for_next_run_site_limit"] * 2
+
+
+def test_a_zero_minute_budget_starts_no_page(tmp_path, monkeypatch):
+    site = Site(domain="example.com", name="Example", tags=["ex-20"])
+    rows = _disclosure_rows(site, 3)
+    ScriptedWP.posts = {r.page.url: '<p><a href="https://www.amazon.com/dp/B000000002?tag=ex-20">x</a></p>' for r in rows}
+    ScriptedWP.saved = []
+    acts = _run(tmp_path, monkeypatch, site, rows, max_minutes=0)
+    assert [a.status for a in acts] == ["left_for_next_run_time_budget"] * 3 and ScriptedWP.saved == []

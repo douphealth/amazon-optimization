@@ -358,6 +358,76 @@ def test_write_workflows_register_the_fingerprints_driver():
     assert "data/products/saved-fingerprints.json merge=ace-fingerprints" in attributes
 
 
+# ---------- a failed push ----------
+
+class _FakeGitHub:
+    issues: list = []
+
+    def __init__(self, repo, token, **kw):
+        pass
+
+    def open_issues(self):
+        return [i for i in self.issues if i["state"] == "open"]
+
+    def create(self, title, body):
+        self.issues.append({"number": len(self.issues) + 1, "title": title, "body": body, "state": "open"})
+        return self.issues[-1]
+
+    def update(self, number, **fields):
+        self.issues[number - 1].update(fields)
+        return self.issues[number - 1]
+
+    def comment(self, number, body):
+        return {}
+
+
+def test_a_failed_push_opens_a_critical_alert_naming_the_artifact(tmp_path, monkeypatch):
+    from ace import cli
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "sites.yaml").write_text("sites:\n  - domain: example.com\n")
+    for k, v in {"GITHUB_TOKEN": "x" * 8, "GITHUB_REPOSITORY": "o/r", "GITHUB_SERVER_URL": "https://github.com",
+                 "GITHUB_RUN_ID": "4242", "GITHUB_WORKFLOW": "Weekly commission audit"}.items():
+        monkeypatch.setenv(k, v)
+    monkeypatch.delenv("ALERT_WEBHOOK_URL", raising=False)
+    monkeypatch.setattr(_FakeGitHub, "issues", [])
+    monkeypatch.setattr(alerts, "GitHub", _FakeGitHub)
+    cli.main(["health", "--step", "audit=success:", "--step", "fix=success:", "--workflow", "Weekly commission audit",
+              "--event", "schedule"])
+    cli.main(["alerts", "--publish"])  # before the push: the run looks fine
+    assert not _FakeGitHub.issues
+    committed = (tmp_path / "data" / "alerts.json").read_text()  # what the push would have carried
+    cli.main(["alerts", "--publish", "--push-failed", "unpushed-work-4242"])
+    [issue] = _FakeGitHub.issues
+    assert "push-failed:weekly-commission-audit" in issue["body"] and "**Critical**" in issue["body"]
+    assert "`unpushed-work-4242`" in issue["body"] and f"{alerts.ARTIFACT_DAYS} days" in issue["body"]
+    assert "https://github.com/o/r/actions/runs/4242" in issue["body"]
+    # the next run (the failed run's alerts.json never reached the branch) must not close it
+    (tmp_path / "data" / "alerts.json").write_text(committed)
+    cli.main(["alerts", "--publish"])
+    assert issue["state"] == "open"
+
+
+def test_write_workflows_alert_and_keep_the_work_when_the_push_fails():
+    import yaml
+    for name in ("weekly-audit.yml", "daily-boxes.yml"):
+        wf = yaml.safe_load((ROOT / ".github" / "workflows" / name).read_text())
+        steps = [s for job in wf["jobs"].values() for s in job["steps"]]
+        push = next(i for i, s in enumerate(steps) if s.get("id") == "push")
+        after = steps[push + 1:]
+        alert = next(s for s in after if "ace alerts --publish --push-failed" in s.get("run", ""))
+        assert alert["if"] == "${{ failure() && steps.push.outcome == 'failure' }}", name
+        assert alert.get("continue-on-error") is True and alert["env"]["GITHUB_TOKEN"] == "${{ github.token }}"
+        assert "unpushed-work-${{ github.run_id }}" in alert["env"]["ARTIFACT"] and "push.sh" not in alert["run"]
+        assert "git " not in alert["run"]  # publishes without committing
+        upload = next(s for s in after if str(s.get("uses", "")).startswith("actions/upload-artifact@"))
+        paths = [line.strip() for line in upload["with"]["path"].splitlines()]
+        assert {"data/products/", "data/edits.csv", "backups/", "${{ env.RUN_REPORT }}"} <= set(paths), name
+        assert upload["with"]["retention-days"] == alerts.ARTIFACT_DAYS >= 30
+        assert upload["with"]["name"] == "unpushed-work-${{ github.run_id }}"
+        runs = "\n".join(s.get("run", "") for s in steps)
+        assert 'RUN_REPORT=reports/' in runs, name
+
+
 def test_record_creators_starts_afresh_for_another_run_and_counts_a_command_once(tmp_path, monkeypatch):
     path = tmp_path / "amazon-breaker.json"
     monkeypatch.setenv("GITHUB_RUN_ID", "1")

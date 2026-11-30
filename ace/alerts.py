@@ -18,6 +18,9 @@ Conditions (each has a stable key; one open issue per key):
                             lost its Amazon links, or a whole group of edits down 25% or more
     schedule:weekly|daily   the scheduled run did not happen (weekly: none in 8 days; daily: none
                             in 2 days) or started late (with the run list from GitHub)
+    push-failed:<workflow>  the run could not push its work (`ace alerts --push-failed ARTIFACT`,
+                            run by the workflow after a failed push): its live edits are only in
+                            that artifact. It never closes itself; a person restores the work.
 
 `ace alerts --publish` keeps one open issue per key (label `ace-alert`, the key in a hidden HTML
 comment), rewrites its body when the condition changes and closes it when the condition clears.
@@ -56,6 +59,7 @@ GA4_ZERO = 2              # this many organic sessions or fewer counts as "about
 WEEKLY_DAYS = 8
 DAILY_DAYS = 2
 LATE_HOURS = 3
+ARTIFACT_DAYS = 90        # how long the workflows keep the work a failed push left behind
 SEVERITY_ORDER = {"critical": 0, "warning": 1, "info": 2}
 LIFT_RULES = {"noindex": "turned noindex after the edit", "lost_index": "dropped out of Google's index after the edit",
               "amazon_links_gone": "lost all Amazon links after the edit"}
@@ -343,6 +347,20 @@ def _scheduled_runs(runs) -> list[datetime]:
     return sorted(t for t in times if t)
 
 
+def push_failed_alert(workflow: str, artifact: str, run_url: str = "") -> Alert:
+    """The run's commit could not be pushed: the work it did (live edits included) exists only in the
+    workflow artifact. Its key is never in a checked scope, so only a person closes the issue."""
+    where = f" ({run_url})" if run_url else ""
+    return Alert(f"push-failed:{slug(workflow)}", "critical", f"{workflow}: the run could not push its work",
+                 "tools/push.sh could not push this run's commit after all its attempts, and the commit was only on "
+                 "the runner. Edits the run made to live posts are therefore missing from data/products/boxes.json, "
+                 "data/edits.csv and the saved fingerprints on the main branch, so later runs do not know about them.\n\n"
+                 f"Everything the run wrote is kept as the workflow artifact `{artifact}` for {ARTIFACT_DAYS} days{where}: "
+                 "data/products/, data/edits.csv, backups/ and the run's report folder. Copy them into a checkout and "
+                 "push with tools/push.sh (it merges the registry, the fingerprints and the ledger), then close this "
+                 "issue: it does not close itself.")
+
+
 def schedule_alerts(last_run: dict | None, last_refresh: dict | None, now: datetime, runs=None,
                     weekly_cron: str = "", daily_cron: str = "") -> tuple[list[Alert], list[str]]:
     out, checked = [], []
@@ -378,7 +396,8 @@ def schedule_alerts(last_run: dict | None, last_refresh: dict | None, now: datet
 
 def compute(cfg, h: dict | None = None, reports_root: Path = Path("reports"), data_root: Path = Path("data"),
             last_run: dict | None = None, last_refresh: dict | None = None, runs=None, previous: dict | None = None,
-            now: datetime | None = None, workflows: Path = Path(".github/workflows")) -> tuple[list[Alert], list[str]]:
+            now: datetime | None = None, workflows: Path = Path(".github/workflows"),
+            push_failed: Alert | None = None) -> tuple[list[Alert], list[str]]:
     """All current alerts, and the key scopes this run could check."""
     now = now or datetime.now(timezone.utc).replace(microsecond=0)
     alerts: list[Alert] = []
@@ -407,6 +426,8 @@ def compute(cfg, h: dict | None = None, reports_root: Path = Path("reports"), da
                                    cron_of(workflows / "daily-boxes.yml"))
     alerts += found
     checked += scope
+    if push_failed is not None:  # not a checked scope: a later run's push does not restore this run's work
+        alerts.append(push_failed)
     old = [a for a in (previous or {}).get("alerts", []) if isinstance(a, dict) and a.get("key")]
     since = {a["key"]: a.get("since") for a in old}
     for a in alerts:

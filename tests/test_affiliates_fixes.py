@@ -183,3 +183,51 @@ def test_the_owners_own_link_or_a_bare_vendor_link_still_counts_as_linked():
     for href in (FRASE, "https://www.frase.io/pricing", "https://frase.io/?via=alexios70&amp;utm=x"):
         post = f'<p>Frase. <a href="{href}">x</a></p>'
         assert aff.link_mentions(post, PROGRAMS, AMFS) == (post, [])
+
+
+# ---------- classic posts without <p> ----------
+
+def _wpautop(raw: str) -> str:
+    """The rendered form of a classic body whose top-level paragraphs are blank-line-separated text."""
+    out = []
+    for chunk in raw.split("\n\n"):
+        chunk = chunk.strip()
+        out.append(chunk if chunk.startswith(("<h", "<ul", "<div", "<!--", "<blockquote", "<p")) else f"<p>{chunk}</p>")
+    return "\n".join(out)
+
+
+def test_a_classic_body_without_p_links_the_first_bare_paragraph_mention():
+    out, added = aff.link_mentions("Pictory is great.\n\nWritesonic too.", PROGRAMS, EGP)
+    assert [p.name for p in added] == ["Pictory", "Writesonic"]
+    assert out == f"{_anchor(BY['Pictory'])}Pictory</a> is great.\n\n{_anchor(BY['Writesonic'])}Writesonic</a> too."
+
+    raw = ('<!-- x -->\nWe tested <strong>Pictory</strong> for a week.\n\n<h2>Pictory</h2>\n\n'
+           f'<p>Later, <a href="{BY["Pictory"].link}">Pictory</a> again.</p>')
+    out, added = aff.link_mentions(raw, PROGRAMS, EGP)
+    assert [p.name for p in added] == []  # already linked later on: counts as linked, nothing new
+    raw2 = "<!-- x -->\nWe tested Pictory for a week.\n\n<h2>Pictory</h2>\n\n<p>Later, Pictory again.</p>"
+    out, added = aff.link_mentions(raw2, PROGRAMS, EGP)
+    assert out.startswith(f"<!-- x -->\nWe tested {_anchor(BY['Pictory'])}Pictory</a> for a week.") and "<h2>Pictory</h2>" in out
+
+    # The audit (on the rendered page) and the fixer (on the raw body) agree.
+    for raw in (raw2, "Intro text.\n\n<blockquote>Pictory quote</blockquote>\n\n<div class='x'>Pictory box</div>"):
+        audit = aff.audit_html(f'<div class="entry-content">{_wpautop(raw)}</div>', PROGRAMS, EGP)[1]
+        assert audit == [p.name for p in aff.would_link(raw, PROGRAMS, EGP)]
+
+
+def test_block_bodies_and_whole_pages_keep_the_paragraph_rule():
+    assert aff.link_mentions("<!-- wp:paragraph --><p>x</p><!-- /wp:paragraph -->\nPictory bare", PROGRAMS, EGP)[1] == []
+    assert aff.audit_html("<html><body>Pictory bare<div class='entry-content'><p>x</p></div></body></html>", PROGRAMS, EGP)[1] == []
+    assert aff.link_mentions("<div>Pictory in a div</div><table><tr>Pictory</tr></table>", PROGRAMS, EGP)[1] == []
+
+
+def test_the_fixer_drops_affiliate_links_when_the_raw_body_has_nothing_to_link(tmp_path, monkeypatch):
+    url = f"https://{AMFS}/note/"
+    rendered = "<p>Frase is nice.</p>"           # what the live page shows (a shortcode rendered it)
+    raw = "[su_note]Frase is nice.[/su_note]"     # what the post body holds
+    FakeWP.store, FakeWP.saved = {url: raw}, []
+    cfg = Config("papalex", "www.amazon.com", [AMFS_SITE], auto_fix=["affiliate_links"])
+    rows = _rows(cfg, {url: rendered})
+    assert [a.fixes for a in fixer.plan(cfg, rows, programs=PROGRAMS)] == [["affiliate_links"]]
+    a = fixer.run(cfg, rows, tmp_path / "reports" / TODAY, apply=True, **_kw(tmp_path))[0]
+    assert a.status == "no_linkable_mention_in_post_body" and FakeWP.saved == [] and a.fixes == []

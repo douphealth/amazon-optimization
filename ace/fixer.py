@@ -239,6 +239,13 @@ def run(
                 action.status = "not_in_wordpress"
                 continue
             action.post_id = post["id"]
+            if "affiliate_links" in action.fixes and not affiliates.would_link(post["raw"], programs if action.programs is None else action.programs, site.domain):
+                # The live page names a program, but the post body holds no mention the fix may link
+                # (it sits in a shortcode, a block another plugin owns ...): drop the fix, say so.
+                action.fixes.remove("affiliate_links")
+                if not action.fixes:
+                    action.status = "no_linkable_mention_in_post_body"
+                    continue
             new, counts = transform_post(cfg, action, post["raw"], picker)
             action.detail = ", ".join(f"{k}={v}" for k, v in counts.items())
             if action.products:  # the audit trail: which products the box holds and where each came from

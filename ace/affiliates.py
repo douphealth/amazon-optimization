@@ -267,6 +267,9 @@ EXCLUDE_CLASSES = {"ace-quick-picks", "ace-disclosure", "comments-area", "commen
 # The article inside a whole rendered page, in the markup WordPress themes use. A post body has none.
 CONTENT_CLASSES = {"entry-content", "post-content", "td-post-content", "article-content", "single-content", "the-content"}
 CONTAINERS = {"p", "li", "td"}
+# Phrasing elements: text inside them, at the top level of a classic post, is still a paragraph wpautop wraps.
+INLINE = {"a", "abbr", "b", "bdi", "bdo", "big", "cite", "code", "data", "del", "dfn", "em", "font", "i", "ins", "kbd", "mark",
+          "q", "s", "samp", "small", "span", "strike", "strong", "sub", "sup", "time", "tt", "u", "var"}
 P_CLOSERS = {"address", "article", "aside", "blockquote", "details", "div", "dl", "fieldset", "figcaption", "figure", "footer",
              "form", "h1", "h2", "h3", "h4", "h5", "h6", "header", "hr", "main", "nav", "ol", "p", "pre", "section", "table", "ul"}
 P_PARENT_ENDS = {"div", "li", "td", "th", "blockquote", "section", "article", "body", "main", "figure", "details", "ul", "ol", "table"}
@@ -368,7 +371,10 @@ class _Doc:
     @property
     def segments(self) -> list[tuple[int, int]]:
         """Text a mention may be linked in, in document order: inside <p>, <li> or <td>, outside
-        every excluded element, raw text, shortcode tag and block another plugin owns."""
+        every excluded element, raw text, shortcode and block another plugin owns. In a classic
+        post body (no block markup, not a whole page), text at the top level, outside every block
+        element, counts too: WordPress's wpautop turns those blank-line-separated runs into the
+        <p> paragraphs the audit sees on the live page."""
         if self._segments is None:
             self._segments = self._read_segments()
         return self._segments
@@ -389,15 +395,19 @@ class _Doc:
         segments: list[tuple[int, int]] = []
         blocks: list[str] = []
         pos, raw = 0, False
+        classic = self.root is None and not any(isinstance(t, htmlscan.Comment) and htmlscan.BLOCK.match(t.text) for t in tokens)
+        open_elements: list[str] = []  # block-level elements open at this point (classic bodies only)
 
         def gap(start: int, end: int) -> None:
             if (end <= start or raw or any(not htmlscan.core_block(b) for b in blocks) or not self.in_root(start)
-                    or start not in containers or start in excluded):
+                    or not (start in containers or (classic and not open_elements)) or start in excluded):
                 return
             segments.extend(shortcodes.outside(start, end))
 
         for tok in tokens:
             gap(pos, tok.start)
+            if classic:
+                _track(open_elements, tok)
             if isinstance(tok, htmlscan.Comment):
                 block = htmlscan.BLOCK.match(tok.text)
                 if block:
@@ -441,6 +451,20 @@ def _in_reference(html: str, start: int, end: int) -> bool:
         if ref and ref.end() > end:
             return True
     return False
+
+
+def _track(open_elements: list[str], tok) -> None:
+    """Keep the stack of block-level elements open after `tok` (end tags left out are tolerated)."""
+    if isinstance(tok, htmlscan.StartTag):
+        if tok.self_closing or tok.name in VOID or tok.name in INLINE:
+            return
+        if open_elements and open_elements[-1] == "p" and tok.name in P_CLOSERS:
+            open_elements.pop()
+        if open_elements and tok.name == open_elements[-1] and tok.name in {"li", "td", "th", "tr", "dt", "dd"}:
+            open_elements.pop()
+        open_elements.append(tok.name)
+    elif isinstance(tok, htmlscan.EndTag) and tok.name in open_elements:
+        del open_elements[len(open_elements) - 1 - open_elements[::-1].index(tok.name):]
 
 
 def _read(html: str) -> _Doc:
@@ -552,6 +576,11 @@ def _plan(html: str, programs: list[Program], site: str, max_programs: int = MAX
             continue
         chosen.append((program, start, end))
     return chosen
+
+
+def would_link(html: str, programs: list[Program], site: str, max_programs: int = MAX_PROGRAMS) -> list[Program]:
+    """The programs link_mentions() would link in this post body (none: it has no linkable mention)."""
+    return [p for p, _, _ in sorted(_plan(html, programs, site, max_programs), key=lambda c: c[1])]
 
 
 def link_mentions(html: str, programs: list[Program], site: str, max_programs: int = MAX_PROGRAMS) -> tuple[str, list[Program]]:

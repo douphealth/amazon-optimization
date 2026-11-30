@@ -310,3 +310,39 @@ def insert_box(html: str, box: str) -> tuple[str, int]:
         return html, 0
     placed = _place(html, box.strip(), at)
     return (placed, 1) if placed is not None else (html, 0)
+
+
+# ---------- backups ----------
+
+# The engine's product box holds Amazon's display names and image URLs, which the repository must
+# never store. A backup keeps only a marker with the box's ASINs in its place.
+# The box never nests a <div> (products.render), so the first </div> closes it.
+PRODUCT_BOX = re.compile(r"<div\b[^>]*?\sdata-ace-box=[^>]*>.*?</div>", re.S | re.I)
+BOX_ASINS = re.compile(r'\sdata-asins="([A-Z0-9,]*)"')
+MARKER = r'<!-- ace-box asins="([A-Z0-9,]*)" removed-from-backup -->'
+BOX_MARKER = re.compile(rf"<!-- wp:html -->\s*{MARKER}\s*<!-- /wp:html -->|{MARKER}")
+
+
+def backup_copy(html: str) -> str:
+    """The post body as it may be written to backups/: every engine product box replaced by
+    <!-- ace-box asins="A,B" removed-from-backup -->. Everything else is kept as it was."""
+    def marker(m: re.Match) -> str:
+        asins = BOX_ASINS.search(m.group(0)[: m.group(0).index(">")])
+        return f'<!-- ace-box asins="{asins.group(1) if asins else ""}" removed-from-backup -->'
+    return PRODUCT_BOX.sub(marker, html)
+
+
+def backup_box_asins(backup: str) -> list[list[str]]:
+    """The ASINs of each product box a backup's markers stand for."""
+    found = [m.group(1) if m.group(1) is not None else m.group(2) for m in BOX_MARKER.finditer(backup)]
+    return [[a for a in asins.split(",") if a] for asins in found]
+
+
+def restore_body(backup: str) -> str:
+    """The article from a backup, without the box markers (and the HTML blocks that held only a
+    marker). A rollback never re-renders a box: putting one back is the engine's job."""
+    out = backup
+    while m := BOX_MARKER.search(out):
+        before, after = out[: m.start()].rstrip(), out[m.end():].lstrip()
+        out = f"{before}\n\n{after}" if before and after else before + after
+    return out

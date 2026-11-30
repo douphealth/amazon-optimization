@@ -1,11 +1,18 @@
 """Transform hardening: the tolerant anchor scanner, disclosure and block-editor rules, backups
 without Amazon content, live verification and rollback. Everything here is offline."""
+import html as htmllib
+import json
+import re
 from collections import Counter
+from pathlib import Path
 
 import pytest
 
-from ace import htmlscan
+from ace import fixer, htmlscan, products, saves, score
 from ace import transform as t
+from ace.amazon import Item
+from ace.config import Config, Site
+from ace.page import Page, classify, parse
 
 AMZ = "https://www.amazon.com/dp/B000000001?tag=papalex-ex-20"
 UNTAGGED = "https://www.amazon.com/dp/B000000002"
@@ -179,3 +186,135 @@ def test_disclosure_is_wrapped_only_in_real_block_posts():
     out, n = t.add_disclosure(blocks, "Example")
     assert n == 1 and out.startswith('<!-- wp:html -->\n<p class="ace-disclosure"')
     assert t.add_disclosure(out, "Example") == (out, 0)
+
+
+# ---------- backups ----------
+
+SITE = Site(domain="example.com", name="Example", tags=["papalex-ex-20"])
+URL = "https://example.com/soil-guide/"
+FAKE_NAME, FAKE_IMG = "Zeta Fictional Moisture Meter", "https://m.media-amazon.com/images/I/fictional-zeta._SL160_.jpg"
+PAGE = "<html><head><title>Soil</title></head><body><article>{}</article></body></html>"
+
+
+def engine_box(asins=("B0AAAA0001", "B0BBBB0001")):
+    chosen = [products.Product(Item(asin=a, title=f"{FAKE_NAME} {i}", url=f"https://www.amazon.com/dp/{a}?tag=papalex-ex-20",
+                                    image=FAKE_IMG, available=True), f"{FAKE_NAME} {i}", "Checks soil", "search")
+              for i, a in enumerate(asins)]
+    return products.render(chosen, "soil care", "Example")
+
+
+def boxed_post(box=None):
+    intro = "<p>" + "Intro words here. " * 30 + "</p>"
+    return (f"{intro}\n\n<!-- wp:html -->\n{box or engine_box()}\n<!-- /wp:html -->\n\n"
+            f'<h2>Soil</h2><p><a href="{UNTAGGED}?tag=papalex-ex-20">meter</a></p>')
+
+
+class WP:
+    """Stands in for WordPress: posts by URL, records saves."""
+    store: dict = {}
+    ids: dict = {}
+    saves: list = []
+
+    def __init__(self, domain, user_agent):
+        pass
+
+    def find(self, url, title=""):
+        raw = WP.store.get(url)
+        return None if raw is None else {"kind": "posts", "id": WP.ids.get(url, 7), "link": url, "modified": "x", "raw": raw}
+
+    def save(self, kind, post_id, content):
+        WP.saves.append(post_id)
+        url = next(u for u in WP.store if WP.ids.get(u, 7) == post_id)
+        WP.store[url] = content
+        return content
+
+
+def live(pages):
+    """A verifier serving (page, html): pages maps "visitor"/"busted" to an HTML body or None (down)."""
+    asked = []
+
+    def fetch(url, site):
+        kind = "busted" if "ace_verify=" in url else "visitor"
+        asked.append(kind)
+        body = pages[kind]() if callable(pages[kind]) else pages[kind]
+        if body is None:
+            return Page(url=url, status=503), ""
+        page = parse(url, PAGE.format(body))
+        page.status = 200
+        return page, PAGE.format(body)
+
+    fetch.asked = asked
+    return fetch
+
+
+def run_fix(tmp_path, raw, verify, fixes=("rel",), run="2026-11-30", **kw):
+    WP.store, WP.ids, WP.saves = {URL: raw}, {}, []
+    cfg = Config("papalex", "www.amazon.com", [SITE], auto_fix=list(fixes))
+    page = parse(URL, PAGE.format(raw))
+    page.status = 200
+    rows = score.build_rows(cfg, {"example.com": [page]}, {}, {})
+    return fixer.run(cfg, rows, tmp_path / "reports" / run, apply=True, backups=tmp_path / "backups", pause=0,
+                     wp_factory=WP, verify=verify, log=lambda *_: None, **kw)[0], cfg
+
+
+def test_backup_has_no_amazon_content(tmp_path):
+    raw = boxed_post()
+    assert FAKE_NAME in raw and FAKE_IMG in raw
+    action, _ = run_fix(tmp_path, raw, live({"visitor": lambda: WP.store[URL], "busted": None}))
+    assert action.status == "fixed" and WP.saves == [7]
+    backup = (tmp_path / "backups" / "example.com" / "7-2026-11-30.html").read_text()
+    assert FAKE_NAME not in backup and FAKE_IMG not in backup and "media-amazon" not in backup
+    assert "data-ace-box" not in backup and "Zeta" not in backup
+    assert '<!-- wp:html -->\n<!-- ace-box asins="B0AAAA0001,B0BBBB0001" removed-from-backup -->\n<!-- /wp:html -->' in backup
+    assert backup.replace('<!-- ace-box asins="B0AAAA0001,B0BBBB0001" removed-from-backup -->', engine_box()) == raw
+    assert t.backup_box_asins(backup) == [["B0AAAA0001", "B0BBBB0001"]]
+    assert t.restore_body(backup) == t.remove_box(raw)[0]  # the article, without the box
+    # What the engine saved is remembered as a fingerprint only.
+    record = json.loads((tmp_path / "data" / "products" / "saved-fingerprints.json").read_text())["example.com/soil-guide"]
+    assert record["post_id"] == 7 and record["saves"][0]["run"] == "2026-11-30"
+    assert record["saves"][0]["sha"] == saves.fingerprint(WP.store[URL]) and FAKE_NAME not in json.dumps(record)
+
+
+def test_backups_of_posts_without_a_product_box_are_unchanged():
+    for html in [f'<p><a href="{AMZ}">x</a></p><!-- wp:html --><div>y</div><!-- /wp:html -->', boxed_post('<div class="ace-quick-picks" style="border:1px solid #d6e4d6">hand-written</div>')]:
+        assert t.backup_copy(html) == html
+
+
+# ---------- verification ----------
+
+def test_verify_checks_the_change(tmp_path, monkeypatch):
+    old_box, new_box = engine_box(), engine_box(("B0CCCC0001", "B0DDDD0001"))
+    raw = boxed_post(old_box)
+    monkeypatch.setattr(fixer, "transform_post", lambda cfg, action, body, picker=None: (t.fix_rel(body.replace(old_box, new_box))[0], Counter(box_updated=1)))
+    new = lambda: WP.store[URL]
+
+    fetch = live({"visitor": new, "busted": new})
+    action, _ = run_fix(tmp_path, raw, fetch)
+    assert (action.status, action.remaining, fetch.asked) == ("fixed", [], ["visitor"])  # visitors see it: done
+
+    fetch = live({"visitor": raw, "busted": new})  # a cache still serves the old box
+    action, _ = run_fix(tmp_path, raw, fetch)
+    assert action.status == "live_stale_cache" and fetch.asked == ["visitor", "busted"]
+    assert {"box_not_live", "old_box_still_live"} <= set(action.remaining)
+
+    action, _ = run_fix(tmp_path, raw, live({"visitor": None, "busted": new}))
+    assert (action.status, action.remaining) == ("live_unverified", ["live page did not load"])
+    action, _ = run_fix(tmp_path, raw, live({"visitor": None, "busted": None}))
+    assert action.status == "live_unverified"
+
+    action, _ = run_fix(tmp_path, raw, live({"visitor": raw, "busted": raw}))  # the save did not show anywhere
+    assert action.status == "saved_but_live_page_unchanged" and "box_not_live" in action.remaining
+
+    log = (tmp_path / "reports" / "2026-11-30" / "fix-log.csv").read_text()
+    assert ",fixed," in log  # a later, weaker result never overwrites the record of a live fix
+
+
+def test_verify_without_html_checks_the_box_asins_are_linked():
+    from ace import verification as v
+    want, gone = v.box_expectations(boxed_post(), boxed_post(engine_box(("B0CCCC0001",))))
+    assert (want, gone) == (["B0CCCC0001"], ["B0AAAA0001,B0BBBB0001"])
+    assert v.box_expectations(boxed_post(), boxed_post()) == ([], [])
+    assert v.box_expectations(boxed_post(), t.remove_box(boxed_post())[0]) == ([], ["B0AAAA0001,B0BBBB0001"])
+    linked = parse(URL, PAGE.format(boxed_post(engine_box(("B0CCCC0001",)))))
+    assert v.box_problems(linked, None, want, gone) == []
+    assert v.box_problems(parse(URL, PAGE.format(boxed_post())), None, want, gone) == ["box_not_live"]

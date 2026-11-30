@@ -9,7 +9,10 @@ What it will do, and nothing else:
 
 Safety: dry run unless apply=True; only the post body is edited; the previous body is saved to
 backups/ and WordPress keeps it as a revision; a post is skipped if the edit would shrink it by
-more than 10%; after saving, the live page is fetched again and re-audited.
+more than 10%; after saving, the page visitors get is fetched again and re-audited (and a
+cache-busted copy when visitors do not see the change yet: see ace/verification.py). Backups never
+hold the engine's product box (Amazon names and images), only a marker with its ASINs; what was
+saved is fingerprinted in data/products/saved-fingerprints.json for `ace rollback`.
 """
 from __future__ import annotations
 
@@ -23,7 +26,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from . import crawl, fixes, products, transform
+from . import crawl, fixes, products, saves, transform, verification
 from .config import Config
 from .score import Row, page_issues
 from .wp import NoAccess, WordPress, auth_for
@@ -92,11 +95,11 @@ def transform_post(cfg: Config, action: Action, raw: str, picker=None) -> tuple[
     site_tag = site.tags[0] if site.tags else ""
     if "blocked" in action.fixes:
         html, counts["blocked_links_repointed"], counts["blocked_links_left_for_review"] = (
-            transform.replace_blocked(html, cfg.blocked_asins, cfg.marketplace, site_tag))
+            transform.replace_blocked(html, cfg.blocked_asins, cfg.marketplace, site_tag, stats=counts))
     if "tags" in action.fixes and site_tag:
-        html, counts["tags_fixed"] = transform.fix_tags(html, site_tag, site.tags, cfg.account_tag_prefix)
+        html, counts["tags_fixed"] = transform.fix_tags(html, site_tag, site.tags, cfg.account_tag_prefix, stats=counts)
     if "rel" in action.fixes:
-        html, counts["rel_added"] = transform.fix_rel(html)
+        html, counts["rel_added"] = transform.fix_rel(html, stats=counts)
     if "box" in action.fixes:
         curated = fixes.curated(action.row)
         if curated:
@@ -141,8 +144,8 @@ def run(
     cfg: Config, rows: list[Row], out: Path, apply: bool = False, sites: list[str] | None = None,
     limit: int | None = None, backups: Path = Path("backups"), pause: float = 0.5,
     require_login: bool = False,
-    wp_factory=WordPress, verify=crawl.audit_url, log=print, picker=None, registry: Path | None = None,
-    max_minutes: float | None = None,
+    wp_factory=WordPress, verify=verification.live_page, log=print, picker=None, registry: Path | None = None,
+    max_minutes: float | None = None, fingerprints: Path | None = None,
 ) -> list[Action]:
     actions = plan(cfg, rows, sites, picker)
     if require_login:  # unattended runs: leave sites alone unless their login is configured
@@ -192,7 +195,7 @@ def run(
             backup = backups / site.domain / f"{post['id']}-{out.name}.html"
             backup.parent.mkdir(parents=True, exist_ok=True)
             if not backup.exists():  # keep the oldest copy if a run is repeated
-                backup.write_text(post["raw"])
+                backup.write_text(transform.backup_copy(post["raw"]))  # never Amazon's names or images
             stored = wp.save(post["kind"], post["id"], new)
             if stored == post["raw"]:
                 action.status = "save_had_no_effect"
@@ -210,12 +213,16 @@ def run(
                 log(f"[{site.domain}] 5 errors in a row, skipping the rest of this site: {action.detail}")
             continue
         errors_in_a_row[site.domain] = 0
+        # What the engine saved, so a rollback can tell whether someone edited the post since.
+        saves.record(fingerprints or backups.parent / saves.SAVED, url, site.domain, post["id"], out.name, stored, str(backup))
         time.sleep(site.fix_pause or pause)
-        sep = "&" if "?" in url else "?"
-        live = verify(f"{url}{sep}ace_verify={int(time.time())}", site)
         targeted = set().union(*(CLEARS[f] for f in action.fixes))
-        action.remaining = sorted(targeted & set(page_issues(live, site, cfg)[0])) if live.status == 200 else ["live page did not load"]
-        action.status = "fixed" if not action.remaining else "saved_but_live_page_unchanged"
+        want, gone = verification.box_expectations(post["raw"], stored)
+
+        def still_failing(live, html):
+            return sorted(targeted & set(page_issues(live, site, cfg)[0])) + verification.box_problems(live, html, want, gone)
+
+        action.status, action.remaining = verification.verify(url, site, verify, still_failing)
         if action.products and registry is not None:
             record_box(registry, action, out.name)
         elif registry is not None and "box_removed_by_editor_left_out" in action.detail:
@@ -284,7 +291,7 @@ def _write_log(out: Path, actions: list[Action]) -> None:
     for a in actions:
         new = dict(zip(LOG_FIELDS, [a.row.site.domain, a.row.page.url, a.post_id or "", " ".join(a.fixes), a.status, a.detail, " ".join(a.remaining)]))
         old = rows.get(new["url"])
-        if old and old["status"] in ("fixed", "saved_but_live_page_unchanged") and a.status != "fixed":
+        if old and old["status"] in verification.SAVED and a.status != "fixed":
             continue
         rows[new["url"]] = new
     with path.open("w", newline="") as f:

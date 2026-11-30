@@ -524,7 +524,7 @@ def all_fixes(dirs: list[Path]) -> list[dict]:
     seen, out = set(), []
     for folder in reversed(dirs):
         for r in _csv(folder / "fix-log.csv"):
-            if r.get("status") in ("fixed", "saved_but_live_page_unchanged") and r["url"] not in seen:
+            if r.get("status") in ("fixed", "saved_but_live_page_unchanged", "live_stale_cache", "live_unverified") and r["url"] not in seen:
                 seen.add(r["url"])
                 out.append({**r, "report": folder.name})
     return out

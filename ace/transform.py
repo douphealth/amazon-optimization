@@ -13,8 +13,6 @@ from . import htmlscan
 from .page import AFFILIATE_NOTICE, GENERIC_ANCHOR, classify
 
 TAG_PARAM = re.compile(r"((?:[?&]|&amp;)tag=)[^&#\s\"']*", re.I)
-FIRST_H2 = re.compile(r"<h2\b", re.I)
-FIRST_P_END = re.compile(r"</p\s*>", re.I)
 
 # Insertions are marked with a class name, not an HTML comment: WordPress wraps stand-alone
 # comments in empty paragraphs. The class makes each insertion findable and removable.
@@ -159,8 +157,6 @@ def replace_blocked(
 
 
 BLOCK_COMMENT = re.compile(r"<!--\s*(/?)wp:([a-z0-9/-]+)[^>]*?(/?)-->", re.I)
-# header, footer and form count too: a box must not land inside an article's hero header.
-CONTAINER = re.compile(r"<(/?)(?:div|section|article|aside|nav|header|footer|form|main|table|ul|ol|blockquote|figure|details)\b[^>]*>", re.I)
 
 
 def _open_block(html: str, at: int) -> str | None:
@@ -198,30 +194,46 @@ def _place(html: str, fragment: str, at: int) -> str | None:
     return f"{html[:at].rstrip()}\n\n{fragment}\n\n{html[at:].lstrip()}"
 
 
-def _depth(html: str, at: int) -> int:
-    """How many container elements (div, section, table, list...) are open at position `at`."""
-    return sum(-1 if m.group(1) else 1 for m in CONTAINER.finditer(html, 0, at))
+CONTAINER_TAGS = {"div", "section", "article", "aside", "nav", "header", "footer", "form", "main", "table",
+                  "ul", "ol", "blockquote", "figure", "details"}
+# header, footer, nav, aside and form are no place for a box (e.g. an article's hero header).
+CHROME_TAGS = {"header", "footer", "nav", "aside", "form"}
 
 
-CHROME_TAG = re.compile(r"<(/?)(?:header|footer|nav|aside|form)\b[^>]*>", re.I)
+def _intro_spot(html: str) -> int | None:
+    """Where a box goes when it names no place: after the first paragraph before the first H2 that
+    is nested no deeper than the H2 and not inside chrome, else just before the H2 when the post
+    has an intro. Both come from htmlscan's tokens, so a </p> or <h2> inside a comment, a
+    <style>/<script> or a shortcode attribute is never a candidate."""
+    depth = chrome = 0
+    ends: list[tuple[int, int, int]] = []  # (offset after </p>, container depth, chrome depth)
+    for tok in htmlscan.scan(html):
+        if isinstance(tok, htmlscan.StartTag):
+            if tok.name == "h2":
+                for at, d, c in ends:
+                    if d <= depth and not c:
+                        return at
+                words = len(htmlscan.visible_text(html[:tok.start]).split())
+                return tok.start if words >= MIN_INTRO_WORDS and not chrome else None
+            depth += tok.name in CONTAINER_TAGS
+            chrome += tok.name in CHROME_TAGS
+        elif isinstance(tok, htmlscan.EndTag):
+            if tok.name == "p":
+                ends.append((tok.end, depth, chrome))
+            depth -= tok.name in CONTAINER_TAGS
+            chrome -= tok.name in CHROME_TAGS
+    return None
 
 
-RAW_TEXT_TAG = re.compile(r"<(/?)(style|script|textarea|template|noscript)\b[^>]*>", re.I)
-
-
-def _in_chrome(html: str, at: int) -> bool:
-    """True when position `at` is no place for a box: inside a header, footer, nav, aside or form
-    (e.g. an article's hero), or inside a <style> or <script> block, where HTML is not rendered.
-    Some posts carry a stylesheet with stray </p> tags in it, so this has to be checked."""
-    raw_open = ""
-    for m in RAW_TEXT_TAG.finditer(html, 0, at):
-        if not raw_open and not m.group(1):
-            raw_open = m.group(2).lower()
-        elif m.group(1) and m.group(2).lower() == raw_open:
-            raw_open = ""
-    if raw_open:
-        return True
-    return sum(-1 if m.group(1) else 1 for m in CHROME_TAG.finditer(html, 0, at)) > 0
+def _in_comment(html: str, at: int) -> bool:
+    """True when position `at` falls inside an HTML comment: a box there is hidden, or (since its
+    wp:html wrapper's `-->` ends the comment early) shown with a stray `-->` printed after it."""
+    for tok in htmlscan.scan(html):
+        if tok.start >= at:
+            return False
+        if isinstance(tok, htmlscan.Comment) and at < tok.end:
+            return True
+    return False
 
 
 def add_disclosure(html: str, site_name: str) -> tuple[str, int]:
@@ -295,18 +307,8 @@ def insert_box(html: str, box: str) -> tuple[str, int]:
         at = spot.end() if spot else None
         box = box[directive.end():]
     else:
-        at = None
-        h2 = FIRST_H2.search(html)
-        if h2:
-            h2_depth = _depth(html, h2.start())
-            for p_end in FIRST_P_END.finditer(html, 0, h2.start()):
-                if _depth(html, p_end.end()) <= h2_depth and not _in_chrome(html, p_end.end()):
-                    at = p_end.end()
-                    break
-            intro_words = len(re.sub(r"<(style|script)\b.*?</\1>|<[^>]+>", " ", html[: h2.start()], flags=re.S | re.I).split())
-            if at is None and intro_words >= MIN_INTRO_WORDS and not _in_chrome(html, h2.start()):
-                at = h2.start()
-    if at is None:
+        at = _intro_spot(html)
+    if at is None or _in_comment(html, at):
         return html, 0
     placed = _place(html, box.strip(), at)
     return (placed, 1) if placed is not None else (html, 0)

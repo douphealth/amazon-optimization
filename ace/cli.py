@@ -299,6 +299,23 @@ def cmd_purge(cfg, args) -> None:
         raise SystemExit(f"purge: {sum(len(a['urls']) for a in alerts)} URL(s) still stale")
 
 
+def cmd_action_pack(cfg, args) -> None:
+    """Write data/actionpacks/: copy-paste fixes for sites the fixer cannot reach, and reviewed SEO
+    copy from data/seo/copy.csv for every site. Reads the audit in --out, else the newest one."""
+    from . import actionpack
+    audits = sorted(Path("reports").glob("*/audit.json"))
+    source = args.out if (args.out / "audit.json").exists() else (audits[-1].parent if audits else None)
+    if source is None:
+        raise SystemExit("action-pack: no audit.json in reports/; run `ace audit` (or `ace run`) first")
+    pages_by_site, _ = report.load_audit(source)
+    rows = _score(cfg, {d: p for d, p in pages_by_site.items() if not args.site or d in args.site}, _load_inputs(cfg))
+    index = actionpack.build(cfg, rows, audit=source, only=args.site)
+    for s in index["sites"]:
+        print(f"{actionpack.OUT}/{s['file']}: {s['findings']} findings on {s['pages_with_findings']} pages, "
+              f"{s['seo_copy']} reviewed SEO entries, SEO plugin {s['seo_plugin']}")
+    print(f"index: {actionpack.OUT}/index.json")
+
+
 def main(argv=None) -> None:
     parser = argparse.ArgumentParser(prog="ace", description=__doc__)
     parser.add_argument("--config", default="sites.yaml")
@@ -314,6 +331,7 @@ def main(argv=None) -> None:
         ("submit", cmd_submit, "send new and changed pages to search engines via IndexNow (dry run unless --apply)"),
         ("site", cmd_site, "build the static dashboard from the latest report"),
         ("purge", cmd_purge, "purge changed URLs from Cloudflare and verify the live page (dry run unless --apply)"),
+        ("action-pack", cmd_action_pack, "write copy-paste fixes for non-WordPress sites and reviewed SEO copy to data/actionpacks/"),
     ]:
         p = sub.add_parser(name, help=help_text)
         p.set_defaults(fn=fn)

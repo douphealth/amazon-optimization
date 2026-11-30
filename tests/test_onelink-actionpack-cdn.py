@@ -297,3 +297,120 @@ def test_purge_cli_dry_run_never_calls_cloudflare(monkeypatch, capsys):
     assert web.api_calls == [] and "dry run" in capsys.readouterr().out
     with pytest.raises(SystemExit):
         cli.main(["purge", "--url", "https://not-in-sites-yaml.example/x/"])
+
+
+# ---------------------------------------------------------------- Action Pack (ace/actionpack.py)
+
+from ace import actionpack  # noqa: E402
+from datetime import datetime, timezone  # noqa: E402
+
+MIST = "https://outdoormisting.com/comparing-outdoor-cooling-technologies/"
+WP = "https://plantastichaven.com/string-of-pearls-plant-care/"
+PRODUCT_TEXT = "Super Mister 3000 Deluxe"  # stands in for an Amazon product title: must never be copied
+MIST_HTML = f"""<html><head><title>Comparing Outdoor Cooling Technologies</title>
+<meta name="description" content="Misting, fans and evaporative coolers compared."></head><body><article>
+<h1>Comparing outdoor cooling</h1>{FILLER}{FILLER}{FILLER}
+<a href="https://www.amazon.com/Super-Mister-3000-Deluxe/dp/B0BFGL8FBZ/ref=sr_1_1?crid=XYZ">{PRODUCT_TEXT}</a>
+<a href="https://www.amazon.com/Super-Mister-3000-Deluxe/dp/B0BFGL8FBZ/"><img src="https://m.media-amazon.com/images/I/abc.jpg" alt="{PRODUCT_TEXT} Outdoor"></a>
+<a href="https://amzn.to/3xYzAbc">see it</a>
+<a href="https://www.amazon.com/s?k=patio+mister&amp;tag=stranger-20" rel="nofollow">patio misters</a>
+{FILLER}</article>
+<script>amzn_assoc_tracking_id = "stranger-20"; amzn_assoc_ad_type = "smart";</script>
+<script src="//z-na.amazon-adsystem.com/widgets/onejs?MarketPlace=US"></script></body></html>"""
+WP_HTML = (f"<html><head><title>String of Pearls Plant Care</title><!-- This site is optimized with the Yoast SEO Premium plugin v26.0 -->"
+           f"</head><body>{ARTICLE.replace('example.com', 'plantastichaven.com')}</body></html>")
+SECRETS = {"WP_AUTH_OUTDOORMISTING_COM": "user:abcd efgh ijkl mnop", "CF_PURGE_TOKEN": "cf-secret-value-123",
+           "AMAZON_CREATORS_CREDENTIAL_SECRET": "creators-secret-456", "GSC_SERVICE_ACCOUNT_JSON": '{"private_key": "pk-789"}'}
+
+
+def _pack(tmp_path, monkeypatch, default_tag_ok=False, copy=None, shortlinks=None, only=None):
+    for k, v in SECRETS.items():
+        monkeypatch.setenv(k, v)
+    mist = Site(domain="outdoormisting.com", name="Outdoor Misting", tags=[], wordpress=False, default_tag_ok=default_tag_ok)
+    wp = Site(domain="plantastichaven.com", name="Plantastic Haven", tags=["papalex-ph-20"])
+    cfg = Config(account_tag_prefix="papalex", marketplace="www.amazon.com", sites=[mist, wp], default_tag="papalex-20",
+                 blocked_asins={})
+    pages = {"outdoormisting.com": [_page(MIST_HTML, MIST)], "plantastichaven.com": [_page(WP_HTML, WP)]}
+    rows = score.build_rows(cfg, pages, {}, {})
+    gsc = tmp_path / "gsc"
+    (gsc / "plantastichaven.com").mkdir(parents=True, exist_ok=True)
+    (gsc / "plantastichaven.com" / "queries.csv").write_text(
+        f"page,query,clicks,impressions,position\n{WP},string of pearls care,12,300,4.1\n{WP},string of pearls plant,3,900,8.2\n")
+    copy_csv = tmp_path / "copy.csv"
+    if copy is not None:
+        copy_csv.write_text(copy)
+    links = tmp_path / "shortlinks.json"
+    links.write_text(json.dumps(shortlinks or {}))
+    out = tmp_path / "actionpacks"
+    index = actionpack.build(cfg, rows, out=out, copy_csv=copy_csv, gsc=gsc, shortlinks_path=links, audit=None,
+                             now=datetime(2026, 11, 30, 12, tzinfo=timezone.utc), only=only)
+    return out, index
+
+
+def test_action_pack_lists_every_finding_with_exact_fix(tmp_path, monkeypatch):
+    out, index = _pack(tmp_path, monkeypatch, default_tag_ok=True)
+    text = (out / "outdoormisting.com.md").read_text()
+    assert f"### {MIST}" in text
+    assert "https://www.amazon.com/dp/B0BFGL8FBZ?tag=papalex-20" in text  # clean tagged replacement
+    assert 'rel="sponsored nofollow noopener"' in text
+    assert "<p><em>As an Amazon Associate, Outdoor Misting earns from qualifying purchases.</em></p>" in text
+    assert "before the first H2 heading" in text
+    assert "`stranger-20`" in text and 'amzn_assoc_tracking_id = "papalex-20";' in text  # Native Shopping Ads tag
+    assert "the short link amzn.to/3xYzAbc" in text
+    entry = index["sites"][0]
+    assert entry["domain"] == "outdoormisting.com" and not entry["wordpress"] and entry["pages_with_findings"] == 1
+    assert entry["findings"] == len([l for l in text.splitlines() if l.startswith("- **")])
+    assert json.loads((out / "index.json").read_text()) == index
+
+
+def test_action_pack_uses_default_tag_only_when_allowed(tmp_path, monkeypatch):
+    out, _ = _pack(tmp_path, monkeypatch, default_tag_ok=False)
+    text = (out / "outdoormisting.com.md").read_text()
+    assert "tag=papalex-20" not in text and "papalex-20\";" not in text
+    assert "No tracking ID is approved for this site yet" in text and "default_tag_ok: true" in text
+
+
+def test_action_pack_resolves_short_link_from_cache(tmp_path, monkeypatch):
+    cache = {"https://amzn.to/3xYzAbc": {"status": "resolved", "asin": "B0SHORT001", "tag": "", "final_host": "www.amazon.com",
+                                         "checked": "2026-11-30"}}
+    out, _ = _pack(tmp_path, monkeypatch, default_tag_ok=True, shortlinks=cache)
+    assert "https://www.amazon.com/dp/B0SHORT001?tag=papalex-20" in (out / "outdoormisting.com.md").read_text()
+
+
+def test_action_pack_never_contains_secrets_or_amazon_product_content(tmp_path, monkeypatch):
+    copy = f"url,new_title,new_meta_description,reviewed_by\n{WP},String of Pearls Care Guide,How to water and light it.,Owner\n"
+    out, _ = _pack(tmp_path, monkeypatch, default_tag_ok=True, copy=copy)
+    for path in out.iterdir():
+        text = path.read_text()
+        for value in SECRETS.values():
+            assert value not in text, path.name
+        for amazon_content in (PRODUCT_TEXT, "Super-Mister", "media-amazon.com", "ref=sr_1_1", "crid="):
+            assert amazon_content not in text, (path.name, amazon_content)
+
+
+def test_action_pack_seo_copy_only_from_reviewed_csv(tmp_path, monkeypatch):
+    out, index = _pack(tmp_path, monkeypatch)
+    text = (out / "plantastichaven.com.md").read_text()
+    assert "No entries for this site in `data/seo/copy.csv`" in text and "New title" not in text  # nothing generated
+    assert "SEO plugin: Yoast SEO" in text and "## Fixes to make by hand" not in text  # the fixer handles WordPress
+    copy = ("url,new_title,new_meta_description,reviewed_by\n"
+            f"{WP},String of Pearls Care: Light and Water,How much light and water a string of pearls needs.,Owner\n"
+            f"{MIST},Draft title nobody checked,Draft description,\n")
+    out, index = _pack(tmp_path, monkeypatch, copy=copy)
+    wp_text = (out / "plantastichaven.com.md").read_text()
+    assert "String of Pearls Care: Light and Water" in wp_text and "Reviewed by: Owner" in wp_text
+    assert "Current title: String of Pearls Plant Care" in wp_text
+    assert "string of pearls care (12 clicks, 300 impressions); string of pearls plant (3 clicks" in wp_text
+    assert "Yoast SEO box under the editor" in wp_text
+    mist_text = (out / "outdoormisting.com.md").read_text()
+    assert "Draft title nobody checked" not in mist_text and f"Waiting for review" in mist_text and MIST in mist_text
+    assert "SEO plugin: unknown" in mist_text and "in the site's code" not in mist_text  # no reviewed entries to place
+    by_domain = {e["domain"]: e for e in index["sites"]}
+    assert by_domain["plantastichaven.com"]["seo_copy"] == 1 and by_domain["outdoormisting.com"]["seo_copy_unreviewed"] == 1
+    assert by_domain["plantastichaven.com"]["seo_plugin"] == "yoast" and by_domain["outdoormisting.com"]["seo_plugin"] == "unknown"
+
+
+def test_action_pack_one_site_keeps_the_others_in_the_index(tmp_path, monkeypatch):
+    _pack(tmp_path, monkeypatch)
+    out, index = _pack(tmp_path, monkeypatch, only=["outdoormisting.com"])
+    assert [e["domain"] for e in index["sites"]] == ["outdoormisting.com", "plantastichaven.com"]

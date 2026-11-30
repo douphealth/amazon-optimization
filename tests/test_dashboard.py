@@ -259,6 +259,28 @@ def test_the_repository_build_passes_its_checks(tmp_path, monkeypatch):
     assert isinstance(site.validate(data), list)
 
 
+
+def test_the_host_build_command_fails_when_data_fails_its_checks(tmp_path):
+    """package.json's build (what Cloudflare Pages runs) must exit non-zero on a validation error,
+    so the host keeps serving the last good deployment."""
+    import os
+    import shutil
+    import subprocess
+    if not shutil.which("sh"):
+        pytest.skip("no POSIX shell")
+    script = json.loads((ROOT / "package.json").read_text())["scripts"]["build"]
+    (tmp_path / "sites.yaml").write_text("sites:\n  - domain: example.com\n")
+    _write_csv(tmp_path / "reports" / "2026-11-26" / "pages.csv", PAGES_HEAD,
+               [["example.com", "https://example.com/a/", 200, 1, 0.1, "me-20", "", "", "", 0, ""]])
+    (tmp_path / "docs").mkdir()
+    env = {**os.environ, "PYTHONPATH": str(ROOT), "PIP_NO_INDEX": "1", "PIP_DISABLE_PIP_VERSION_CHECK": "1"}
+    ok = subprocess.run(["sh", "-c", script], cwd=tmp_path, capture_output=True, text=True, timeout=300, env=env)
+    assert ok.returncode == 0 and (tmp_path / "dist" / "data.json").exists(), ok.stdout + ok.stderr
+    (tmp_path / "docs" / "leak.md").write_text("# Leak\n\nhttps://m.media-amazon.com/images/I/abc.jpg\n")
+    bad = subprocess.run(["sh", "-c", script], cwd=tmp_path, capture_output=True, text=True, timeout=300, env=env)
+    assert bad.returncode != 0 and "failed its checks" in bad.stderr, bad.stdout + bad.stderr
+    assert "leak" not in (tmp_path / "dist" / "data.json").read_text()  # the previous output is untouched
+
 # ---------- app.js: nothing reads D before data.json has loaded ----------
 
 JS_KEYWORDS_BEFORE_REGEX = {"return", "typeof", "case", "in", "of", "void", "delete", "throw", "else", "new", "instanceof", "yield", "await"}
@@ -525,3 +547,15 @@ def test_smoke_fails_on_a_broken_card(repo, tmp_path):
     (out / "data.json").write_text(json.dumps(data))
     result = _serve_and_run(out, ROOT / "tests" / "dashboard_smoke.cjs")
     assert result.returncode == 1 and "error card on overview: Search clicks per day" in result.stderr, result.stdout + result.stderr
+
+
+def test_ci_runs_the_browser_smoke_test_with_pinned_actions():
+    import yaml
+    flow = yaml.safe_load((ROOT / ".github" / "workflows" / "dashboard.yml").read_text())
+    steps = flow["jobs"]["smoke"]["steps"]
+    uses = [st["uses"] for st in steps if "uses" in st]
+    assert uses and all(re.fullmatch(r"[\w-]+/[\w-]+@[0-9a-f]{40}", u) for u in uses), uses
+    runs = "\n".join(st.get("run", "") for st in steps)
+    assert "playwright install --with-deps chromium" in runs and "python -m ace site" in runs
+    assert "node tests/dashboard_smoke.cjs" in runs and "pytest -q tests/test_dashboard.py" in runs
+    assert flow["permissions"] == {"contents": "read"}

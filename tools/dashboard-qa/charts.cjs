@@ -1,6 +1,8 @@
 // Dashboard QA: search-clicks chart (tooltip, ticks, arrow keys, table view), filtered pages view, every route on desktop and phone.
+// Exits non-zero on any script error, sideways scrolling or a step that fails.
 // Usage: python -m ace site && python -m http.server -d dist 8770 &  then  node tools/dashboard-qa/charts.cjs <screenshot dir> http://localhost:8770
 const { chromium } = require('playwright');
+const failures = [];
 (async () => {
   const [out, base] = [process.argv[2], process.argv[3]];
   const b = await chromium.launch();
@@ -18,6 +20,8 @@ const { chromium } = require('playwright');
     const overflow = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
     if (shot) await p.screenshot({ path: `${out}/${name}.png`, fullPage: !!full });
     console.log(name, '| overflow:', overflow, '| errors:', p.errors.join(' ; ') || 'none');
+    if (overflow) failures.push(`${name}: the page scrolls sideways`);
+    p.errors.forEach(e => failures.push(`${name}: ${e}`));
     await p.close();
   };
   // tooltip on mouse hover
@@ -46,4 +50,7 @@ const { chromium } = require('playwright');
   p = await open(D, 'dark', '#/site/gearuptofit.com', 2); await p.screenshot({ path: `${out}/hi-site-gutf.png` }); await p.close();
   p = await open(D, 'light', '#/pages?gidx=not&site=gearuptofit.com&visits=1', 2); await p.click('tr.row >> nth=0'); await p.waitForTimeout(600); await p.screenshot({ path: `${out}/hi-drawer.png` }); await p.close();
   await b.close();
-})();
+})().catch(e => failures.push(`script stopped: ${e.message}`)).finally(() => {
+  if (failures.length) { console.error(`\n${failures.length} problem(s):\n` + failures.join('\n')); process.exit(1); }
+  console.log('\nno problems found'); process.exit(0);
+});

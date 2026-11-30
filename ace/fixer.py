@@ -203,10 +203,7 @@ def run(
             if not apply:
                 action.status = "would_change"
                 continue
-            backup = backups / site.domain / f"{post['id']}-{out.name}.html"
-            backup.parent.mkdir(parents=True, exist_ok=True)
-            if not backup.exists():  # keep the oldest copy if a run is repeated
-                backup.write_text(transform.backup_copy(post["raw"]))  # never Amazon's names or images
+            backup = _backup_file(backups / site.domain, post["id"], out.name, transform.backup_copy(post["raw"]))
             stored = wp.save(post["kind"], post["id"], new)
             if stored == post["raw"]:
                 action.status = "save_had_no_effect"
@@ -225,7 +222,8 @@ def run(
             continue
         errors_in_a_row[site.domain] = 0
         # What the engine saved, so a rollback can tell whether someone edited the post since.
-        saves.record(fingerprints or backups.parent / saves.SAVED, url, site.domain, post["id"], out.name, stored, str(backup))
+        saves.record(fingerprints or backups.parent / saves.SAVED, url, site.domain, post["id"], out.name, stored, str(backup),
+                     before=post["raw"])
         time.sleep(site.fix_pause or pause)
         targeted = set().union(*(CLEARS[f] for f in action.fixes))
         want, gone = verification.box_expectations(post["raw"], stored)
@@ -255,6 +253,23 @@ def run(
                     products.save_registry(reg, registry)
     write_log(out, actions)
     return actions
+
+
+def _backup_file(folder: Path, post_id: int, run: str, copy: str) -> Path:
+    """Write the backup of the body about to be saved and return its path: <id>-<run>.html, or
+    <id>-<run>-<n>.html when a repeated run finds a different body (an editor changed the post
+    since the run's first save), so every save can be undone on its own. A repeat that finds the
+    same body reuses the existing copy (the oldest one is kept)."""
+    folder.mkdir(parents=True, exist_ok=True)
+    n = 1
+    while True:
+        path = folder / (f"{post_id}-{run}.html" if n == 1 else f"{post_id}-{run}-{n}.html")
+        if not path.exists():
+            path.write_text(copy)
+            return path
+        if path.read_text() == copy:
+            return path
+        n += 1
 
 
 @contextmanager

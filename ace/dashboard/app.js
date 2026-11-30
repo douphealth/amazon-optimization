@@ -136,16 +136,26 @@ function prepare(data) {
   BY = new Map(P.map(p => [p.url, p]));
   // A page whose search clicks fell after an edit goes back on the queue, at the top, even if the engine fixed it.
   QUEUE = P.filter(p => p.score > 0 || REGRESS.has(p.url)).sort((a, b) => REGRESS.has(b.url) - REGRESS.has(a.url) || b.score - a.score);
-  FIXED = new Map(D.fixes.map(f => [f.url, f]));
-  // The edit ledger also records the daily box refresh: a page it shows as edited counts as fixed too.
-  D.edits.filter(e => FIX_CHANGES.has(e.change) && !FIXED.has(e.url)).forEach(e =>
-    FIXED.set(e.url, { url: e.url, site: e.site, status: "fixed", changes: e.change + (e.asins ? " | " + e.asins : ""), date: e.date, source: "ledger" }));
+  FIXED = buildFixed(D.fixes, D.edits);
   D.sites.forEach((s, i) => { s.worst = Math.min(4, ...P.filter(p => p.site === i && p.fix).map(p => p.sev)); });
 }
 const issue = code => D.issues[code] || { label: code.replace(/_/g, " "), severity: "info", action: "", group: "search" };
 const gh = path => (D.repository ? `https://github.com/${D.repository}${path}` : "");
 const slugOf = p => { try { return new URL(p.url).pathname.replace(/^\/|\/$/g, "").replace(/\//g, "__") || "home"; } catch { return "home"; } };
 const FIX_CHANGES = new Set(["box_added", "box_updated", "rel_added", "disclosure_added", "blocked_repointed"]);
+const normUrl = u => { try { const x = new URL(u); return x.host.toLowerCase().replace(/^www\./, "") + x.pathname.replace(/\/+$/, ""); } catch { return u; } };
+/* Pages the engine changed: the fix logs, plus the edit ledger (it also records the daily box refresh).
+   A page whose newest ledger row (by date, then ledger order) is a rollback made on or after a change
+   is no longer fixed: the rollback undid it. */
+function buildFixed(fixes, edits) {
+  const newest = new Map();
+  edits.forEach(e => { const k = normUrl(e.url), n = newest.get(k); if (!n || e.date >= n.date) newest.set(k, e); });
+  const rolledBack = (url, date) => { const n = newest.get(normUrl(url)); return !!n && n.change === "rollback" && n.date >= (date || ""); };
+  const fixed = new Map(fixes.filter(f => !rolledBack(f.url, f.date)).map(f => [f.url, f]));
+  edits.filter(e => FIX_CHANGES.has(e.change) && !fixed.has(e.url) && !rolledBack(e.url, e.date)).forEach(e =>
+    fixed.set(e.url, { url: e.url, site: e.site, status: "fixed", changes: e.change + (e.asins ? " | " + e.asins : ""), date: e.date, source: "ledger" }));
+  return fixed;
+}
 const engineFixed = p => FIXED.get(p.url)?.status === "fixed" && !REGRESS.has(p.url);
 const handled = p => engineFixed(p) || !!DONE[p.url];
 

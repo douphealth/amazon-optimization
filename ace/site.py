@@ -539,16 +539,31 @@ def _folder_date(folder: Path) -> str:
     return m.group(0) if m else folder.name
 
 
-def all_fixes(dirs: list[Path], refreshes: list[Path] | None = None) -> list[dict]:
+def _rolled_back(edits: list[dict]) -> dict[str, str]:
+    """{norm_url: date} for pages whose newest edit-ledger row is a rollback. The newest row is the
+    latest date, then the later one in the list (load_edits keeps the ledger's order within a day)."""
+    newest: dict[str, tuple] = {}
+    for i, e in enumerate(edits):
+        key = norm_url(e.get("url") or "")
+        if key not in newest or (e.get("date") or "", i) >= newest[key][:2]:
+            newest[key] = (e.get("date") or "", i, e.get("change"))
+    return {k: date for k, (date, _, change) in newest.items() if change == "rollback"}
+
+
+def all_fixes(dirs: list[Path], refreshes: list[Path] | None = None, edits: list[dict] | None = None) -> list[dict]:
     """Every page change the engine made, from every report and every daily box refresh, newest
-    first; one row per page (its most recent change)."""
+    first; one row per page (its most recent change). With the edit ledger (`edits`, as
+    dashdata.load_edits returns it), a page rolled back on or after its most recent change is left out."""
     folders = sorted([(d, "weekly") for d in dirs] + [(d, "daily refresh") for d in refreshes or []],
                      key=lambda f: (_folder_date(f[0]), f[1] == "daily refresh"))
+    rolled = _rolled_back(edits or [])
     seen, out = set(), []
     for folder, source in reversed(folders):
         for r in _csv(folder / "fix-log.csv"):
             if r.get("status") in ("fixed", "saved_but_live_page_unchanged", "live_stale_cache", "live_unverified") and r["url"] not in seen:
                 seen.add(r["url"])
+                if rolled.get(norm_url(r["url"]), "") >= _folder_date(folder):
+                    continue  # undone by `ace rollback`
                 out.append({**r, "report": folder.name, "date": _folder_date(folder), "source": source})
     return out
 
@@ -560,6 +575,7 @@ def build_data(cfg=None, reports: Path = Path("reports"), docs: Path = Path("doc
         raise SystemExit(f"No report with a pages.csv found under {reports}/")
     report = dirs[-1]
     rows = _csv(report / "pages.csv")
+    edits = dashdata.load_edits()  # the edit ledger: shown as is, and it tells which fixes a rollback undid
     previous = dirs[-2] if len(dirs) > 1 else None
     prev_by_site: dict[str, list[dict]] = {}
     for r in (_csv(previous / "pages.csv") if previous else []):
@@ -658,12 +674,12 @@ def build_data(cfg=None, reports: Path = Path("reports"), docs: Path = Path("doc
             } for c in codes
         },
         "attention": attention(sites, rows),
-        "fixes": all_fixes(dirs, refresh_dirs(reports)),
+        "fixes": all_fixes(dirs, refresh_dirs(reports), edits),
         "submissions": [{**r, "total": sites[index[r["site"]]]["submitted"]} for r in _csv(report / "indexnow-log.csv") if r["site"] in index],
         "notes": notes,
         # Optional signals: absent files give these empty values, and the dashboard shows nothing extra.
         "alerts": dashdata.load_alerts(), "health": dashdata.load_health(), "lift": dashdata.load_lift(),
-        "edits": dashdata.load_edits(), "removed_boxes": dashdata.removed_boxes(), "action_packs": dashdata.action_packs(),
+        "edits": edits, "removed_boxes": dashdata.removed_boxes(), "action_packs": dashdata.action_packs(),
     }
 
 

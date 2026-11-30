@@ -1,0 +1,310 @@
+"""Optional dashboard signals, and the checks data.json must pass before it is published.
+
+The engine's other parts write these files when they run; the dashboard shows them when they
+exist and stays exactly as it was when they do not:
+
+    data/alerts.json             open alerts (missed schedule, run that did nothing, regressions...)
+    data/health.json             what the last run really did, step by step
+    data/lift.json               search clicks before and after each edit
+    data/edits.csv               the append-only edit ledger (weekly fixes and daily box refreshes)
+    data/products/boxes.json     boxes an editor removed (never put back)
+    data/actionpacks/<domain>.md copy-paste packs for sites the engine cannot edit
+
+`validate()` runs on every build. A data file that is malformed, too large or carries Amazon
+product content (image URLs, prices beside product IDs, product names) stops the build, so the
+host keeps serving the last good dashboard. Standard library only.
+"""
+from __future__ import annotations
+
+import csv
+import json
+import re
+from pathlib import Path
+
+SEVERITIES = ("critical", "warning", "info")
+LIFT_STATUSES = ("pending", "insufficient_data", "no_change", "improved", "regression")
+EDIT_FIELDS = ("date", "site", "url", "post_id", "change", "asins", "run", "detail")
+
+WARN_BYTES = 1_500_000   # above this the build warns: the page gets slow on a phone
+MAX_BYTES = 5_000_000    # above this the build fails
+
+# data.json may name products by ASIN only. Anything else Amazon returns stays out of the repository.
+AMAZON_IMAGE = re.compile(r"(?:m\.media-amazon\.com|images-amazon\.com|ssl-images-amazon\.com)", re.I)
+ASIN = re.compile(r"\bB0[0-9A-Z]{8}\b")
+PRICE = re.compile(r"(?:\$|US\$|USD\s?)\s?\d")
+PRICE_WINDOW = 80  # characters either side of an ASIN in which a price is not allowed
+PRODUCT_KEYS = {"title", "name", "display_name", "product_title", "product_name", "image", "image_url", "images",
+                "price", "prices", "list_price", "savings", "features"}
+
+REQUIRED = {"generated": str, "sites": list, "cols": list, "pages": list, "issues": dict, "attention": list,
+            "fixes": list, "submissions": list, "notes": list, "history": list}
+OPTIONAL = {"previous": str, "repository": str, "auto_fix": list, "trend": dict, "coverage_advice": dict,
+            "last_run": dict, "pull_status": dict, "drafts": dict, "boxes": dict, "product_boxes": dict,
+            "box_plan": dict, "alerts": dict, "health": dict, "lift": dict, "edits": list,
+            "removed_boxes": dict, "action_packs": list}
+
+
+class DataError(ValueError):
+    """data.json is not fit to publish. `problems` lists every reason."""
+
+    def __init__(self, problems: list[str]):
+        super().__init__("; ".join(problems))
+        self.problems = problems
+
+
+def _type_name(t) -> str:
+    return {str: "text", list: "a list", dict: "an object"}.get(t, t.__name__)
+
+
+def _walk(value, path="data"):
+    """Every dict inside value, with a readable path to it."""
+    if isinstance(value, dict):
+        yield path, value
+        for k, v in value.items():
+            yield from _walk(v, f"{path}.{k}")
+    elif isinstance(value, list):
+        for i, v in enumerate(value):
+            yield from _walk(v, f"{path}[{i}]")
+
+
+def forbidden_content(data, raw: str | None = None) -> list[str]:
+    """Amazon product content that must never be published: image URLs, a price written next to an
+    ASIN, or a product name stored beside an ASIN."""
+    raw = raw if raw is not None else json.dumps(data, separators=(",", ":"))
+    problems = []
+    image = AMAZON_IMAGE.search(raw)
+    if image:
+        problems.append(f"Amazon image URL ({image.group(0)}) at character {image.start()}")
+    for m in ASIN.finditer(raw):
+        near = raw[max(0, m.start() - PRICE_WINDOW):m.end() + PRICE_WINDOW]
+        if PRICE.search(near):
+            problems.append(f"a price next to ASIN {m.group(0)}")
+            break
+    for path, d in _walk(data):
+        if "asin" in d or "asins" in d:
+            extra = sorted(PRODUCT_KEYS & set(d))
+            if extra:
+                problems.append(f"{path} stores {', '.join(extra)} beside an ASIN (only ASINs may be published)")
+                break
+    return problems
+
+
+def validate(data, raw: str | None = None) -> list[str]:
+    """Check data.json before it is written. Returns warnings; raises DataError listing every problem."""
+    if not isinstance(data, dict):
+        raise DataError(["data.json must be an object"])
+    problems: list[str] = []
+    warnings: list[str] = []
+    for key, t in REQUIRED.items():
+        if key not in data:
+            problems.append(f"missing {key}")
+        elif not isinstance(data[key], t):
+            problems.append(f"{key} must be {_type_name(t)}")
+    for key, t in OPTIONAL.items():
+        if data.get(key) is not None and not isinstance(data[key], t):
+            problems.append(f"{key} must be {_type_name(t)} or absent")
+    if problems:
+        raise DataError(problems)
+
+    sites, cols = data["sites"], data["cols"]
+    for i, s in enumerate(sites):
+        if not isinstance(s, dict) or not isinstance(s.get("domain"), str) or not isinstance(s.get("name"), str):
+            problems.append(f"sites[{i}] needs a domain and a name")
+        elif not isinstance(s.get("issues", {}), dict):
+            problems.append(f"sites[{i}].issues must be an object")
+    for i, row in enumerate(data["pages"]):
+        if not isinstance(row, list) or len(row) != len(cols):
+            problems.append(f"pages[{i}] has {len(row) if isinstance(row, list) else 'no'} values for {len(cols)} columns")
+            break
+        if "site" in cols and not (isinstance(row[cols.index("site")], int) and 0 <= row[cols.index("site")] < len(sites)):
+            problems.append(f"pages[{i}] names a site that is not in sites")
+            break
+    for i, a in enumerate((data.get("alerts") or {}).get("alerts") or []):
+        if not isinstance(a, dict) or not a.get("title") or a.get("severity") not in SEVERITIES:
+            problems.append(f"alerts[{i}] needs a title and a severity of {', '.join(SEVERITIES)}")
+            break
+    if data.get("alerts") is not None and not isinstance(data["alerts"].get("alerts", []), list):
+        problems.append("alerts.alerts must be a list")
+    if data.get("health") is not None and not isinstance((data["health"].get("run") or {}).get("steps", {}), dict):
+        problems.append("health.run.steps must be an object")
+    if data.get("lift") is not None:
+        for key in ("edits", "cohorts"):
+            if not isinstance(data["lift"].get(key, []), list):
+                problems.append(f"lift.{key} must be a list")
+        for i, e in enumerate(data["lift"].get("edits") or []):
+            if not isinstance(e, dict) or e.get("status") not in LIFT_STATUSES:
+                problems.append(f"lift.edits[{i}] has an unknown status")
+                break
+
+    raw = raw if raw is not None else json.dumps(data, separators=(",", ":"))
+    size = len(raw.encode())
+    if size > MAX_BYTES:
+        problems.append(f"data.json is {size / 1e6:.1f} MB, over the {MAX_BYTES / 1e6:.0f} MB limit")
+    elif size > WARN_BYTES:
+        warnings.append(f"data.json is {size / 1e6:.1f} MB; above {WARN_BYTES / 1e6:.1f} MB it loads slowly on a phone")
+    problems += forbidden_content(data, raw)
+    if problems:
+        raise DataError(problems)
+    return warnings
+
+
+# ---------- optional sections ----------
+
+def _json(path: Path):
+    """The file's JSON, or None when it is missing or unreadable (a broken optional file must not
+    cost the whole dashboard)."""
+    if not path.exists():
+        return None
+    try:
+        return json.loads(path.read_text())
+    except (ValueError, OSError) as exc:
+        print(f"dashboard: ignoring {path}: {exc}")
+        return None
+
+
+def _str(v) -> str:
+    return "" if v is None else str(v)
+
+
+def load_alerts(root: Path = Path("data")) -> dict | None:
+    raw = _json(root / "alerts.json")
+    if not isinstance(raw, dict):
+        return None
+    alerts = []
+    for a in raw.get("alerts") or []:
+        if not isinstance(a, dict) or not a.get("title"):
+            continue
+        sev = a.get("severity") if a.get("severity") in SEVERITIES else "warning"
+        alerts.append({"key": _str(a.get("key")), "severity": sev, "title": _str(a["title"]), "body": _str(a.get("body")),
+                       "urls": [_str(u) for u in a.get("urls") or [] if u][:50], "since": _str(a.get("since"))})
+    alerts.sort(key=lambda a: SEVERITIES.index(a["severity"]))
+    return {"generated": _str(raw.get("generated")), "alerts": alerts}
+
+
+def load_health(root: Path = Path("data")) -> dict | None:
+    raw = _json(root / "health.json")
+    if not isinstance(raw, dict):
+        return None
+    run = raw.get("run") if isinstance(raw.get("run"), dict) else {}
+    steps = run.get("steps") if isinstance(run.get("steps"), dict) else {}
+    return {"generated": _str(raw.get("generated")),
+            "run": {"workflow": _str(run.get("workflow")), "event": _str(run.get("event")),
+                    "steps": {_str(k): _str(v) for k, v in steps.items()}},
+            "did_work": bool(raw.get("did_work")), "breaker_tripped": bool(raw.get("breaker_tripped")),
+            "stale_sources": [_str(s) for s in raw.get("stale_sources") or []],
+            "creators_calls": int(raw.get("creators_calls") or 0)}
+
+
+def load_lift(root: Path = Path("data")) -> dict | None:
+    raw = _json(root / "lift.json")
+    if not isinstance(raw, dict):
+        return None
+    edits = []
+    for e in raw.get("edits") or []:
+        if isinstance(e, dict) and e.get("url"):
+            edits.append({"url": _str(e["url"]), "site": _str(e.get("site")), "date": _str(e.get("date")),
+                          "change": _str(e.get("change")),
+                          "status": e.get("status") if e.get("status") in LIFT_STATUSES else "pending",
+                          "windows": e.get("windows") if isinstance(e.get("windows"), dict) else {}})
+    cohorts = [{"site": _str(c.get("site")), "change": _str(c.get("change")), "n": int(c.get("n") or 0),
+                "status": c.get("status") if c.get("status") in LIFT_STATUSES else "pending", "detail": _str(c.get("detail"))}
+               for c in raw.get("cohorts") or [] if isinstance(c, dict)]
+    through = raw.get("data_through") if isinstance(raw.get("data_through"), dict) else {}
+    return {"generated": _str(raw.get("generated")), "data_through": {k: _str(v) for k, v in through.items()},
+            "edits": edits, "cohorts": cohorts}
+
+
+def load_edits(path: Path = Path("data/edits.csv")) -> list[dict]:
+    """The edit ledger, newest first. Uses ace.ledger when it is present, else reads the CSV itself."""
+    if not path.exists():
+        return []
+    rows = None
+    try:
+        from . import ledger  # written by the edit-ledger part of the engine
+        rows = list(ledger.load(path))
+    except Exception:
+        rows = None
+    if rows is None:
+        with path.open(newline="") as f:
+            rows = list(csv.DictReader(f))
+    out = [{k: _str(r.get(k)) for k in EDIT_FIELDS} for r in rows if isinstance(r, dict) and r.get("url")]
+    out.sort(key=lambda r: r["date"], reverse=True)  # stable: same-day rows keep the ledger's order
+    return out
+
+
+def removed_boxes(registry: Path = Path("data/products/boxes.json")) -> dict:
+    """Boxes an editor took out of a post. The engine never puts them back."""
+    reg = _json(registry)
+    if not isinstance(reg, dict):
+        return {}
+    return {url: {"asins": list(r.get("asins") or []), "run": _str(r.get("run")), "removed": _str(r.get("removed_by_editor"))}
+            for url, r in reg.items() if isinstance(r, dict) and r.get("removed_by_editor")}
+
+
+def action_packs(root: Path = Path("data/actionpacks")) -> list[dict]:
+    """[{domain, path, title}] for every action pack in the repository (linked, never inlined)."""
+    if not root.is_dir():
+        return []
+    index = _json(root / "index.json")
+    index = index if isinstance(index, dict) else {}
+    out = []
+    for f in sorted(root.glob("*.md")):
+        first = next((line for line in f.read_text(errors="replace").splitlines() if line.strip()), "")
+        meta = index.get(f.stem) if isinstance(index.get(f.stem), dict) else {}
+        out.append({"domain": f.stem, "path": f.as_posix(), "title": first.lstrip("# ").strip()[:160] or f.stem,
+                    "generated": _str(meta.get("generated") or index.get("generated"))})
+    return out
+
+
+def site_options(path: Path = Path("sites.yaml")) -> dict[str, dict]:
+    """Per-site options read straight from sites.yaml, so the dashboard does not depend on which
+    of them the config loader knows yet (onelink, noindex_ok, cloudflare_zone, purge)."""
+    if not path.exists():
+        return {}
+    try:
+        import yaml
+        raw = yaml.safe_load(path.read_text()) or {}
+    except Exception:
+        return {}
+    return {e["domain"]: e for e in raw.get("sites") or [] if isinstance(e, dict) and e.get("domain")}
+
+
+def _yes(v) -> bool:
+    return v is True or str(v).strip().lower() in ("1", "true", "yes")
+
+
+def _tags(v) -> list[str]:
+    if isinstance(v, (list, tuple)):
+        return [str(t) for t in v if t]
+    return [t for t in re.split(r"[\s,;]+", str(v or "")) if t]
+
+
+def audit_flags(report: Path) -> dict[str, dict]:
+    """{page url: {onelink, native_ads, native_ads_tags}} from the raw audit, when it was kept."""
+    raw = _json(report / "audit.json")
+    out: dict[str, dict] = {}
+    for pages in ((raw or {}).get("pages") or {}).values():
+        for p in pages:
+            if isinstance(p, dict) and p.get("url") and any(k in p for k in ("onelink", "native_ads")):
+                out[p["url"]] = {k: p.get(k) for k in ("onelink", "native_ads", "native_ads_tags")}
+    return out
+
+
+def onelink_status(rows: list[dict], flags: dict[str, dict], config: dict | None) -> dict:
+    """What the audit saw of OneLink and Native Shopping Ads on one site, and what sites.yaml says.
+    `checked` is False when this report carries no such fields (older audits)."""
+    seen = [{**r, **flags.get(r.get("url"), {})} for r in rows]
+    seen = [r for r in seen if "onelink" in r or "native_ads" in r]
+    tags = sorted({t for r in seen for t in _tags(r.get("native_ads_tags"))})
+    cfg = config if isinstance(config, dict) else None
+    return {
+        "checked": bool(seen),
+        "pages": sum(1 for r in seen if _yes(r.get("onelink"))),
+        "native_ads": sum(1 for r in seen if _yes(r.get("native_ads"))),
+        "native_ads_tags": tags,
+        "config": None if not cfg else {
+            "ad_instance_id": _str(cfg.get("ad_instance_id")),
+            "regional_tags": {_str(k): _str(v) for k, v in (cfg.get("regional_tags") or {}).items()},
+            "verified": _str(cfg.get("verified")),
+        },
+    }

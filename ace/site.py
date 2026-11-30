@@ -23,6 +23,8 @@ from urllib.parse import urlsplit
 
 from .fixer import CLEARS
 from .config import norm_url
+from . import dashdata
+from .dashdata import DataError, validate  # noqa: F401  (site.validate is the build's data check)
 from .report import INDEXATION, ISSUE_TEXT
 
 ASSETS = Path(__file__).parent / "dashboard"
@@ -201,8 +203,18 @@ def _num(value) -> float:
         return 0.0
 
 
+REPORT_NAME = re.compile(r"^\d{4}-\d{2}-\d{2}")
+
+
 def report_dirs(root: Path) -> list[Path]:
-    return sorted(d for d in root.iterdir() if d.is_dir() and (d / "pages.csv").exists()) if root.exists() else []
+    """Audit reports, oldest first. Only folders named by date count: the daily box refresh writes
+    reports/refresh-<date>/, which must never become "the latest report"."""
+    return sorted(d for d in root.iterdir() if d.is_dir() and REPORT_NAME.match(d.name) and (d / "pages.csv").exists()) if root.exists() else []
+
+
+def refresh_dirs(root: Path) -> list[Path]:
+    """Daily box-refresh folders (reports/refresh-<date>/), oldest first. They hold a fix log only."""
+    return sorted(d for d in root.glob("refresh-*") if d.is_dir() and (d / "fix-log.csv").exists()) if root.exists() else []
 
 
 def repository_public(slug: str) -> bool | None:
@@ -518,15 +530,22 @@ def links_by_page(report: Path) -> dict[str, list[list]]:
     return out
 
 
-def all_fixes(dirs: list[Path]) -> list[dict]:
-    """Every page change the engine made, from every report, newest report first; one row per page
-    (its most recent change)."""
+def _folder_date(folder: Path) -> str:
+    m = re.search(r"\d{4}-\d{2}-\d{2}", folder.name)
+    return m.group(0) if m else folder.name
+
+
+def all_fixes(dirs: list[Path], refreshes: list[Path] | None = None) -> list[dict]:
+    """Every page change the engine made, from every report and every daily box refresh, newest
+    first; one row per page (its most recent change)."""
+    folders = sorted([(d, "weekly") for d in dirs] + [(d, "daily refresh") for d in refreshes or []],
+                     key=lambda f: (_folder_date(f[0]), f[1] == "daily refresh"))
     seen, out = set(), []
-    for folder in reversed(dirs):
+    for folder, source in reversed(folders):
         for r in _csv(folder / "fix-log.csv"):
             if r.get("status") in ("fixed", "saved_but_live_page_unchanged") and r["url"] not in seen:
                 seen.add(r["url"])
-                out.append({**r, "report": folder.name})
+                out.append({**r, "report": folder.name, "date": _folder_date(folder), "source": source})
     return out
 
 
@@ -558,6 +577,8 @@ def build_data(cfg=None, reports: Path = Path("reports"), docs: Path = Path("doc
                 stats = site_stats(grouped[d])
                 history[d].append({"date": folder.name, **{k: stats[k] for k in TREND}})
     conf = {s.domain: s for s in cfg.sites} if cfg else {}
+    options = dashdata.site_options()
+    flags = dashdata.audit_flags(report)
     by_site: dict[str, list[dict]] = {d: [] for d in domains}
     for r in rows:
         by_site[r["site"]].append(r)
@@ -586,6 +607,7 @@ def build_data(cfg=None, reports: Path = Path("reports"), docs: Path = Path("doc
             "new_pages": len({r["url"] for r in by_site[d]} - {r["url"] for r in prev_by_site[d]}) if d in prev_by_site else None,
             "gone_pages": len({r["url"] for r in prev_by_site[d]} - {r["url"] for r in by_site[d]}) if d in prev_by_site else None,
         })
+        s["onelink"] = dashdata.onelink_status(by_site[d], flags, getattr(conf.get(d), "onelink", None) or options.get(d, {}).get("onelink"))
         s["ga_health"] = ga_health(s["ga"], (s["google_clicks_28"] or 0) + (s["bing_clicks_28"] or 0) if s["has_gsc"] or s["has_bing"] else None,
                                    service_account_email())
         sites.append(s)
@@ -632,9 +654,12 @@ def build_data(cfg=None, reports: Path = Path("reports"), docs: Path = Path("doc
             } for c in codes
         },
         "attention": attention(sites, rows),
-        "fixes": all_fixes(dirs),
+        "fixes": all_fixes(dirs, refresh_dirs(reports)),
         "submissions": [{**r, "total": sites[index[r["site"]]]["submitted"]} for r in _csv(report / "indexnow-log.csv") if r["site"] in index],
         "notes": notes,
+        # Optional signals: absent files give these empty values, and the dashboard shows nothing extra.
+        "alerts": dashdata.load_alerts(), "health": dashdata.load_health(), "lift": dashdata.load_lift(),
+        "edits": dashdata.load_edits(), "removed_boxes": dashdata.removed_boxes(), "action_packs": dashdata.action_packs(),
     }
 
 
@@ -642,13 +667,19 @@ def build(out: Path, cfg=None, reports: Path = Path("reports"), docs: Path = Pat
           gsc: Path = Path("data/gsc"), ga4: Path = Path("data/ga4"), bing: Path = Path("data/bing"),
           mirrors: list[Path] | None = None) -> Path:
     data = build_data(cfg, reports, docs, state, gsc, ga4, bing)
+    raw = json.dumps(data, separators=(",", ":"))
+    try:  # before anything is written: a bad build must leave the last good dashboard in place
+        for warning in validate(data, raw):
+            print(f"dashboard warning: {warning}")
+    except DataError as exc:
+        raise SystemExit("dashboard not built, data.json failed its checks:\n  " + "\n  ".join(exc.problems)) from None
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
     for asset in sorted(ASSETS.iterdir()):
         if asset.is_file():
             shutil.copy(asset, out / asset.name)
-    (out / "data.json").write_text(json.dumps(data, separators=(",", ":")))
+    (out / "data.json").write_text(raw)
     report = report_dirs(reports)[-1]
     (out / "links.json").write_text(json.dumps(links_by_page(report), separators=(",", ":")))
     domains = [s["domain"] for s in data["sites"]]

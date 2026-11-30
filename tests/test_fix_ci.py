@@ -111,3 +111,64 @@ def test_registry_merge_removal_wins_over_a_bookkeeping_only_change():
     assert registry_merge.merge(base, {}, rebuilt) == rebuilt  # a real change on the other side is kept
     flagged = {"u": {**base["u"], "removed_by_editor": "2026-11-29"}}
     assert registry_merge.merge(base, {}, flagged) == flagged
+
+
+# ---------- plan-new --verify and the Creators breaker ----------
+
+class _Client:
+    def __init__(self, calls, failures=0, broken=False):
+        self.calls, self.failures, self.broken = calls, failures, broken
+
+
+def _plan_new_env(tmp_path, monkeypatch, client, verify):
+    from ace import amazon, cli, planner
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "sites.yaml").write_text("sites:\n  - domain: example.com\n")
+    monkeypatch.setenv("GITHUB_RUN_ID", "555")
+    monkeypatch.setattr(amazon.Creators, "from_env", classmethod(lambda cls, **kw: client))
+    monkeypatch.setattr(planner, "latest_report", lambda out=None, **kw: tmp_path)
+    monkeypatch.setattr(planner, "load_pages", lambda folder: {})
+    monkeypatch.setattr(planner, "plan_new", lambda *a, **kw: {})
+    monkeypatch.setattr(planner, "verify", verify)
+    return cli
+
+
+def test_plan_new_verify_records_its_creators_calls_and_breaker(tmp_path, monkeypatch):
+    client = _Client(calls=9, failures=3, broken=True)
+    cli = _plan_new_env(tmp_path, monkeypatch, client, lambda plan, c, tag_for, **kw: {"checked": 0})
+    cli.main(["plan-new", "--verify"])
+    h = health.build({"plan": "success:"}, "Weekly commission audit", "schedule",
+                     breaker=health._read_json(tmp_path / "data" / "amazon-breaker.json"), run_id="555", data_root=tmp_path)
+    assert h["breaker_tripped"] is True and h["creators_calls"] == 9
+    assert "breaker:weekly-commission-audit" in [a.key for a in alerts.run_alerts(h)[0]]
+    # the fix step of the same run has its own client: the run's totals cover both, the trip is kept
+    health.record_creators(_Client(calls=2), "fix", Path("reports/2026-11-30"), path=tmp_path / "data" / "amazon-breaker.json")
+    after = health._read_json(tmp_path / "data" / "amazon-breaker.json")
+    h = health.build({"fix": "success:"}, "Weekly", "schedule", breaker=after, run_id="555", data_root=tmp_path)
+    assert h["creators_calls"] == 11 and h["breaker_tripped"] is True
+    assert set(after["commands"]) == {"plan-new", "fix"}
+
+
+def test_plan_new_verify_records_even_when_verify_raises(tmp_path, monkeypatch):
+    import pytest
+
+    def boom(plan, client, tag_for, **kw):
+        client.calls, client.broken = 4, True
+        raise RuntimeError("critic crashed")
+    cli = _plan_new_env(tmp_path, monkeypatch, _Client(calls=0), boom)
+    with pytest.raises(RuntimeError):
+        cli.main(["plan-new", "--verify"])
+    breaker = health._read_json(tmp_path / "data" / "amazon-breaker.json")
+    assert breaker["breaker_tripped"] is True and breaker["creators_calls"] == 4 and breaker["run_id"] == "555"
+
+
+def test_record_creators_starts_afresh_for_another_run_and_counts_a_command_once(tmp_path, monkeypatch):
+    path = tmp_path / "amazon-breaker.json"
+    monkeypatch.setenv("GITHUB_RUN_ID", "1")
+    health.record_creators(_Client(calls=5, broken=True), "fix", Path("reports/a"), path)
+    monkeypatch.setenv("GITHUB_RUN_ID", "2")
+    health.record_creators(_Client(calls=3), "refresh-boxes", Path("reports/b"), path)
+    client = _Client(calls=7)
+    health.record_creators(client, "refresh-boxes", Path("reports/b"), path)  # same client, later total
+    data = json.loads(path.read_text())
+    assert data["creators_calls"] == 7 and data["breaker_tripped"] is False and list(data["commands"]) == ["refresh-boxes"]

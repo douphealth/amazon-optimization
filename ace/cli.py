@@ -443,7 +443,10 @@ def cmd_plan_new(cfg, args) -> None:
         else:
             domains = {s.domain for s in cfg.sites}
             tag_for = lambda d: ((cfg.site(d).tags if d in domains else []) or [cfg.default_tag])[0]
-            counts = planner.verify(plan, client, tag_for)
+            try:
+                counts = planner.verify(plan, client, tag_for)
+            finally:  # the run's Creators calls and breaker, for `ace health` and the breaker alert
+                _record_creators(client, "plan-new", args.out)
             print(f"verify: {counts} ({client.calls} Creators API calls)")
     planner.save(plan)
     boxed = [e for e in plan.values() if e["box"]]

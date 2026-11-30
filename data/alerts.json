@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-30T14:09:40+00:00",
+ "generated": "2026-11-30T14:34:35+00:00",
  "alerts": [
   {
    "key": "ga4-organic:efficientgptprompts.com",
@@ -19,13 +19,14 @@
   }
  ],
  "checked": [
-  "breaker:weekly-commission-audit",
+  "breaker:daily-product-box-refresh",
   "ga4-organic",
   "link-loss",
   "noindex",
   "regression",
-  "run-failed:weekly-commission-audit",
-  "run-idle:weekly-commission-audit",
+  "run-failed:daily-product-box-refresh",
+  "run-idle:daily-product-box-refresh",
+  "schedule:daily",
   "schedule:weekly",
   "stale-data"
  ]

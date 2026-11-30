@@ -1,0 +1,618 @@
+{
+ "gearuptofit.com/compare/adidas-adios-pro-4-vs-asics-superblast-3": {
+  "url": "https://gearuptofit.com/compare/adidas-adios-pro-4-vs-asics-superblast-3/",
+  "box": true,
+  "topic": "adidas adios pro 4 vs asics superblast 3",
+  "why": "auto: from title",
+  "picks": [
+   {
+    "keywords": "adidas adios pro 4",
+    "index": "All",
+    "must": [
+     "adidas",
+     "adios",
+     "pro 4"
+    ],
+    "avoid": [
+     "compatible",
+     "replacement",
+     "protector"
+    ],
+    "role": ""
+   },
+   {
+    "keywords": "asics superblast 3",
+    "index": "All",
+    "must": [
+     "asics",
+     "superblast 3"
+    ],
+    "avoid": [
+     "compatible",
+     "replacement",
+     "protector"
+    ],
+    "role": ""
+   }
+  ],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/compare/adidas-boston-13-vs-adidas-adios-pro-4": {
+  "url": "https://gearuptofit.com/compare/adidas-boston-13-vs-adidas-adios-pro-4/",
+  "box": true,
+  "topic": "adidas boston 13 vs adidas adios pro 4",
+  "why": "auto: from title",
+  "picks": [
+   {
+    "keywords": "adidas boston 13",
+    "index": "All",
+    "must": [
+     "adidas",
+     "boston 13"
+    ],
+    "avoid": [
+     "compatible",
+     "replacement",
+     "protector"
+    ],
+    "role": ""
+   },
+   {
+    "keywords": "adidas adios pro 4",
+    "index": "All",
+    "must": [
+     "adidas",
+     "adios",
+     "pro 4"
+    ],
+    "avoid": [
+     "compatible",
+     "replacement",
+     "protector"
+    ],
+    "role": ""
+   }
+  ],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/fitness-and-health-calculators/weight-loss-calculation-tool": {
+  "url": "https://gearuptofit.com/fitness-and-health-calculators/weight-loss-calculation-tool/",
+  "box": false,
+  "topic": "",
+  "why": "auto: calculator page",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/fitness/cardio-vs-strength-training": {
+  "url": "https://gearuptofit.com/fitness/cardio-vs-strength-training/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/fitness/crossfit-workouts": {
+  "url": "https://gearuptofit.com/fitness/crossfit-workouts/",
+  "box": true,
+  "topic": "jump rope",
+  "why": "auto: from link text",
+  "picks": [
+   {
+    "keywords": "jump rope",
+    "index": "SportsAndOutdoors",
+    "must": [
+     "rope"
+    ],
+    "avoid": [],
+    "role": ""
+   },
+   {
+    "keywords": "dumbbells",
+    "index": "SportsAndOutdoors",
+    "must": [
+     "dumbbell"
+    ],
+    "avoid": [
+     "rack"
+    ],
+    "role": ""
+   },
+   {
+    "keywords": "kettlebell",
+    "index": "SportsAndOutdoors",
+    "must": [
+     "kettlebell"
+    ],
+    "avoid": [],
+    "role": ""
+   }
+  ],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/fitness/does-cycling-burn-belly-fat": {
+  "url": "https://gearuptofit.com/fitness/does-cycling-burn-belly-fat/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/fitness/how-to-recover-from-workouts": {
+  "url": "https://gearuptofit.com/fitness/how-to-recover-from-workouts/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/fitness/pre-workout-vs-post-workout": {
+  "url": "https://gearuptofit.com/fitness/pre-workout-vs-post-workout/",
+  "box": true,
+  "topic": "whey protein",
+  "why": "auto: from link text",
+  "picks": [
+   {
+    "keywords": "whey protein",
+    "index": "HealthPersonalCare",
+    "must": [
+     "whey"
+    ],
+    "avoid": [
+     "bar",
+     "shaker"
+    ],
+    "role": ""
+   }
+  ],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/fitness/what-are-the-top-exercises-for-belly-fat": {
+  "url": "https://gearuptofit.com/fitness/what-are-the-top-exercises-for-belly-fat/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/fitness/why-your-gym-needs-stationary-recumbent-bikes": {
+  "url": "https://gearuptofit.com/fitness/why-your-gym-needs-stationary-recumbent-bikes/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/health/ranking-the-best-vitamins-that-help-with-anxiety": {
+  "url": "https://gearuptofit.com/health/ranking-the-best-vitamins-that-help-with-anxiety/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/review/adidas-adizero-boston-13": {
+  "url": "https://gearuptofit.com/review/adidas-adizero-boston-13/",
+  "box": true,
+  "topic": "adidas adizero boston 13",
+  "why": "auto: from title",
+  "picks": [
+   {
+    "keywords": "adidas adizero boston 13",
+    "index": "All",
+    "must": [
+     "adidas",
+     "adizero",
+     "boston 13"
+    ],
+    "avoid": [
+     "compatible",
+     "replacement",
+     "protector"
+    ],
+    "role": ""
+   }
+  ],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/review/adidas-dropset-pro-hybrid": {
+  "url": "https://gearuptofit.com/review/adidas-dropset-pro-hybrid/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/review/apple-watch-series-10": {
+  "url": "https://gearuptofit.com/review/apple-watch-series-10/",
+  "box": true,
+  "topic": "apple watch series 10",
+  "why": "auto: from title",
+  "picks": [
+   {
+    "keywords": "apple watch series 10",
+    "index": "All",
+    "must": [
+     "apple",
+     "watch",
+     "series 10"
+    ],
+    "avoid": [
+     "compatible",
+     "replacement",
+     "protector"
+    ],
+    "role": ""
+   }
+  ],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/review/best-protein-for-crossfit": {
+  "url": "https://gearuptofit.com/review/best-protein-for-crossfit/",
+  "box": true,
+  "topic": "protein for crossfit",
+  "why": "auto: from title",
+  "picks": [
+   {
+    "keywords": "protein for crossfit",
+    "index": "All",
+    "must": [
+     "protein"
+    ],
+    "avoid": [],
+    "role": ""
+   }
+  ],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/review/hoka-skyward-x-2": {
+  "url": "https://gearuptofit.com/review/hoka-skyward-x-2/",
+  "box": true,
+  "topic": "hoka skyward x 2",
+  "why": "auto: from title",
+  "picks": [
+   {
+    "keywords": "hoka skyward x 2",
+    "index": "All",
+    "must": [
+     "hoka",
+     "skyward x 2"
+    ],
+    "avoid": [
+     "compatible",
+     "replacement",
+     "protector"
+    ],
+    "role": ""
+   }
+  ],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/shoes/brooks-cascadia-20": {
+  "url": "https://gearuptofit.com/shoe-finder/shoes/brooks-cascadia-20/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/watch-match/compare/amazfit-balance-2-vs-huawei-watch-gt-5-pro": {
+  "url": "https://gearuptofit.com/watch-match/compare/amazfit-balance-2-vs-huawei-watch-gt-5-pro/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/watch-match/compare/amazfit-t-rex-3-pro-vs-coros-apex-4-46mm": {
+  "url": "https://gearuptofit.com/watch-match/compare/amazfit-t-rex-3-pro-vs-coros-apex-4-46mm/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/watch-match/compare/amazfit-t-rex-3-pro-vs-coros-nomad": {
+  "url": "https://gearuptofit.com/watch-match/compare/amazfit-t-rex-3-pro-vs-coros-nomad/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/watch-match/compare/coros-nomad-vs-coros-pace-pro": {
+  "url": "https://gearuptofit.com/watch-match/compare/coros-nomad-vs-coros-pace-pro/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/watch-match/compare/fitbit-air-vs-fitbit-inspire-3": {
+  "url": "https://gearuptofit.com/watch-match/compare/fitbit-air-vs-fitbit-inspire-3/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/watch-match/compare/garmin-lily-2-active-vs-garmin-venu-sq-2": {
+  "url": "https://gearuptofit.com/watch-match/compare/garmin-lily-2-active-vs-garmin-venu-sq-2/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/watch-match/compare/garmin-lily-2-active-vs-garmin-vivoactive-6": {
+  "url": "https://gearuptofit.com/watch-match/compare/garmin-lily-2-active-vs-garmin-vivoactive-6/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/watch-match/compare/oneplus-watch-3-vs-samsung-galaxy-watch-8": {
+  "url": "https://gearuptofit.com/watch-match/compare/oneplus-watch-3-vs-samsung-galaxy-watch-8/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/watch-match/compare/polar-ignite-3-vs-samsung-galaxy-watch-8": {
+  "url": "https://gearuptofit.com/watch-match/compare/polar-ignite-3-vs-samsung-galaxy-watch-8/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/watch-match/compare/polar-pacer-pro-vs-suunto-run-2": {
+  "url": "https://gearuptofit.com/watch-match/compare/polar-pacer-pro-vs-suunto-run-2/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/watch-match/compare/withings-scanwatch-2-vs-withings-scanwatch-nova": {
+  "url": "https://gearuptofit.com/watch-match/compare/withings-scanwatch-2-vs-withings-scanwatch-nova/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/weight-loss/fat-protein-efficient-diet": {
+  "url": "https://gearuptofit.com/weight-loss/fat-protein-efficient-diet/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "micegoneguide.com/mouse-noises-in-walls-at-night": {
+  "url": "https://micegoneguide.com/mouse-noises-in-walls-at-night/",
+  "box": true,
+  "topic": "enclosed mouse traps",
+  "why": "auto: from page's Amazon searches, link text",
+  "picks": [
+   {
+    "keywords": "enclosed mouse traps",
+    "index": "ToolsAndHomeImprovement",
+    "must": [
+     "trap"
+    ],
+    "avoid": [
+     "bait refill"
+    ],
+    "role": ""
+   },
+   {
+    "keywords": "copper mesh rodent exclusion sealant",
+    "index": "ToolsAndHomeImprovement",
+    "must": [
+     "copper mesh"
+    ],
+    "avoid": [],
+    "role": ""
+   },
+   {
+    "keywords": "gloves",
+    "index": "All",
+    "must": [
+     "glove"
+    ],
+    "avoid": [],
+    "role": ""
+   }
+  ],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "micegoneguide.com/verified-mouse-control-tools-safety-gear": {
+  "url": "https://micegoneguide.com/verified-mouse-control-tools-safety-gear/",
+  "box": true,
+  "topic": "enclosed mouse traps",
+  "why": "auto: from page's Amazon searches, link text",
+  "picks": [
+   {
+    "keywords": "enclosed mouse traps",
+    "index": "ToolsAndHomeImprovement",
+    "must": [
+     "trap"
+    ],
+    "avoid": [
+     "bait refill"
+    ],
+    "role": ""
+   },
+   {
+    "keywords": "copper mesh rodent exclusion sealant",
+    "index": "ToolsAndHomeImprovement",
+    "must": [
+     "copper mesh"
+    ],
+    "avoid": [],
+    "role": ""
+   },
+   {
+    "keywords": "gloves",
+    "index": "All",
+    "must": [
+     "glove"
+    ],
+    "avoid": [],
+    "role": ""
+   }
+  ],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "plantastichaven.com/why-is-my-philodendron-turning-brown": {
+  "url": "https://plantastichaven.com/why-is-my-philodendron-turning-brown/",
+  "box": true,
+  "topic": "moisture meter",
+  "why": "auto: from link text",
+  "picks": [
+   {
+    "keywords": "moisture meter",
+    "index": "GardenAndOutdoor",
+    "must": [
+     "moisture"
+    ],
+    "avoid": [
+     "kids"
+    ],
+    "role": ""
+   }
+  ],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ }
+}

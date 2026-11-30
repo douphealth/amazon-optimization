@@ -39,6 +39,7 @@ SEVERITY = {
     "demand_page_not_in_google": "serious", "low_bing_ctr": "warning", "not_in_google": "warning",
     "google_canonical_mismatch": "warning", "bing_crawl_error": "warning", "google_verdict_outdated": "warning",
     "short_link_untagged": "critical", "short_link_foreign_tag": "warning",
+    "native_ads_foreign_tag": "critical", "onelink_config_mismatch": "warning",
 }
 ACTION = {
     "untagged_link": "Add the site's tracking ID to the link. Until then a sale through it earns nothing.",
@@ -70,6 +71,8 @@ ACTION = {
     "low_bing_ctr": "Rewrite the title and description so Bing searchers choose it.",
     "short_link_untagged": "The amzn.to link leads to Amazon with no tracking ID: a sale through it earns nothing. Replace it with a full product link carrying the site's tracking ID.",
     "short_link_foreign_tag": "The amzn.to link carries a tracking ID that is not this site's. Replace it with a full product link carrying the site's own tracking ID.",
+    "native_ads_foreign_tag": "Set amzn_assoc_tracking_id in the Native Shopping Ads script to this site's tracking ID. Until then sales through the widget earn this site nothing.",
+    "onelink_config_mismatch": "The page does not load the OneLink ad instance recorded in sites.yaml. Check in Associates Central which ad instance is yours, then fix the script or the sites.yaml entry.",
 }
 # What Google's URL Inspection states mean and what to do. Keys are Search Console's own wording.
 COVERAGE_ADVICE = {
@@ -97,12 +100,14 @@ SHORT = {
     "demand_page_not_in_google": "Demand, not in Google", "not_in_google": "Not in Google",
     "google_canonical_mismatch": "Google picked another URL", "bing_crawl_error": "Bing crawl error", "google_verdict_outdated": "Google verdict out of date", "low_bing_ctr": "Low Bing click-through",
     "short_link_untagged": "Short link, no tracking ID", "short_link_foreign_tag": "Short link, other ID",
+    "native_ads_foreign_tag": "Ad widget, other ID", "onelink_config_mismatch": "OneLink ad instance differs",
 }
 MONEY = {"demand_page_not_in_google",
     
     "untagged_link", "foreign_tag", "other_site_tag", "short_link", "missing_rel_sponsored", "no_disclosure",
     "search_links_only", "cloaked_links", "blocked_product", "earning_page_noindexed", "first_link_very_late",
     "first_link_late", "no_amazon_links", "short_link_untagged", "short_link_foreign_tag",
+    "native_ads_foreign_tag", "onelink_config_mismatch",
 }
 
 # Findings that cost clicks or commission and call for a change (the neutral "note" ones are left out).

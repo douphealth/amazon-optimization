@@ -78,7 +78,7 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
     With a product picker (Creators API credentials set), a page gets a product box when its
     product plan says so, when it links Amazon products late in the article, or when it already
     carries a generated box (kept current: dead products replaced, old text boxes upgraded)."""
-    programs = affiliates.default_programs() if programs is None else programs
+    programs = affiliates.usable_programs() if programs is None else programs
     actions = []
     for row in rows:
         if row.page.status != 200 or (sites and row.site.domain not in sites) or not row.site.wordpress:
@@ -126,7 +126,7 @@ def transform_post(cfg: Config, action: Action, raw: str, picker=None, programs=
     """Run the planned edits over a post body."""
     site, counts, html = action.row.site, Counter(), raw
     if programs is None:
-        programs = action.programs if action.programs is not None else affiliates.default_programs()
+        programs = action.programs if action.programs is not None else affiliates.usable_programs()
     site_tag = site.tags[0] if site.tags else ""
     if "blocked" in action.fixes:
         html, counts["blocked_links_repointed"], counts["blocked_links_left_for_review"] = (
@@ -208,7 +208,7 @@ def run(
     """Plan, apply and verify the fixes. With `edits` (the ledger, data/edits.csv), every save is
     appended to it, one row per kind of change. `programs`: the affiliate programs (default:
     data/affiliates/programs.yaml)."""
-    programs = affiliates.default_programs() if programs is None else programs
+    programs = affiliates.usable_programs() if programs is None else programs
     actions = plan(cfg, rows, sites, picker, programs)
     if require_login:  # unattended runs: leave sites alone unless their login is configured
         actions = [a for a in actions if auth_for(a.row.site.domain)]

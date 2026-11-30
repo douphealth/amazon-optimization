@@ -84,6 +84,27 @@ def test_default_programs_follow_the_file_and_a_missing_file_means_none(tmp_path
     assert [p.name for p in aff.default_programs(path)] == ["Writesonic"]
 
 
+def test_a_broken_programs_file_never_stops_the_audit_or_the_fixer(tmp_path, capsys):
+    path = tmp_path / "broken.yaml"
+    path.write_text(yaml.safe_dump({"programs": [_entry(link="https://evil.example/?via=x")]}))
+    with pytest.raises(aff.ProgramError):
+        aff.default_programs(path)
+    assert aff.usable_programs(path) == [] and aff.usable_programs(path) == []
+    assert capsys.readouterr().out.count("does not load") == 1  # said once, not once per page
+    path.write_text("programs: [unclosed")
+    assert aff.usable_programs(path) == []
+
+
+def test_reading_a_long_page_stays_fast():
+    import time
+    body = "".join(f'<h2>S{i}</h2><p>Text {i} on Writesonic, <a href="https://example.com/{i}">a link</a> <b>x</b>.</p>'
+                   f"<ul><li>one</li><li>two</li></ul><table><tr><td>a</td><td>b</td></tr></table>" for i in range(800))
+    started = time.perf_counter()
+    out, added = aff.link_mentions(body, PROGRAMS, AMFS)
+    aff.audit_html(f'<div class="entry-content">{body}</div>', PROGRAMS, AMFS)
+    assert [p.name for p in added] == ["Writesonic"] and time.perf_counter() - started < 2.0  # was quadratic: seconds per page
+
+
 # ---------- classify ----------
 
 @pytest.mark.parametrize("href, kind, name", [

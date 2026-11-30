@@ -23,9 +23,11 @@ import html as htmllib
 import json
 import re
 import time
+from bisect import bisect_right
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from itertools import accumulate
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
@@ -166,6 +168,21 @@ def default_programs(path: str | Path = PROGRAMS) -> list[Program]:
     return _CACHE[key]
 
 
+_WARNED: set = set()
+
+
+def usable_programs(path: str | Path = PROGRAMS) -> list[Program]:
+    """default_programs(), or none at all (said once) when programs.yaml does not load: a mistake in
+    that file must not stop the audit or the Amazon fixes. `ace affiliates` and the tests refuse it."""
+    try:
+        return default_programs(path)
+    except (ProgramError, yaml.YAMLError) as exc:
+        if str(path) not in _WARNED:
+            _WARNED.add(str(path))
+            print(f"{path} does not load, so no other affiliate program is used: {exc}")
+        return []
+
+
 # ---------- classify ----------
 
 # Tracking links of the affiliate networks, matched against "host/path?query". Each pattern names
@@ -216,7 +233,7 @@ def classify(href: str, programs: list[Program] | None = None) -> Hit | None:
     if parts.scheme.lower() not in ("http", "https", "") or not host:
         return None
     query = parse_qs(parts.query)
-    for program in default_programs() if programs is None else programs:
+    for program in usable_programs() if programs is None else programs:
         value = (query.get(program.id_param) or [""])[0]
         if program.owns(host) and value:
             return Hit("program", program.name, host, {program.id_param: value})
@@ -257,7 +274,8 @@ def _close(tokens: list, k: int, end: int) -> int:
     """Where the element opened by tokens[k] ends (after its end tag), counting nested elements of
     the same name. An element that never closes runs to `end`: excluded text stays excluded."""
     name, depth = tokens[k].name, 1
-    for tok in tokens[k + 1:]:
+    for j in range(k + 1, len(tokens)):
+        tok = tokens[j]
         if isinstance(tok, htmlscan.StartTag) and tok.name == name and not tok.self_closing:
             if name == "a":   # anchors do not nest: a new <a> closes the open one
                 return tok.start
@@ -273,7 +291,8 @@ def _container_end(tokens: list, k: int, end: int) -> int:
     """Where a <p>, <li> or <td> ends, including the end tags HTML lets an author leave out."""
     name = tokens[k].name
     if name == "p":
-        for tok in tokens[k + 1:]:
+        for j in range(k + 1, len(tokens)):
+            tok = tokens[j]
             if isinstance(tok, htmlscan.EndTag) and (tok.name == "p" or tok.name in P_PARENT_ENDS):
                 return tok.start
             if isinstance(tok, htmlscan.StartTag) and tok.name in P_CLOSERS:
@@ -281,7 +300,8 @@ def _container_end(tokens: list, k: int, end: int) -> int:
         return end
     lists, siblings = ({"ul", "ol"}, {"li"}) if name == "li" else ({"table"}, {"td", "th", "tr"})
     depth = 0
-    for tok in tokens[k + 1:]:
+    for j in range(k + 1, len(tokens)):
+        tok = tokens[j]
         if isinstance(tok, htmlscan.StartTag) and not tok.self_closing:
             if tok.name in lists:
                 depth += 1
@@ -297,67 +317,105 @@ def _container_end(tokens: list, k: int, end: int) -> int:
     return end
 
 
-def _inside(spans: list[tuple[int, int]], at: int) -> bool:
-    return any(s <= at < e for s, e in spans)
+class _Spans:
+    """Ranges [start, end) of the document; `at in spans` in O(log n), nested or overlapping ranges included."""
+
+    def __init__(self, spans):
+        spans = sorted(spans)
+        self.starts = [s for s, _ in spans]
+        self.reach = list(accumulate((e for _, e in spans), max))  # the furthest end among ranges starting so far
+
+    def __contains__(self, at: int) -> bool:
+        i = bisect_right(self.starts, at)
+        return i > 0 and self.reach[i - 1] > at
 
 
-@dataclass
 class _Doc:
-    tokens: list
-    segments: list[tuple[int, int]]   # text a mention may be linked in
-    anchors: list[tuple[str, str, bool]]  # (href, rel, in site chrome) of every anchor in the article
+    """A post body or a rendered page, read once: its anchors, and (when a mention is looked for)
+    the text a mention may be linked in."""
+
+    def __init__(self, html: str):
+        self.html = html
+        self.tokens = list(htmlscan.scan(html))
+        n, chrome, self.root = len(html), [], None
+        for k, tok in enumerate(self.tokens):
+            if not isinstance(tok, htmlscan.StartTag) or tok.self_closing or tok.name in VOID:
+                continue
+            if tok.name in CHROME:
+                chrome.append((tok.start, _close(self.tokens, k, n)))
+            if self.root is None and _classes(tok) & CONTENT_CLASSES:
+                self.root = (tok.start, _close(self.tokens, k, n))
+        self.chrome = _Spans(chrome)
+        self.anchors: list[tuple[str, str, bool]] = []  # (href, rel, in site chrome) of every anchor in the article
+        for tok in self.tokens:
+            if isinstance(tok, htmlscan.StartTag) and tok.name == "a" and self.in_root(tok.start):
+                href, rel = tok.attr("href"), tok.attr("rel")
+                self.anchors.append((htmllib.unescape(href.value or "") if href is not None else "",
+                                     (rel.value or "") if rel is not None else "", tok.start in self.chrome))
+        self._segments: list[tuple[int, int]] | None = None
+
+    def in_root(self, at: int) -> bool:
+        return self.root is None or self.root[0] <= at < self.root[1]
+
+    @property
+    def segments(self) -> list[tuple[int, int]]:
+        """Text a mention may be linked in, in document order: inside <p>, <li> or <td>, outside
+        every excluded element, raw text, shortcode tag and block another plugin owns."""
+        if self._segments is None:
+            self._segments = self._read_segments()
+        return self._segments
+
+    def _read_segments(self) -> list[tuple[int, int]]:
+        html, tokens, n = self.html, self.tokens, len(self.html)
+        excluded, containers = [], []
+        for k, tok in enumerate(tokens):
+            if not isinstance(tok, htmlscan.StartTag) or tok.self_closing or tok.name in VOID:
+                continue
+            ident = tok.attr("id")
+            if tok.name in EXCLUDE or _classes(tok) & EXCLUDE_CLASSES or (ident is not None and ident.value == "comments"):
+                excluded.append((tok.start, _close(tokens, k, n)))
+            if tok.name in CONTAINERS:
+                containers.append((tok.start, _container_end(tokens, k, n)))
+        excluded, containers = _Spans(excluded), _Spans(containers)
+        segments: list[tuple[int, int]] = []
+        blocks: list[str] = []
+        pos, raw = 0, False
+
+        def gap(start: int, end: int) -> None:
+            if (end <= start or raw or any(not htmlscan.core_block(b) for b in blocks) or not self.in_root(start)
+                    or start not in containers or start in excluded):
+                return
+            segments.extend(_without_shortcodes(html, start, end))
+
+        for tok in tokens:
+            gap(pos, tok.start)
+            if isinstance(tok, htmlscan.Comment):
+                block = htmlscan.BLOCK.match(tok.text)
+                if block:
+                    closing, name, self_closing = block.groups()
+                    if closing and name in blocks:
+                        del blocks[len(blocks) - 1 - blocks[::-1].index(name):]
+                    elif not closing and not self_closing:
+                        blocks.append(name)
+            raw = isinstance(tok, htmlscan.StartTag) and tok.name in htmlscan.RAW_TEXT and not tok.self_closing
+            pos = tok.end
+        gap(pos, n)
+        return segments
+
+    def mentions(self, program: "Program"):
+        """(start, end) of every mention of the program in linkable text, in document order."""
+        segments = self.segments
+        if not segments:
+            return
+        starts = [s for s, _ in segments]
+        for m in program.pattern.finditer(self.html):
+            i = bisect_right(starts, m.start()) - 1
+            if i >= 0 and m.end() <= segments[i][1]:
+                yield m.start(), m.end()
 
 
 def _read(html: str) -> _Doc:
-    tokens = list(htmlscan.scan(html))
-    n = len(html)
-    excluded, chrome, containers, root = [], [], [], None
-    for k, tok in enumerate(tokens):
-        if not isinstance(tok, htmlscan.StartTag) or tok.self_closing or tok.name in VOID:
-            continue
-        classes = _classes(tok)
-        ident = tok.attr("id")
-        if tok.name in EXCLUDE or classes & EXCLUDE_CLASSES or (ident is not None and ident.value == "comments"):
-            excluded.append((tok.start, _close(tokens, k, n)))
-        if tok.name in CHROME:
-            chrome.append((tok.start, _close(tokens, k, n)))
-        if tok.name in CONTAINERS:
-            containers.append((tok.start, _container_end(tokens, k, n)))
-        if root is None and classes & CONTENT_CLASSES:
-            root = (tok.start, _close(tokens, k, n))
-    in_root = (lambda at: root[0] <= at < root[1]) if root else (lambda at: True)
-
-    segments: list[tuple[int, int]] = []
-    blocks: list[str] = []
-    pos, raw = 0, False
-
-    def gap(start: int, end: int) -> None:
-        if (end <= start or raw or any(not htmlscan.core_block(b) for b in blocks) or not in_root(start)
-                or not _inside(containers, start) or _inside(excluded, start)):
-            return
-        segments.extend(_without_shortcodes(html, start, end))
-
-    for tok in tokens:
-        gap(pos, tok.start)
-        if isinstance(tok, htmlscan.Comment):
-            block = htmlscan.BLOCK.match(tok.text)
-            if block:
-                closing, name, self_closing = block.groups()
-                if closing and name in blocks:
-                    del blocks[len(blocks) - 1 - blocks[::-1].index(name):]
-                elif not closing and not self_closing:
-                    blocks.append(name)
-        raw = isinstance(tok, htmlscan.StartTag) and tok.name in htmlscan.RAW_TEXT and not tok.self_closing
-        pos = tok.end
-    gap(pos, n)
-
-    anchors = []
-    for tok in tokens:
-        if isinstance(tok, htmlscan.StartTag) and tok.name == "a" and in_root(tok.start):
-            href, rel = tok.attr("href"), tok.attr("rel")
-            anchors.append((htmllib.unescape(href.value or "") if href is not None else "",
-                            (rel.value or "") if rel is not None else "", _inside(chrome, tok.start)))
-    return _Doc(tokens, segments, anchors)
+    return _Doc(html)
 
 
 def _without_shortcodes(html: str, start: int, end: int):
@@ -398,11 +456,7 @@ def _plan(html: str, programs: list[Program], site: str, max_programs: int = MAX
     wanted = [p for p in mine if p.allowed_on(site) and p.name not in linked]
     if slots <= 0 or not wanted:
         return []
-    found = []
-    for program in wanted:
-        for start, end in doc.segments:
-            for m in program.pattern.finditer(html, start, end):
-                found.append((m.start(), m.end(), program))
+    found = [(start, end, program) for program in wanted for start, end in doc.mentions(program)]
     chosen: list[tuple[Program, int, int]] = []
     for start, end, program in sorted(found, key=lambda f: (f[0], -f[1])):
         if len(chosen) == slots:
@@ -432,7 +486,7 @@ def audit_html(html: str, programs: list[Program] | None, site: str, max_program
     """What the audit stores about a crawled page: its affiliate links outside site chrome
     [{program, href, rel_ok}] (program is the network's name for network links), and the programs
     link_mentions() would link on it. No article text."""
-    programs = default_programs() if programs is None else programs
+    programs = usable_programs() if programs is None else programs
     doc = _read(html)
     links = []
     for href, rel, in_chrome in doc.anchors:

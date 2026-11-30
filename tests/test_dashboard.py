@@ -133,6 +133,19 @@ def test_build_with_optional_files_loads_every_signal(repo):
     assert site.validate(data) == []
 
 
+def test_last_refresh_reaches_the_dashboard(repo, tmp_path):
+    kw = repo(optional=False)
+    assert site.build_data(**kw)["last_refresh"] is None
+    (tmp_path / "data" / "last-refresh.json").write_text(json.dumps({"run_number": 2, "url": "https://github.com/o/r/actions/runs/2", "event": "schedule",
+        "workflow": "Daily product box refresh", "finished": "2026-11-30T14:34:34+00:00", "refresh": "success", "did_work": True}))
+    data = site.build_data(**kw)
+    assert data["last_refresh"] == {"finished": "2026-11-30T14:34:34+00:00", "url": "https://github.com/o/r/actions/runs/2", "event": "schedule",
+                                    "result": "success", "did_work": True}
+    assert site.validate(data) == []
+    (tmp_path / "data" / "last-refresh.json").write_text("{broken")
+    assert site.build_data(**kw)["last_refresh"] is None
+
+
 def test_broken_optional_files_are_ignored(repo, tmp_path, capsys):
     kw = repo(optional=True)
     (tmp_path / "data" / "alerts.json").write_text("{not json")
@@ -507,9 +520,9 @@ const { chromium } = require('playwright');
   const b = await chromium.launch(); const p = await b.newPage();
   await p.route('https://api.github.com/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"workflow_runs":[]}' }));
   const out = {};
-  for (const hash of ['', '#/activity']) {
-    await p.goto(process.argv[2] + '/' + hash); await p.waitForSelector('h1');
-    out[hash || 'overview'] = { h1: await p.textContent('h1'), errors: await p.$$eval('.card.error', e => e.map(x => x.textContent)),
+  for (const hash of ['', '#/overview', '#/activity']) {
+    await p.goto('about:blank'); await p.goto(process.argv[2] + '/' + hash); await p.waitForSelector('h1');
+    out[hash || 'today'] = { h1: await p.textContent('h1'), errors: await p.$$eval('.card.error', e => e.map(x => x.textContent)),
                                 cards: await p.$$eval('section.card, a.card', e => e.length) };
   }
   console.log(JSON.stringify(out)); await b.close();
@@ -531,7 +544,8 @@ def test_one_broken_card_does_not_blank_the_view(repo, tmp_path):
     result = _serve_and_run(out, script)
     assert result.returncode == 0, result.stderr
     seen = json.loads(result.stdout.strip().splitlines()[-1])
-    overview, activity = seen["overview"], seen["#/activity"]
+    home, overview, activity = seen["today"], seen["#/overview"], seen["#/activity"]
+    assert home["h1"] == "Today" and home["cards"] > 4 and home["errors"] == [], home
     assert overview["h1"] == "Overview" and overview["cards"] > 8, overview
     assert sorted(e.split(":")[0].strip() for e in overview["errors"]) == ["After the edits", "Search clicks per day"], overview["errors"]
     assert activity["h1"] == "Activity" and activity["cards"] > 3, activity

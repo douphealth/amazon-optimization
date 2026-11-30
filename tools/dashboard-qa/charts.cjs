@@ -11,7 +11,7 @@ const failures = [];
     const p = await b.newPage({ viewport: vp, deviceScaleFactor: dsf, colorScheme: scheme });
     p.errors = [];
     p.on('pageerror', e => p.errors.push(e.message));
-    p.on('console', m => { if (m.type() === 'error') p.errors.push(m.text()); });
+    p.on('console', m => { if (m.type() === 'error' && !/\/api\//.test((m.location() || {}).url || '')) p.errors.push(m.text()); });  // no /api here: read-only, as on the Pages address
     await p.route('https://api.github.com/**', r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ workflow_runs: [{ run_number: 3, status: 'completed', conclusion: 'success', event: 'workflow_dispatch', created_at: new Date(Date.now() - 3 * 3600e3).toISOString(), html_url: 'https://github.com/x/y/actions/runs/3' }] }) }));
     await p.goto(base + '/' + hash); await p.waitForSelector('h1'); await p.waitForTimeout(400);
     return p;
@@ -43,7 +43,7 @@ const failures = [];
   await p.click('tr.row >> nth=0'); await p.waitForTimeout(600); await report(p, 'drawer', false);
   p = await open(M, 'light', '#/pages'); await report(p, 'm-pages', false);
   p = await open(M, 'dark', '#/overview'); await report(p, 'm-overview', false);
-  for (const h of ['#/queue', '#/findings', '#/activity', '#/controls', '#/notes', '#/site/plantastichaven.com', '#/site/frenchyfab.com']) {
+  for (const h of ['#/today', '#/queue', '#/findings', '#/activity', '#/controls', '#/notes', '#/site/plantastichaven.com', '#/site/frenchyfab.com']) {
     p = await open(D, 'light', h); await report(p, h.replace(/[#/]/g, '_'), false, false);
   }
   p = await open(D, 'light', '#/overview', 2); await p.screenshot({ path: `${out}/hi-overview.png` }); await p.close();

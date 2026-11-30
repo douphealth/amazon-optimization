@@ -14,7 +14,7 @@
 <a class="skip" href="#view">Skip to content</a>
 <div class="shell">
   <aside class="side" aria-label="Sections">
-    <a class="brand" href="#/overview">
+    <a class="brand" href="#/today">
       <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="var(--data-1)"/><path d="M8 21l5-6 4 3 7-9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span><b>Commission Engine</b><small id="brand-date">Loading…</small></span>
     </a>
@@ -47,7 +47,14 @@
   <div class="pal-foot"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span></div>
 </div>
 <div id="tip" role="tooltip" hidden></div>
-<div id="toast" role="status" aria-live="polite" hidden></div>
+<div id="confirm" hidden>
+  <div class="cf-card" role="alertdialog" aria-modal="true" aria-labelledby="cf-title" aria-describedby="cf-body">
+    <h2 id="cf-title"></h2>
+    <div id="cf-body"></div>
+    <div class="cf-acts"><button type="button" class="btn" data-cf="no">Cancel</button><button type="button" class="btn primary" data-cf="yes">Go ahead</button></div>
+  </div>
+</div>
+<div id="toasts" role="status" aria-live="polite" aria-relevant="additions text"></div>
 <noscript><p style="padding:24px;font:16px system-ui">This dashboard needs JavaScript. The raw report is at <a href="downloads/summary.md">downloads/summary.md</a>.</p></noscript>
 <script src="app.js"></script>
 </body>

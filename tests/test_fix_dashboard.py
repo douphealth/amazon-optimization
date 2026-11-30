@@ -157,3 +157,33 @@ def test_queries_json_is_checked_before_anything_is_written(tmp_path, monkeypatc
         site.build(out, **kw)
     assert "queries.json: a price next to ASIN B0TEST0001" in str(err.value)
     assert (out / "data.json").read_text() == good and (out / "index.html").exists()
+
+
+# ---------- Action Pack: short links use the normalised cache key, the store and the tag caveat ----------
+
+def _short_fix(href: str, entry: dict) -> str:
+    from ace import actionpack
+    cache = {"https://amzn.to/3abc": entry}
+    acct = Site(domain="example.com", name="Example", tags=["papalex-ex-20"])
+    cfg = Config(account_tag_prefix="papalex", marketplace="www.amazon.com", sites=[acct])
+    return "\n".join(actionpack._links_fix([Link(href=href, kind="short")], acct, cfg, cache))
+
+
+def test_action_pack_short_link_lookup_is_key_normalised():
+    entry = {"status": "resolved", "asin": "B000000001", "tag": "papalex-ex-20", "final_host": "www.amazon.com"}
+    for href in ("http://amzn.to/3abc", "https://www.amzn.to/3abc", "https://amzn.to/3abc/"):
+        assert "https://www.amazon.com/dp/B000000001?tag=papalex-ex-20" in _short_fix(href, entry), href
+
+
+def test_action_pack_short_link_to_another_store_gets_no_us_link():
+    entry = {"status": "resolved", "asin": "B000000001", "tag": "papalex-21", "final_host": "www.amazon.co.uk"}
+    text = _short_fix("https://amzn.to/3abc", entry)
+    assert "/dp/B000000001" not in text and "www.amazon.co.uk" in text
+
+
+def test_action_pack_short_link_with_another_accounts_tag_asks_to_confirm():
+    entry = {"status": "resolved", "asin": "B000000001", "tag": "other-21", "final_host": "www.amazon.com"}
+    text = _short_fix("https://amzn.to/3abc", entry)
+    assert "`other-21`" in text and "Confirm the tracking ID is not intentional" in text
+    own = _short_fix("https://amzn.to/3abc", {**entry, "tag": "papalex-ex-20"})
+    assert "Confirm the tracking ID" not in own

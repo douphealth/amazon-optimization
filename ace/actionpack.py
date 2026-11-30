@@ -32,6 +32,7 @@ from .config import Config, Site, norm_url
 from .page import Link
 from .report import ISSUE_TEXT
 from .score import Row
+from .shortlinks import lookup as short_lookup
 
 OUT = Path("data/actionpacks")
 COPY_CSV = Path("data/seo/copy.csv")
@@ -126,11 +127,24 @@ def _links_fix(links: list[Link], site: Site, cfg: Config, shortlinks: dict) -> 
     if not tag:
         return ["  " + _no_tag_line(site, cfg)]
     out = []
+    store = (cfg.marketplace or "www.amazon.com").lower().removeprefix("www.")
     for link in links:
         asin = ""
         if link.kind == "short":
-            resolved = shortlinks.get(link.href) or shortlinks.get(link.href.rstrip("/")) or {}
-            asin = resolved.get("asin", "") if resolved.get("status") == "resolved" else ""
+            resolved = short_lookup(link.href, shortlinks) or {}  # the cache is keyed by shortlinks.key()
+            if resolved.get("status") == "resolved":
+                label, final_host = link_label(link), resolved.get("final_host", "")
+                label = label[:1].upper() + label[1:]
+                old_tag = resolved.get("tag", "")
+                if old_tag and not old_tag.startswith(cfg.account_tag_prefix):  # as foreign_tag does for full links
+                    out.append(f"  {label} carries `{old_tag}`, not this account's."
+                               " Confirm the tracking ID is not intentional before changing it.")
+                if final_host.lower().removeprefix("www.") != store:  # another store: a /dp/ link here would be wrong
+                    out.append(f"  {label} leads to {final_host or 'another Amazon store'}, not {cfg.marketplace or 'www.amazon.com'}:"
+                               " replace it with the full link on that store, with this site's tracking ID for that store,"
+                               " or keep it if it is intended.")
+                    continue
+                asin = resolved.get("asin", "")
         href = tagged_href(link, tag, cfg, asin)
         if href:
             out += [f"  Set the href of {link_label(link)} to:", *("  " + line for line in _fence(href))]

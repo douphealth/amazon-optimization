@@ -22,7 +22,10 @@ Conditions (each has a stable key; one open issue per key):
 `ace alerts --publish` keeps one open issue per key (label `ace-alert`, the key in a hidden HTML
 comment), rewrites its body when the condition changes and closes it when the condition clears.
 A condition is only closed when this run could check it (e.g. link loss needs two reports), so a
-missing input never closes an issue. With ALERT_WEBHOOK_URL set, each change is also POSTed there.
+missing input never closes an issue. Both workflows share data/alerts.json: an alert this run
+could not check (the other workflow's run-* alerts, link loss without two reports ...) is carried
+over unchanged, with its `since` date and body. With ALERT_WEBHOOK_URL set, each change is also
+POSTed there.
 
 The repository is public: titles and bodies hold only the sites' own public URLs, counts and the
 *names* of secrets. Everything published passes `public_safe`, which removes other links (Amazon
@@ -399,9 +402,19 @@ def compute(cfg, h: dict | None = None, reports_root: Path = Path("reports"), da
                                    cron_of(workflows / "daily-boxes.yml"))
     alerts += found
     checked += scope
-    since = {a.get("key"): a.get("since") for a in (previous or {}).get("alerts", []) if isinstance(a, dict)}
+    old = [a for a in (previous or {}).get("alerts", []) if isinstance(a, dict) and a.get("key")]
+    since = {a["key"]: a.get("since") for a in old}
     for a in alerts:
         a.since = since.get(a.key) or now.date().isoformat()
+    # An alert this run could not check (e.g. the other workflow's run-failed) is still true as far
+    # as anyone knows: keep it as it was, so the file, the dashboard and the issue stay unchanged.
+    have = {a.key for a in alerts}
+    for a in old:
+        if a["key"] not in have and not in_scope(a["key"], checked):
+            alerts.append(Alert(key=a["key"], severity=str(a.get("severity") or "warning"), title=str(a.get("title") or a["key"]),
+                                body=str(a.get("body") or ""), urls=[str(u) for u in a.get("urls") or []],
+                                since=str(a.get("since") or now.date().isoformat())))
+            have.add(a["key"])
     alerts.sort(key=lambda a: (SEVERITY_ORDER.get(a.severity, 9), a.key))
     return alerts, checked
 

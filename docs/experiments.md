@@ -65,3 +65,23 @@ their visits and Amazon clicks. Nothing to roll back unless the prune scripts re
 2,386 indexable pages submitted. **Watch:** organic-search visits from engines other than Google in
 Analytics over the next four weeks, per site. Baseline (Nov 12-25): GearUpToFit 638, Mice Gone Guide
 245, FrenchyFab 99, Affiliate Marketing for Success 69, GearUpToGrow 12, Mystical Digits 8.
+
+## Baseline: Amazon Associates before the product-box rollout (owner's dashboard, 2026-11-25)
+
+From the owner's Amazon Associates dashboard screenshot (all tracking IDs combined, "last updated
+Nov 25 2026"). These are the numbers the product-box rollout of 2026-11-28 to 2026-11-30 (1,058
+boxes on 8 sites) is measured against:
+
+| Measure | Value |
+|---|---|
+| Clicks, last 30 days | 556 |
+| Commissions, last 30 days | $15.81 |
+| Bounties, last 30 days | $0.25 |
+| This month (to 25 Nov): clicks | 458 |
+| This month: items ordered / shipped | 17 / 17 |
+| This month: earnings | $8.91 |
+| This month: conversion | 3.71% |
+
+Compare the same dashboard on 2026-12-28 (30 days after the rollout). Per-site attribution needs the
+tracking-ID summary export (Associates Central > Reports > Tracking ID Summary, CSV) dropped into
+`data/associates/` (the engine keeps only per-tag totals).

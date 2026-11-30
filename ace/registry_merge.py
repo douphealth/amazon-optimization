@@ -5,7 +5,8 @@ and then push. A line-based git merge of the JSON conflicts on adjacent addition
 it by hand loses entries. This merges by key instead:
 
 - the result holds every URL either side holds (union), except one that a side removed while the
-  other left it exactly as it was in the common ancestor (a real removal, e.g. no product left);
+  other left it as it was in the common ancestor apart from its `checked` date (the daily
+  refresh confirmed the box) - a real removal, e.g. no product left;
 - for a URL both sides changed, the newer record wins: the later of its `checked` and `run` dates
   (`run` is a report folder name such as "2026-11-28" or "refresh-2026-11-29"); a tie goes to
   the incoming side;
@@ -30,12 +31,19 @@ from pathlib import Path
 
 DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 KEEP = "removed_by_editor"
+BOOKKEEPING = ("checked",)  # written by the daily check (ledger.mark_checked); `run` changes only on a save
 
 
 def _newest_date(rec: dict) -> str:
     """The latest YYYY-MM-DD found in the record's `checked`, `run` or `placed` fields ("" if none)."""
     found = [m for field in ("checked", "run", "placed") for m in DATE.findall(str(rec.get(field) or ""))]
     return max(found, default="")
+
+
+def _substance(rec: dict) -> dict:
+    """The record without its bookkeeping (`checked`): a daily check that found the box current
+    changes only that, which must not undo the other side's removal."""
+    return {k: v for k, v in rec.items() if k not in BOOKKEEPING}
 
 
 def _pick(base: dict | None, a: dict, b: dict) -> dict:
@@ -64,8 +72,8 @@ def merge(base: dict, ours: dict, theirs: dict) -> dict:
             out[url] = _pick(was, a, b)
             continue
         present = a if a is not None else b
-        if was is not None and present == was and not present.get(KEEP):
-            continue  # one side removed it and the other did not touch it: a real removal
+        if was is not None and _substance(present) == _substance(was) and not present.get(KEEP):
+            continue  # one side removed it and the other only re-checked it (or did not touch it): a real removal
         out[url] = present  # new on one side, changed on one side, or carries removed_by_editor
     # A URL both sides dropped stays dropped: nothing left to disagree about.
     return dict(sorted(out.items()))

@@ -9,8 +9,9 @@ did nothing. This module turns step outcomes into one of three truthful states:
 
 and adds what the step outcome cannot show: whether the pull really pulled anything
 (data/pull-status.json), whether the Amazon circuit breaker tripped and how many Creators API calls
-the run made (data/amazon-breaker.json, written by `ace fix` and `ace refresh-boxes`), and which
-data sources are stale. `did_work` is false when every data or fix step skipped.
+the run made (data/amazon-breaker.json, written by `ace plan-new --verify`, `ace fix` and
+`ace refresh-boxes`), and which data sources are stale. `did_work` is false when every data or fix
+step skipped.
 
 data/health.json:
     {"generated": iso, "run": {"workflow": str, "event": str, "steps": {name: state}},
@@ -54,15 +55,29 @@ def _write_json(path: Path, payload) -> None:
 
 def record_creators(client, command: str, out: Path, path: Path = BREAKER, now: datetime | None = None) -> None:
     """Note this command's Creators API use: calls made and whether the circuit breaker tripped
-    (three failed calls in a row stop the run calling Amazon). `client` is an amazon.Creators or None."""
+    (three failed calls in a row stop the run calling Amazon). `client` is an amazon.Creators or None.
+    Several commands of one run (plan-new --verify, then fix) each have their own client: the file
+    keeps each command's numbers under `commands`, and the totals cover the whole run."""
     now = now or _now()
+    run_id, run = os.environ.get("GITHUB_RUN_ID", ""), Path(out).name
+    previous = _read_json(path)
+    same_run = isinstance(previous, dict) and (
+        previous.get("run_id") == run_id if run_id else
+        (not previous.get("run_id") and previous.get("date") == now.date().isoformat() and previous.get("run") == run))
+    commands = dict(previous.get("commands") or {}) if same_run else {}
+    mine = {"credentials": client is not None,
+            "creators_calls": int(getattr(client, "calls", 0) or 0),
+            "failures_in_a_row": int(getattr(client, "failures", 0) or 0),
+            "breaker_tripped": bool(getattr(client, "broken", False))}
+    commands[command] = mine  # a command that records twice (refresh-boxes) reports its client's running total
     _write_json(path, {
-        "command": command, "run": Path(out).name, "run_id": os.environ.get("GITHUB_RUN_ID", ""),
+        "command": command, "run": run, "run_id": run_id,
         "date": now.date().isoformat(), "written": now.isoformat(),
-        "credentials": client is not None,
-        "creators_calls": int(getattr(client, "calls", 0) or 0),
-        "failures_in_a_row": int(getattr(client, "failures", 0) or 0),
-        "breaker_tripped": bool(getattr(client, "broken", False)),
+        "credentials": mine["credentials"],
+        "creators_calls": sum(int(c.get("creators_calls") or 0) for c in commands.values()),
+        "failures_in_a_row": mine["failures_in_a_row"],
+        "breaker_tripped": any(bool(c.get("breaker_tripped")) for c in commands.values()),
+        "commands": commands,
     })
 
 
@@ -143,7 +158,13 @@ def build(steps: dict[str, str], workflow: str, event: str, pull_status: dict | 
           work_steps=WORK_STEPS, data_root: Path = Path("data")) -> dict:
     now = now or _now()
     today = now.date().isoformat()
-    states = {name: step_state(value) for name, value in steps.items()}
+    states: dict[str, str] = {}
+    for name, value in steps.items():  # in workflow order
+        state = step_state(value)
+        outcome, _, reason = (value or "").partition(":")
+        if outcome.strip().lower() == "skipped" and not reason.strip() and any(s.startswith("failed") for s in states.values()):
+            state = NOT_REACHED  # GitHub skips the steps after a failure; a step skipped on purpose says why
+        states[name] = state
     if "pull" in states:
         states["pull"] = _pull_state(states["pull"], pull_status, today)
     work = [n for n in states if n in work_steps]

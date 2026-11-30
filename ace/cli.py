@@ -330,8 +330,14 @@ def cmd_alerts(cfg, args) -> None:
         except ValueError:
             print(f"{args.runs} is not JSON: schedule checked from the run record only")
     previous = health._read_json(args.alerts_out)
-    found, checked = alerts.compute(cfg, h=health._read_json(args.health_in), last_run=health._read_json(Path("data/last-run.json")),
-                                    last_refresh=health._read_json(Path("data/last-refresh.json")), runs=runs, previous=previous)
+    h = health._read_json(args.health_in)
+    push_failed = None
+    if args.push_failed:
+        workflow = ((h or {}).get("run") or {}).get("workflow") or os.environ.get("GITHUB_WORKFLOW", "run")
+        push_failed = alerts.push_failed_alert(workflow, args.push_failed, _env_run_url())
+    found, checked = alerts.compute(cfg, h=h, last_run=health._read_json(Path("data/last-run.json")),
+                                    last_refresh=health._read_json(Path("data/last-refresh.json")), runs=runs, previous=previous,
+                                    push_failed=push_failed)
     hosts = alerts.hosts_for(cfg)
     found = [alerts.safe_alert(a, hosts) for a in found]
     alerts.write(found, checked, args.alerts_out)
@@ -364,6 +370,8 @@ def _ci_alert_flags(choices) -> None:
     a.add_argument("--runs", help="alerts: JSON of recent workflow runs from `gh api` (optional, for the schedule check)")
     a.add_argument("--health-in", type=Path, default=Path("data/health.json"))
     a.add_argument("--alerts-out", type=Path, default=Path("data/alerts.json"))
+    a.add_argument("--push-failed", metavar="ARTIFACT", help="alerts: the run's push failed; its work is kept as this "
+                   "workflow artifact (adds a critical push-failed:<workflow> alert)")
 
 
 def cmd_rollback(cfg, args) -> None:
@@ -440,10 +448,17 @@ def cmd_plan_new(cfg, args) -> None:
         client = amazon.Creators.from_env(marketplace=cfg.marketplace)
         if client is None:
             print("verify skipped: Creators API credentials not set (AMAZON_CREATORS_CREDENTIAL_ID/SECRET)")
+            import os
+            if os.environ.get("GITHUB_OUTPUT"):  # the run record says the plan went unverified
+                with open(os.environ["GITHUB_OUTPUT"], "a") as handle:
+                    handle.write("skip=plan written unverified: no Creators API secrets (AMAZON_CREATORS_CREDENTIAL_ID/SECRET)\n")
         else:
             domains = {s.domain for s in cfg.sites}
             tag_for = lambda d: ((cfg.site(d).tags if d in domains else []) or [cfg.default_tag])[0]
-            counts = planner.verify(plan, client, tag_for)
+            try:
+                counts = planner.verify(plan, client, tag_for)
+            finally:  # the run's Creators calls and breaker, for `ace health` and the breaker alert
+                _record_creators(client, "plan-new", args.out)
             print(f"verify: {counts} ({client.calls} Creators API calls)")
     planner.save(plan)
     boxed = [e for e in plan.values() if e["box"]]

@@ -28,7 +28,9 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5.6.0
         with:
           python-version: "3.12"
-      - run: pip install -r requirements.txt
+      - run: |
+          pip install -r requirements.txt
+          echo "RUN_REPORT=reports/refresh-$(date -u +%F)" >> "$GITHUB_ENV"
 
       - name: Rebuild boxes whose products changed
         id: refresh
@@ -49,7 +51,7 @@ jobs:
             echo "skip=no Creators API secrets (AMAZON_CREATORS_CREDENTIAL_ID/SECRET)" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          python -m ace refresh-boxes --apply --only-with-login --max-minutes 90 --out "reports/refresh-$(date -u +%F)"
+          python -m ace refresh-boxes --apply --only-with-login --max-minutes 90 --out "$RUN_REPORT"
 
       # What this run really did: data/health.json and data/last-refresh.json (the daily run record).
       - name: Record what this run did
@@ -82,16 +84,34 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           git config merge.ace-registry.name "product-box registry merge by URL"
           git config merge.ace-registry.driver "python -m ace.registry_merge %O %A %B"
+          git config merge.ace-fingerprints.name "saved-fingerprints merge by URL"
+          git config merge.ace-fingerprints.driver "python -m ace.saves merge %O %A %B"
           tools/push.sh "Product box refresh $(date -u +%F)" data/products data/health.json data/alerts.json \
             data/last-refresh.json data/amazon-breaker.json data/edits.csv reports backups
 
-      - name: Keep the backups and the box registry (push failed)
+      # The commit exists only on this runner: keep everything the next runs and a person need to
+      # restore it (all of data/products/, the ledger, the backups and the report; the registry is
+      # named too, for whoever reads this list, and is uploaded once).
+      - name: Keep the work that could not be pushed (push failed)
         if: ${{ failure() && steps.push.outcome == 'failure' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with:
           name: unpushed-work-${{ github.run_id }}
           path: |
             backups/
+            data/products/
             data/products/boxes.json
             data/edits.csv
-          retention-days: 30
+            ${{ env.RUN_REPORT }}
+          retention-days: 90   # alerts.ARTIFACT_DAYS
+
+      # A critical push-failed:<workflow> issue naming the artifact. Nothing is committed: the push is
+      # what failed. The issue stays open until a person has restored the work.
+      - name: Alert that the push failed
+        if: ${{ failure() && steps.push.outcome == 'failure' }}
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+          ARTIFACT: unpushed-work-${{ github.run_id }}
+        run: python -m ace alerts --publish --push-failed "$ARTIFACT" --runs "$RUNNER_TEMP/runs.json"

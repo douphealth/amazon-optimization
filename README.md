@@ -189,6 +189,7 @@ python -m ace rank --out reports/2026-11-26   # re-score a saved crawl after add
 python -m ace fix --apply             # save the safe fixes to WordPress
 python -m ace submit --apply          # tell Bing and other engines about new and changed pages
 python -m ace site                    # build the dashboard into dist/
+python -m ace alerts                  # what needs a person, into data/alerts.json (--publish: GitHub issues)
 python -m pytest -q
 ```
 
@@ -236,7 +237,46 @@ Files can still be dropped in by hand (Search Console's Pages export as `data/gs
 while its secret is missing), score, fix, submit, commit. The fixer only touches sites whose
 `WP_AUTH_<DOMAIN>` repository secret is set; with no secrets it changes nothing.
 `docs/experiments.md` records each live change with its baseline. `.github/workflows/tests.yml`
-runs the unit tests on every push.
+runs the unit tests and the Node sign-in tests on every push.
+
+### Run records, health and alerts
+
+A green step is not proof of work: a step with no credentials skips and still ends green. After the
+WordPress steps each run calls `ace health`, which writes:
+
+| File | What it says |
+|---|---|
+| `data/health.json` | Each step as `ran`, `skipped: <why>` or `failed: <why>` (a pull that skipped every source is `skipped`, whatever its exit code), `did_work` (false when every data and fix step skipped), whether the Amazon circuit breaker tripped, the run's Creators API calls (from `data/amazon-breaker.json`, written by `ace fix` and `ace refresh-boxes`) and the stale data sources |
+| `data/last-run.json` | The weekly run record the dashboard reads; a skipped step says `skipped: <why>`, never `success`. `last_scheduled` is the last run started by the schedule |
+| `data/last-refresh.json` | The same record for the daily box refresh |
+
+`ace alerts --publish` then writes `data/alerts.json` and keeps one GitHub issue (label `ace-alert`,
+the condition's key in a hidden comment) per open condition: the run did nothing, a step failed, the
+Amazon breaker tripped, data is stale (skipped in the last pull or older than 10 days), a site lost
+more than 10% of its Amazon links on the pages both of the latest two reports crawled, a page with
+Amazon links turned noindex (paths listed in a site's `noindex_ok` regex in `sites.yaml` are
+exempt), Analytics records about zero organic visits against 30 or more search clicks, or the weekly
+audit missed its schedule (none in 8 days; the daily refresh checks this too). An issue is rewritten
+when its condition changes and closed when a run that could check it finds it clear. The repository
+is public, so issues hold only the sites' public URLs, counts and secret *names*; other links and
+anything shaped like a credential are removed before publishing. With the optional
+`ALERT_WEBHOOK_URL` secret each change is also POSTed there as `{"text": ..., "changes": [...]}`.
+Locally, `python -m ace alerts` only writes the JSON.
+
+### Pushing without losing work
+
+Both workflows commit through `tools/push.sh MESSAGE PATH...`: it rebases onto the remote branch,
+retries with backoff and **exits non-zero** if it cannot push, so the job fails and the backups and
+`data/products/boxes.json` are kept as a workflow artifact instead of being dropped.
+`data/products/boxes.json` is merged by page URL (`ace/registry_merge.py`: union of both sides, the
+newer `checked`/`run` wins for the same page, `removed_by_editor` is never dropped), through the
+`ace-registry` merge driver named in `.gitattributes`. Git does not store driver settings, so
+`tools/push.sh` and the workflows register it; in a working copy, once:
+
+```bash
+git config merge.ace-registry.name "product-box registry merge by URL"
+git config merge.ace-registry.driver "python -m ace.registry_merge %O %A %B"
+```
 
 ## What has and hasn't been tested
 

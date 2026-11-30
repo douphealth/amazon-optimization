@@ -19,6 +19,11 @@ repository secret:
 | `WP_AUTH_<SITE>` (one per WordPress site) | The fixes switched on in `sites.yaml`, every Monday |
 | `AMAZON_CREATORS_CREDENTIAL_ID`, `AMAZON_CREATORS_CREDENTIAL_SECRET` | Real-product boxes: placed every Monday, checked and kept current every day |
 
+Optional: `ALERT_WEBHOOK_URL` (a Slack, Discord or similar incoming-webhook address) also sends each
+new, changed or cleared alert there. Alerts are GitHub issues labelled `ace-alert` either way; the
+workflows use their own `GITHUB_TOKEN` for them, so no token needs adding. Until the secrets above
+exist, expect open alerts saying the runs did nothing and the data is stale: that is the truth.
+
 The exact values were prepared in a private file in the working session, with a one-command upload
 (`gh secret set -f ... -R douphealth/amazon-optimization`). This session's GitHub access cannot
 write Actions secrets: the connection blocks it on purpose.

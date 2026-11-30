@@ -478,3 +478,79 @@ def test_alerts_and_health_cli(tmp_path, monkeypatch, capsys):
     assert [a["key"] for a in payload["alerts"]] == ["run-idle:daily-product-box-refresh"]
     assert "not published" in capsys.readouterr().out
 
+
+# ---------- workflow lint ----------
+
+WORKFLOWS = ROOT / ".github" / "workflows"
+WRITERS = ["weekly-audit.yml", "daily-boxes.yml"]
+
+
+def _wf(name):
+    return yaml.safe_load((WORKFLOWS / name).read_text())
+
+
+def _steps(wf):
+    return [s for job in wf["jobs"].values() for s in job.get("steps", [])]
+
+
+def test_workflows_pin_every_action_by_full_sha():
+    import re
+    for path in sorted(WORKFLOWS.glob("*.yml")):
+        for step in _steps(yaml.safe_load(path.read_text())):
+            if "uses" in step:
+                assert re.fullmatch(r"[\w.-]+/[\w./-]+@[0-9a-f]{40}", step["uses"]), f"{path.name}: {step['uses']} is not pinned by SHA"
+
+
+def test_workflows_permissions():
+    for name in WRITERS:
+        assert _wf(name)["permissions"] == {"contents": "write", "issues": "write", "actions": "read"}, name
+    assert _wf("tests.yml")["permissions"] == {"contents": "read"}
+
+
+def test_write_workflows_share_one_concurrency_group():
+    groups = [_wf(name)["concurrency"] for name in WRITERS]
+    assert all(g == {"group": "wordpress-writes", "cancel-in-progress": False} for g in groups)
+
+
+def test_write_workflows_push_through_the_helper_and_keep_their_work():
+    for name in WRITERS:
+        steps = _steps(_wf(name))
+        runs = "\n".join(s.get("run", "") for s in steps)
+        assert "tools/push.sh" in runs and "git push" not in runs, name
+        assert "merge.ace-registry.driver" in runs, name  # the registry merge driver is registered
+        push = next(s for s in steps if "tools/push.sh" in s.get("run", ""))
+        assert push.get("if") == "${{ always() }}" and not push.get("continue-on-error"), name
+        upload = next(s for s in steps if str(s.get("uses", "")).startswith("actions/upload-artifact@"))
+        assert "failure()" in upload["if"] and "backups" in upload["with"]["path"] and "data/products/boxes.json" in upload["with"]["path"]
+        health_step = next(s for s in steps if "ace health" in s.get("run", ""))
+        alerts_step = next(s for s in steps if "ace alerts --publish" in s.get("run", ""))
+        assert health_step.get("if") == "${{ always() }}"
+        assert alerts_step.get("continue-on-error") is True and alerts_step["env"]["GITHUB_TOKEN"] == "${{ github.token }}"
+        order = [steps.index(s) for s in (health_step, alerts_step, push)]
+        assert order == sorted(order), name
+        wordpress = [i for i, s in enumerate(steps) if any(k.startswith("WP_AUTH_") for k in (s.get("env") or {}))]
+        assert wordpress and max(wordpress) < steps.index(alerts_step), name  # alerts run after the WordPress steps
+    assert "--record data/last-run.json" in "\n".join(s.get("run", "") for s in _steps(_wf("weekly-audit.yml")))
+    assert "--record data/last-refresh.json" in "\n".join(s.get("run", "") for s in _steps(_wf("daily-boxes.yml")))
+
+
+def test_workflows_never_echo_secrets():
+    import re
+    for path in sorted(WORKFLOWS.glob("*.yml")):
+        for step in _steps(yaml.safe_load(path.read_text())):
+            script = step.get("run", "")
+            assert "secrets." not in script, f"{path.name}: secrets go through env, not into the script"
+            assert not re.search(r"\bset -x\b|\bprintenv\b|^\s*env\s*(\||$)", script, re.M), path.name
+            secret_vars = [k for k, v in (step.get("env") or {}).items() if "secrets." in str(v) or k == "GITHUB_TOKEN"]
+            commands = [c.strip() for line in script.splitlines() for c in re.split(r";|&&|\|\||\bthen\b|\bdo\b|\belse\b", line)]
+            for var in secret_vars:
+                for command in commands:
+                    if re.match(r"(echo|printf|cat)\b", command):
+                        assert not re.search(rf"\${{?{var}\b", command), f"{path.name}: `{command}` prints {var}"
+
+
+def test_tests_workflow_runs_the_node_tests():
+    steps = _steps(_wf("tests.yml"))
+    assert any(s.get("uses") == "actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af" for s in steps)
+    runs = "\n".join(s.get("run", "") for s in steps)
+    assert "node tests/middleware.test.mjs" in runs and "node infra/gateway/worker.test.mjs" in runs

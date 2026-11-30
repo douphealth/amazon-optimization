@@ -15,7 +15,9 @@ on:
         default: true
 
 permissions:
-  contents: write
+  contents: write   # commit the report, the backups and the box registry
+  issues: write     # open, update and close the ace-alert issues
+  actions: read     # read this workflow's recent runs, to notice a missed schedule
 
 concurrency:
   group: wordpress-writes   # never at the same time as the daily box refresh
@@ -39,7 +41,8 @@ jobs:
         run: python -m ace audit
 
       # Search Console (pages, queries, daily trend, Google's index verdict per page), Bing Webmaster
-      # and Google Analytics, straight from their APIs. Each source is skipped while its secret is missing.
+      # and Google Analytics, straight from their APIs. Each source is skipped while its secret is missing
+      # (data/pull-status.json says which; the health step below reads it).
       - name: Pull Search Console, Bing and Analytics data
         id: pull
         continue-on-error: true
@@ -53,8 +56,9 @@ jobs:
         run: python -m ace rank
 
       # Makes only the fixes listed under auto_fix in sites.yaml, and only on sites whose
-      # WP_AUTH_<DOMAIN> secret exists. With no secrets this step does nothing. With the Creators
-      # API secrets, product boxes hold real Amazon products chosen per data/products/plan.json.
+      # WP_AUTH_<DOMAIN> secret exists. With no such secret this step skips (and says so in the run
+      # record). With the Creators API secrets, product boxes hold real Amazon products chosen per
+      # data/products/plan.json.
       - name: Apply safe fixes and place product boxes
         id: fix
         if: github.event_name != 'workflow_dispatch' || inputs.apply_fixes
@@ -70,7 +74,15 @@ jobs:
           WP_AUTH_MYSTICALDIGITS_COM: ${{ secrets.WP_AUTH_MYSTICALDIGITS_COM }}
           WP_AUTH_EFFICIENTGPTPROMPTS_COM: ${{ secrets.WP_AUTH_EFFICIENTGPTPROMPTS_COM }}
         # Stop taking new pages 25 minutes before the job limit, so the commit step always runs.
-        run: python -m ace fix --apply --only-with-login --max-minutes $(( 240 - 25 - ($(date +%s) - JOB_START) / 60 ))
+        run: |
+          logins=0
+          for v in $(compgen -v WP_AUTH_); do if [ -n "${!v}" ]; then logins=$((logins + 1)); fi; done
+          if [ "$logins" -eq 0 ]; then
+            echo "No WP_AUTH_<DOMAIN> secrets: skipping"
+            echo "skip=no WordPress logins (WP_AUTH_<DOMAIN> secrets)" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          python -m ace fix --apply --only-with-login --max-minutes $(( 240 - 25 - ($(date +%s) - JOB_START) / 60 ))
 
       # Tells Bing and the other IndexNow engines about pages that are new or changed since the
       # last run. Skipped until the INDEXNOW_KEY secret exists.
@@ -80,20 +92,61 @@ jobs:
         env:
           INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
         run: |
-          if [ -n "$INDEXNOW_KEY" ]; then python -m ace submit --apply; else echo "No INDEXNOW_KEY secret: skipping"; fi
+          if [ -n "$INDEXNOW_KEY" ]; then
+            python -m ace submit --apply
+          else
+            echo "No INDEXNOW_KEY secret: skipping"
+            echo "skip=no INDEXNOW_KEY secret" >> "$GITHUB_OUTPUT"
+          fi
 
-      - name: Commit the report
+      # What this run really did, for the dashboard and the alerts: data/health.json and
+      # data/last-run.json. A step that skipped is recorded as skipped, never as a success.
+      - name: Record what this run did
+        id: health
+        if: ${{ always() }}
+        env:
+          S_AUDIT: "${{ steps.audit.outcome }}:${{ steps.audit.outputs.skip }}"
+          S_PULL: "${{ steps.pull.outcome }}:${{ steps.pull.outputs.skip }}"
+          S_RANK: "${{ steps.rank.outcome }}:${{ steps.rank.outputs.skip }}"
+          S_FIX: "${{ steps.fix.outcome }}:${{ steps.fix.outputs.skip }}"
+          S_SUBMIT: "${{ steps.submit.outcome }}:${{ steps.submit.outputs.skip }}"
+        run: >-
+          python -m ace health --record data/last-run.json
+          --step "audit=$S_AUDIT" --step "pull=$S_PULL" --step "rank=$S_RANK"
+          --step "fix=$S_FIX" --step "submit=$S_SUBMIT"
+
+      # One GitHub issue per open condition (label ace-alert), updated when it changes and closed
+      # when it clears. Runs after the WordPress steps and never fails the run.
+      - name: Publish alerts
+        if: ${{ always() }}
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/weekly-audit.yml/runs?per_page=30" > "$RUNNER_TEMP/runs.json" || rm -f "$RUNNER_TEMP/runs.json"
+          python -m ace alerts --publish --runs "$RUNNER_TEMP/runs.json"
+
+      # Fails the job if the work cannot be pushed; the next step then keeps the backups and the box
+      # registry as an artifact.
+      - name: Commit and push the report
+        id: push
         if: ${{ always() }}
         run: |
-          # What this run did, for the dashboard (it cannot ask GitHub itself once the repository is private).
-          cat > data/last-run.json <<JSON
-          {"run_number": ${{ github.run_number }}, "url": "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}",
-           "event": "${{ github.event_name }}", "finished": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
-           "audit": "${{ steps.audit.outcome }}", "pull": "${{ steps.pull.outcome }}", "rank": "${{ steps.rank.outcome }}",
-           "fix": "${{ steps.fix.outcome }}", "submit": "${{ steps.submit.outcome }}"}
-          JSON
           git config user.name "commission-audit"
           git config user.email "actions@users.noreply.github.com"
-          git add reports data backups
-          git diff --cached --quiet || git commit -m "Weekly commission audit $(date -u +%F)"
-          for i in 1 2 3 4; do git pull --rebase --autostash -q && git push && break; sleep $((i * 5)); done
+          git config merge.ace-registry.name "product-box registry merge by URL"
+          git config merge.ace-registry.driver "python -m ace.registry_merge %O %A %B"
+          tools/push.sh "Weekly commission audit $(date -u +%F)" reports data backups
+
+      - name: Keep the backups and the box registry (push failed)
+        if: ${{ failure() && steps.push.outcome == 'failure' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: unpushed-work-${{ github.run_id }}
+          path: |
+            backups/
+            data/products/boxes.json
+            data/edits.csv
+          retention-days: 30

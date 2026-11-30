@@ -4,6 +4,9 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -12,5 +15,13 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5.6.0
         with:
           python-version: "3.12"
+      - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af  # v4.1.0
+        with:
+          node-version: "22"
       - run: pip install -r requirements.txt pytest
       - run: python -m pytest -q
+      # The dashboard's sign-in and the email-code gateway (no Cloudflare needed).
+      - name: Sign-in tests (Node)
+        run: |
+          node tests/middleware.test.mjs
+          node infra/gateway/worker.test.mjs

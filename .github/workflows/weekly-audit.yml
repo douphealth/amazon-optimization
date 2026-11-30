@@ -48,6 +48,15 @@ jobs:
         continue-on-error: true
         run: python -m ace resolve-short
 
+      # The owner's other affiliate programs (data/affiliates/, committed with the report): where each
+      # is linked, links without rel="sponsored", pages that name a program without linking it, and
+      # whether each program's link still works (a dead program gets no new links; status changes are
+      # written to programs.yaml). Reads the audit; never edits a website; never fails the run.
+      - name: Inventory and check the other affiliate programs
+        id: affiliates
+        continue-on-error: true
+        run: python -m ace affiliates --discover --check
+
       # Search Console (pages, queries, daily trend, Google's index verdict per page), Bing Webmaster
       # and Google Analytics, straight from their APIs. Each source is skipped while its secret is missing
       # (data/pull-status.json says which; the health step below reads it).

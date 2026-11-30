@@ -716,6 +716,60 @@ def cmd_action_pack(cfg, args) -> None:
     print(f"index: {actionpack.OUT}/index.json")
 
 
+def cmd_affiliates(cfg, args) -> None:
+    """The owner's other affiliate programs (data/affiliates/programs.yaml, ace/affiliates.py).
+    --check: open each program's link and write status changes back to programs.yaml.
+    --discover: write data/affiliates/inventory.json from the audit in --out (else the newest).
+    With neither, list the programs and where each may be linked. Never edits a website."""
+    from . import affiliates
+    try:
+        programs = affiliates.load(affiliates.PROGRAMS, known_sites={s.domain for s in cfg.sites})
+    except affiliates.ProgramError as exc:
+        raise SystemExit(f"{affiliates.PROGRAMS} is not valid:\n  " + "\n  ".join(exc.problems)) from None
+    scope = [p for p in programs if not args.site or set(p.sites) & set(args.site)]
+    check = None
+    if args.check:
+        get = affiliates_get(cfg.sites[0].user_agent if cfg.sites else "Mozilla/5.0")
+        results = affiliates.check_links(scope, get)
+        changed = affiliates.write_status(affiliates.PROGRAMS, results)
+        for name, r in results.items():
+            print(f"{name:16} {r['result']:8} HTTP {r['code'] or '-'} {r['final_host']}" + (" (status changed)" if name in changed else ""))
+        old = (affiliates.load_inventory() or {}).get("check") or {}
+        check = {"date": affiliates.today(), "results": {**(old.get("results") or {}), **results}}
+        programs = affiliates.load(affiliates.PROGRAMS)
+    if args.discover:
+        audits = sorted(Path("reports").glob("*/audit.json"))
+        source = args.out if (args.out / "audit.json").exists() else (audits[-1].parent if audits else None)
+        if source is None:
+            raise SystemExit("affiliates: no audit.json in reports/; run `ace audit` first")
+        try:
+            inv = affiliates.discover(cfg, source, programs, sites=args.site, check=check)
+        except ValueError as exc:
+            raise SystemExit(f"affiliates: {exc}") from None
+        linked = sum(p["links"] for p in inv["programs"])
+        print(f"{affiliates.INVENTORY}: {linked} program links and {sum(n['links'] for n in inv['networks'])} network links "
+              f"on {len(inv['pages'])} pages; {len(inv['mentions'])} pages with a mention to link")
+    elif check is not None:
+        inv = affiliates.load_inventory()
+        if inv is not None:  # keep the inventory's statuses and last check current without a new audit
+            status = {p.name: (p.status, p.checked) for p in programs}
+            for entry in inv.get("programs", []):
+                entry["status"], entry["checked"] = status.get(entry.get("name"), (entry.get("status"), entry.get("checked")))
+            inv["check"] = check
+            affiliates.INVENTORY.write_text(json.dumps(inv, indent=1) + "\n")
+    if not args.check and not args.discover:
+        for p in programs:
+            print(f"{p.name:16} {p.status:7} {p.link}\n{'':16} sites: {', '.join(p.sites)}")
+
+
+def affiliates_get(user_agent: str):
+    """GET with redirects followed, as a browser would: what `ace affiliates --check` opens links with."""
+    import requests
+    session = requests.Session()
+    session.headers.update({"User-Agent": user_agent, "Accept-Language": "en-US,en;q=0.9"})
+    return lambda url: session.get(url, timeout=25, allow_redirects=True)
+
+
 def main(argv=None) -> None:
     parser = argparse.ArgumentParser(prog="ace", description=__doc__)
     parser.add_argument("--config", default="sites.yaml")
@@ -744,6 +798,7 @@ def main(argv=None) -> None:
         ("purge-queue", cmd_purge_queue, "queue saved pages for the gateway Worker's Cloudflare purge (data/purge-queue.json)"),
         ("withdraw", cmd_withdraw, "take the engine's product box off a page for good (dry run unless --apply)"),
         ("check-url", cmd_check_url, "exit non-zero unless URL is an https page on a site in sites.yaml"),
+        ("affiliates", cmd_affiliates, "other affiliate programs: --discover writes data/affiliates/inventory.json, --check tests each program's link"),
     ]:
         p = sub.add_parser(name, help=help_text)
         p.set_defaults(fn=fn)
@@ -782,6 +837,9 @@ def main(argv=None) -> None:
     queue.add_argument("--run", help="purge-queue: the run these saves belong to (default: the log's folder name)")
     queue.add_argument("--queue", type=Path, default=Path("data/purge-queue.json"))
     sub.choices["check-url"].add_argument("target", metavar="URL")
+    affiliates_parser = sub.choices["affiliates"]
+    affiliates_parser.add_argument("--discover", action="store_true", help="affiliates: write data/affiliates/inventory.json from the audit")
+    affiliates_parser.add_argument("--check", action="store_true", help="affiliates: open each program's link; write status changes to programs.yaml")
     args = parser.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(line_buffering=True)  # progress shows up live in CI logs

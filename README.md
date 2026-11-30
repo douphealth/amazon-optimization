@@ -194,9 +194,10 @@ page and `webmarketingbooks.com` now shows an unrelated business.
 - `python -m ace rollback --url URL [--run DATE] [--apply]` restores the backup (without the box; the engine
   places a fresh one). Dry run by default; it refuses when the backup is missing, the post ID differs, or the
   post was edited after the engine's save.
-- `auto_fix` in `sites.yaml` lists the fixes it may make. Today that is `rel`, `blocked` and `box`.
-  `tags` and `disclosure` are off: by decision on 2026-11-26 the render-time snippets above own
-  tracking IDs and disclosures, and this engine owns boxes, link attributes and blocked products.
+- `auto_fix` in `sites.yaml` lists the fixes it may make. Today that is `rel`, `blocked`, `box`,
+  `disclosure` (only pages the render-time disclosure snippet does not cover), `affiliate_links` and
+  `affiliate_rel` (see Other affiliate programs). `tags` is off: by decision on 2026-11-26 the
+  render-time snippet owns tracking IDs, and this engine owns boxes, link attributes and blocked products.
 - Product boxes are described below. A hand-written box in `boxes/<domain>/<url-slug>.html`
   overrides the generated one and can name its own spot with a first line such as
   `<!-- place-after: </nav> -->`; the engine never replaces or removes a hand-written box.
@@ -349,6 +350,30 @@ it has 50 clicks; a tag that earned nothing counts as 0; only tags in `sites.yam
 Files can still be dropped in by hand (Search Console's Pages export as `data/gsc/<domain>/pages.csv`,
 `page,amazon_clicks` and `page,sessions` CSVs in `data/ga4/<domain>/`); the next pull replaces them.
 
+## Other affiliate programs
+
+Besides Amazon, the owner earns through 13 other programs (Originality.ai, Writesonic, Frase,
+Copy.ai, MarketMuse, Pictory, SpreadSimple, Bramework, WordPress.com, Blogify, WPX Hosting, Jasper,
+Elfsight). `data/affiliates/programs.yaml` lists each one, reviewed by hand: its exact affiliate link
+(as it already appears on the owner's live pages; never invent one), a case-sensitive regex of how
+articles name it, the sites it may be linked on (Affiliate Marketing for Success for all;
+Efficient GPT Prompts for the AI writing and content tools; never the plant, pet, fitness, pest or
+numerology sites), and its status (`active`, `dead`, `paused`). `ace/affiliates.py` loads and
+validates it: the link's host must be the program's domain, the link must carry the program's ID
+parameter and the brand regex must compile.
+
+| What | How |
+|---|---|
+| Audit | Every crawled page records its non-Amazon affiliate links (`{program, href, rel_ok}`; the owner's programs by domain and ID, and the networks by tracking host: Impact, ShareASale, Awin, CJ, Rakuten, ClickBank, Skimlinks, Sovrn, PartnerStack, AvantLink, FlexOffers, Refersion, Digistore24, eBay, Walmart, Target, Best Buy) and the programs whose mention the fixer would link. No article text. Findings: `affiliate_link_missing_sponsored`, `affiliate_mention_unlinked`. |
+| `affiliate_links` fix | For each active program allowed on the site that the post does not link yet, the first mention in paragraph, list-item or table-cell text becomes `<a href="LINK" rel="sponsored nofollow noopener" target="_blank">`. Never in headings, links, comments, scripts, styles, code, shortcode attributes, the engine's box or blocks another plugin owns; at most 3 of the site's programs per post; a second run adds nothing. A bare "Jasper" (also a crystal) never matches. When it links anything and the post has no visible affiliate statement, a general one goes at the top: "This article contains affiliate links. If you buy through them, {site} may earn a commission at no extra cost to you." Verified on the live page; ledger change `affiliate_link_added`, naming the programs. |
+| `affiliate_rel` fix | Program and network links (ClickBank hoplinks included) without `sponsored` get `sponsored nofollow noopener` merged into their `rel`. Ledger change `affiliate_rel_added`. |
+| `ace affiliates --discover` | `data/affiliates/inventory.json` from the latest audit: per program and network, links, pages, sites, IDs seen, links missing `sponsored`, pages with a mention to link. |
+| `ace affiliates --check` | Opens each program's link: HTTP 200 on the program's domain is `active`, anything else `dead` (a bot wall, 401/403/429, leaves the status as it is; `paused` is never touched). Writes `programs.yaml` only when a status changes. A dead program gets no new links. |
+
+ClickBank hoplinks (gearuptofit.com, mysticaldigits.com) are audited and get `rel` only; the engine
+never places new ones. The dashboard shows an "Affiliate programs" card under Overview and each
+page's affiliate links in its detail panel.
+
 ## Weekly automation
 
 `.github/workflows/weekly-audit.yml` runs every Monday, in this order:
@@ -356,19 +381,22 @@ Files can still be dropped in by hand (Search Console's Pages export as `data/gs
 1. `ace audit`: crawl and audit every site (read-only).
 2. `ace resolve-short`: follow each amzn.to short link's redirects (outbound requests to the
    short-link hosts; stores only product ID, tracking ID and store).
-3. `ace pull`: Search Console, Bing and Analytics (each source is skipped while its secret is missing).
-4. `ace rank`: score pages and write the report.
-5. `ace lift`: clicks before and after each edit (see below).
-6. `ace plan-new --verify`: plan product boxes for new pages; with the Creators API secrets,
+3. `ace affiliates --discover --check`: inventory the owner's other affiliate programs from the audit
+   (`data/affiliates/inventory.json`) and open each program's link once; a link that no longer works
+   turns the program `dead` in `data/affiliates/programs.yaml` (see Other affiliate programs).
+4. `ace pull`: Search Console, Bing and Analytics (each source is skipped while its secret is missing).
+5. `ace rank`: score pages and write the report.
+6. `ace lift`: clicks before and after each edit (see below).
+7. `ace plan-new --verify`: plan product boxes for new pages; with the Creators API secrets,
    `--verify` calls the Creators API to check that real products pass each entry's checks.
-7. `ace fix --apply`: writes to live posts (see Safety).
-8. `ace purge-queue --from-log`: queues every page this run saved that visitors may still get from
+8. `ace fix --apply`: writes to live posts (see Safety).
+9. `ace purge-queue --from-log`: queues every page this run saved that visitors may still get from
    cache in `data/purge-queue.json`; the gateway Worker purges them from Cloudflare within 30
    minutes of the commit and checks they now see the change (see Remote control).
-9. `ace submit --apply`: sends new and changed URLs to IndexNow.
-10. `ace health`: records what each step really did.
-11. `ace alerts --publish`: opens, updates and closes GitHub issues.
-12. Commit and push (`tools/push.sh`).
+10. `ace submit --apply`: sends new and changed URLs to IndexNow.
+11. `ace health`: records what each step really did.
+12. `ace alerts --publish`: opens, updates and closes GitHub issues.
+13. Commit and push (`tools/push.sh`).
 
 The fixer only touches sites whose `WP_AUTH_<DOMAIN>` repository secret is set; with no secrets it
 changes nothing. `.github/workflows/daily-boxes.yml` also runs `ace refresh-boxes --apply` every day,
@@ -493,15 +521,17 @@ The score orders the work; it is not a revenue forecast.
 
 - The audit is read-only. These commands write to a live site or its CDN, and only with `--apply`
   (without it each is a dry run):
-  - `ace fix --apply` saves post bodies, only the fixes named in `auto_fix` (weekly, unattended);
+  - `ace fix --apply` saves post bodies, only the fixes named in `auto_fix` (weekly, unattended),
+    including links to the owner's other affiliate programs, only from `data/affiliates/programs.yaml`;
   - `ace refresh-boxes --apply` rebuilds or removes live product boxes (daily, unattended);
   - `ace rollback --apply` restores a post body from `backups/`;
   - `ace withdraw --apply` takes the engine's product box off a page and marks it withdrawn in the plan;
   - `ace purge --apply` purges URLs (or, with `purge_everything_ok`, the whole zone) from Cloudflare.
   The gateway Worker purges queued URLs (never a whole zone) and only on the sites in `SITE_DOMAINS`;
   its `/api/action` only starts `control.yml`, which checks the page with `ace check-url` first.
-  `ace submit --apply` changes no site but sends URLs to IndexNow; `ace resolve-short` and
-  `ace plan-new --verify` only read (amzn.to redirects, the Creators API).
+  `ace submit --apply` changes no site but sends URLs to IndexNow; `ace resolve-short`,
+  `ace affiliates --check` and `ace plan-new --verify` only read (amzn.to redirects, each program's
+  affiliate link once a week, the Creators API).
 - Fix drafts reuse only products already linked on that page, with that page's own tracking ID.
 - This repository holds Search Console data and a list of each site's weaknesses, so it is best
   kept private. Never commit a service-account key.

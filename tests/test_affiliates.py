@@ -602,3 +602,61 @@ def test_sites_yaml_switches_both_affiliate_fixes_on():
     assert {"affiliate_links", "affiliate_rel"} <= set(cfg.auto_fix) <= set(fixer.FIXES) | {"expand_short"}
     assert fixer.CLEARS["affiliate_links"] == {"affiliate_mention_unlinked"}
     assert fixer.CLEARS["affiliate_rel"] == {"affiliate_link_missing_sponsored"}
+
+
+# ---------- CLI and workflow ----------
+
+from ace import cli  # noqa: E402
+
+
+def test_cli_discovers_and_checks_with_mocked_http(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "data" / "affiliates").mkdir(parents=True)
+    (tmp_path / "sites.yaml").write_text((ROOT / "sites.yaml").read_text())
+    (tmp_path / "data" / "affiliates" / "programs.yaml").write_text((ROOT / "data" / "affiliates" / "programs.yaml").read_text())
+    report = _audit(tmp_path, {AMFS: [{"url": f"https://{AMFS}/a/", "status": 200, "mentions": ["Pictory"], "affiliate_links": [
+        {"program": "Frase", "href": "https://www.frase.io/?via=alexios70", "rel_ok": True}]}]})
+    answers = {p.link: (200, p.link) for p in PROGRAMS}
+    answers[BY["Elfsight"].link] = (404, BY["Elfsight"].link)
+    get = _getter(answers)
+    monkeypatch.setattr(cli, "affiliates_get", lambda ua: get)
+    monkeypatch.setattr(aff.time, "sleep", lambda s: None)
+    cli.main(["affiliates", "--discover", "--check", "--out", str(report)])
+    out = capsys.readouterr().out
+    assert "Elfsight         dead     HTTP 404" in out and "(status changed)" in out
+    assert set(get.calls) == {p.link for p in PROGRAMS} and get.calls.count(BY["Elfsight"].link) == 2
+    programs = {p.name: p for p in aff.load(tmp_path / "data" / "affiliates" / "programs.yaml")}
+    assert programs["Elfsight"].status == "dead" and programs["Frase"].status == "active"
+    inv = json.loads((tmp_path / "data" / "affiliates" / "inventory.json").read_text())
+    assert next(p for p in inv["programs"] if p["name"] == "Elfsight")["status"] == "dead"
+    assert next(p for p in inv["programs"] if p["name"] == "Frase")["links"] == 1
+    assert inv["check"]["results"]["Elfsight"]["result"] == "dead" and inv["mentions"] == {f"https://{AMFS}/a/": ["Pictory"]}
+
+    # Checking again later, with no new audit, keeps the inventory and records the revived link.
+    get2 = _getter({p.link: (200, p.link) for p in PROGRAMS})
+    monkeypatch.setattr(cli, "affiliates_get", lambda ua: get2)
+    cli.main(["affiliates", "--check", "--site", AMFS])
+    inv = json.loads((tmp_path / "data" / "affiliates" / "inventory.json").read_text())
+    assert next(p for p in inv["programs"] if p["name"] == "Elfsight")["status"] == "active"
+    assert inv["pages"] == {f"https://{AMFS}/a/": [["Frase", "https://www.frase.io/?via=alexios70", True]]}
+
+
+def test_cli_refuses_an_invalid_programs_file(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "data" / "affiliates").mkdir(parents=True)
+    (tmp_path / "sites.yaml").write_text((ROOT / "sites.yaml").read_text())
+    (tmp_path / "data" / "affiliates" / "programs.yaml").write_text(yaml.safe_dump({"programs": [_entry(link="https://evil.example/?via=x")]}))
+    with pytest.raises(SystemExit, match="is not writesonic.com"):
+        cli.main(["affiliates"])
+
+
+def test_weekly_workflow_inventories_affiliates_after_the_audit_and_commits_them():
+    steps = yaml.safe_load((ROOT / ".github" / "workflows" / "weekly-audit.yml").read_text())["jobs"]["audit"]["steps"]
+    ids = [s.get("id") for s in steps]
+    step = steps[ids.index("affiliates")]
+    assert step["run"].strip() == "python -m ace affiliates --discover --check"
+    assert step.get("continue-on-error") is True and not step.get("env")  # needs no secret
+    assert ids.index("audit") < ids.index("affiliates") < ids.index("fix")  # the fix step reads the statuses it sets
+    push = steps[ids.index("push")]["run"]
+    assert " data " in push + " " or " data\n" in push  # data/affiliates/ is committed with the report
+

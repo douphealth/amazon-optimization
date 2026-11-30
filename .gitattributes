@@ -1,0 +1,8 @@
+# The product-box registry is merged by page URL, not line by line (ace/registry_merge.py):
+# adjacent additions from two runs no longer conflict, the newer record for a page wins and a
+# box an editor removed stays removed. The driver is not stored in the repository; register it
+# once per clone (tools/push.sh and the workflows do this themselves):
+#   git config merge.ace-registry.name "product-box registry merge by URL"
+#   git config merge.ace-registry.driver "python -m ace.registry_merge %O %A %B"
+# Without the registration git falls back to its normal text merge.
+data/products/boxes.json merge=ace-registry

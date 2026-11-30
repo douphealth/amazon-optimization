@@ -660,3 +660,79 @@ def test_weekly_workflow_inventories_affiliates_after_the_audit_and_commits_them
     push = steps[ids.index("push")]["run"]
     assert " data " in push + " " or " data\n" in push  # data/affiliates/ is committed with the report
 
+
+# ---------- dashboard ----------
+
+from ace import dashdata, site  # noqa: E402
+
+
+def test_dashboard_affiliates_section_is_validated_and_holds_no_text(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "data" / "affiliates").mkdir(parents=True)
+    (tmp_path / "data" / "affiliates" / "programs.yaml").write_text((ROOT / "data" / "affiliates" / "programs.yaml").read_text())
+    (tmp_path / "data" / "affiliates" / "inventory.json").write_text(json.dumps({
+        "generated": "2026-12-07", "programs": [{"name": "Writesonic", "links": 3, "pages": 2, "sites": [AMFS], "missing_sponsored": 1,
+                                                 "mention_pages": 0, "page_text": "SECRET ARTICLE TEXT"}],
+        "networks": [{"name": "clickbank", "links": 2, "pages": 1, "sites": ["gearuptofit.com"], "missing_sponsored": 2, "text": "SECRET"}],
+        "pages": {f"https://{AMFS}/a/": [["Writesonic", "https://writesonic.com?via=alexios32", False, "SECRET"]]}, "mentions": {}}))
+    aff_data = dashdata.load_affiliates()
+    raw = json.dumps(aff_data)
+    assert "SECRET" not in raw
+    assert [p["name"] for p in aff_data["programs"]] == [p.name for p in PROGRAMS]
+    ws = aff_data["programs"][1]
+    assert (ws["name"], ws["links"], ws["missing_sponsored"], ws["status"]) == ("Writesonic", 3, 1, "active")
+    assert aff_data["pages"] == {f"https://{AMFS}/a/": [["Writesonic", "https://writesonic.com?via=alexios32", False]]}
+    base = {"generated": "x", "sites": [], "cols": [], "pages": [], "issues": {}, "attention": [], "fixes": [], "submissions": [],
+            "notes": [], "history": []}
+    assert dashdata.validate({**base, "affiliates": aff_data}) == []
+    with pytest.raises(dashdata.DataError, match="affiliates"):
+        dashdata.validate({**base, "affiliates": {"programs": {}, "networks": []}})
+    with pytest.raises(dashdata.DataError, match="needs a name"):
+        dashdata.validate({**base, "affiliates": {"programs": [{"links": 1}], "networks": []}})
+
+
+def test_dashboard_labels_the_new_findings_and_fixes():
+    js = (ROOT / "ace" / "dashboard" / "app.js").read_text()
+    for name in ("affiliate_links:", "affiliate_rel:", '"affiliate_link_added"', '"affiliate_rel_added"', "affiliate_link_added:"):
+        assert name in js, name
+    for code in ("affiliate_link_missing_sponsored", "affiliate_mention_unlinked"):
+        assert code in site.SEVERITY and code in site.ACTION and code in site.SHORT and code in site.MONEY
+        assert site.FIX_FOR[code] in ("affiliate_links", "affiliate_rel")
+
+
+AFFILIATE_VIEW = r"""
+const { chromium } = require('playwright');
+(async () => {
+  const b = await chromium.launch(); const p = await b.newPage();
+  const errors = []; p.on('pageerror', e => errors.push(e.message));
+  await p.route('https://api.github.com/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"workflow_runs":[]}' }));
+  await p.goto(process.argv[2] + '/#/overview'); await p.waitForSelector('h1');
+  const card = await p.$$eval('section.card', els => (els.find(e => /Affiliate programs/.test(e.textContent)) || {}).textContent || '');
+  await p.goto('about:blank'); await p.goto(process.argv[2] + '/#/pages'); await p.waitForSelector('h1');
+  await p.click('tr.row[data-open="https://example.com/a/"]');
+  await p.waitForSelector('#drawer:not([hidden]) h2');
+  const drawer = await p.textContent('#drawer');
+  const hrefs = await p.$$eval('#drawer a[href*="writesonic.com"]', e => e.map(a => a.getAttribute('href')));
+  console.log(JSON.stringify({ card, drawer, hrefs, errors })); await b.close();
+})().catch(e => { console.error(e); process.exit(1); });
+"""
+
+
+def test_dashboard_shows_the_programs_card_and_the_pages_affiliate_links(tmp_path, monkeypatch):
+    from test_dashboard import _browser, _serve_and_run, make_repo
+    _browser()
+    monkeypatch.setattr(site, "repository_public", lambda slug: None)
+    monkeypatch.chdir(tmp_path)
+    out = site.build(tmp_path / "dist", **make_repo(tmp_path, optional=True))
+    assert "SECRET" not in (out / "data.json").read_text()
+    script = tmp_path / "affiliate_view.cjs"
+    script.write_text(AFFILIATE_VIEW)
+    result = _serve_and_run(out, script)
+    assert result.returncode == 0, result.stdout + result.stderr
+    got = json.loads(result.stdout.strip().splitlines()[-1])
+    assert got["errors"] == []
+    for text in ("Writesonic", "Active", "Frase", "Dead", "clickbank", "Audit only", "last check blocked"):
+        assert text in got["card"], text
+    assert "Other affiliate links" in got["drawer"] and "No rel=sponsored" in got["drawer"]
+    assert got["hrefs"] == ["https://writesonic.com?via=alexios32"] * 2
+

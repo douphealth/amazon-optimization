@@ -699,6 +699,7 @@ def build_data(cfg=None, reports: Path = Path("reports"), docs: Path = Path("doc
         # Optional signals: absent files give these empty values, and the dashboard shows nothing extra.
         "alerts": dashdata.load_alerts(), "health": dashdata.load_health(), "lift": dashdata.load_lift(),
         "edits": edits, "removed_boxes": dashdata.removed_boxes(), "action_packs": dashdata.action_packs(),
+        "affiliates": dashdata.load_affiliates(),
     }
 
 

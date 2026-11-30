@@ -1,11 +1,15 @@
-"""Edit ledger (data/edits.csv)."""
+"""Edit ledger (data/edits.csv) and Amazon short links (data/products/shortlinks.json).
+No network: HTTP is a scripted fake session."""
 import csv
 import json
 
-from ace import cli, fixer, ledger, products, score
+import pytest
+import requests
+
+from ace import cli, fixer, ledger, products, score, shortlinks
 from ace.amazon import Item
 from ace.config import Config, Site
-from ace.page import Page, parse
+from ace.page import Link, Page, parse
 from ace.score import Row
 
 TODAY = "2026-11-30"
@@ -187,3 +191,257 @@ def test_cli_ledger_backfill(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
     cli.main(["ledger", "--backfill"])
     assert "7 rows added" in capsys.readouterr().out and len(ledger.load(tmp_path / "data" / "edits.csv")) == 7
+
+
+# ---------- short links: resolving ----------
+
+class R:
+    def __init__(self, status, location=""):
+        self.status_code, self.headers = status, ({"Location": location} if location else {})
+
+    def close(self):
+        pass
+
+
+class FakeSession:
+    """Answers HEAD and GET from a script: {url: (status, location) | exception} or {(method, url): ...}."""
+
+    def __init__(self, routes):
+        self.routes, self.calls = routes, []
+
+    def _answer(self, method, url, allow_redirects, timeout, headers):
+        assert allow_redirects is False and timeout == 10 and headers["User-Agent"].startswith("ace-shortlink-check/")
+        self.calls.append((method, url))
+        answer = self.routes.get((method, url), self.routes.get(url))
+        assert answer is not None, f"unexpected {method} {url}"
+        if isinstance(answer, Exception):
+            raise answer
+        return R(*answer)
+
+    def head(self, url, allow_redirects=True, timeout=None, headers=None):
+        return self._answer("HEAD", url, allow_redirects, timeout, headers)
+
+    def get(self, url, allow_redirects=True, timeout=None, headers=None, stream=False):
+        return self._answer("GET", url, allow_redirects, timeout, headers)
+
+
+def test_shortlink_two_hop_chain():
+    s = FakeSession({"https://amzn.to/3abcDEF": (301, "https://a.co/d/xyz"),
+                     "https://a.co/d/xyz": (302, "https://www.amazon.com/Soil-Meter/dp/B0AAAA0001/?tag=ex-20&linkCode=sl1")})
+    e = shortlinks.resolve("https://amzn.to/3abcDEF", session=s, today=TODAY)
+    assert e == {"status": "resolved", "asin": "B0AAAA0001", "tag": "ex-20", "final_host": "www.amazon.com", "checked": TODAY}
+    assert [u for _, u in s.calls] == ["https://amzn.to/3abcDEF", "https://a.co/d/xyz"]  # Amazon's store itself is never fetched
+
+
+def test_shortlink_head_refused_falls_back_to_get_and_relative_locations_resolve():
+    s = FakeSession({("HEAD", "https://amzn.to/x"): (405, ""), ("GET", "https://amzn.to/x"): (301, "/y"),
+                     "https://amzn.to/y": (301, "https://www.amazon.com/gp/product/B0AAAA0002?tag=ex-20")})
+    e = shortlinks.resolve("https://amzn.to/x", session=s, today=TODAY)
+    assert (e["status"], e["asin"], e["tag"]) == ("resolved", "B0AAAA0002", "ex-20")
+    assert s.calls[:2] == [("HEAD", "https://amzn.to/x"), ("GET", "https://amzn.to/x")]
+
+
+def test_shortlink_loop():
+    s = FakeSession({"https://amzn.to/a": (301, "https://amzn.to/b"), "https://amzn.to/b": (302, "https://amzn.to/a")})
+    e = shortlinks.resolve("https://amzn.to/a", session=s, today=TODAY)
+    assert (e["status"], e["detail"]) == ("error", "redirect loop") and len(s.calls) == 2
+
+
+def test_shortlink_too_many_hops():
+    routes = {f"https://amzn.to/h{i}": (301, f"https://amzn.to/h{i + 1}") for i in range(10)}
+    s = FakeSession(routes)
+    e = shortlinks.resolve("https://amzn.to/h0", session=s, today=TODAY)
+    assert e["status"] == "error" and "more than 6" in e["detail"] and len(s.calls) == 6
+
+
+def test_shortlink_timeout():
+    s = FakeSession({"https://amzn.to/slow": requests.exceptions.ReadTimeout("read timed out")})
+    e = shortlinks.resolve("https://amzn.to/slow", session=s, today=TODAY)
+    assert (e["status"], e["detail"]) == ("error", "timeout after 10 s")
+
+
+@pytest.mark.parametrize("answer,detail", [
+    ((503, ""), "HTTP 503"), ((429, ""), "HTTP 429"), ((403, ""), "HTTP 403"),
+    (requests.exceptions.ProxyError("403 Forbidden"), "proxy refused: ProxyError"),
+])
+def test_shortlink_blocked(answer, detail):
+    e = shortlinks.resolve("https://amzn.to/b", session=FakeSession({"https://amzn.to/b": answer}), today=TODAY)
+    assert (e["status"], e["detail"], e["asin"], e["tag"]) == ("blocked", detail, "", "")
+
+
+def test_shortlink_non_amazon_target():
+    s = FakeSession({"https://amzn.to/n": (301, "https://example.org/deal?tag=ex-20")})
+    e = shortlinks.resolve("https://amzn.to/n", session=s, today=TODAY)
+    assert (e["status"], e["final_host"], e["asin"], e["tag"]) == ("not_amazon", "example.org", "", "")
+
+
+def test_shortlink_missing_tag():
+    s = FakeSession({"https://amzn.to/m": (301, "https://www.amazon.com/dp/B0AAAA0003")})
+    e = shortlinks.resolve("https://amzn.to/m", session=s, today=TODAY)
+    assert (e["status"], e["asin"], e["tag"]) == ("resolved", "B0AAAA0003", "")
+
+
+def test_refresh_caches_rechecks_after_30_days_and_stops_when_blocked(tmp_path):
+    path = tmp_path / "shortlinks.json"
+    good = {"status": "resolved", "asin": "B0AAAA0001", "tag": "ex-20", "final_host": "www.amazon.com", "checked": "2026-11-20"}
+    old = {**good, "asin": "B0AAAA0002", "checked": "2026-10-01"}
+    shortlinks.save({"https://amzn.to/fresh": good, "https://amzn.to/old": old}, path)
+    s = FakeSession({"https://amzn.to/old": (503, ""), "https://amzn.to/new": (301, "https://www.amazon.com/dp/B0AAAA0004?tag=ex-20")})
+    slept = []
+    counts = shortlinks.refresh(["https://amzn.to/fresh", "http://www.amzn.to/old/", "https://amzn.to/new", "https://www.amazon.com/dp/B0X"],
+                                path, session=s, today=TODAY, log=lambda *a: None, sleep=slept.append)
+    assert counts == {"fresh": 1, "blocked": 1, "skipped_after_block": 1}
+    assert [u for _, u in s.calls] == ["https://amzn.to/old", "https://amzn.to/old"]  # HEAD, GET, then nothing more
+    cache = json.loads(path.read_text())
+    assert cache["https://amzn.to/old"] == old and "https://amzn.to/new" not in cache  # blocked never replaces a good entry
+    # Next run (no longer blocked): the old one and the new one are checked, the fresh one is not.
+    s = FakeSession({"https://amzn.to/old": (301, "https://www.amazon.com/dp/B0AAAA0005?tag=ex-20"),
+                     "https://amzn.to/new": (301, "https://www.amazon.com/dp/B0AAAA0004?tag=ex-20")})
+    counts = shortlinks.refresh(["https://amzn.to/fresh", "https://amzn.to/old", "https://amzn.to/new"], path, session=s, today=TODAY,
+                                log=lambda *a: None, sleep=slept.append)
+    assert counts == {"fresh": 1, "resolved": 2} and slept == [1.0]
+    cache = json.loads(path.read_text())
+    assert cache["https://amzn.to/old"]["asin"] == "B0AAAA0005" and cache["https://amzn.to/old"]["checked"] == TODAY
+    assert set(cache["https://amzn.to/new"]) == {"status", "asin", "tag", "final_host", "checked"}  # ASIN and tag only, no Amazon content
+    assert not shortlinks.due(cache["https://amzn.to/new"], "2026-12-29") and shortlinks.due(cache["https://amzn.to/new"], "2026-12-30")
+
+
+# ---------- short links: what the audit, the box and the fixer do with them ----------
+
+CACHE = {
+    "https://amzn.to/own": {"status": "resolved", "asin": "B0SHRT0001", "tag": "ex-20", "final_host": "www.amazon.com", "checked": TODAY},
+    "https://amzn.to/none": {"status": "resolved", "asin": "B0SHRT0002", "tag": "", "final_host": "www.amazon.com", "checked": TODAY},
+    "https://amzn.to/other": {"status": "resolved", "asin": "B0SHRT0003", "tag": "someoneelse-20", "final_host": "www.amazon.com", "checked": TODAY},
+    "https://amzn.to/sister": {"status": "resolved", "asin": "B0SHRT0004", "tag": "ex-other-20", "final_host": "www.amazon.com", "checked": TODAY},
+    "https://amzn.to/away": {"status": "not_amazon", "asin": "", "tag": "", "final_host": "example.org", "checked": TODAY},
+    "https://amzn.to/uk": {"status": "resolved", "asin": "B0SHRT0005", "tag": "ex-20", "final_host": "www.amazon.co.uk", "checked": TODAY},
+}
+
+
+@pytest.fixture
+def cache_file(tmp_path, monkeypatch):
+    path = tmp_path / "shortlinks.json"
+    shortlinks.save(CACHE, path)
+    monkeypatch.setattr(shortlinks, "CACHE", path)
+    return path
+
+
+def _short_page(*codes):
+    page = Page(url="https://example.com/p/", status=200, words=400, text_len=1000, affiliate_notice=True, meta_description="d")
+    page.links = [Link(href=f"https://amzn.to/{c}", kind="short", rel_ok=True) for c in codes]
+    return page
+
+
+@pytest.mark.parametrize("codes,expected", [
+    (("own",), []),
+    (("none",), ["short_link_untagged"]),
+    (("other",), ["short_link_foreign_tag"]),
+    (("sister",), ["short_link_foreign_tag"]),       # same account, another site's ID
+    (("away", "unknown"), []),                        # not Amazon, or not resolved yet: nothing to say about tags
+    (("none", "other", "own"), ["short_link_untagged", "short_link_foreign_tag"]),
+])
+def test_audit_reports_short_links_with_a_missing_or_foreign_tag(cache_file, codes, expected):
+    cfg = Config("ex", "www.amazon.com", [SITE])
+    issues, _ = score.page_issues(_short_page(*codes), SITE, cfg)
+    assert "short_link" in issues
+    assert [i for i in issues if i.startswith("short_link_")] == expected
+
+
+def test_a_site_without_its_own_tags_accepts_any_tag_of_the_account(cache_file):
+    bare = Site(domain="example.com", name="Example", tags=[])
+    cfg = Config("ex", "www.amazon.com", [bare])
+    assert "short_link_foreign_tag" not in score.page_issues(_short_page("sister"), bare, cfg)[0]
+    assert "short_link_foreign_tag" in score.page_issues(_short_page("other"), bare, cfg)[0]
+
+
+def test_new_findings_have_severity_action_and_text():
+    from ace import report, site
+    assert site.SEVERITY["short_link_untagged"] == site.SEVERITY["untagged_link"]
+    assert site.SEVERITY["short_link_foreign_tag"] == site.SEVERITY["other_site_tag"]
+    for code in ("short_link_untagged", "short_link_foreign_tag"):
+        assert site.ACTION[code] and site.SHORT[code] and report.ISSUE_TEXT[code] and code in site.TO_FIX
+
+
+def test_own_asins_include_products_behind_resolved_short_links(cache_file):
+    body = ('<a href="https://amzn.to/own">a</a> <a href="https://www.amazon.com/dp/B0AAAA0001?tag=x">b</a>'
+            ' <a href="https://amzn.to/away">c</a> <a href="https://amzn.to/unknown">d</a> <a href="https://amzn.to/own/">again</a>')
+    assert products.own_asins(body) == ["B0SHRT0001", "B0AAAA0001"]
+    page = _short_page("none", "away")
+    page.links.insert(1, Link(href="https://www.amazon.com/dp/B0AAAA0001", kind="product", asin="B0AAAA0001"))
+    assert products.own_asins(page) == ["B0SHRT0002", "B0AAAA0001"]
+    assert products.own_asins(body, short_cache={}) == ["B0AAAA0001"]
+
+
+def test_the_box_uses_the_article_s_own_product_behind_a_short_link(cache_file):
+    class API:
+        calls = 0
+
+        def __init__(self):
+            self.asked = []
+
+        def get_items(self, asins, tag):
+            self.asked.append(tuple(asins))
+            return {a: Item(asin=a, title="Soil Moisture Meter", url=f"https://www.amazon.com/dp/{a}?tag={tag}",
+                            image="https://m.media-amazon.com/i.jpg", available=True) for a in asins}
+
+        def search(self, *a, **k):
+            return []
+
+    cfg = Config("ex", "www.amazon.com", [SITE], auto_fix=["box"])
+    api = API()
+    picker = products.Picker(api, {}, image_check=lambda url: True, log=lambda *a: None)
+    row = Row(site=SITE, page=Page(url="https://example.com/p/", status=200, has_box=True), gsc=None)
+    action = fixer.Action(row=row, fixes=["box"])
+    post = "<p>" + "w " * 40 + '</p><h2>x</h2><p><a href="https://amzn.to/own">our pick</a></p>'
+    new, counts = fixer.transform_post(cfg, action, post, picker)
+    assert counts["box_added"] == 1 and api.asked == [("B0SHRT0001",)]
+    assert [p.item.asin for p in action.products] == ["B0SHRT0001"] and 'data-asins="B0SHRT0001"' in new
+
+
+def test_expansion_keeps_the_same_verified_tag_and_refuses_the_rest(cache_file):
+    body = ('<a href="https://amzn.to/own" rel="sponsored">a</a> <a data-href="https://amzn.to/own" href=\'https://amzn.to/own/\'>b</a>'
+            ' <a href="https://amzn.to/other">c</a> <a href="https://amzn.to/none">d</a> <a href="https://amzn.to/sister">e</a>'
+            ' <a href="https://amzn.to/uk">f</a> <a href="https://amzn.to/away">g</a> <a href="https://amzn.to/unknown">h</a> https://amzn.to/own')
+    new, expanded, left = shortlinks.expand(body, ["ex-20"], "www.amazon.com")
+    assert (expanded, left) == (2, 6)
+    assert new.count("https://www.amazon.com/dp/B0SHRT0001?tag=ex-20") == 2
+    assert 'data-href="https://amzn.to/own"' in new and new.endswith(" https://amzn.to/own")  # attributes other than href, and text, are left
+    for code in ("other", "none", "sister", "uk", "away", "unknown"):
+        assert f'href="https://amzn.to/{code}"' in new
+
+
+def test_expansion_refused_for_an_unverified_tag(cache_file):
+    body = '<a href="https://amzn.to/own">a</a>'
+    assert shortlinks.expand(body, [], "www.amazon.com") == (body, 0, 1)            # the site has no verified tag
+    assert shortlinks.expand(body, ["ex-ph-20"], "www.amazon.com") == (body, 0, 1)  # the link's tag is not the site's
+
+
+def test_expand_short_is_a_fixer_fix_that_is_off_unless_listed(cache_file):
+    url = "https://example.com/p/"
+    body = "<p>" + "w " * 300 + '<a href="https://amzn.to/own" rel="sponsored nofollow">x</a></p><p>As an Amazon Associate, Example earns from qualifying purchases.</p>'
+    page = parse(url, _wrap(body))
+    page.status = 200
+    cfg = Config("ex", "www.amazon.com", [SITE], auto_fix=["rel", "blocked", "box", "disclosure"])
+    rows = score.build_rows(cfg, {"example.com": [page]}, {}, {})
+    assert "short_link" in rows[0].issues and fixer.plan(cfg, rows) == []
+    assert "expand_short" not in fixer.FIXES and "expand_short" not in cli.config.load("sites.yaml").auto_fix
+    cfg.auto_fix.append("expand_short")
+    [action] = fixer.plan(cfg, rows)
+    assert action.fixes == ["expand_short"]
+    new, counts = fixer.transform_post(cfg, action, body)
+    assert counts == {"short_links_expanded": 1} and 'href="https://www.amazon.com/dp/B0SHRT0001?tag=ex-20"' in new
+    assert ledger.rows_for("example.com", url, 7, "fixed", "short_links_expanded=1", "r", day=TODAY)[0]["change"] == "short_expanded"
+
+
+def test_cli_resolve_short_reads_the_latest_audit(tmp_path, monkeypatch, capsys):
+    from ace import report
+    (tmp_path / "sites.yaml").write_text("account_tag_prefix: ex\nsites:\n  - domain: example.com\n    tags: [ex-20]\n  - domain: b.com\n")
+    page = _short_page("x1", "x2")
+    page.links.append(Link(href="https://www.amazon.com/dp/B0AAAA0001", kind="product"))
+    other = Page(url="https://b.com/", status=200, links=[Link(href="https://amzn.to/b1", kind="short")])
+    report.save_audit(tmp_path / "reports" / "2026-11-28", {"example.com": [page], "b.com": [other]}, {})
+    monkeypatch.chdir(tmp_path)
+    seen = []
+    monkeypatch.setattr(shortlinks, "refresh", lambda urls: seen.append(urls) or {"resolved": len(urls)})
+    cli.main(["resolve-short", "--site", "example.com", "--out", str(tmp_path / "reports" / "2026-11-30")])
+    assert seen == [["https://amzn.to/x1", "https://amzn.to/x2"]] and "resolved 2" in capsys.readouterr().out

@@ -16,7 +16,7 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import dataclass, field
 
-from . import dupes
+from . import dupes, shortlinks
 from .config import Config, Site, norm_url
 from .data import GscRow, TagStats
 from .page import Page
@@ -114,6 +114,7 @@ def page_issues(page: Page, site: Site, cfg: Config) -> tuple[list[str], float]:
         issues.append("other_site_tag")
     if any(l.kind == "short" for l in page.links):
         issues.append("short_link")
+        issues += shortlinks.tag_issues(page.links, site.tags, prefix)  # from `ace resolve-short`
     if any(not l.rel_ok for l in page.links):
         issues.append("missing_rel_sponsored")
     if page.links and not page.affiliate_notice:

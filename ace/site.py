@@ -36,6 +36,7 @@ SEVERITY = {
     "low_serp_ctr": "warning", "no_meta_description": "warning",
     "demand_page_not_in_google": "serious", "low_bing_ctr": "warning", "not_in_google": "warning",
     "google_canonical_mismatch": "warning", "bing_crawl_error": "warning", "google_verdict_outdated": "warning",
+    "short_link_untagged": "critical", "short_link_foreign_tag": "warning",
 }
 ACTION = {
     "untagged_link": "Add the site's tracking ID to the link. Until then a sale through it earns nothing.",
@@ -65,6 +66,8 @@ ACTION = {
     "google_verdict_outdated": "The page is indexable now. Ask Google to look again: Search Console > URL Inspection > Request indexing.",
     "bing_crawl_error": "Bing could not fetch this page. Open it, fix the error, then resubmit it in Bing Webmaster Tools.",
     "low_bing_ctr": "Rewrite the title and description so Bing searchers choose it.",
+    "short_link_untagged": "The amzn.to link leads to Amazon with no tracking ID: a sale through it earns nothing. Replace it with a full product link carrying the site's tracking ID.",
+    "short_link_foreign_tag": "The amzn.to link carries a tracking ID that is not this site's. Replace it with a full product link carrying the site's own tracking ID.",
 }
 # What Google's URL Inspection states mean and what to do. Keys are Search Console's own wording.
 COVERAGE_ADVICE = {
@@ -91,12 +94,13 @@ SHORT = {
     "low_serp_ctr": "Low click-through", "no_meta_description": "No meta description",
     "demand_page_not_in_google": "Demand, not in Google", "not_in_google": "Not in Google",
     "google_canonical_mismatch": "Google picked another URL", "bing_crawl_error": "Bing crawl error", "google_verdict_outdated": "Google verdict out of date", "low_bing_ctr": "Low Bing click-through",
+    "short_link_untagged": "Short link, no tracking ID", "short_link_foreign_tag": "Short link, other ID",
 }
 MONEY = {"demand_page_not_in_google",
     
     "untagged_link", "foreign_tag", "other_site_tag", "short_link", "missing_rel_sponsored", "no_disclosure",
     "search_links_only", "cloaked_links", "blocked_product", "earning_page_noindexed", "first_link_very_late",
-    "first_link_late", "no_amazon_links",
+    "first_link_late", "no_amazon_links", "short_link_untagged", "short_link_foreign_tag",
 }
 
 # Findings that cost clicks or commission and call for a change (the neutral "note" ones are left out).

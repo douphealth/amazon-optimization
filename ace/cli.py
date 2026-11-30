@@ -9,7 +9,7 @@ from datetime import date
 from pathlib import Path
 
 from . import amazon, bing, changes, config, crawl, data, fixer, fixes, ga4, gcp, gsc, indexnow, products, report, score, site
-from . import ledger
+from . import ledger, shortlinks
 from .page import Page
 from .config import norm_url
 
@@ -270,6 +270,17 @@ def cmd_ledger(cfg, args) -> None:
     print(ledger.summary(ledger.load(ledger.EDITS)))
 
 
+def cmd_resolve_short(cfg, args) -> None:
+    """Resolve the audit's amzn.to / amzn.com / a.co links into data/products/shortlinks.json."""
+    audits = sorted(Path("reports").glob("*/audit.json"))
+    source = args.out if (args.out / "audit.json").exists() else (audits[-1].parent if audits else None)
+    if source is None:
+        raise SystemExit("resolve-short needs an audit: run `ace audit` first")
+    hrefs = shortlinks.short_hrefs_in_audit(report.load_audit(source)[0], args.site)
+    counts = shortlinks.refresh(hrefs)
+    print(f"{len(hrefs)} short links in {source}: " + (", ".join(f"{k} {v}" for k, v in sorted(counts.items())) or "nothing to check"))
+
+
 def main(argv=None) -> None:
     parser = argparse.ArgumentParser(prog="ace", description=__doc__)
     parser.add_argument("--config", default="sites.yaml")
@@ -285,6 +296,7 @@ def main(argv=None) -> None:
         ("submit", cmd_submit, "send new and changed pages to search engines via IndexNow (dry run unless --apply)"),
         ("site", cmd_site, "build the static dashboard from the latest report"),
         ("ledger", cmd_ledger, "show the edit ledger (data/edits.csv); --backfill adds edits from fix logs and backups"),
+        ("resolve-short", cmd_resolve_short, "resolve amzn.to short links to their product and tracking ID (data/products/shortlinks.json)"),
     ]:
         p = sub.add_parser(name, help=help_text)
         p.set_defaults(fn=fn)

@@ -6,6 +6,8 @@ What it will do, and nothing else:
   disclosure  add the "As an Amazon Associate" line to posts that have Amazon links and no disclosure
   blocked     point links to products listed in sites.yaml `blocked_asins` at an Amazon search
   box         add a product box near the top of pages that get Google traffic but link late
+  expand_short  (optional, not in auto_fix) replace a resolved amzn.to link with the full Amazon link
+              carrying the same tracking ID, only when that ID is the site's own (ace/shortlinks.py)
 
 Safety: dry run unless apply=True; only the post body is edited; the previous body is saved to
 backups/ and WordPress keeps it as a revision; a post is skipped if the edit would shrink it by
@@ -24,7 +26,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from . import crawl, fixes, ledger, products, transform
+from . import crawl, fixes, ledger, products, shortlinks, transform
 from .config import Config
 from .score import Row, page_issues
 from .wp import NoAccess, WordPress, auth_for
@@ -37,6 +39,8 @@ CLEARS = {
     "disclosure": {"no_disclosure"},
     "blocked": {"blocked_product"},
     "box": {"first_link_late", "first_link_very_late", "no_amazon_links"},
+    # Short links whose tag is not verified for the site stay, so no finding is sure to clear.
+    "expand_short": set(),
 }
 
 
@@ -70,6 +74,8 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
         for name in ("rel", "disclosure", "blocked"):
             if issues & CLEARS[name]:
                 wanted.append(name)
+        if "short_link" in issues:
+            wanted.append("expand_short")  # only when listed in auto_fix (it is not by default)
         clicks = row.visits  # real visitors from any source, not only Google
         late = issues & {"first_link_late", "first_link_very_late"}
         if fixes.curated(row):
@@ -135,6 +141,8 @@ def transform_post(cfg: Config, action: Action, raw: str, picker=None) -> tuple[
             html, counts["box_added"] = transform.insert_box(html, box)
     if "disclosure" in action.fixes:
         html, counts["disclosure_added"] = transform.add_disclosure(html, site.name)
+    if "expand_short" in action.fixes:
+        html, counts["short_links_expanded"], counts["short_links_left"] = shortlinks.expand(html, site.tags, cfg.marketplace)
     return html, +counts
 
 

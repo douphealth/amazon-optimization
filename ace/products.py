@@ -30,6 +30,8 @@ BOX_VERSION = "2"
 LOOK_AT = 8  # search results considered per product type
 
 DP_LINK = re.compile(r"https?://(?:www\.)?amazon\.com/(?:[^\"'\s<>]*/)?(?:dp|gp/product)/([A-Z0-9]{10})", re.I)
+# A product link (group 1: its ASIN) or an Amazon short link (group 2), in the order they appear.
+OWN_LINK = re.compile(DP_LINK.pattern + r"|(https?://(?:www\.)?(?:amzn\.to|amzn\.com|a\.co)/[^\"'\s<>]+)", re.I)
 
 
 @dataclass
@@ -150,11 +152,22 @@ def image_loads(url: str) -> bool:
         return False
 
 
-def own_asins(page_or_html) -> list[str]:
-    """ASINs a page links to, in order of first appearance (a Page, or a post body as text)."""
+def own_asins(page_or_html, short_cache: dict | None = None) -> list[str]:
+    """ASINs a page links to, in order of first appearance (a Page, or a post body as text),
+    including the products behind its resolved amzn.to short links (data/products/shortlinks.json)."""
+    from . import shortlinks
+    cache = shortlinks.load() if short_cache is None else short_cache
+
+    def behind(href: str) -> str:
+        entry = cache.get(shortlinks.key(href)) or {}
+        return entry.get("asin", "").upper() if entry.get("status") == "resolved" else ""
+
     if isinstance(page_or_html, str):
-        return list(dict.fromkeys(m.upper() for m in DP_LINK.findall(page_or_html)))
-    return list(dict.fromkeys(l.asin.upper() for l in page_or_html.content_links if l.kind == "product" and l.asin))
+        found = (m.group(1).upper() if m.group(1) else behind(m.group(2)) for m in OWN_LINK.finditer(page_or_html))
+    else:
+        found = (l.asin.upper() if l.kind == "product" else behind(l.href)
+                 for l in page_or_html.content_links if (l.kind == "product" and l.asin) or l.kind == "short")
+    return list(dict.fromkeys(a for a in found if a))
 
 
 # Titles that name what readers came to buy. Anything else waits for a reviewed plan entry.

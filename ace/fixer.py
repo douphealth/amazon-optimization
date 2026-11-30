@@ -6,6 +6,11 @@ What it will do, and nothing else:
   disclosure  add the "As an Amazon Associate" line to posts that have Amazon links and no disclosure
   blocked     point links to products listed in sites.yaml `blocked_asins` at an Amazon search
   box         add a product box near the top of pages that get Google traffic but link late
+  affiliate_links  link the first unlinked mention of each of the owner's other affiliate programs
+              allowed on the site (data/affiliates/programs.yaml, ace/affiliates.py; at most 3 programs
+              per post), and add a general affiliate statement when the post has none
+  affiliate_rel  add rel="sponsored nofollow noopener" to other affiliate program and network links
+              (ClickBank hoplinks included) that lack "sponsored"
   expand_short  (optional, not in auto_fix) replace a resolved amzn.to link with the full Amazon link
               carrying the same tracking ID, only when that ID is the site's own (ace/shortlinks.py)
 
@@ -29,13 +34,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from . import crawl, fixes, htmlscan, ledger, products, saves, shortlinks, transform, verification
+from . import affiliates, crawl, fixes, htmlscan, ledger, products, saves, shortlinks, transform, verification
 from .config import Config
 from .page import AFFILIATE_NOTICE
 from .score import Row, page_issues
 from .wp import NoAccess, WordPress, auth_for
 
-FIXES = ("tags", "rel", "disclosure", "blocked", "box")
+FIXES = ("tags", "rel", "disclosure", "blocked", "box", "affiliate_links", "affiliate_rel")
 # The audit issues each fix is expected to clear on the live page.
 CLEARS = {
     "tags": {"untagged_link", "other_site_tag"},
@@ -45,6 +50,8 @@ CLEARS = {
     "box": {"first_link_late", "first_link_very_late", "no_amazon_links"},
     # Short links whose tag is not verified for the site stay, so no finding is sure to clear.
     "expand_short": set(),
+    "affiliate_links": {"affiliate_mention_unlinked"},
+    "affiliate_rel": {"affiliate_link_missing_sponsored"},
 }
 
 
@@ -57,15 +64,21 @@ class Action:
     post_id: int | None = None
     remaining: list[str] = field(default_factory=list)
     products: list = field(default_factory=list)  # what the product box holds, when it was built
+    linked: list = field(default_factory=list)    # affiliate programs whose mention was linked (Program)
+    programs: list | None = field(default=None, repr=False)  # the affiliate programs plan() used
 
 
-def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=None) -> list[Action]:
+def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=None, programs=None) -> list[Action]:
     """Decide which fixes each audited page needs. Reads only the audit (and the product plan),
     not WordPress or Amazon.
+
+    Affiliate links are planned for pages whose site has active programs allowed on it and whose
+    audit found a mention to link; affiliate rel for pages with an affiliate link lacking "sponsored".
 
     With a product picker (Creators API credentials set), a page gets a product box when its
     product plan says so, when it links Amazon products late in the article, or when it already
     carries a generated box (kept current: dead products replaced, old text boxes upgraded)."""
+    programs = affiliates.default_programs() if programs is None else programs
     actions = []
     for row in rows:
         if row.page.status != 200 or (sites and row.site.domain not in sites) or not row.site.wordpress:
@@ -80,6 +93,10 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
                 wanted.append(name)
         if "short_link" in issues:
             wanted.append("expand_short")  # only when listed in auto_fix (it is not by default)
+        if issues & CLEARS["affiliate_links"] and any(p.allowed_on(row.site.domain) for p in programs):
+            wanted.append("affiliate_links")
+        if issues & CLEARS["affiliate_rel"]:
+            wanted.append("affiliate_rel")
         clicks = row.visits  # real visitors from any source, not only Google
         late = issues & {"first_link_late", "first_link_very_late"}
         if fixes.curated(row):
@@ -95,7 +112,7 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
             wanted.append("box")
         wanted = [f for f in wanted if f in cfg.auto_fix]
         if wanted:
-            actions.append(Action(row=row, fixes=wanted))
+            actions.append(Action(row=row, fixes=wanted, programs=programs))
     return actions
 
 
@@ -105,9 +122,11 @@ def _needs_disclosure(html: str) -> bool:
     return links and not AFFILIATE_NOTICE.search(htmlscan.visible_text(html))
 
 
-def transform_post(cfg: Config, action: Action, raw: str, picker=None) -> tuple[str, Counter]:
+def transform_post(cfg: Config, action: Action, raw: str, picker=None, programs=None) -> tuple[str, Counter]:
     """Run the planned edits over a post body."""
     site, counts, html = action.row.site, Counter(), raw
+    if programs is None:
+        programs = action.programs if action.programs is not None else affiliates.default_programs()
     site_tag = site.tags[0] if site.tags else ""
     if "blocked" in action.fixes:
         html, counts["blocked_links_repointed"], counts["blocked_links_left_for_review"] = (
@@ -167,6 +186,14 @@ def transform_post(cfg: Config, action: Action, raw: str, picker=None) -> tuple[
         html, counts["disclosure_added"] = transform.add_disclosure(html, site.name)
     if "expand_short" in action.fixes:
         html, counts["short_links_expanded"], counts["short_links_left"] = shortlinks.expand(html, site.tags, cfg.marketplace, stats=counts)
+    if "affiliate_links" in action.fixes:
+        html, action.linked = affiliates.link_mentions(html, programs, site.domain)
+        counts["affiliate_links_added"] = len(action.linked)
+        if action.linked:  # a post that now carries affiliate links says so, once
+            html, added = transform.add_affiliate_disclosure(html, site.name)
+            counts["disclosure_added"] += added
+    if "affiliate_rel" in action.fixes:
+        html, counts["affiliate_rel_added"] = transform.fix_affiliate_rel(html, programs, stats=counts)
     return html, +counts
 
 
@@ -176,10 +203,13 @@ def run(
     require_login: bool = False,
     wp_factory=WordPress, verify=verification.live_page, log=print, picker=None, registry: Path | None = None,
     max_minutes: float | None = None, fingerprints: Path | None = None, edits: Path | None = None,
+    programs=None,
 ) -> list[Action]:
     """Plan, apply and verify the fixes. With `edits` (the ledger, data/edits.csv), every save is
-    appended to it, one row per kind of change."""
-    actions = plan(cfg, rows, sites, picker)
+    appended to it, one row per kind of change. `programs`: the affiliate programs (default:
+    data/affiliates/programs.yaml)."""
+    programs = affiliates.default_programs() if programs is None else programs
+    actions = plan(cfg, rows, sites, picker, programs)
     if require_login:  # unattended runs: leave sites alone unless their login is configured
         actions = [a for a in actions if auth_for(a.row.site.domain)]
     actions = actions[: limit or None]
@@ -213,6 +243,8 @@ def run(
             action.detail = ", ".join(f"{k}={v}" for k, v in counts.items())
             if action.products:  # the audit trail: which products the box holds and where each came from
                 action.detail += " | " + "; ".join(f"{p.item.asin} ({p.source})" for p in action.products)
+            if action.linked:  # and which affiliate programs were linked
+                action.detail += " | programs: " + ", ".join(p.name for p in action.linked)
             if new == post["raw"]:
                 action.status = "nothing_to_change_in_post_body"
                 if apply and action.products and registry is not None and transform.find_box(new):
@@ -254,9 +286,11 @@ def run(
         time.sleep(site.fix_pause or pause)
         targeted = set().union(*(CLEARS[f] for f in action.fixes))
         want, gone = verification.box_expectations(post["raw"], stored)
+        links = [p.link for p in action.linked]
 
         def still_failing(live, html):
-            return sorted(targeted & set(page_issues(live, site, cfg)[0])) + verification.box_problems(live, html, want, gone)
+            return (sorted(targeted & set(page_issues(live, site, cfg)[0])) + verification.box_problems(live, html, want, gone)
+                    + verification.affiliate_problems(live, html, links))
 
         action.status, action.remaining = verification.verify(url, site, verify, still_failing)
         if edits is not None and ledger.saved(action.status):

@@ -452,3 +452,153 @@ def test_audits_saved_before_the_affiliate_fields_still_load(tmp_path):
     (tmp_path / "audit.json").write_text(json.dumps({"pages": {AMFS: [{"url": f"https://{AMFS}/x/", "status": 200, "links": []}]}, "sitemaps": {}}))
     page = report.load_audit(tmp_path)[0][AMFS][0]
     assert (page.affiliate_links, page.mentions) == ([], [])
+
+
+# ---------- the fixer, against a fake WordPress ----------
+
+from ace import fixer, ledger, verification  # noqa: E402
+
+TODAY = "2026-12-07"
+
+
+class FakeWP:
+    """A WordPress that stores post bodies by URL. The live page is the stored body in a theme."""
+    store: dict = {}
+    saved: list = []
+
+    def __init__(self, domain, ua):
+        pass
+
+    def find(self, url, title=""):
+        raw = FakeWP.store.get(url)
+        return None if raw is None else {"kind": "posts", "id": 100 + list(FakeWP.store).index(url), "link": url, "modified": "x", "raw": raw}
+
+    def save(self, kind, post_id, content):
+        url = list(FakeWP.store)[post_id - 100]
+        FakeWP.store[url] = content
+        FakeWP.saved.append(url)
+        return content
+
+
+def _live(url, site):
+    url = url.split("?ace_verify=")[0]
+    html = LIVE.format(FakeWP.store[url])
+    page = pagemod.parse(url, html, PROGRAMS)
+    page.status = 200
+    return page, html
+
+
+def _rows(cfg, bodies):
+    pages = []
+    for url, body in bodies.items():
+        page = pagemod.parse(url, LIVE.format(body), PROGRAMS)
+        page.status = 200
+        pages.append(page)
+    by_site: dict = {}
+    for p in pages:
+        by_site.setdefault(urlsplit_host(p.url), []).append(p)
+    return score.build_rows(cfg, by_site, {}, {})
+
+
+def urlsplit_host(url):
+    return url.split("/")[2]
+
+
+def _kw(tmp_path, **over):
+    return {**dict(backups=tmp_path / "backups", pause=0, wp_factory=FakeWP, verify=_live, log=lambda *_: None,
+                   edits=tmp_path / "data" / "edits.csv", fingerprints=tmp_path / "fp.json", programs=PROGRAMS), **over}
+
+
+ARTICLE = ("<!-- wp:paragraph --><p>We compared Writesonic, Copy.ai and Jasper AI for a month.</p><!-- /wp:paragraph -->"
+           "<!-- wp:heading --><h2>Frase</h2><!-- /wp:heading -->"
+           '<!-- wp:paragraph --><p>Then <a href="https://x.hop.clickbank.net/?tid=T">this offer</a> and Writesonic again.</p><!-- /wp:paragraph -->')
+
+
+def test_fixer_links_mentions_adds_the_disclosure_hardens_rel_verifies_live_and_writes_the_ledger(tmp_path, monkeypatch):
+    url = f"https://{AMFS}/review/ai-writers/"
+    FakeWP.store, FakeWP.saved = {url: ARTICLE}, []
+    cfg = Config("papalex", "www.amazon.com", [AMFS_SITE], auto_fix=["affiliate_links", "affiliate_rel"])
+    rows = _rows(cfg, {url: ARTICLE})
+    assert {"affiliate_mention_unlinked", "affiliate_link_missing_sponsored"} <= set(rows[0].issues)
+    assert [a.fixes for a in fixer.plan(cfg, rows, programs=PROGRAMS)] == [["affiliate_links", "affiliate_rel"]]
+    monkeypatch.setattr(ledger, "today", lambda: TODAY)
+
+    dry = fixer.run(cfg, rows, tmp_path / "reports" / TODAY, **_kw(tmp_path))[0]
+    assert dry.status == "would_change" and FakeWP.saved == [] and FakeWP.store[url] == ARTICLE
+
+    a = fixer.run(cfg, rows, tmp_path / "reports" / TODAY, apply=True, **_kw(tmp_path))[0]
+    assert a.status == "fixed" and a.remaining == [] and FakeWP.saved == [url]
+    body = FakeWP.store[url]
+    assert [p.name for p in a.linked] == ["Writesonic", "Copy.ai", "Jasper"]
+    for p in a.linked:
+        assert f'href="{p.link.replace("&", "&amp;")}"' in body
+    assert body.count("writesonic.com?via=") == 1 and "<h2>Frase</h2>" in body  # first mention only; headings untouched
+    assert body.startswith('<!-- wp:html -->\n<p class="ace-disclosure"')
+    assert 'href="https://x.hop.clickbank.net/?tid=T" rel="sponsored nofollow noopener"' in body
+    assert "affiliate_links_added=3" in a.detail and "affiliate_rel_added=1" in a.detail and "disclosure_added=1" in a.detail
+    assert a.detail.endswith(" | programs: Writesonic, Copy.ai, Jasper")
+
+    rows_ = ledger.load(tmp_path / "data" / "edits.csv")
+    changes = {r["change"]: r for r in rows_}
+    assert set(changes) == {"affiliate_link_added", "affiliate_rel_added", "disclosure_added"}
+    assert changes["affiliate_link_added"]["detail"] == "fixed; affiliate_links_added=3; programs: Writesonic, Copy.ai, Jasper"
+    assert all((r["date"], r["url"], r["post_id"], r["run"]) == (TODAY, url, "100", TODAY) for r in rows_)
+
+    again = fixer.run(cfg, _rows(cfg, {url: body}), tmp_path / "reports" / TODAY, apply=True, **_kw(tmp_path))
+    assert again == [] or again[0].status == "nothing_to_change_in_post_body"  # nothing left to plan
+    assert FakeWP.saved == [url] and len(ledger.load(tmp_path / "data" / "edits.csv")) == 3
+
+
+def test_verification_fails_when_the_live_page_lacks_an_added_link(tmp_path, monkeypatch):
+    url = f"https://{AMFS}/review/stale/"
+    body = "<p>Writesonic review.</p>"
+    FakeWP.store, FakeWP.saved = {url: body}, []
+    cfg = Config("papalex", "www.amazon.com", [AMFS_SITE], auto_fix=["affiliate_links"])
+    rows = _rows(cfg, {url: body})
+    monkeypatch.setattr(ledger, "today", lambda: TODAY)
+
+    def stale(u, site):  # a cache keeps serving the old page
+        page = pagemod.parse(url, LIVE.format(body), PROGRAMS)
+        page.status = 200
+        return page, LIVE.format(body)
+
+    a = fixer.run(cfg, rows, tmp_path / "reports" / TODAY, apply=True, **_kw(tmp_path, verify=stale))[0]
+    assert a.status == verification.UNCHANGED and "affiliate_link_not_live" in a.remaining
+    assert verification.affiliate_problems(rows[0].page, None, ["https://writesonic.com?via=alexios32"]) == ["affiliate_link_not_live"]
+    live = pagemod.parse(url, LIVE.format('<p><a href="https://writesonic.com?via=alexios32">W</a></p>'), PROGRAMS)
+    assert verification.affiliate_problems(live, None, ["https://writesonic.com?via=alexios32"]) == []
+    entity = '<a href="https://jasper.ai?utm_source=partner&#038;fpr=alexios81">J</a>'
+    assert verification.affiliate_problems(live, entity, ["https://jasper.ai?utm_source=partner&fpr=alexios81"]) == []
+
+
+def test_fixer_never_plans_program_links_where_no_program_is_allowed(tmp_path):
+    gutf = Site(domain="gearuptofit.com", name="GearUpToFit")
+    mystic = Site(domain=MYSTIC, name="Mystical Digits")
+    cfg = Config("papalex", "www.amazon.com", [gutf, mystic], auto_fix=["affiliate_links", "affiliate_rel"])
+    bodies = {"https://gearuptofit.com/pills/": '<p>Writesonic. <a href="https://x.hop.clickbank.net/?tid=GEARUPTOFIT">Buy</a></p>',
+              f"https://{MYSTIC}/jasper/": "<p>Jasper AI and red Jasper.</p>"}
+    actions = fixer.plan(cfg, _rows(cfg, bodies), programs=PROGRAMS)
+    assert [(a.row.page.url, a.fixes) for a in actions] == [("https://gearuptofit.com/pills/", ["affiliate_rel"])]
+    off = Config("papalex", "www.amazon.com", [gutf], auto_fix=["rel"])
+    assert fixer.plan(off, _rows(off, {"https://gearuptofit.com/pills/": bodies["https://gearuptofit.com/pills/"]}), programs=PROGRAMS) == []
+
+
+def test_affiliate_fixes_respect_the_per_site_cap_and_the_time_budget(tmp_path, monkeypatch):
+    site = Site(domain=AMFS, name="AMFS", max_fixes_per_run=2)
+    cfg = Config("papalex", "www.amazon.com", [site], auto_fix=["affiliate_links"])
+    bodies = {f"https://{AMFS}/p{i}/": f"<p>Writesonic number {i}.</p>" for i in range(4)}
+    monkeypatch.setattr(ledger, "today", lambda: TODAY)
+    FakeWP.store, FakeWP.saved = dict(bodies), []
+    acts = fixer.run(cfg, _rows(cfg, bodies), tmp_path / "reports" / TODAY, apply=True, **_kw(tmp_path))
+    assert [a.status for a in acts] == ["fixed", "fixed", "left_for_next_run_site_limit", "left_for_next_run_site_limit"]
+    assert len(FakeWP.saved) == 2
+    FakeWP.store, FakeWP.saved = dict(bodies), []
+    acts = fixer.run(cfg, _rows(cfg, bodies), tmp_path / "reports" / "b", apply=True, **_kw(tmp_path, max_minutes=0))
+    assert {a.status for a in acts} == {"left_for_next_run_time_budget"} and FakeWP.saved == []
+
+
+def test_sites_yaml_switches_both_affiliate_fixes_on():
+    cfg = config.load(ROOT / "sites.yaml")
+    assert {"affiliate_links", "affiliate_rel"} <= set(cfg.auto_fix) <= set(fixer.FIXES) | {"expand_short"}
+    assert fixer.CLEARS["affiliate_links"] == {"affiliate_mention_unlinked"}
+    assert fixer.CLEARS["affiliate_rel"] == {"affiliate_link_missing_sponsored"}

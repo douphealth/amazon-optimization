@@ -28,7 +28,7 @@ blocked_asins:
 # owns product boxes, link attributes, blocked-product links and missing disclosures.
 # `disclosure` only touches pages whose live HTML shows Amazon links and no affiliate statement,
 # i.e. pages the "PGCC Amazon disclosure" snippet does not cover.
-auto_fix: [rel, blocked, box, disclosure]
+auto_fix: [rel, blocked, box, disclosure, affiliate_links, affiliate_rel]
 
 # Auto-generated boxes go on pages with at least this many measured visits. 0 = every page whose
 # first Amazon link sits late, measured or not (owner's instruction 2026-11-26: fix all findings).

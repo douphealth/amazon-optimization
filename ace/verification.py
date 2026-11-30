@@ -7,9 +7,10 @@ For product boxes the check is the box itself: its data-asins must be on the pag
 """
 from __future__ import annotations
 
+import html as htmllib
 import time
 
-from . import crawl, products, transform
+from . import crawl, htmlscan, products, transform
 from .config import Site
 from .page import Page, parse
 
@@ -62,6 +63,19 @@ def box_problems(page: Page, html: str | None, want: list[str], gone: list[str])
     if any(f'data-asins="{asins}"' in html for asins in gone):
         problems.append("old_box_still_live")
     return problems
+
+
+def affiliate_problems(page: Page, html: str | None, links: list[str]) -> list[str]:
+    """["affiliate_link_not_live"] when a loaded live page lacks one of the affiliate links just
+    added ([] when it carries them all). Hrefs are compared decoded, so WordPress writing & as
+    &#038; does not matter. Without the HTML, the page's recorded affiliate links are compared."""
+    if not links:
+        return []
+    if html is None:
+        hrefs = {l.get("href", "") for l in page.affiliate_links}
+    else:
+        hrefs = {htmllib.unescape(a.value or "") for t in htmlscan.start_tags(html, "a") if (a := t.attr("href")) is not None}
+    return ["affiliate_link_not_live"] if any(link not in hrefs for link in links) else []
 
 
 def outcome(result, still_failing) -> list[str] | None:

@@ -334,9 +334,12 @@ def last_slot(cron: str, before: datetime) -> datetime | None:
 
 
 def _scheduled_runs(runs) -> list[datetime]:
+    """When each scheduled run that really ran was created (its slot time as GitHub saw it). A
+    cancelled or skipped run did no work (e.g. a pending run the concurrency group replaced), and a
+    re-run moves `run_started_at` to the re-run, so neither counts."""
     items = runs.get("workflow_runs", []) if isinstance(runs, dict) else (runs or [])
-    times = [_parse_time(r.get("run_started_at") or r.get("created_at")) for r in items
-             if isinstance(r, dict) and r.get("event") == "schedule"]
+    times = [_parse_time(r.get("created_at") or r.get("run_started_at")) for r in items
+             if isinstance(r, dict) and r.get("event") == "schedule" and r.get("conclusion") not in ("cancelled", "skipped")]
     return sorted(t for t in times if t)
 
 

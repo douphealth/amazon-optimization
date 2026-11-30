@@ -77,3 +77,23 @@ def test_weekly_health_step_gives_requested_skips_a_reason():
     env = next(s for s in wf["jobs"]["audit"]["steps"] if s.get("id") == "health")["env"]
     assert "inputs.apply_fixes" in env["S_FIX"] and "not requested" in env["S_FIX"]
     assert "inputs.submit" in env["S_SUBMIT"] and "not requested" in env["S_SUBMIT"]
+
+
+# ---------- the missed-schedule check ----------
+
+def test_schedule_check_ignores_cancelled_runs_and_uses_created_at():
+    now = datetime(2026, 12, 6, 12, tzinfo=timezone.utc)
+    runs = {"workflow_runs": [
+        {"event": "schedule", "status": "completed", "conclusion": "cancelled", "created_at": "2026-11-30T05:20:00Z",
+         "run_started_at": "2026-11-30T05:20:00Z"},
+        {"event": "schedule", "status": "completed", "conclusion": "skipped", "created_at": "2026-12-01T05:20:00Z"},
+        {"event": "schedule", "status": "completed", "conclusion": "success", "created_at": "2026-11-16T05:20:00Z",
+         "run_started_at": "2026-11-16T05:21:00Z"}]}
+    found, _ = alerts.schedule_alerts(None, None, now, runs=runs, weekly_cron="17 5 * * 1")
+    assert [(a.key, a.severity) for a in found] == [("schedule:weekly", "warning")]
+    assert "2026-11-16" in found[0].body  # the last run that really ran
+    rerun = {"workflow_runs": [{"event": "schedule", "status": "completed", "conclusion": "success", "run_attempt": 2,
+                                "created_at": "2026-11-23T05:25:00Z", "run_started_at": "2026-11-26T09:00:00Z"}]}
+    found, _ = alerts.schedule_alerts(None, None, datetime(2026, 11, 27, 12, tzinfo=timezone.utc), runs=rerun,
+                                      weekly_cron="17 5 * * 1")
+    assert found == []  # a re-run on Thursday is not a Monday run that started 75 hours late

@@ -243,6 +243,8 @@ python -m ace fix --apply             # save the safe fixes to WordPress
 python -m ace submit --apply          # tell Bing and other engines about new and changed pages
 python -m ace resolve-short           # where each amzn.to link leads (product and tracking ID)
 python -m ace ledger --backfill       # add past edits to data/edits.csv from fix logs and backups
+python -m ace lift                    # clicks before/after each edit at 7, 14, 28 days (data/lift.json)
+python -m ace associates              # read Associates exports into data/associates/summary.json
 python -m ace site                    # build the dashboard into dist/
 python -m ace alerts                  # what needs a person, into data/alerts.json (--publish: GitHub issues)
 python -m ace plan-new                # plan boxes for pages plan.json does not cover (data/products/plan-auto.json)
@@ -260,7 +262,9 @@ cap that matters and no third-party connector: each source is pulled in full eve
 | Search Console URL Inspection | Google's own verdict for every indexable page: indexed or not, and why (crawled not indexed, discovered not indexed, unknown to Google...), last crawl, the canonical Google chose | `data/gsc/<domain>/index.csv` | same |
 | Bing Webmaster API | Daily clicks and impressions (complete), clicks per page and per query (weekly, Bing omits small rows), top queries per page, crawl stats, URLs Bing could not crawl | `data/bing/<domain>/*.csv`, `meta.json` | `BING_API_KEY` |
 | Google Analytics Data API | Organic sessions per landing page, Amazon clicks per page (outbound `click` events to Amazon), traffic sources, daily sessions | `data/ga4/<domain>/*.csv`, `meta.json` | `GSC_SERVICE_ACCOUNT_JSON` |
-| Amazon Associates (optional) | Earnings per click by tracking ID, used to weight sites | `data/associates/*.csv` (download by hand) | none |
+| Per-page weekly series (for lift) | Search Console clicks/impressions/position per page and ISO week, Bing's weekly page rows (all of them, not only the last four), GA4 Amazon clicks and organic landing sessions per page and ISO week; complete weeks only, older weeks kept (up to two years) | `data/{gsc,bing,ga4}/<domain>/page_weekly.csv`, range in `meta.json` | same as each source |
+| Index history | Each change of Google's URL Inspection verdict for a page, dated | `data/gsc/<domain>/index_history.csv` | `GSC_SERVICE_ACCOUNT_JSON` |
+| Amazon Associates (optional) | Earnings per click by tracking ID, used to weight sites | exports dropped in `data/associates/` (download by hand); aggregates kept in `summary.json` | none |
 
 Setup, once:
 
@@ -284,6 +288,15 @@ How the numbers are used:
   is used, so visits are never counted twice. The dashboard warns when a property records no visits
   or far fewer organic visits than the search engines report sending (a missing or blocked tag).
 
+Associates exports: any of the tracking-ID summary, earnings, orders or daily-trends downloads, CSV
+or TSV. `ace associates` (and every `ace rank`) reads them into `data/associates/summary.json`:
+sums per tracking ID and period only, with a validation report (rows skipped and why, duplicate days,
+overlapping periods). Earnings and orders exports list product titles, so they are moved into
+`data/associates/raw/`, which git ignores. Upload only the tracking-ID summary through GitHub; drop
+per-item exports into a local checkout. In the score, a tracking ID's earnings per click counts once
+it has 50 clicks; a tag that earned nothing counts as 0; only tags in `sites.yaml` (and
+`default_tag`) count.
+
 Files can still be dropped in by hand (Search Console's Pages export as `data/gsc/<domain>/pages.csv`,
 `page,amazon_clicks` and `page,sessions` CSVs in `data/ga4/<domain>/`); the next pull replaces them.
 
@@ -294,6 +307,19 @@ while its secret is missing), score, fix, submit, commit. The fixer only touches
 `WP_AUTH_<DOMAIN>` repository secret is set; with no secrets it changes nothing.
 `docs/experiments.md` records each live change with its baseline. `.github/workflows/tests.yml`
 runs the unit tests and the Node sign-in tests on every push.
+
+### Lift after edits
+
+`ace lift` (weekly, after the pull and the rank) measures every ledger edit at 7, 14 and 28 days:
+whole weeks after the edit's week against the same number of weeks before it, from the weekly
+series above. A window stays `pending` until the slowest source covers it (Search Console ends three
+days back, GA4 two, Bing at its last full week). It tests GA4 Amazon clicks when the page had at
+least 8 in the before window, else Google + Bing clicks (8), else impressions (30); with less it is
+`insufficient_data`. A one-sided exact test (Poisson rate ratio) at p < 0.05 marks `regression` or
+`improved`. Regardless of statistics, an edit is a `regression` when the page turned noindex, lost
+Google's PASS verdict or lost all its Amazon links afterwards. Groups of edits (site x change type)
+apply a 25% rule, only once their before window holds 175 events. Regressions open one
+`regression:<site>` alert each (URLs and counts only). Details: `ace/lift.py`.
 
 ### Run records, health and alerts
 
@@ -374,7 +400,8 @@ writes titles itself, and the pack holds no secrets and no Amazon product text.
 | Fixer: rel and disclosure edits | Unit-tested and dry-run against live content. Not applied to a live site |
 | Change tracking between reports | Unit-tested, and run live once (no changes between the two days) |
 | Search Console API pull, URL Inspection, Bing Webmaster pull, Analytics pull (`ace pull`) | Run live for all 9 sites on 2026-11-27 with the real credentials; unit-tested against fake APIs |
-| Associates CSV import | Unit-tested with a sample layout. Not yet run on a real Associates export |
+| Associates import (`ace associates`) | Unit-tested with the four report layouts (CSV, TSV, UTF-16, Total rows, duplicates, overlaps). Not yet run on a real Associates export |
+| Weekly series, index history, lift (`ace lift`) | Unit-tested against fake APIs and series; run on the real ledger (every edit pending until the first pull with credentials writes the weekly series) |
 | GitHub Actions: tests | Passed on GitHub on 2026-11-26 |
 | GitHub Actions: weekly audit | Ran on GitHub on 2026-11-26: all 2,384 pages loaded, report committed in about 100 seconds. The fixer step ran with no login secrets, so it changed nothing there |
 

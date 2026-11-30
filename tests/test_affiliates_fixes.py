@@ -144,3 +144,42 @@ def test_a_brand_next_to_an_entity_or_before_a_semicolon_is_still_linked():
     assert [p.name for p in added] == ["Frase"] and out == f"<p>&amp; {_anchor(BY['Frase'])}Frase</a>; then more.</p>"
     out, added = aff.link_mentions("<p>Q&amp;A on Writesonic&nbsp;today</p>", PROGRAMS, AMFS)
     assert [p.name for p in added] == ["Writesonic"] and f"{_anchor(BY['Writesonic'])}Writesonic</a>&nbsp;today" in out
+
+
+# ---------- someone else's ID on the owner's program ----------
+
+def test_a_program_link_with_someone_elses_id_is_foreign_flagged_and_not_the_owners():
+    from ace import report, site as sitemod
+    foreign = "https://www.frase.io/?via=someoneelse"
+    hit = aff.classify(foreign, PROGRAMS)
+    assert (hit.kind, hit.name, hit.foreign) == ("program", "Frase", True)
+    assert aff.classify(FRASE, PROGRAMS).foreign is False
+
+    post = f'<p>Try Frase today. <a href="{foreign}" rel="sponsored">here</a></p>'
+    out, added = aff.link_mentions(post, PROGRAMS, AMFS)
+    assert [p.name for p in added] == ["Frase"] and out.startswith(f"<p>Try {_anchor(BY['Frase'])}Frase</a> today.")
+    assert f'href="{foreign}"' in out  # never rewritten automatically
+
+    links, mentions = aff.audit_html(f'<div class="entry-content">{post}</div>', PROGRAMS, AMFS)
+    assert links == [{"program": "Frase", "href": foreign, "rel_ok": True, "id_ok": False}] and mentions == ["Frase"]
+    page = pagemod.parse(f"https://{AMFS}/x/", LIVE.format(post), PROGRAMS)
+    page.status = 200
+    issues, _ = score.page_issues(page, AMFS_SITE, Config("papalex", "www.amazon.com", [AMFS_SITE]))
+    assert "affiliate_foreign_id" in issues
+    assert sitemod.SEVERITY["affiliate_foreign_id"] == "warning" and "never rewrites" in sitemod.ACTION["affiliate_foreign_id"]
+    assert sitemod.SHORT["affiliate_foreign_id"] and "affiliate_foreign_id" in report.ISSUE_TEXT
+
+    # A foreign link does not take one of the post's MAX_PROGRAMS slots.
+    three = "".join(f'<a href="https://{d}/?{p}=other">x</a>' for d, p in (("writesonic.com", "via"), ("www.copy.ai", "via"), ("jasper.ai", "fpr")))
+    out, added = aff.link_mentions(f"<p>{three} Frase.</p>", PROGRAMS, AMFS)
+    assert [p.name for p in added] == ["Frase"]
+
+    inv = aff.build_inventory([{"page": "u", "site": AMFS, "href": foreign, "rel_ok": True},
+                               {"page": "u", "site": AMFS, "href": FRASE, "rel_ok": True}], PROGRAMS)
+    assert next(p for p in inv["programs"] if p["name"] == "Frase")["foreign_id"] == 1
+
+
+def test_the_owners_own_link_or_a_bare_vendor_link_still_counts_as_linked():
+    for href in (FRASE, "https://www.frase.io/pricing", "https://frase.io/?via=alexios70&amp;utm=x"):
+        post = f'<p>Frase. <a href="{href}">x</a></p>'
+        assert aff.link_mentions(post, PROGRAMS, AMFS) == (post, [])

@@ -40,7 +40,7 @@ SEVERITY = {
     "google_canonical_mismatch": "warning", "bing_crawl_error": "warning", "google_verdict_outdated": "warning",
     "short_link_untagged": "critical", "short_link_foreign_tag": "warning",
     "native_ads_foreign_tag": "critical", "onelink_config_mismatch": "warning",
-    "affiliate_link_missing_sponsored": "warning", "affiliate_mention_unlinked": "warning",
+    "affiliate_link_missing_sponsored": "warning", "affiliate_mention_unlinked": "warning", "affiliate_foreign_id": "warning",
 }
 ACTION = {
     "untagged_link": "Add the site's tracking ID to the link. Until then a sale through it earns nothing.",
@@ -75,6 +75,7 @@ ACTION = {
     "native_ads_foreign_tag": "Set amzn_assoc_tracking_id in the Native Shopping Ads script to this site's tracking ID. Until then sales through the widget earn this site nothing.",
     "onelink_config_mismatch": "The page does not load the OneLink ad instance recorded in sites.yaml. Check in Associates Central which ad instance is yours, then fix the script or the sites.yaml entry.",
     "affiliate_link_missing_sponsored": "Add rel=\"sponsored nofollow noopener\" to the affiliate link. The fixer does this when `affiliate_rel` is in auto_fix.",
+    "affiliate_foreign_id": "A link to one of the owner's programs carries someone else's ID, so that affiliate earns the commission. Replace it by hand with the owner's link (data/affiliates/programs.yaml); the engine never rewrites it.",
     "affiliate_mention_unlinked": "Link the first mention of the program with the owner's affiliate link (data/affiliates/programs.yaml). The fixer does this when `affiliate_links` is in auto_fix.",
 }
 # What Google's URL Inspection states mean and what to do. Keys are Search Console's own wording.
@@ -105,6 +106,7 @@ SHORT = {
     "short_link_untagged": "Short link, no tracking ID", "short_link_foreign_tag": "Short link, other ID",
     "native_ads_foreign_tag": "Ad widget, other ID", "onelink_config_mismatch": "OneLink ad instance differs",
     "affiliate_link_missing_sponsored": "Affiliate link, no rel=sponsored", "affiliate_mention_unlinked": "Program named, not linked",
+    "affiliate_foreign_id": "Program link, someone else's ID",
 }
 MONEY = {"demand_page_not_in_google",
     
@@ -112,6 +114,7 @@ MONEY = {"demand_page_not_in_google",
     "search_links_only", "cloaked_links", "blocked_product", "earning_page_noindexed", "first_link_very_late",
     "first_link_late", "no_amazon_links", "short_link_untagged", "short_link_foreign_tag",
     "native_ads_foreign_tag", "onelink_config_mismatch", "affiliate_link_missing_sponsored", "affiliate_mention_unlinked",
+    "affiliate_foreign_id",
 }
 
 # Findings that cost clicks or commission and call for a change (the neutral "note" ones are left out).

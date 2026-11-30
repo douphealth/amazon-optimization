@@ -5,8 +5,8 @@ linked on, status). This module:
 
   load()           reads and validates that file (link host on the program's domain, ID parameter
                    present, brand regex compiles and never matches an empty string)
-  classify(href)   names the program (by domain and ID parameter) or the affiliate network a link
-                   belongs to, or None
+  classify(href)   names the program (by domain and ID parameter; `foreign` when the ID is not the
+                   owner's) or the affiliate network a link belongs to, or None
   audit_html()     the page's affiliate links [{program, href, rel_ok}] and the programs whose
                    unlinked mentions link_mentions() would link: what the audit stores (no text)
   link_mentions()  links the first plain-text mention of each allowed program a post does not link
@@ -68,6 +68,11 @@ class Program:
     def __post_init__(self):
         # Whole words only: not inside a longer word, a hostname, an email address or a hyphenated word.
         self.pattern = re.compile(rf"(?<![\w./@-])(?:{self.brand})(?![\w@-]|\.\w)")
+
+    @property
+    def owner_id(self) -> str:
+        """The owner's ID: the value of id_param in the owner's link."""
+        return (parse_qs(urlsplit(self.link).query).get(self.id_param) or [""])[0]
 
     def owns(self, host: str) -> bool:
         host = host.lower().split(":")[0]
@@ -221,11 +226,13 @@ class Hit:
     name: str                  # the program's name, or the network's
     host: str
     ids: dict[str, str] = field(default_factory=dict)
+    foreign: bool = False      # a program link carrying an ID that is not the owner's (someone else earns)
 
 
 def classify(href: str, programs: list[Program] | None = None) -> Hit | None:
     """The owner's program (its domain and ID parameter) or the affiliate network an absolute link
-    belongs to; None for any other link. Amazon is handled by ace/page.py, not here."""
+    belongs to; None for any other link. A program link whose ID is not the owner's is still the
+    program's, marked `foreign`. Amazon is handled by ace/page.py, not here."""
     try:
         parts = urlsplit((href or "").strip())
         host = (parts.hostname or "").lower()
@@ -237,7 +244,7 @@ def classify(href: str, programs: list[Program] | None = None) -> Hit | None:
     for program in usable_programs() if programs is None else programs:
         value = (query.get(program.id_param) or [""])[0]
         if program.owns(host) and value:
-            return Hit("program", program.name, host, {program.id_param: value})
+            return Hit("program", program.name, host, {program.id_param: value}, foreign=value != program.owner_id)
     target = f"{host}{parts.path or '/'}" + (f"?{parts.query}" if parts.query else "")
     for name, pattern in NETWORK_RES:
         if pattern.search(target):
@@ -507,8 +514,19 @@ def _shortcode_spans(html: str) -> _Cuts:
     return _Cuts(spans)
 
 
+def _foreign(href: str, program: Program) -> bool:
+    """True when href is a link to the program carrying someone else's ID."""
+    try:
+        value = (parse_qs(urlsplit(href.strip()).query).get(program.id_param) or [""])[0]
+    except ValueError:
+        return False
+    return bool(value) and value != program.owner_id
+
+
 def _linked(doc: _Doc, program: Program) -> bool:
-    return any(program.domain in href.lower() for href, _, _ in doc.anchors)
+    """True when the post links the program as the owner's: a link on its domain that carries the
+    owner's ID or no ID. A link with someone else's ID (affiliate_foreign_id) is not the owner's."""
+    return any(program.owns(_host(href)) and not _foreign(href, program) for href, _, _ in doc.anchors)
 
 
 def _plan(html: str, programs: list[Program], site: str, max_programs: int = MAX_PROGRAMS,
@@ -553,7 +571,8 @@ def link_mentions(html: str, programs: list[Program], site: str, max_programs: i
 
 def audit_html(html: str, programs: list[Program] | None, site: str, max_programs: int = MAX_PROGRAMS) -> tuple[list[dict], list[str]]:
     """What the audit stores about a crawled page: its affiliate links outside site chrome
-    [{program, href, rel_ok}] (program is the network's name for network links), and the programs
+    [{program, href, rel_ok}] (program is the network's name for network links; a link to one of the
+    owner's programs carrying someone else's ID also has id_ok: false), and the programs
     link_mentions() would link on it. No article text."""
     programs = usable_programs() if programs is None else programs
     doc = _read(html)
@@ -563,7 +582,7 @@ def audit_html(html: str, programs: list[Program] | None, site: str, max_program
             continue
         hit = classify(href, programs)
         if hit is not None:
-            links.append({"program": hit.name, "href": href, "rel_ok": rel_ok(rel)})
+            links.append({"program": hit.name, "href": href, "rel_ok": rel_ok(rel), **({"id_ok": False} if hit.foreign else {})})
     mentions = [p.name for p, _, _ in _plan(html, programs, site, max_programs, doc)]
     return links, mentions
 
@@ -648,8 +667,10 @@ def build_inventory(rows, programs: list[Program], mentions: dict[str, list[str]
         hit = classify(r["href"], programs)
         if hit is None:
             continue
-        b = by.setdefault((hit.kind, hit.name), {"links": 0, "pages": set(), "sites": set(), "ids": Counter(), "missing_sponsored": 0})
+        b = by.setdefault((hit.kind, hit.name), {"links": 0, "pages": set(), "sites": set(), "ids": Counter(), "missing_sponsored": 0,
+                                                 "foreign_id": 0})
         b["links"] += 1
+        b["foreign_id"] += hit.foreign
         b["pages"].add(r["page"])
         b["sites"].add(r["site"])
         for k, v in hit.ids.items():
@@ -659,9 +680,10 @@ def build_inventory(rows, programs: list[Program], mentions: dict[str, list[str]
     mention_pages: Counter = Counter(name for names in (mentions or {}).values() for name in names)
 
     def stats(kind: str, name: str) -> dict:
-        b = by.get((kind, name), {"links": 0, "pages": set(), "sites": set(), "ids": Counter(), "missing_sponsored": 0})
+        b = by.get((kind, name), {"links": 0, "pages": set(), "sites": set(), "ids": Counter(), "missing_sponsored": 0, "foreign_id": 0})
         return {"links": b["links"], "pages": len(b["pages"]), "sites": sorted(b["sites"]),
-                "ids": dict(b["ids"].most_common(6)), "missing_sponsored": b["missing_sponsored"]}
+                "ids": dict(b["ids"].most_common(6)), "missing_sponsored": b["missing_sponsored"],
+                **({"foreign_id": b["foreign_id"]} if kind == "program" else {})}
 
     return {
         "generated": day or today(), "source": source,

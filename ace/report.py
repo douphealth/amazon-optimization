@@ -27,6 +27,7 @@ ISSUE_TEXT = {
     "missing_rel_sponsored": "Amazon link without rel=sponsored/nofollow",
     "affiliate_link_missing_sponsored": "affiliate link (another program or network) without rel=sponsored",
     "affiliate_mention_unlinked": "names one of the owner's affiliate programs without linking it",
+    "affiliate_foreign_id": "links one of the owner's affiliate programs with someone else's affiliate ID",
     "no_disclosure": "Amazon links but no affiliate disclosure statement anywhere on the page",
     "search_links_only": "only Amazon search links, no product links",
     "cloaked_links": "redirect-style links (/go/, /recommends/)",

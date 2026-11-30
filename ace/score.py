@@ -151,6 +151,8 @@ def page_issues(page: Page, site: Site, cfg: Config) -> tuple[list[str], float]:
     # and mentions of the owner's programs the fixer can link on this site.
     if any(not l.get("rel_ok") for l in page.affiliate_links):
         issues.append("affiliate_link_missing_sponsored")
+    if any(l.get("id_ok") is False for l in page.affiliate_links):
+        issues.append("affiliate_foreign_id")  # the owner's program, someone else's ID: never rewritten automatically
     if page.mentions:
         issues.append("affiliate_mention_unlinked")
     if links and all(l.kind == "search" for l in links):

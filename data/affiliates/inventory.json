@@ -728,5 +728,59 @@
   ]
  },
  "mentions": {},
- "check": {}
+ "check": {},
+ "status": {
+  "Originality.ai": {
+   "status": "active",
+   "checked": "2026-11-30"
+  },
+  "Writesonic": {
+   "status": "active",
+   "checked": "2026-11-30"
+  },
+  "Frase": {
+   "status": "active",
+   "checked": "2026-11-30"
+  },
+  "Copy.ai": {
+   "status": "active",
+   "checked": "2026-11-30"
+  },
+  "MarketMuse": {
+   "status": "active",
+   "checked": "2026-11-30"
+  },
+  "Pictory": {
+   "status": "active",
+   "checked": "2026-11-30"
+  },
+  "SpreadSimple": {
+   "status": "active",
+   "checked": "2026-11-30"
+  },
+  "Bramework": {
+   "status": "active",
+   "checked": "2026-11-30"
+  },
+  "WordPress.com": {
+   "status": "active",
+   "checked": "2026-11-30"
+  },
+  "Blogify": {
+   "status": "active",
+   "checked": "2026-11-30"
+  },
+  "WPX Hosting": {
+   "status": "active",
+   "checked": "2026-11-30"
+  },
+  "Jasper": {
+   "status": "active",
+   "checked": "2026-11-30"
+  },
+  "Elfsight": {
+   "status": "active",
+   "checked": "2026-11-30"
+  }
+ }
 }

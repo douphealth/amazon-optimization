@@ -311,19 +311,22 @@ def test_check_links_counts_no_answer_as_dead():
     assert got["Blogify"]["result"] == "dead" and got["Blogify"]["error"] == "ConnectionError"
 
 
-def test_write_status_rewrites_only_changed_programs(tmp_path):
-    path = tmp_path / "programs.yaml"
+def test_record_status_writes_the_inventory_and_never_programs_yaml(tmp_path):
+    folder = tmp_path / "affiliates"
+    folder.mkdir()
+    programs_file = folder / "programs.yaml"
     original = (ROOT / "data" / "affiliates" / "programs.yaml").read_text()
-    path.write_text(original)
-    same = {"Writesonic": {"status": "active"}, "MarketMuse": {"status": "active"}}
-    assert aff.write_status(path, same, day="2026-12-07") == [] and path.read_text() == original
-    assert aff.write_status(path, {"Frase": {"status": "dead"}, "Writesonic": {"status": "active"}}, day="2026-12-07") == ["Frase"]
-    text = path.read_text()
-    after = {p.name: p for p in aff.load(path)}
+    programs_file.write_text(original)
+    inventory = folder / "inventory.json"
+    results = {"Frase": {"result": "dead", "status": "dead"}, "Writesonic": {"result": "alive", "status": "active"},
+               "MarketMuse": {"result": "blocked", "status": "active"}}
+    assert aff.record_status(inventory, results, day="2026-12-07") == ["Frase"]
+    assert programs_file.read_text() == original
+    after = {p.name: p for p in aff.load(programs_file)}
     assert [n for n, p in after.items() if p.status == "dead"] == ["Frase"]
-    assert (after["Frase"].checked, after["Writesonic"].checked) == ("2026-12-07", "2026-11-30")
-    assert text.splitlines()[:20] == original.splitlines()[:20]  # the comments stay
-    assert len(text.splitlines()) == len(original.splitlines())
+    assert (after["Frase"].checked, after["Writesonic"].checked, after["MarketMuse"].checked) == ("2026-12-07", "2026-12-07", "")
+    assert "MarketMuse" not in json.loads(inventory.read_text())["status"]  # a bot wall says nothing
+    assert aff.record_status(inventory, results, day="2026-12-14") == []
 
 
 # ---------- inventory ----------
@@ -353,7 +356,7 @@ def test_discover_writes_the_inventory_shape_without_text(tmp_path):
     out = tmp_path / "data" / "affiliates" / "inventory.json"
     inv = aff.discover(cfg, report, PROGRAMS, out=out, check={"date": "2026-12-07", "results": {}})
     assert json.loads(out.read_text()) == inv
-    assert set(inv) == {"generated", "source", "programs", "networks", "pages", "mentions", "check"}
+    assert set(inv) == {"generated", "source", "programs", "networks", "pages", "mentions", "check", "status"}
     ws = next(p for p in inv["programs"] if p["name"] == "Writesonic")
     assert {k: ws[k] for k in ("links", "pages", "sites", "ids", "missing_sponsored", "status", "mention_pages")} == {
         "links": 3, "pages": 2, "sites": [AMFS], "ids": {"via=alexios32": 3}, "missing_sponsored": 1, "status": "active", "mention_pages": 0}
@@ -766,5 +769,5 @@ def test_the_committed_inventory_names_only_known_programs_and_networks():
         for name, href, ok in links:
             hit = aff.classify(href, PROGRAMS)
             assert hit is not None and hit.name == name and isinstance(ok, bool), (url, href)
-    assert set(inv) == {"generated", "source", "programs", "networks", "pages", "mentions", "check"}
+    assert set(inv) == {"generated", "source", "programs", "networks", "pages", "mentions", "check", "status"}
 

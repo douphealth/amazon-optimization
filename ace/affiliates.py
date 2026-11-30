@@ -1,16 +1,20 @@
 """Non-Amazon affiliate programs: the owner's programs, where they are linked, and linking mentions.
 
 data/affiliates/programs.yaml lists the owner's own programs (link, brand regex, the sites each may be
-linked on, status). This module:
+linked on, optionally `status: paused`); only the owner edits it. Whether each program's link
+still works is kept in data/affiliates/inventory.json (`status`), which the weekly run rewrites.
+This module:
 
   load()           reads and validates that file (link host on the program's domain, ID parameter
-                   present, brand regex compiles and never matches an empty string)
+                   present, brand regex compiles and never matches an empty string), with each
+                   program's active/dead status from the inventory beside it
   classify(href)   names the program (by domain and ID parameter; `foreign` when the ID is not the
                    owner's) or the affiliate network a link belongs to, or None
   audit_html()     the page's affiliate links [{program, href, rel_ok}] and the programs whose
                    unlinked mentions link_mentions() would link: what the audit stores (no text)
   link_mentions()  links the first plain-text mention of each allowed program a post does not link
-  check_links()    is each program's link still alive? (`ace affiliates --check`)
+  check_links()    is each program's link still alive? (`ace affiliates --check`; record_status()
+                   writes the answer to the inventory)
   skipped()        the programs never to link again on a page (data/affiliates/skip.json): an
                    engine-added link an editor removed, or a save `ace rollback` undid
   discover()       data/affiliates/inventory.json from a saved audit (`ace affiliates --discover`)
@@ -106,7 +110,7 @@ def check_entry(entry, known_sites: set[str] | None = None) -> list[str]:
     if not isinstance(entry, dict):
         return ["an entry is not a mapping"]
     name = str(entry.get("name") or "?")
-    problems = [f"{name}: missing {k}" for k in ("name", "domain", "id_param", "link", "brand", "sites", "status")
+    problems = [f"{name}: missing {k}" for k in ("name", "domain", "id_param", "link", "brand", "sites")
                 if not entry.get(k)]
     if problems:
         return problems
@@ -125,7 +129,7 @@ def check_entry(entry, known_sites: set[str] | None = None) -> list[str]:
             problems.append(f"{name}: brand matches an empty string")
     except re.error as exc:
         problems.append(f"{name}: brand is not a valid regex ({exc})")
-    if entry["status"] not in STATUSES:
+    if entry.get("status", "active") not in STATUSES:
         problems.append(f"{name}: status must be one of {', '.join(STATUSES)}")
     checked = str(entry.get("checked") or "")
     if checked and not DATE.match(checked):
@@ -153,16 +157,35 @@ def parse_programs(raw, known_sites: set[str] | None = None) -> list[Program]:
     if problems:
         raise ProgramError(problems)
     return [Program(name=str(e["name"]), domain=str(e["domain"]).lower(), id_param=str(e["id_param"]), link=str(e["link"]),
-                    brand=str(e["brand"]), sites=list(e["sites"]), status=str(e["status"]), checked=str(e.get("checked") or ""))
+                    brand=str(e["brand"]), sites=list(e["sites"]), status=str(e.get("status") or "active"),
+                    checked=str(e.get("checked") or ""))
             for e in entries]
 
 
-def load(path: str | Path = PROGRAMS, known_sites: set[str] | None = None) -> list[Program]:
-    """The programs in programs.yaml ([] when the file does not exist)."""
+def load(path: str | Path = PROGRAMS, known_sites: set[str] | None = None, inventory: str | Path | None = None) -> list[Program]:
+    """The programs in programs.yaml ([] when the file does not exist), each with the status the
+    last link check recorded in the inventory (default: inventory.json beside the file). A program
+    the owner paused in programs.yaml stays paused whatever the check says."""
     path = Path(path)
     if not path.exists():
         return []
-    return parse_programs(yaml.safe_load(path.read_text()), known_sites)
+    programs = parse_programs(yaml.safe_load(path.read_text()), known_sites)
+    apply_status(programs, load_inventory(path.parent / INVENTORY.name if inventory is None else inventory))
+    return programs
+
+
+def apply_status(programs: list[Program], inventory: dict | None) -> None:
+    """Set each program's status (active | dead) and checked day from inventory["status"]."""
+    recorded = (inventory or {}).get("status")
+    if not isinstance(recorded, dict):
+        return
+    for program in programs:
+        entry = recorded.get(program.name)
+        if program.status == "paused" or not isinstance(entry, dict) or entry.get("status") not in ("active", "dead"):
+            continue
+        program.status = entry["status"]
+        checked = str(entry.get("checked") or "")
+        program.checked = checked if DATE.match(checked) else program.checked
 
 
 _CACHE: dict = {}
@@ -175,6 +198,8 @@ def default_programs(path: str | Path = PROGRAMS) -> list[Program]:
         key = (str(path.resolve()), path.stat().st_mtime_ns)
     except OSError:
         return []
+    inventory = path.parent / INVENTORY.name
+    key += (inventory.stat().st_mtime_ns if inventory.exists() else 0,)
     if key not in _CACHE:
         _CACHE.clear()
         _CACHE[key] = load(path)
@@ -801,39 +826,32 @@ def check_links(programs: list[Program], get, tries: int = 2, pause: float = 1.0
     return out
 
 
-def write_status(path: str | Path, results: dict[str, dict], day: str | None = None) -> list[str]:
-    """Write each program whose status changed back to programs.yaml (its `status` and `checked`
-    lines only; comments and layout stay). Returns the names changed; the file is untouched when
-    nothing changed."""
+def record_status(path: str | Path, results: dict[str, dict], day: str | None = None) -> list[str]:
+    """Write the link check's answers into the inventory's `status` block ({name: {status,
+    checked}}): alive -> active, dead -> dead, each with today's date; a bot wall or a paused
+    program leaves the entry as it was. programs.yaml is never written. Returns the programs whose
+    status changed (no earlier entry counts as active)."""
     path, day = Path(path), day or today()
-    text = path.read_text()
-    current = {p.name: p for p in parse_programs(yaml.safe_load(text))}
+    inv = load_inventory(path) or {}
+    recorded = inv.get("status") if isinstance(inv.get("status"), dict) else {}
     changed = []
     for name, result in results.items():
-        program = current.get(name)
-        if program is None or result.get("status") in (None, program.status):
+        if result.get("result") not in ("alive", "dead"):
             continue
-        entry = re.search(rf"(?m)^(\s*)- name: {re.escape(name)}\s*$", text)
-        if not entry:
-            continue
-        nxt = re.compile(rf"(?m)^{entry.group(1)}- name:").search(text, entry.end())
-        stop = nxt.start() if nxt else len(text)
-        block = text[entry.start():stop]
-        block = re.sub(r"(?m)^(\s*status:\s*)\S+", lambda m: m.group(1) + result["status"], block, count=1)
-        if re.search(r"(?m)^\s*checked:", block):
-            block = re.sub(r"(?m)^(\s*checked:\s*).*$", lambda m: f'{m.group(1)}"{day}"', block, count=1)
-        text = text[:entry.start()] + block + text[stop:]
-        changed.append(name)
-    if changed:
-        parse_programs(yaml.safe_load(text))  # never write a file that no longer loads
-        path.write_text(text)
+        before = (recorded.get(name) or {}).get("status", "active")
+        recorded[name] = {"status": result["status"], "checked": day}
+        if result["status"] != before:
+            changed.append(name)
+    inv["status"] = dict(sorted(recorded.items()))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(inv, indent=1) + "\n")
     return changed
 
 
 # ---------- inventory ----------
 
 def build_inventory(rows, programs: list[Program], mentions: dict[str, list[str]] | None = None,
-                    check: dict | None = None, source: str = "", day: str | None = None) -> dict:
+                    check: dict | None = None, source: str = "", day: str | None = None, status: dict | None = None) -> dict:
     """The inventory from link rows {page, site, href, rel_ok}: per program and per network, how
     many links, on which pages and sites, which IDs, and how many lack rel="sponsored". Hrefs,
     URLs and counts only: no article text."""
@@ -870,6 +888,7 @@ def build_inventory(rows, programs: list[Program], mentions: dict[str, list[str]
         "pages": dict(sorted(pages.items())),
         "mentions": {url: names for url, names in sorted((mentions or {}).items()) if names},
         "check": check or {},
+        "status": status or {},  # each program's link check: {name: {status: active|dead, checked}} (record_status)
     }
 
 
@@ -877,7 +896,7 @@ def discover(cfg, report_dir: str | Path, programs: list[Program] | None = None,
              sites: list[str] | None = None, check: dict | None = None) -> dict:
     """Write data/affiliates/inventory.json from the audit saved in report_dir (audit.json). An
     audit saved before the audit recorded affiliate links is refused, so it never empties a good
-    inventory. The last link check is kept unless `check` replaces it."""
+    inventory. The last link check and the recorded statuses are kept unless `check` replaces the check."""
     report_dir, out = Path(report_dir), Path(out)
     programs = default_programs() if programs is None else programs
     payload = json.loads((report_dir / "audit.json").read_text())
@@ -897,9 +916,11 @@ def discover(cfg, report_dir: str | Path, programs: list[Program] | None = None,
                 mentions[p["url"]] = list(p["mentions"])
     if not recorded:
         raise ValueError(f"{report_dir}/audit.json predates affiliate links in the audit: run `python -m ace audit` first")
-    if check is None and out.exists():
-        check = (json.loads(out.read_text()) or {}).get("check") or {}
-    inventory = build_inventory(rows, programs, mentions, check, source=f"{report_dir.as_posix()}/audit.json")
+    previous = load_inventory(out) or {}
+    if check is None:
+        check = previous.get("check") or {}
+    inventory = build_inventory(rows, programs, mentions, check, source=f"{report_dir.as_posix()}/audit.json",
+                                status=previous.get("status") if isinstance(previous.get("status"), dict) else {})
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(inventory, indent=1) + "\n")
     return inventory

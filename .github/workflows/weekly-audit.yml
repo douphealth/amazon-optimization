@@ -214,6 +214,7 @@ jobs:
             data/products/
             data/products/boxes.json
             data/edits.csv
+            data/affiliates/
             ${{ env.RUN_REPORT }}
           retention-days: 90   # alerts.ARTIFACT_DAYS
 

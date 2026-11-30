@@ -441,3 +441,111 @@ def test_a_programs_file_that_does_not_load_is_written_into_health_json(tmp_path
     folder.joinpath("programs.yaml").write_text((ROOT / "data" / "affiliates" / "programs.yaml").read_text())
     cli.main(["health", "--step", "audit=success:"])
     assert "affiliate_programs_error" not in json.loads((tmp_path / "data" / "health.json").read_text())
+
+
+# ---------- programs.yaml is the owner's; check results live in the inventory ----------
+
+def test_the_committed_programs_file_holds_no_status_and_statuses_come_from_the_inventory(tmp_path):
+    text = (ROOT / "data" / "affiliates" / "programs.yaml").read_text()
+    body = text.split("programs:", 1)[1]
+    assert "status:" not in body and "checked:" not in body
+    inv = json.loads((ROOT / "data" / "affiliates" / "inventory.json").read_text())
+    assert set(inv["status"]) == set(BY) and all(e["status"] == "active" for e in inv["status"].values())
+    assert all(p.status == "active" and p.checked == "2026-11-30" for p in PROGRAMS)
+
+    folder = tmp_path / "affiliates"
+    folder.mkdir()
+    (folder / "programs.yaml").write_text(text.replace("    link: \"https://www.frase.io/?via=alexios70\"\n",
+                                                       "    link: \"https://www.frase.io/?via=alexios70\"\n    status: paused\n"))
+    (folder / "inventory.json").write_text(json.dumps({"status": {"Frase": {"status": "active", "checked": "2026-12-07"},
+                                                                  "Writesonic": {"status": "dead", "checked": "2026-12-07"}}}))
+    got = {p.name: p for p in aff.load(folder / "programs.yaml")}
+    assert (got["Frase"].status, got["Writesonic"].status, got["Writesonic"].checked) == ("paused", "dead", "2026-12-07")
+    assert got["Copy.ai"].status == "active"  # nothing recorded: active
+
+
+def test_the_weekly_check_never_writes_programs_yaml(tmp_path, monkeypatch, capsys):
+    from ace import cli
+
+    class Resp:
+        def __init__(self, code, url):
+            self.status_code, self.url = code, url
+
+    monkeypatch.chdir(tmp_path)
+    folder = tmp_path / "data" / "affiliates"
+    folder.mkdir(parents=True)
+    (tmp_path / "sites.yaml").write_text((ROOT / "sites.yaml").read_text())
+    original = (ROOT / "data" / "affiliates" / "programs.yaml").read_text()
+    (folder / "programs.yaml").write_text(original)
+    answers = {p.link: (404 if p.name == "Elfsight" else 200) for p in PROGRAMS}
+    monkeypatch.setattr(cli, "affiliates_get", lambda ua: lambda url: Resp(answers[url], url))
+    monkeypatch.setattr(aff.time, "sleep", lambda s: None)
+    cli.main(["affiliates", "--check"])
+    assert "(status changed)" in capsys.readouterr().out
+    assert (folder / "programs.yaml").read_text() == original
+    inv = json.loads((folder / "inventory.json").read_text())
+    assert inv["status"]["Elfsight"]["status"] == "dead" and inv["status"]["Frase"]["status"] == "active"
+    assert {p.name: p.status for p in aff.load(folder / "programs.yaml")}["Elfsight"] == "dead"
+
+
+def _git(cwd, *args):
+    import os
+    import subprocess
+    env = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.com", "GIT_COMMITTER_NAME": "t",
+           "GIT_COMMITTER_EMAIL": "t@example.com", "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+    return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, check=True, env=env)
+
+
+def _push(cwd, *paths):
+    import os
+    import shutil
+    import subprocess
+    env = {**os.environ, "PUSH_ATTEMPTS": "2", "PUSH_WAIT": "0", "PYTHON": shutil.which("python") or "python",
+           "PYTHONPATH": str(ROOT), "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.com",
+           "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.com", "GIT_CONFIG_GLOBAL": os.devnull,
+           "GIT_CONFIG_NOSYSTEM": "1"}
+    return subprocess.run(["bash", str(ROOT / "tools" / "push.sh"), "test run", *paths], cwd=cwd, capture_output=True,
+                          text=True, env=env, timeout=120)
+
+
+def test_push_keeps_this_runs_inventory_and_unions_the_opt_outs(tmp_path):
+    import shutil
+    if not shutil.which("git") or not shutil.which("bash"):
+        pytest.skip("git or bash is not installed")
+    remote = tmp_path / "remote.git"
+    _git(tmp_path, "init", "-q", "--bare", "-b", "main", str(remote))
+    seed = tmp_path / "seed"
+    _git(tmp_path, "clone", "-q", str(remote), str(seed))
+    _git(seed, "checkout", "-q", "-b", "main")
+    folder = seed / "data" / "affiliates"
+    folder.mkdir(parents=True)
+    (folder / "inventory.json").write_text(json.dumps({"generated": "2026-11-30", "status": {}}, indent=1) + "\n")
+    (folder / "skip.json").write_text(json.dumps([{"url": "https://x.com/a/", "program": "Frase", "date": "2026-11-30", "why": "w"}], indent=1) + "\n")
+    _git(seed, "add", "-A")
+    _git(seed, "commit", "-q", "-m", "seed")
+    _git(seed, "push", "-q", "origin", "main")
+    clones = []
+    for name in ("owner", "runner"):
+        _git(tmp_path, "clone", "-q", str(remote), str(tmp_path / name))
+        clones.append(tmp_path / name)
+    for clone, day, url in ((clones[0], "2026-12-03", "https://x.com/b/"), (clones[1], "2026-12-07", "https://x.com/c/")):
+        (clone / "data" / "affiliates" / "inventory.json").write_text(json.dumps({"generated": day, "status": {}}, indent=1) + "\n")
+        aff.add_skip(clone / "data" / "affiliates" / "skip.json", url, ["Jasper"], "w", day=day)
+    assert _push(clones[0], "data").returncode == 0
+    second = _push(clones[1], "data")
+    assert second.returncode == 0, second.stderr
+    check = tmp_path / "check"
+    _git(tmp_path, "clone", "-q", str(remote), str(check))
+    assert json.loads((check / "data" / "affiliates" / "inventory.json").read_text())["generated"] == "2026-12-07"  # this run wins
+    skips = json.loads((check / "data" / "affiliates" / "skip.json").read_text())
+    assert sorted((e["url"], e["program"]) for e in skips) == [("https://x.com/a/", "Frase"), ("https://x.com/b/", "Jasper"),
+                                                               ("https://x.com/c/", "Jasper")]
+
+
+def test_the_push_failed_artifacts_keep_the_affiliate_data():
+    for name in ("weekly-audit.yml", "control.yml"):
+        steps = yaml.safe_load((ROOT / ".github" / "workflows" / name).read_text())["jobs"]
+        step = next(s for job in steps.values() for s in job["steps"] if s.get("name", "").startswith("Keep the work"))
+        assert "data/affiliates/" in step["with"]["path"].split(), name
+    push = (ROOT / "tools" / "push.sh").read_text()
+    assert "data/affiliates/inventory.json" in push.split('regenerated="', 1)[1].split('"', 1)[0]

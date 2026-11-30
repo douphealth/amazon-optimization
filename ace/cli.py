@@ -719,7 +719,8 @@ def cmd_action_pack(cfg, args) -> None:
 
 def cmd_affiliates(cfg, args) -> None:
     """The owner's other affiliate programs (data/affiliates/programs.yaml, ace/affiliates.py).
-    --check: open each program's link and write status changes back to programs.yaml.
+    --check: open each program's link and record active/dead in data/affiliates/inventory.json
+    (`status`); programs.yaml is the owner's and is never written.
     --discover: write data/affiliates/inventory.json from the audit in --out (else the newest).
     With neither, list the programs and where each may be linked. Never edits a website."""
     from . import affiliates
@@ -732,7 +733,7 @@ def cmd_affiliates(cfg, args) -> None:
     if args.check:
         get = affiliates_get(cfg.sites[0].user_agent if cfg.sites else "Mozilla/5.0")
         results = affiliates.check_links(scope, get)
-        changed = affiliates.write_status(affiliates.PROGRAMS, results)
+        changed = affiliates.record_status(affiliates.INVENTORY, results)
         for name, r in results.items():
             print(f"{name:16} {r['result']:8} HTTP {r['code'] or '-'} {r['final_host']}" + (" (status changed)" if name in changed else ""))
         old = (affiliates.load_inventory() or {}).get("check") or {}
@@ -840,7 +841,7 @@ def main(argv=None) -> None:
     sub.choices["check-url"].add_argument("target", metavar="URL")
     affiliates_parser = sub.choices["affiliates"]
     affiliates_parser.add_argument("--discover", action="store_true", help="affiliates: write data/affiliates/inventory.json from the audit")
-    affiliates_parser.add_argument("--check", action="store_true", help="affiliates: open each program's link; write status changes to programs.yaml")
+    affiliates_parser.add_argument("--check", action="store_true", help="affiliates: open each program's link; record active/dead in data/affiliates/inventory.json")
     args = parser.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(line_buffering=True)  # progress shows up live in CI logs

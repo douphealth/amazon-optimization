@@ -278,8 +278,8 @@ AFFILIATE_NETWORK_KEYS = ("name", "links", "pages", "sites", "missing_sponsored"
 
 def load_affiliates(inventory: Path = Path("data/affiliates/inventory.json"),
                     programs: Path = Path("data/affiliates/programs.yaml")) -> dict | None:
-    """The other affiliate programs for the dashboard: per program its status (programs.yaml is
-    the authority), links, pages and sites, links missing rel="sponsored" and pages with a mention to
+    """The other affiliate programs for the dashboard: per program its status (programs.yaml, with
+    active/dead from the inventory's last link check), links, pages and sites, links missing rel="sponsored" and pages with a mention to
     link; per network the same counts; and per page its affiliate links [program, href, rel_ok].
     Counts, names and hrefs only: the inventory holds no article text. None when neither file exists."""
     from . import affiliates

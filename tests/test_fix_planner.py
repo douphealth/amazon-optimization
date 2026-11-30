@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from ace import products
+from ace import planner, products
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -58,3 +58,44 @@ def test_reviewed_stems_that_ran_on_are_now_words_that_match_real_titles():
         assert term in terms
     lexicon = (ROOT / "data/products/lexicon.yaml").read_text()
     assert "must: prun}" not in lexicon and "must: mist}" not in lexicon
+
+
+# ---------- informational listicles are not product pages ----------
+
+LISTICLES = [
+    "Top 10 Mistakes Beginners Make With Dumbbells", "Top Reasons to Buy a Treadmill", "Best Uses for Resistance Bands",
+    "Top 5 Benefits of Rowing Machines", "Top 7 Facts About Kettlebells", "Top Benefits of Stationary Recumbent Bikes for Gyms",
+    "Top 10 Kettlebell Mistakes to Avoid", "Best Myths About Protein Powder", "Top 20 Questions About Treadmills",
+    "Top 12 Things to Pack for a Marathon", "Best Lessons From Running Shoes", "Top Rules of Gym Etiquette",
+    "Top 5 Habits of Healthy Runners", "Best Examples of Home Gyms",
+]
+
+
+@pytest.mark.parametrize("title", LISTICLES)
+def test_auto_entry_rejects_informational_listicles(title):
+    assert products.auto_entry("https://example.com/fitness/x/", title) is None
+
+
+@pytest.mark.parametrize("keywords,must", [
+    ("Mistakes Beginners Make With Dumbbells", ("make",)), ("Reasons", ("reason",)), ("Uses for Resistance Bands", ("use",)),
+    ("Benefits of Stationary Recumbent Bikes for Gyms", ("bike",)), ("Facts About Kettlebells", ("kettlebell",)),
+    ("Kettlebell Mistakes", ("mistake",)),
+])
+def test_critic_flags_informational_keywords(keywords, must):
+    e = {"url": "https://example.com/fitness/x/", "box": True, "topic": keywords.lower(),
+         "picks": [{"keywords": keywords, "index": "All", "must": list(must), "avoid": []}]}
+    r = planner.critique(e)
+    assert not r["passed"] and any("informational" in why for why in r["reasons"])
+
+
+@pytest.mark.parametrize("title", ["Best Compression Boots of 2026", "Top 10 Running Shoes for Flat Feet",
+                                   "Best Habit Trackers", "Best Kettlebells for Beginners"])
+def test_product_titles_still_get_a_plan(title):
+    e = products.auto_entry("https://example.com/x/", title)
+    assert e is not None and planner.critique(e, title)["passed"]
+
+
+def test_reviewed_plan_keywords_are_not_flagged_as_informational():
+    plan = json.loads((ROOT / "data/products/plan.json").read_text())
+    flagged = [k for k, e in plan.items() if any("informational" in r for r in planner.critique(e)["reasons"])]
+    assert flagged == []

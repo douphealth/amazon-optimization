@@ -1,0 +1,15 @@
+{
+ "generated": "2026-11-30T20:02:20+00:00",
+ "run": {
+  "workflow": "Control",
+  "event": "workflow_dispatch",
+  "steps": {
+   "check": "ran",
+   "act": "ran"
+  }
+ },
+ "did_work": true,
+ "breaker_tripped": false,
+ "stale_sources": [],
+ "creators_calls": 12
+}

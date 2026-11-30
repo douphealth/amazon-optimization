@@ -69,7 +69,7 @@
   "url": "https://gearuptofit.com/fitness/crossfit-workouts/",
   "box": true,
   "topic": "jump rope",
-  "why": "auto: from link text, headings",
+  "why": "auto: from link text",
   "picks": [
    {
     "keywords": "jump rope",
@@ -135,7 +135,7 @@
   "url": "https://gearuptofit.com/fitness/pre-workout-vs-post-workout/",
   "box": true,
   "topic": "whey protein",
-  "why": "auto: from link text, headings",
+  "why": "auto: from link text",
   "picks": [
    {
     "keywords": "whey protein",
@@ -182,29 +182,14 @@
  },
  "gearuptofit.com/health/ranking-the-best-vitamins-that-help-with-anxiety": {
   "url": "https://gearuptofit.com/health/ranking-the-best-vitamins-that-help-with-anxiety/",
-  "box": true,
-  "topic": "vitamins for anxiety & stress",
-  "why": "auto: from title",
-  "picks": [
-   {
-    "keywords": "Vitamins for Anxiety & Stress",
-    "index": "All",
-    "must": [
-     "vitamin"
-    ],
-    "avoid": [],
-    "role": ""
-   }
-  ],
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
   "source": "auto",
   "critic": {
-   "passed": false,
-   "reasons": [
-    "medical wording in page URL: 'anxiety'",
-    "medical wording in page title: 'anxiety'",
-    "medical wording in topic: 'anxiety'",
-    "medical wording in keywords: 'anxiety'"
-   ]
+   "passed": true,
+   "reasons": []
   }
  },
  "gearuptofit.com/review/adidas-adizero-boston-13": {
@@ -214,7 +199,7 @@
   "why": "auto: from title",
   "picks": [
    {
-    "keywords": "Adidas Adizero Boston 13",
+    "keywords": "adidas adizero boston 13",
     "index": "All",
     "must": [
      "adidas",
@@ -237,29 +222,14 @@
  },
  "gearuptofit.com/review/adidas-dropset-pro-hybrid": {
   "url": "https://gearuptofit.com/review/adidas-dropset-pro-hybrid/",
-  "box": true,
-  "topic": "adidas dropset pro hybrid",
-  "why": "auto: from title",
-  "picks": [
-   {
-    "keywords": "adidas Dropset Pro Hybrid",
-    "index": "All",
-    "must": [
-     "adidas",
-     "dropset",
-     "pro",
-     "hybrid"
-    ],
-    "avoid": [],
-    "role": ""
-   }
-  ],
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
   "source": "auto",
   "critic": {
-   "passed": false,
-   "reasons": [
-    "verify: no Amazon search result passes the required words"
-   ]
+   "passed": true,
+   "reasons": []
   }
  },
  "gearuptofit.com/review/apple-watch-series-10": {
@@ -269,7 +239,7 @@
   "why": "auto: from title",
   "picks": [
    {
-    "keywords": "Apple Watch Series 10",
+    "keywords": "apple watch series 10",
     "index": "All",
     "must": [
      "apple",
@@ -297,7 +267,7 @@
   "why": "auto: from title, link text",
   "picks": [
    {
-    "keywords": "Protein for CrossFit",
+    "keywords": "protein for crossfit",
     "index": "All",
     "must": [
      "protein"
@@ -331,7 +301,7 @@
   "why": "auto: from title",
   "picks": [
    {
-    "keywords": "Running Shoes for Flat Feet",
+    "keywords": "running shoes for flat feet",
     "index": "Shoes",
     "must": [
      "shoe"
@@ -357,7 +327,7 @@
   "why": "auto: from title",
   "picks": [
    {
-    "keywords": "HOKA Skyward X 2",
+    "keywords": "hoka skyward x 2",
     "index": "All",
     "must": [
      "hoka",
@@ -379,25 +349,10 @@
  },
  "gearuptofit.com/shoe-finder/shoes/brooks-cascadia-20": {
   "url": "https://gearuptofit.com/shoe-finder/shoes/brooks-cascadia-20/",
-  "box": true,
-  "topic": "brooks cascadia 20",
-  "why": "auto: from title",
-  "picks": [
-   {
-    "keywords": "Brooks Cascadia 20",
-    "index": "All",
-    "must": [
-     "brooks",
-     "cascadia 20"
-    ],
-    "avoid": [
-     "compatible",
-     "replacement",
-     "protector"
-    ],
-    "role": ""
-   }
-  ],
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
   "source": "auto",
   "critic": {
    "passed": true,
@@ -542,6 +497,48 @@
   "topic": "",
   "why": "auto: the title, links and searches name no product",
   "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "micegoneguide.com/mouse-noises-in-walls-at-night": {
+  "url": "https://micegoneguide.com/mouse-noises-in-walls-at-night/",
+  "box": true,
+  "topic": "gloves",
+  "why": "auto: from page's Amazon searches, link text",
+  "picks": [
+   {
+    "keywords": "gloves",
+    "index": "All",
+    "must": [
+     "glove"
+    ],
+    "avoid": [],
+    "role": ""
+   },
+   {
+    "keywords": "enclosed mouse traps",
+    "index": "ToolsAndHomeImprovement",
+    "must": [
+     "trap"
+    ],
+    "avoid": [
+     "bait refill"
+    ],
+    "role": ""
+   },
+   {
+    "keywords": "copper mesh rodent exclusion sealant",
+    "index": "ToolsAndHomeImprovement",
+    "must": [
+     "copper mesh"
+    ],
+    "avoid": [],
+    "role": ""
+   }
+  ],
   "source": "auto",
   "critic": {
    "passed": true,

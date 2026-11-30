@@ -100,7 +100,7 @@ amazon-optimization.pages.dev there is no `/api/`, so it stays read-only and the
 | `rebuild-box` (page) | `ace fix --apply --url URL`: that page only; its registered box is rebuilt now |
 | `remove-box` (page) | `ace withdraw --url URL --apply`: the reviewed plan gets `box: false, withdrawn: true` ("removed from the dashboard by <email>"), then the engine's box is taken down and never placed again |
 | `undo-change` (page) | `ace rollback --url URL --apply`: back to before the engine's latest save |
-| `purge-page` (page) | queues the page for the Worker's next cache purge (within 30 minutes) |
+| `purge-page` (page) | queues the page for the Worker's next cache purge (within 10 minutes) |
 | `resubmit-page` (page) | `ace submit --apply --url URL`: IndexNow, even when unchanged |
 
 Each control run queues the pages it saved for the cache purge, records `data/last-control.json`
@@ -120,7 +120,7 @@ keeps only the newest waiting run of a group, so an older waiting one shows as c
   or `400/403/429/502 {"ok": false, "error": "<plain words>"}`. Only the actions above; a page must
   be `https://` on a site in `SITE_DOMAINS`; at most 6 actions per person per 10 minutes.
 
-**Cache purge.** Every 30 minutes the Worker reads `data/purge-queue.json` from the repository
+**Cache purge.** Every 10 minutes the Worker reads `data/purge-queue.json` from the repository
 (`ace/purgequeue.py`: one entry per page, newest save wins, last 300 kept), purges each new entry
 by URL (zone id from `sites.yaml` `cloudflare_zone`, else looked up and cached), then fetches the
 page as a visitor would until the marker is there (the box, or for added affiliate links the first

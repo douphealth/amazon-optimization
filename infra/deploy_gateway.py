@@ -8,7 +8,7 @@ dashboard, signing in to it with the dashboard password (a Worker secret).
     read -rs CF_API_TOKEN && export CF_API_TOKEN          # Access + Workers + Workers KV edit on the account
     read -rs DASHBOARD_PASSWORD && export DASHBOARD_PASSWORD
     read -rs GATEWAY_GITHUB_TOKEN && export GATEWAY_GITHUB_TOKEN      # optional: the dashboard's buttons
-    read -rs GATEWAY_CF_PURGE_TOKEN && export GATEWAY_CF_PURGE_TOKEN  # optional: the 30-minute cache purge
+    read -rs GATEWAY_CF_PURGE_TOKEN && export GATEWAY_CF_PURGE_TOKEN  # optional: the 10-minute cache purge
     python infra/deploy_gateway.py you@example.com         # or --owner-emails: reuse the addresses
                                                             # the account's other Access apps allow
 
@@ -23,7 +23,7 @@ Contents read; GATEWAY_CF_PURGE_TOKEN, a Cloudflare token with Zone > Cache Purg
 Read on the sites' zones. Each becomes a Worker secret; when its variable is empty the secret
 already on the Worker is kept (none at first: the buttons stay off, nothing is purged). The KV
 namespace "ace-gateway" (created once) is bound as ACE_KV, SITE_DOMAINS comes from sites.yaml, and
-the cron trigger runs the purge every 30 minutes.
+the cron trigger runs the purge every 10 minutes.
 
 Order, so the address never serves anything without the email code: Access application and allowed
 addresses first, then the Worker (which refuses requests without a valid Access token anyway),
@@ -48,7 +48,7 @@ spec.loader.exec_module(sa)
 API = "https://api.cloudflare.com/client/v4"
 COMPATIBILITY_DATE = "2025-06-01"
 KV_TITLE = "ace-gateway"
-CRON = "*/30 * * * *"
+CRON = "*/10 * * * *"
 REPO = "douphealth/amazon-optimization"
 SECRETS_FROM_ENV = {"GITHUB_TOKEN": "GATEWAY_GITHUB_TOKEN", "CF_PURGE_TOKEN": "GATEWAY_CF_PURGE_TOKEN"}
 

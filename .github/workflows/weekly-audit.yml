@@ -131,7 +131,7 @@ jobs:
           python -m ace fix --apply --only-with-login --max-minutes "$budget"
 
       # Pages saved this run that visitors may not see yet (the CDN served the old copy): queued in
-      # data/purge-queue.json; the gateway Worker purges them from Cloudflare within 30 minutes of
+      # data/purge-queue.json; the gateway Worker purges them from Cloudflare within 10 minutes of
       # the push and checks the live page. No Cloudflare token is needed here.
       - name: Queue saved pages for the cache purge
         id: queue

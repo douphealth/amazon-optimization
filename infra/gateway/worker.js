@@ -11,7 +11,7 @@
 //   anything else      fetched from the dashboard (GET and HEAD only), signed in with the dashboard
 //                      password kept as a Worker secret
 //
-// Every 30 minutes (cron trigger) it also purges, from Cloudflare's cache, the pages the engine
+// Every 10 minutes (cron trigger) it also purges, from Cloudflare's cache, the pages the engine
 // saved that visitors may not see yet (data/purge-queue.json in the repository, see
 // ace/purgequeue.py) and checks each live page for the change.
 //

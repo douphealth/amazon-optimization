@@ -327,7 +327,7 @@ ok(result.error === undefined, "the problem clears on the next good run");
 
 // the cron entry point hands the purge to waitUntil
 let waited = null;
-await gateway.scheduled({ cron: "*/30 * * * *" }, apiEnv, { waitUntil: p => { waited = p; } });
+await gateway.scheduled({ cron: "*/10 * * * *" }, apiEnv, { waitUntil: p => { waited = p; } });
 ok(waited instanceof Promise, "scheduled() runs the purge in waitUntil");
 await waited;
 

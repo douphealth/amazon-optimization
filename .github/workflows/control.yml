@@ -10,7 +10,7 @@ name: Control
 #   rebuild-box    rebuild the product box on one page (ace fix --url)
 #   remove-box     take the engine's box off one page for good (ace withdraw: plan box:false, withdrawn)
 #   undo-change    put one page back as it was before the engine's latest save (ace rollback)
-#   purge-page     have the gateway purge one page from Cloudflare's cache (within 30 minutes)
+#   purge-page     have the gateway purge one page from Cloudflare's cache (within 10 minutes)
 #   resubmit-page  send one page to IndexNow again
 #
 # The page address is checked against sites.yaml before anything is written, and inputs reach the
@@ -135,7 +135,7 @@ jobs:
           esac
 
       # Pages this run saved that visitors may not see yet: the gateway Worker purges them from
-      # Cloudflare within 30 minutes and checks the live page (data/purge-queue.json).
+      # Cloudflare within 10 minutes and checks the live page (data/purge-queue.json).
       - name: Queue saved pages for the cache purge
         id: queue
         if: ${{ always() }}

@@ -1,7 +1,7 @@
 """The purge queue (data/purge-queue.json): pages the engine saved that visitors may not see yet.
 
 The workflows append to it after every fix, refresh or control run; the gateway Worker
-(infra/gateway/worker.js, every 30 minutes) reads it from the repository, purges each new entry
+(infra/gateway/worker.js, every 10 minutes) reads it from the repository, purges each new entry
 from Cloudflare and checks the live page for the entry's marker. Purging moved there so a page is
 purged a few minutes after its save is committed, with no Cloudflare token in GitHub.
 

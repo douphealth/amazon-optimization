@@ -697,7 +697,7 @@ def cmd_purge_queue(cfg, args) -> None:
     added = purgequeue.add(new, args.queue)
     for e in added:
         print(f"queued {e['url']}" + (f" (expect {e['expect']})" if e["expect"] else ""))
-    print(f"purge-queue: {len(added)} new of {len(new)} -> {args.queue} (the gateway Worker purges within 30 minutes)")
+    print(f"purge-queue: {len(added)} new of {len(new)} -> {args.queue} (the gateway Worker purges within 10 minutes)")
 
 
 def cmd_action_pack(cfg, args) -> None:

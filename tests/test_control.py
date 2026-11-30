@@ -494,7 +494,7 @@ def test_deploy_reuses_or_creates_the_kv_namespace_and_sets_the_cron():
     cf = _FakeCF([{"id": "kv-old", "title": "other"}])
     assert dg.ensure_kv(cf) == "kv-new" and ("POST", "/storage/kv/namespaces", {"title": "ace-gateway"}, None) in cf.calls
     dg.set_schedule(cf, "commission-engine")
-    assert cf.calls[-1] == ("PUT", "/workers/scripts/commission-engine/schedules", [{"cron": "*/30 * * * *"}], None)
+    assert cf.calls[-1] == ("PUT", "/workers/scripts/commission-engine/schedules", [{"cron": "*/10 * * * *"}], None)
 
 
 def test_deploy_main_uploads_with_kv_vars_secrets_and_schedules_the_purge(monkeypatch, capsys):
@@ -533,4 +533,4 @@ def test_deploy_main_uploads_with_kv_vars_secrets_and_schedules_the_purge(monkey
     assert order.index(url) < order.index("/workers/scripts/commission-engine/subdomain") < order.index("/workers/scripts/commission-engine/schedules")
     out = capsys.readouterr().out
     assert "ghs_secret_value" not in out and "pw-secret" not in out
-    assert "kept as they were: CF_PURGE_TOKEN" in out and "*/30 * * * *" in out
+    assert "kept as they were: CF_PURGE_TOKEN" in out and "*/10 * * * *" in out

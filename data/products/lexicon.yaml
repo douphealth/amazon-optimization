@@ -1,0 +1,199 @@
+# Product lexicon for the deterministic planner (ace/planner.py, `ace plan-new`).
+#
+# Hand-reviewed. Each entry maps a generic product noun, as it appears in a page's own links,
+# headings, title or search queries, to:
+#   index: the Amazon search index to search first (the picker falls back to All)
+#   must:  the word (or stem) every correct product title must contain. Keep it a stem that
+#          singular and plural share: "shoe" matches "Shoes", "trap" matches "Traps".
+#   avoid: optional words that rule a product out (accessories, kids' versions, look-alikes)
+# Only generic nouns belong here: no brands, no model names, no claims.
+# A niche applies to the sites listed under it; `common` applies to every site.
+# Matching is plural-tolerant and prefers the longest noun ("treadmill mat" over "mat").
+
+niches:
+  common:
+    sites: all
+    nouns:
+      book: {index: Books, must: book}
+      journal: {index: OfficeProducts, must: journal}
+      notebook: {index: OfficeProducts, must: notebook}
+      planner: {index: OfficeProducts, must: planner, avoid: [sticker]}
+      water bottle: {index: SportsAndOutdoors, must: bottle}
+      thermometer: {index: HomeAndKitchen, must: thermometer}
+      hygrometer: {index: HomeAndKitchen, must: hygrometer}
+      flashlight: {index: ToolsAndHomeImprovement, must: flashlight}
+      storage container: {index: HomeAndKitchen, must: container}
+      gloves: {index: All, must: glove}
+
+  fitness:
+    sites: [gearuptofit.com]
+    nouns:
+      running shoes: {index: Shoes, must: shoe, avoid: [kids, insole, lace]}
+      trail running shoes: {index: Shoes, must: shoe, avoid: [kids, insole, lace]}
+      walking shoes: {index: Shoes, must: shoe, avoid: [kids, insole, lace]}
+      training shoes: {index: Shoes, must: shoe, avoid: [kids, insole, lace]}
+      running socks: {index: Apparel, must: sock}
+      running belt: {index: SportsAndOutdoors, must: belt}
+      running watch: {index: Electronics, must: watch, avoid: [band, strap, protector, charger, case]}
+      smartwatch: {index: Electronics, must: watch, avoid: [band, strap, protector, charger, case]}
+      fitness tracker: {index: Electronics, must: tracker, avoid: [band, strap, protector, charger]}
+      heart rate monitor: {index: Electronics, must: heart rate, avoid: [strap only, replacement]}
+      treadmill: {index: SportsAndOutdoors, must: treadmill, avoid: [lubricant, treadmill mat, replacement]}
+      treadmill mat: {index: SportsAndOutdoors, must: mat}
+      exercise bike: {index: SportsAndOutdoors, must: bike, avoid: [cover, seat cushion]}
+      rowing machine: {index: SportsAndOutdoors, must: rowing}
+      dumbbells: {index: SportsAndOutdoors, must: dumbbell, avoid: [rack]}
+      kettlebell: {index: SportsAndOutdoors, must: kettlebell}
+      resistance bands: {index: SportsAndOutdoors, must: band}
+      yoga mat: {index: SportsAndOutdoors, must: mat}
+      exercise mat: {index: SportsAndOutdoors, must: mat}
+      foam roller: {index: SportsAndOutdoors, must: roller}
+      massage gun: {index: HealthPersonalCare, must: massage}
+      compression boots: {index: HealthPersonalCare, must: boot}
+      jump rope: {index: SportsAndOutdoors, must: rope}
+      pull-up bar: {index: SportsAndOutdoors, must: bar}
+      lifting belt: {index: SportsAndOutdoors, must: belt}
+      wrist wraps: {index: SportsAndOutdoors, must: wrap}
+      ab roller: {index: SportsAndOutdoors, must: roller}
+      bathroom scale: {index: HealthPersonalCare, must: scale}
+      body fat scale: {index: HealthPersonalCare, must: scale}
+      kitchen scale: {index: HomeAndKitchen, must: scale}
+      body fat caliper: {index: HealthPersonalCare, must: caliper}
+      measuring tape: {index: HealthPersonalCare, must: tape}
+      protein powder: {index: HealthPersonalCare, must: protein, avoid: [bar, shaker]}
+      whey protein: {index: HealthPersonalCare, must: whey, avoid: [bar, shaker]}
+      creatine: {index: HealthPersonalCare, must: creatine}
+      electrolyte powder: {index: GroceryAndGourmetFood, must: electrolyte}
+      energy gels: {index: GroceryAndGourmetFood, must: gel}
+      shaker bottle: {index: SportsAndOutdoors, must: shaker}
+      blender: {index: HomeAndKitchen, must: blender}
+      meal prep containers: {index: HomeAndKitchen, must: container}
+      headphones: {index: Electronics, must: headphone, avoid: [case, replacement, tips]}
+      earbuds: {index: Electronics, must: earbud, avoid: [case, replacement, tips]}
+
+  plants:
+    sites: [plantastichaven.com]
+    nouns:
+      moisture meter: {index: GardenAndOutdoor, must: moisture, avoid: [kids]}
+      grow light: {index: GardenAndOutdoor, must: grow light}
+      moss pole: {index: GardenAndOutdoor, must: moss pole}
+      fertilizer: {index: GardenAndOutdoor, must: fertilizer}
+      potting mix: {index: GardenAndOutdoor, must: potting}
+      potting soil: {index: GardenAndOutdoor, must: potting}
+      succulent soil: {index: GardenAndOutdoor, must: succulent}
+      orchid bark: {index: GardenAndOutdoor, must: orchid}
+      perlite: {index: GardenAndOutdoor, must: perlite}
+      sphagnum moss: {index: GardenAndOutdoor, must: sphagnum}
+      humidifier: {index: HomeAndKitchen, must: humidifier, avoid: [filter, replacement]}
+      planter: {index: GardenAndOutdoor, must: planter}
+      hanging planter: {index: GardenAndOutdoor, must: hanging}
+      terracotta pot: {index: GardenAndOutdoor, must: terra}
+      plant pot: {index: GardenAndOutdoor, must: pot}
+      plant stand: {index: HomeAndKitchen, must: plant stand}
+      watering can: {index: GardenAndOutdoor, must: watering can}
+      pruning shears: {index: GardenAndOutdoor, must: prun}
+      rooting hormone: {index: GardenAndOutdoor, must: rooting}
+      propagation station: {index: HomeAndKitchen, must: propagation}
+      sticky traps: {index: GardenAndOutdoor, must: sticky}
+      neem oil: {index: GardenAndOutdoor, must: neem}
+      insecticidal soap: {index: GardenAndOutdoor, must: insecticidal}
+      trowel: {index: ToolsAndHomeImprovement, must: trowel}
+      repotting mat: {index: GardenAndOutdoor, must: mat}
+      light meter: {index: Electronics, must: light meter}
+
+  pests:
+    sites: [micegoneguide.com]
+    nouns:
+      mouse trap: {index: ToolsAndHomeImprovement, must: trap, avoid: [bait refill]}
+      snap trap: {index: ToolsAndHomeImprovement, must: trap}
+      humane trap: {index: ToolsAndHomeImprovement, must: trap}
+      live trap: {index: ToolsAndHomeImprovement, must: trap}
+      electronic trap: {index: ToolsAndHomeImprovement, must: trap}
+      steel wool: {index: ToolsAndHomeImprovement, must: steel wool}
+      copper mesh: {index: ToolsAndHomeImprovement, must: copper mesh}
+      door sweep: {index: ToolsAndHomeImprovement, must: door sweep}
+      expanding foam: {index: ToolsAndHomeImprovement, must: foam}
+      nitrile gloves: {index: HealthPersonalCare, must: nitrile}
+      n95 mask: {index: All, must: n95}
+      airtight container: {index: HomeAndKitchen, must: container}
+      uv flashlight: {index: ToolsAndHomeImprovement, must: uv}
+      peppermint oil: {index: All, must: peppermint}
+
+  dogs:
+    sites: [frenchyfab.com]
+    nouns:
+      dog harness: {index: PetSupplies, must: harness}
+      harness: {index: PetSupplies, must: harness}
+      leash: {index: PetSupplies, must: leash}
+      dog collar: {index: PetSupplies, must: collar}
+      dog bed: {index: PetSupplies, must: bed}
+      orthopedic dog bed: {index: PetSupplies, must: bed}
+      dog crate: {index: PetSupplies, must: crate}
+      dog gate: {index: PetSupplies, must: gate}
+      slow feeder bowl: {index: PetSupplies, must: bowl}
+      dog bowl: {index: PetSupplies, must: bowl}
+      lick mat: {index: PetSupplies, must: lick mat}
+      snuffle mat: {index: PetSupplies, must: snuffle}
+      puzzle toy: {index: PetSupplies, must: puzzle}
+      chew toy: {index: PetSupplies, must: chew}
+      tug toy: {index: PetSupplies, must: tug}
+      dog toy: {index: PetSupplies, must: toy}
+      training treats: {index: PetSupplies, must: treat}
+      treat pouch: {index: PetSupplies, must: pouch}
+      clicker: {index: PetSupplies, must: clicker}
+      dog food: {index: PetSupplies, must: food}
+      puppy food: {index: PetSupplies, must: puppy food}
+      dog shampoo: {index: PetSupplies, must: shampoo}
+      dog wipes: {index: PetSupplies, must: wipe}
+      grooming glove: {index: PetSupplies, must: glove}
+      nail grinder: {index: PetSupplies, must: nail grinder}
+      dog toothbrush: {index: PetSupplies, must: toothbrush}
+      cooling mat: {index: PetSupplies, must: cooling mat}
+      cooling vest: {index: PetSupplies, must: cooling vest}
+      life jacket: {index: PetSupplies, must: life jacket}
+      dog ramp: {index: PetSupplies, must: ramp}
+      pet camera: {index: Electronics, must: camera}
+
+  wellbeing:
+    sites: [gearuptogrow.com]
+    nouns:
+      habit tracker: {index: OfficeProducts, must: habit tracker}
+      timer: {index: OfficeProducts, must: timer}
+      noise cancelling headphones: {index: Electronics, must: headphone}
+      sleep mask: {index: HealthPersonalCare, must: sleep mask}
+      white noise machine: {index: HealthPersonalCare, must: white noise}
+      index cards: {index: OfficeProducts, must: index card}
+      gel pens: {index: OfficeProducts, must: pen}
+      alarm clock: {index: All, must: alarm clock}
+      meditation cushion: {index: All, must: cushion}
+      stress ball: {index: All, must: stress ball}
+
+  spiritual:
+    sites: [mysticaldigits.com]
+    nouns:
+      tarot deck: {index: ToysAndGames, must: tarot}
+      tarot cards: {index: ToysAndGames, must: tarot}
+      oracle cards: {index: ToysAndGames, must: oracle}
+      astrology dice: {index: All, must: dice}
+      essential oil diffuser: {index: HomeAndKitchen, must: diffuser}
+      meditation cushion: {index: All, must: cushion}
+      dream journal: {index: OfficeProducts, must: journal}
+
+  writing:
+    sites: [efficientgptprompts.com, affiliatemarketingforsuccess.com]
+    nouns:
+      sketchbook: {index: ArtsAndCrafts, must: sketchbook}
+      fountain pen: {index: OfficeProducts, must: pen}
+      gel pens: {index: OfficeProducts, must: pen}
+      writing journal: {index: OfficeProducts, must: journal}
+      microphone: {index: Electronics, must: microphone, avoid: [stand only, windscreen]}
+      webcam: {index: Electronics, must: webcam, avoid: [cover]}
+      ring light: {index: Electronics, must: ring light}
+
+  misting:
+    sites: [outdoormisting.com]
+    nouns:
+      misting system: {index: GardenAndOutdoor, must: mist}
+      misting fan: {index: GardenAndOutdoor, must: fan}
+      misting nozzle: {index: GardenAndOutdoor, must: nozzle}
+      misting line: {index: GardenAndOutdoor, must: mist}

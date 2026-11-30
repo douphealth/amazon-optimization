@@ -24,6 +24,7 @@ from .amazon import AmazonError, Creators, Item
 from .config import norm_url
 
 PLAN = Path("data/products/plan.json")
+PLAN_AUTO = Path("data/products/plan-auto.json")  # written by `ace plan-new` (ace/planner.py) for unreviewed pages
 REGISTRY = Path("data/products/boxes.json")
 MAX_PRODUCTS = 3
 BOX_VERSION = "2"
@@ -60,22 +61,43 @@ class Product:
     source: str  # "page" or "search"
 
 
+def entry_from_dict(key: str, e: dict) -> PlanEntry:
+    picks = tuple(Pick(keywords=p["keywords"], index=p.get("index") or "All",
+                       must=tuple(m.lower() for m in p.get("must") or ()), avoid=tuple(a.lower() for a in p.get("avoid") or ()),
+                       role=p.get("role") or "") for p in e.get("picks") or [])
+    return PlanEntry(url=e.get("url", key), box=bool(e.get("box")), topic=e.get("topic") or "", why=e.get("why") or "", picks=picks)
+
+
 def load_plan(path: Path = PLAN) -> dict[str, PlanEntry]:
+    if not path.exists():
+        return {}
+    return {key: entry_from_dict(key, e) for key, e in json.loads(path.read_text()).items()}
+
+
+def load_auto_plan(path: Path = PLAN_AUTO) -> dict[str, PlanEntry]:
+    """The planner's entries for pages the reviewed plan does not cover, only those its critic passed.
+    The critic runs again here, so a hand edit to the file cannot slip a rejected entry through."""
+    from .planner import critique
     if not path.exists():
         return {}
     out = {}
     for key, e in json.loads(path.read_text()).items():
-        picks = tuple(Pick(keywords=p["keywords"], index=p.get("index") or "All",
-                           must=tuple(m.lower() for m in p.get("must") or ()), avoid=tuple(a.lower() for a in p.get("avoid") or ()),
-                           role=p.get("role") or "") for p in e.get("picks") or [])
-        out[key] = PlanEntry(url=e.get("url", key), box=bool(e.get("box")), topic=e.get("topic") or "", why=e.get("why") or "", picks=picks)
+        if (e.get("critic") or {}).get("passed") and critique(e)["passed"]:
+            out[key] = entry_from_dict(key, e)
     return out
 
 
 def has_term(title: str, term: str) -> bool:
     """`term` appears in `title` at the start of a word: "pen" matches "pens" and "Pen-Set", not
-    "open" or "pendulum"... (a stem may run on: "boot" matches "boots")."""
-    return re.search(r"(?<![a-z0-9])" + re.escape(term.lower()), title.lower()) is not None
+    "open" or "pendulum"... (a stem may run on: "boot" matches "boots"). A number is matched whole:
+    "enduro 3" matches "Enduro 3" but not "Enduro 30" or "Enduro 3.5", and "3" does not match "30mm"."""
+    t = term.lower()
+    pattern = r"(?<![a-z0-9])" + re.escape(t)
+    if t[:1].isdigit():
+        pattern = r"(?<![0-9][.,])" + pattern
+    if t[-1:].isdigit():
+        pattern += r"(?![0-9])(?![.,][0-9])"
+    return re.search(pattern, title.lower()) is not None
 
 
 def fits(title: str, pick: "Pick") -> bool:
@@ -184,9 +206,16 @@ sports routine routines course courses job jobs career careers niche niches netw
 number numbers meaning meanings sign signs prompt prompts tool tools service services""".split())
 
 
+# Words whose final "s" is not a plural ending (brands and singular nouns).
+KEEP_S = {"adidas", "asics", "canvas", "pajamas", "christmas", "gas", "lens", "atlas", "bias", "chaos", "kudos"}
+
+
 def stem(word: str) -> str:
-    """A substring every singular or plural form contains: boots -> boot, supplies -> suppl, boxes -> box."""
+    """A substring every singular or plural form contains: boots -> boot, supplies -> suppl, boxes -> box.
+    "adidas" stays "adidas"."""
     w = word.lower()
+    if w in KEEP_S:
+        return w
     if w.endswith(("xes", "ches", "shes", "sses", "zes")):
         return w[:-2]
     if w.endswith("ies") and len(w) > 4:
@@ -196,33 +225,154 @@ def stem(word: str) -> str:
     return w
 
 
+# "Garmin Lily 2 Active vs Garmin Vivoactive 6: Which ..." and "Brooks Cascadia 20 (2026)".
+VS = re.compile(r"^(?:the\s+)?(?P<a>.+?)\s+(?:vs\.?|versus)\s+(?P<b>.+?)(?:\s*[:(|?!]|\s[–—-]\s|,\s*which\b|\s+review\b|\s+20\d\d\b|$)", re.I)
+MODEL = re.compile(r"^(?P<thing>[^:|()?]+?)\s*\(\s*20\d\d\s*\)\s*(?:[:|–—-].*)?$")
+QUESTION = re.compile(r"^(?:how|why|what|when|where|which|who|can|could|do|does|did|is|are|should|will|would|your|my|our)\b", re.I)
+SITE_SUFFIX = re.compile(r"\s+[|–—]\s+[^|–—]{2,40}$")
+GENDER = {"men", "mens", "men's", "women", "womens", "women's", "kids", "kid's", "unisex", "boys", "girls"}
+# A size, weight, power, year, pack count or style code is a spec, not a model number: "2.25HP",
+# "30mm", "2-in-1", "1171925".
+UNITS = "hp|mm|cm|m|in|inch|inches|oz|lbs?|pounds?|kg|g|ml|l|ft|feet|gb|tb|mah|w|watts?|v|volts?|pack|pcs?|pieces|pk|ct|count|sheets"
+SPEC = re.compile(rf"\d+(?:[.,]\d+)?-?(?:{UNITS})|"
+                  r"\d+-in-\d+|\d+x\d+|(?:19|20)\d\d|\d+(?:st|nd|rd|th)|\d+%|\d+/\d+|\d{5,}", re.I)
+UNIT_WORD = re.compile(rf"(?:{UNITS})\.?", re.I)
+MODEL_AVOID = ("compatible", "replacement", "protector")  # accessories for a named model, not the model
+
+
+def model_token(word: str, position: int) -> bool:
+    """A word that names a model: a number ("27", "X1", "v5", "2.0") or a lone letter ("Skyward X 2")."""
+    w = word.lower().strip(".,")
+    if not w or SPEC.fullmatch(w):
+        return False
+    if re.search(r"\d", w):
+        return True
+    return len(w) == 1 and w.isalpha() and w not in "ai" and position > 0
+
+
+def model_must(words: list[str]) -> tuple[str, ...]:
+    """Required words for a named model, or () when the words name no model.
+
+    The model number is kept with the word before it as one phrase, so "Enduro 3" cannot pass as
+    "Enduro 2" or "Enduro 30"; every other word of the name must also appear, so "PUMA Fast-R Nitro
+    Elite 3" cannot pass as "PUMA Deviate Nitro Elite 3". ["HOKA", "Skyward", "X", "2"] ->
+    ("hoka", "skyward x 2"). Words under three letters other than the model ("On") are left out."""
+    words = [w.strip(".,") for w in words if w.strip(".,") and w.lower().strip(".,") not in GENDER]
+    words = [w for i, w in enumerate(words)  # "15 LB": a weight, not model 15
+             if not (re.fullmatch(r"\d+(?:[.,]\d+)?", w) and i + 1 < len(words) and UNIT_WORD.fullmatch(words[i + 1]))
+             and not (i > 0 and UNIT_WORD.fullmatch(w) and re.fullmatch(r"\d+(?:[.,]\d+)?", words[i - 1]))]
+    words = [w for w in words if not SPEC.fullmatch(w.lower())]
+    marks = [i for i, w in enumerate(words) if model_token(w, i)]
+    if not marks:
+        return ()
+    last = marks[-1]
+    start = last
+    while start > 0 and model_token(words[start - 1], start - 1):
+        start -= 1
+    if start > 0:
+        start -= 1  # the family name the number belongs to
+    phrase = " ".join(w.lower() for w in words[start:last + 1])
+    before = [w.lower() for w in words[:start] if len(w) >= 3]
+    after = [stem(w) for w in words[last + 1:] if len(w) >= 3]
+    return tuple(dict.fromkeys(before + [phrase] + after))
+
+
+def name_words(text: str) -> list[str]:
+    """The words of a name, keeping "Gel-Nimbus", "2.0", "X1" and "Men's" whole."""
+    return re.findall(r"[A-Za-z0-9][A-Za-z0-9'.+-]*[A-Za-z0-9+]|[A-Za-z0-9]", text)
+
+
+def model_pick(name: str, role: str = "") -> Pick | None:
+    """A pick for a named model ("Garmin Enduro 3"), or None when the name carries no model number."""
+    words = name_words(name)
+    if not 1 <= len(words) <= 7 or any(w.lower() in NOT_PRODUCTS for w in words):
+        return None
+    must = model_must(words)
+    if not must:
+        return None
+    return Pick(keywords=" ".join(name.split()), index="All", must=must, avoid=MODEL_AVOID, role=role)
+
+
+def _clean_side(text: str) -> str:
+    text = re.split(r"\s*[:(|?!]|\s[–—-]\s|,", text, maxsplit=1)[0]
+    text = re.sub(r"\b(?:review(?:ed)?|20\d\d|compared?|comparison)\b", " ", text, flags=re.I)
+    return " ".join(text.split()).strip(" ,.-")
+
+
+def _vs_entry(url: str, title: str) -> PlanEntry | None:
+    """"X vs Y" between two named products: one pick for each."""
+    m = VS.match(title)
+    if not m:
+        return None
+    a, b = _clean_side(m.group("a")), _clean_side(m.group("b"))
+    wa, wb = name_words(a), name_words(b)
+    if not (1 <= len(wa) <= 6 and 1 <= len(wb) <= 6) or QUESTION.match(a):
+        return None
+    numbered = any(model_token(w, i) for ws in (wa, wb) for i, w in enumerate(ws))
+    same_brand = len(wa) >= 2 and len(wb) >= 2 and wa[0].lower() == wb[0].lower()
+    if not numbered and not same_brand:
+        return None  # "Cardio vs Strength Training" compares ideas, not products
+    picks = []
+    for side, ws in ((a, wa), (b, wb)):
+        if any(w.lower() in NOT_PRODUCTS for w in ws):
+            return None
+        pick = model_pick(side)
+        if pick is None:  # no model number: every word of the name is required
+            must = tuple(w.lower() if i == 0 else stem(w) for i, w in enumerate(ws) if len(w) > 2)
+            if len(must) < 2:
+                return None
+            pick = Pick(keywords=side, index="All", must=must, avoid=MODEL_AVOID)
+        picks.append(pick)
+    return PlanEntry(url=url, box=True, topic=f"{a} vs {b}".lower()[:60], why="auto: comparison title", picks=tuple(picks))
+
+
 def auto_entry(url: str, title: str) -> PlanEntry | None:
     """A plan for a page nobody has planned yet, from its title, only when the title plainly names a
     product to buy ("Best Compression Boots of 2026", "Top 10 Running Shoes for Flat Feet",
-    "Theragun Prime Review"). Required words: the product noun, so a wrong product cannot pass."""
+    "Theragun Prime Review", "Garmin Enduro 3 vs Coros Vertix 2", "Brooks Cascadia 20 (2026)").
+    Required words: the product noun, or every word of a named model with its number kept whole,
+    so a wrong product cannot pass."""
+    title = SITE_SUFFIX.sub("", " ".join(title.split()))
+    vs = _vs_entry(url, title)
+    if vs:
+        return vs
+    model = MODEL.match(title)
+    if model and not QUESTION.match(model.group("thing")):
+        thing = " ".join(model.group("thing").split()).strip(" ,.-")
+        pick = model_pick(thing)
+        if pick and len(name_words(thing)) >= 2:
+            return PlanEntry(url=url, box=True, topic=thing.lower()[:60], why="auto: product page title", picks=(pick,))
     m = BEST.match(title.strip()) or REVIEW.match(title.strip())
     if not m:
         return None
     thing = " ".join(FILLER.sub(" ", m.group("thing")).split()).strip(" ,.-")
     thing = re.split(r"\s+(?:that|which|you|to|we|i|actually|worth)\b", thing, maxsplit=1, flags=re.I)[0].strip(" ,.-")
     head = re.split(r"\s+(?:for|with|under|on|in|from|by)\s+", thing, maxsplit=1, flags=re.I)[0]
-    words = re.findall(r"[A-Za-z0-9][A-Za-z0-9'-]*", head)
+    words = name_words(head)
     if not 1 <= len(words) <= 6 or len(thing.split()) > 9 or any(w.lower() in NOT_PRODUCTS for w in words):
         return None
+    avoid: tuple[str, ...] = ()
     if m.re is REVIEW:  # a named model: every word of the name must be in the product title
-        must = tuple(stem(w) for w in words if len(w) > 1)
+        must = model_must(words)
+        if must:
+            avoid = MODEL_AVOID
+        else:
+            must = tuple(stem(w) for w in words if len(w) > 1)
     else:
         must = (stem(words[-1]),)
-    if not must or len(must[-1]) < 3:
+    if not must or (len(must[-1]) < 3 and not re.search(r"\d", must[-1])):
         return None
     return PlanEntry(url=url, box=True, topic=thing.lower()[:60], why="auto: commercial title",
-                     picks=(Pick(keywords=thing, index="All", must=must, role=""),))
+                     picks=(Pick(keywords=thing, index="All", must=must, avoid=avoid, role=""),))
 
 
 class Picker:
     def __init__(self, client: Creators, plan: dict[str, PlanEntry] | None = None,
-                 blocked: set[str] | frozenset[str] = frozenset(), log=print, image_check=None):
+                 blocked: set[str] | frozenset[str] = frozenset(), log=print, image_check=None,
+                 auto_plan: dict[str, PlanEntry] | None = None):
         self.client, self.plan, self.blocked, self.log = client, plan if plan is not None else load_plan(), set(blocked), log
+        # Planner entries for unreviewed pages (critic passed). Read from disk only with the default plan.
+        self.auto_plan = auto_plan if auto_plan is not None else (load_auto_plan() if plan is None else {})
         self.image_check = image_check if image_check is not None else image_loads
         self._images: dict[str, bool] = {}
         self.failed = False  # the last choose() hit an Amazon outage: keep the page as it is
@@ -236,11 +386,19 @@ class Picker:
         return self._images[url]
 
     def entry(self, url: str, title: str = "") -> PlanEntry | None:
-        hit = self.plan.get(norm_url(url))
+        """The reviewed plan first, then the planner's entry (critic passed), then a plan from the
+        title, used only when the critic passes it too."""
+        key = norm_url(url)
+        hit = self.plan.get(key)
+        if hit is None:
+            hit = self.auto_plan.get(key)
         if hit is None and title:
+            from .planner import critique
             hit = auto_entry(url, title)
+            if hit and not critique(hit, title)["passed"]:
+                hit = None
             if hit:
-                self.plan[norm_url(url)] = hit
+                self.plan[key] = hit
         return hit
 
     def wants_box(self, url: str, title: str = "") -> bool:

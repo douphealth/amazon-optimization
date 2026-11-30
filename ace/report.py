@@ -92,6 +92,9 @@ def write_csvs(out: Path, rows: list[Row]) -> None:
             "search_links", "short_links", "first_link_depth", "tags", "disclosure", "gsc_clicks",
             "gsc_impressions", "gsc_position", "ga_sessions", "ga_amazon_clicks", "score", "near_duplicate_group", "issues",
             "bing_clicks", "bing_impressions", "bing_position", "google_verdict", "google_index", "google_last_crawl",
+            # OneLink / Native Shopping Ads as the crawl saw them: the dashboard reads them here, since
+            # audit.json is not kept in the repository
+            "onelink", "onelink_ids", "native_ads", "native_ads_tags",
         ])
         for r in rows:
             p, links = r.page, r.page.content_links
@@ -104,6 +107,8 @@ def write_csvs(out: Path, rows: list[Row]) -> None:
                 round(r.gsc.position, 1) if r.gsc else "", r.sessions or "", r.amazon_clicks or "", r.score, r.cluster_size or "", " ".join(r.issues),
                 r.bing.clicks if r.bing else "", r.bing.impressions if r.bing else "", round(r.bing.position, 1) if r.bing and r.bing.position else "",
                 (r.index or {}).get("verdict", ""), (r.index or {}).get("coverage", ""), (r.index or {}).get("last_crawl", ""),
+                int(p.onelink), " ".join(p.onelink_ids or ([p.onelink_id] if p.onelink_id else [])),
+                int(p.native_ads), " ".join(t for t in p.native_ads_tags if t),
             ])
     with (out / "links.csv").open("w", newline="") as f:
         w = csv.writer(f)

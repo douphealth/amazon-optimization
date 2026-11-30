@@ -85,3 +85,25 @@ def test_escaped_code_sample_is_not_a_native_ads_widget():
     assert "native_ads_foreign_tag" not in onelink.page_issues(page, SITE, CFG)
     real = _parsed(ARTICLE + '<script>amzn_assoc_tracking_id = "yourtag-20";</script>')
     assert real.native_ads and real.native_ads_tags == ["yourtag-20"]
+
+
+# ---------- the dashboard reads OneLink / Native Ads flags from pages.csv, not audit.json ----------
+
+def test_onelink_flags_reach_the_dashboard_through_pages_csv(tmp_path):
+    import csv
+    from ace import dashdata, report, score
+    native = ('<script>amzn_assoc_tracking_id = "someoneelse-20";</script>'
+              '<script src="//z-na.amazon-adsystem.com/widgets/onejs?MarketPlace=US"></script>')
+    pages = [_parsed(ARTICLE + _onejs(AD_B) + _onejs(AD_A)), _parsed(ARTICLE + native)]
+    pages[1].url = "https://example.com/other/"
+    rows = score.build_rows(CFG, {"example.com": pages}, {}, {})
+    report.write_csvs(tmp_path, rows)
+    assert not (tmp_path / "audit.json").exists()  # as on a fresh checkout: audit.json is gitignored
+    with (tmp_path / "pages.csv").open(newline="") as f:
+        csv_rows = list(csv.DictReader(f))
+    by_url = {r["url"]: r for r in csv_rows}
+    assert by_url[pages[0].url]["onelink_ids"] == f"{AD_B} {AD_A}" and by_url[pages[0].url]["onelink"] == "1"
+    assert by_url[pages[1].url]["native_ads"] == "1" and by_url[pages[1].url]["native_ads_tags"] == "someoneelse-20"
+    status = dashdata.onelink_status(csv_rows, {"ad_instance_id": AD_A})
+    assert (status["checked"], status["pages"], status["native_ads"], status["native_ads_tags"]) == (True, 1, 1, ["someoneelse-20"])
+    assert dashdata.onelink_status(csv_rows, {"ad_instance_id": "cccccccc-1111"})["pages"] == 0  # sites.yaml decides

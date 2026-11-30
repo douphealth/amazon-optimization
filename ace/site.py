@@ -587,7 +587,6 @@ def build_data(cfg=None, reports: Path = Path("reports"), docs: Path = Path("doc
                 history[d].append({"date": folder.name, **{k: stats[k] for k in TREND}})
     conf = {s.domain: s for s in cfg.sites} if cfg else {}
     options = dashdata.site_options()
-    flags = dashdata.audit_flags(report)
     by_site: dict[str, list[dict]] = {d: [] for d in domains}
     for r in rows:
         by_site[r["site"]].append(r)
@@ -616,7 +615,7 @@ def build_data(cfg=None, reports: Path = Path("reports"), docs: Path = Path("doc
             "new_pages": len({r["url"] for r in by_site[d]} - {r["url"] for r in prev_by_site[d]}) if d in prev_by_site else None,
             "gone_pages": len({r["url"] for r in prev_by_site[d]} - {r["url"] for r in by_site[d]}) if d in prev_by_site else None,
         })
-        s["onelink"] = dashdata.onelink_status(by_site[d], flags, getattr(conf.get(d), "onelink", None) or options.get(d, {}).get("onelink"))
+        s["onelink"] = dashdata.onelink_status(by_site[d], getattr(conf.get(d), "onelink", None) or options.get(d, {}).get("onelink"))
         s["ga_health"] = ga_health(s["ga"], (s["google_clicks_28"] or 0) + (s["bing_clicks_28"] or 0) if s["has_gsc"] or s["has_bing"] else None,
                                    service_account_email())
         sites.append(s)

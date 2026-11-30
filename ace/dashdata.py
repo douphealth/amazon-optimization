@@ -297,27 +297,23 @@ def _tags(v) -> list[str]:
     return [t for t in re.split(r"[\s,;]+", str(v or "")) if t]
 
 
-def audit_flags(report: Path) -> dict[str, dict]:
-    """{page url: {onelink, native_ads, native_ads_tags}} from the raw audit, when it was kept."""
-    raw = _json(report / "audit.json")
-    out: dict[str, dict] = {}
-    for pages in ((raw or {}).get("pages") or {}).values():
-        for p in pages:
-            if isinstance(p, dict) and p.get("url") and any(k in p for k in ("onelink", "native_ads")):
-                out[p["url"]] = {k: p.get(k) for k in ("onelink", "native_ads", "native_ads_tags")}
-    return out
-
-
-def onelink_status(rows: list[dict], flags: dict[str, dict], config: dict | None) -> dict:
+def onelink_status(rows: list[dict], config: dict | None) -> dict:
     """What the audit saw of OneLink and Native Shopping Ads on one site, and what sites.yaml says.
-    `checked` is False when this report carries no such fields (older audits)."""
-    seen = [{**r, **flags.get(r.get("url"), {})} for r in rows]
-    seen = [r for r in seen if "onelink" in r or "native_ads" in r]
+    Read from pages.csv's onelink, onelink_ids, native_ads and native_ads_tags columns, never from
+    audit.json (not kept in the repository, so absent on every hosted or CI build). `checked` is
+    False when this report carries no such columns (older reports). With an `ad_instance_id` in
+    sites.yaml, `pages` counts the pages that load that instance; without one it counts pages that
+    load any onejs ad instance (OneLink or a Native Shopping Ads unit: the page cannot tell)."""
+    seen = [r for r in rows if "onelink" in r or "native_ads" in r]
     tags = sorted({t for r in seen for t in _tags(r.get("native_ads_tags"))})
     cfg = config if isinstance(config, dict) else None
+    configured = _str(cfg.get("ad_instance_id")) if cfg else ""
+
+    def loads(r: dict) -> bool:
+        return configured in _tags(r.get("onelink_ids")) if configured else _yes(r.get("onelink"))
     return {
         "checked": bool(seen),
-        "pages": sum(1 for r in seen if _yes(r.get("onelink"))),
+        "pages": sum(1 for r in seen if loads(r)),
         "native_ads": sum(1 for r in seen if _yes(r.get("native_ads"))),
         "native_ads_tags": tags,
         "config": None if not cfg else {

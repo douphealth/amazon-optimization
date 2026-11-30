@@ -412,8 +412,28 @@ class _Doc:
         starts = [s for s, _ in segments]
         for m in program.pattern.finditer(self.html):
             i = bisect_right(starts, m.start()) - 1
-            if i >= 0 and m.end() <= segments[i][1]:
+            if i >= 0 and m.end() <= segments[i][1] and not _in_reference(self.html, m.start(), m.end()):
                 yield m.start(), m.end()
+
+
+_REFERENCE = re.compile(r"&(?:#[0-9]+|#[xX][0-9a-fA-F]+|[A-Za-z][A-Za-z0-9]*);?")
+_REF_CHAR = re.compile(r"[#A-Za-z0-9]")
+
+
+def _in_reference(html: str, start: int, end: int) -> bool:
+    """True when html[start:end] starts or ends inside an HTML character reference (&amp;, &gt;,
+    &mdash;, &#038;, &Delta; ...): a brand named like an entity must never be wrapped inside one."""
+    i = start
+    while i > 0 and start - i < 32 and _REF_CHAR.match(html, i - 1):
+        i -= 1
+    if i > 0 and html[i - 1] == "&" and _REFERENCE.match(html, i - 1):
+        return True
+    amp = html.rfind("&", start, end)
+    if amp >= 0:
+        ref = _REFERENCE.match(html, amp)
+        if ref and ref.end() > end:
+            return True
+    return False
 
 
 def _read(html: str) -> _Doc:

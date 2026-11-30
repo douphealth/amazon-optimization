@@ -117,3 +117,30 @@ def _rows(cfg, bodies, programs=PROGRAMS):
 def _kw(tmp_path, **over):
     return {**dict(backups=tmp_path / "backups", pause=0, wp_factory=FakeWP, verify=_live, log=lambda *_: None,
                    edits=tmp_path / "data" / "edits.csv", fingerprints=tmp_path / "fp.json", programs=PROGRAMS), **over}
+
+
+# ---------- character references ----------
+
+def _brand(brand: str) -> aff.Program:
+    return aff.Program(name="X", domain="x.com", id_param="via", link="https://x.com/?via=a", brand=brand, sites=[AMFS])
+
+
+@pytest.mark.parametrize("brand, body", [
+    ("amp", "<td>Set word limits &amp; tone</td>"),
+    ("gt", "<p>a &gt; b</p>"),
+    ("mdash", "<p>one &mdash; two</p>"),
+    ("Delta", "<p>&Delta; is a letter</p>"),
+    ("Omega", "<p>&Omega;</p>"),
+    ("x26", "<p>a &#x26; b</p>"),
+    ("copy", "<p>&copy 2026</p>"),
+])
+def test_a_brand_is_never_matched_inside_a_character_reference(brand, body):
+    assert aff.link_mentions(body, [_brand(brand)], AMFS) == (body, [])
+    assert aff.audit_html(f'<div class="entry-content">{body}</div>', [_brand(brand)], AMFS)[1] == []
+
+
+def test_a_brand_next_to_an_entity_or_before_a_semicolon_is_still_linked():
+    out, added = aff.link_mentions("<p>&amp; Frase; then more.</p>", PROGRAMS, AMFS)
+    assert [p.name for p in added] == ["Frase"] and out == f"<p>&amp; {_anchor(BY['Frase'])}Frase</a>; then more.</p>"
+    out, added = aff.link_mentions("<p>Q&amp;A on Writesonic&nbsp;today</p>", PROGRAMS, AMFS)
+    assert [p.name for p in added] == ["Writesonic"] and f"{_anchor(BY['Writesonic'])}Writesonic</a>&nbsp;today" in out

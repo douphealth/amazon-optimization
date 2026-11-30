@@ -1,11 +1,12 @@
 """OneLink vs Native Shopping Ads detection, Cloudflare purge with verification, and the Action Pack.
 All offline: HTML fixtures, fake HTTP sessions, temporary folders."""
 import json
+from datetime import date
 from pathlib import Path
 
 import pytest
 
-from ace import onelink, report, score
+from ace import cdn, onelink, report, score
 from ace.config import Config, Site
 from ace.page import parse
 
@@ -142,3 +143,157 @@ def test_seo_plugin_detected_from_page_comments():
     assert _page("<!-- SEO by Squirrly SEO 14.2.13 - https://plugin.squirrly.co/ -->" + ARTICLE).seo_plugin == "squirrly"
     assert _page('<script type="application/ld+json" class="rank-math-schema">{}</script>' + ARTICLE).seo_plugin == "rankmath"
     assert _page(ARTICLE).seo_plugin == ""
+
+
+# ---------------------------------------------------------------- Cloudflare purge (ace/cdn.py)
+
+URL = "https://example.com/best-misters/"
+MARKER = 'data-asins="B000000001,B000000002"'
+TOKEN = "cf-test-token-not-real"
+
+
+class FakeResp:
+    def __init__(self, status=200, body=None, text="", headers=None):
+        self.status_code, self._body, self.text, self.headers = status, body, text, headers or {}
+
+    def json(self):
+        if self._body is None:
+            raise ValueError("no json")
+        return self._body
+
+
+class FakeWeb:
+    """Cloudflare's API and the live site. `pages` maps a URL to responses served in turn (the last
+    one repeats); purges and API calls are recorded."""
+
+    def __init__(self, pages, api_status=None):
+        self.pages = {u: list(v) for u, v in pages.items()}
+        self.api_status = list(api_status or [])
+        self.purges, self.gets, self.api_calls = [], [], []
+
+    def request(self, method, url, headers=None, timeout=None, json=None, params=None):
+        assert headers["Authorization"] == f"Bearer {TOKEN}"
+        self.api_calls.append((method, url, json, params))
+        if self.api_status:
+            status = self.api_status.pop(0)
+            if status != 200:
+                return FakeResp(status, {"success": False, "errors": [{"message": "busy"}]})
+        if method == "GET" and url.endswith("/zones"):
+            return FakeResp(200, {"success": True, "result": [{"id": "zone-from-lookup"}]})
+        self.purges.append(json)
+        return FakeResp(200, {"success": True, "result": {"id": "x"}})
+
+    def get(self, url, headers=None, timeout=None):
+        assert "?" not in url  # the URL visitors get, no cache-buster
+        self.gets.append(url)
+        queue = self.pages[url]
+        return queue.pop(0) if len(queue) > 1 else queue[0]
+
+
+FRESH = FakeResp(200, text=f"<div {MARKER}></div>", headers={"cf-cache-status": "MISS"})
+EDGE_OLD = FakeResp(200, text="<div>old</div>", headers={"CF-Cache-Status": "HIT", "x-litespeed-cache": "hit"})
+ORIGIN_OLD = FakeResp(200, text="<div>old</div>", headers={"cf-cache-status": "MISS", "x-litespeed-cache": "hit"})
+NOCACHE_OLD = FakeResp(200, text="<div>old</div>", headers={"cf-cache-status": "DYNAMIC"})
+
+
+def _purge(web, **kw):
+    sleeps = []
+    results = cdn.purge_and_verify([URL], MARKER, "zone1", kw.pop("token", TOKEN), session=web,
+                                   sleep=sleeps.append, **kw)
+    return results, sleeps
+
+
+def test_purge_success_verifies_marker_on_visitor_url():
+    web = FakeWeb({URL: [FRESH]})
+    (r,), sleeps = _purge(web)
+    assert r.fresh and r.layer == "fresh" and r.verified and r.purged and r.attempts == 1 and not r.zone_purged
+    assert web.purges == [{"files": [URL]}] and web.gets == [URL] and sleeps == [2.0]
+    assert cdn.stale_alerts([r]) == []
+
+
+def test_purge_retries_with_backoff_until_fresh():
+    web = FakeWeb({URL: [EDGE_OLD, EDGE_OLD, FRESH]})
+    (r,), sleeps = _purge(web, retries=4)
+    assert r.fresh and r.attempts == 3
+    assert sleeps == [2.0, 4.0, 8.0] and len(web.purges) == 3  # first purge + one per stale edge check
+
+
+def test_purge_stale_at_edge_alerts_without_zone_purge():
+    web = FakeWeb({URL: [EDGE_OLD]})
+    (r,), _ = _purge(web, retries=3)
+    assert not r.fresh and r.layer == "edge" and r.attempts == 3 and not r.zone_purged
+    assert {"purge_everything": True} not in web.purges  # off by default
+    (alert,) = cdn.stale_alerts([r], today=date(2026, 11, 30))
+    assert alert["key"] == "cdn_stale_edge" and alert["severity"] == "warning" and alert["urls"] == [URL]
+    assert alert["since"] == "2026-11-30" and TOKEN not in json.dumps(alert)
+
+
+def test_purge_zone_fallback_once_when_allowed():
+    web = FakeWeb({URL: [EDGE_OLD, EDGE_OLD, FRESH]})
+    (r,), _ = _purge(web, retries=2, allow_zone_purge=True)
+    assert r.fresh and r.zone_purged and r.attempts == 3
+    assert web.purges.count({"purge_everything": True}) == 1
+    web = FakeWeb({URL: [EDGE_OLD]})
+    (r,), _ = _purge(web, retries=2, allow_zone_purge=True)
+    assert not r.fresh and r.zone_purged and web.purges.count({"purge_everything": True}) == 1
+    assert "whole zone" in cdn.stale_alerts([r])[0]["body"]
+
+
+def test_purge_origin_cache_is_told_apart_from_edge_and_skips_zone_purge():
+    web = FakeWeb({URL: [ORIGIN_OLD]})
+    (r,), _ = _purge(web, retries=2, allow_zone_purge=True)
+    assert not r.fresh and r.layer == "origin_cache" and "x-litespeed-cache" in r.origin_cache
+    assert {"purge_everything": True} not in web.purges  # a zone purge cannot fix the origin's cache
+    assert len(web.purges) == 1  # nor can repeating the URL purge
+    assert cdn.stale_alerts([r])[0]["key"] == "cdn_stale_origin_cache"
+    web = FakeWeb({URL: [NOCACHE_OLD]})
+    (r,), _ = _purge(web, retries=2)
+    assert r.layer == "origin" and cdn.stale_alerts([r])[0]["key"] == "cdn_stale_origin"
+
+
+def test_purge_no_token_checks_once_and_never_calls_cloudflare():
+    web = FakeWeb({URL: [EDGE_OLD]})
+    (r,), sleeps = _purge(web, token="")
+    assert not r.purged and not r.fresh and r.layer == "edge" and sleeps == [] and web.api_calls == []
+    assert "CF_PURGE_TOKEN not set" in r.detail
+    alert = cdn.stale_alerts([r])[0]
+    assert "CF_PURGE_TOKEN" in alert["body"] and "not purged" in alert["body"]
+    (r,), _ = _purge(FakeWeb({URL: [FRESH]}), token="")
+    assert r.fresh and not r.purged  # already live: nothing to alert
+    assert cdn.after_save(SITE, [URL], MARKER, env={}) is None  # site has not opted in (purge: false)
+
+
+def test_purge_api_retries_then_reports_failure_without_token():
+    web = FakeWeb({URL: [EDGE_OLD]}, api_status=[503, 429, 503])
+    (r,), _ = _purge(web, retries=3)
+    assert not r.purged and "after 3 tries" in r.detail and TOKEN not in r.detail
+    web = FakeWeb({URL: [FRESH]}, api_status=[503])
+    (r,), _ = _purge(web, retries=3)
+    assert r.purged and r.fresh
+
+
+def test_purge_batches_30_urls_per_call_and_hook_looks_up_zone():
+    urls = [f"https://example.com/p{i}/" for i in range(31)]
+    web = FakeWeb({u: [FRESH] for u in urls})
+    site = Site(domain="example.com", name="Example", purge=True)
+    results = cdn.after_save(site, urls, MARKER, env={"CF_PURGE_TOKEN": TOKEN}, session=web, sleep=lambda s: None)
+    assert all(r.fresh for r in results) and [len(p["files"]) for p in web.purges] == [30, 1]
+    assert web.api_calls[0][:2] == ("GET", f"{cdn.API}/zones") and web.api_calls[0][3] == {"name": "example.com"}
+    assert web.api_calls[1][1] == f"{cdn.API}/zones/zone-from-lookup/purge_cache"
+
+
+def test_purge_without_marker_is_unverified():
+    web = FakeWeb({URL: [EDGE_OLD]})
+    (r,) = cdn.purge_and_verify([URL], None, "zone1", TOKEN, session=web, sleep=lambda s: None)
+    assert r.fresh and not r.verified
+
+
+def test_purge_cli_dry_run_never_calls_cloudflare(monkeypatch, capsys):
+    from ace import cli
+    web = FakeWeb({"https://plantastichaven.com/x/": [EDGE_OLD]})
+    monkeypatch.setattr(cdn, "_session", lambda: web)
+    monkeypatch.setenv("CF_PURGE_TOKEN", TOKEN)
+    cli.main(["purge", "--url", "https://plantastichaven.com/x/", "--expect", MARKER])
+    assert web.api_calls == [] and "dry run" in capsys.readouterr().out
+    with pytest.raises(SystemExit):
+        cli.main(["purge", "--url", "https://not-in-sites-yaml.example/x/"])

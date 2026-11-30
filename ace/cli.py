@@ -256,6 +256,49 @@ def cmd_pull(cfg, args) -> None:
         raise SystemExit(f"pull finished with problems in: {', '.join(problems)}")
 
 
+def cmd_purge(cfg, args) -> None:
+    """Purge changed URLs from Cloudflare and verify them on the live page (ace/cdn.py). Without
+    --apply it only checks what visitors get now; nothing is purged."""
+    from . import cdn
+    if not args.url:
+        raise SystemExit("purge: give at least one --url")
+    by_site: dict = {}
+    for url in args.url:
+        host = norm_url(url).split("/", 1)[0]
+        match = next((s for s in cfg.sites if s.domain == host), None)
+        if match is None:
+            raise SystemExit(f"purge: {url} is not on a site in sites.yaml")
+        by_site.setdefault(match.domain, (match, []))[1].append(url)
+    results = []
+    token = cdn.token_from_env()
+    for site_cfg, urls in by_site.values():
+        if not args.apply:
+            for url in urls:
+                c = cdn.check(url, args.expect)
+                state = "shows the change" if c.layer == "fresh" and args.expect else c.layer
+                print(f"{url}: HTTP {c.status}, cf-cache-status {c.cf_cache_status or '-'}, "
+                      f"origin cache {c.origin_cache or '-'}: {state} (dry run: not purged; add --apply)")
+            continue
+        if not token:
+            print(f"{cdn.TOKEN_ENV} not set: checking without purging")
+        zone = site_cfg.cloudflare_zone
+        if token and not zone:
+            try:
+                zone = cdn.Cloudflare(token).zone_id(site_cfg.domain)
+            except cdn.CloudflareError as exc:
+                print(f"{site_cfg.domain}: {exc}")
+        results += cdn.purge_and_verify(urls, args.expect, zone, token, allow_zone_purge=site_cfg.purge_everything_ok)
+    for r in results:
+        print(f"{r.url}: {'fresh' if r.fresh else 'STALE (' + r.layer + ')'}"
+              f"{'' if r.verified else ' (no --expect: content not verified)'}{' - ' + r.detail if r.detail else ''}")
+    alerts = cdn.stale_alerts(results)
+    if args.json:
+        args.json.parent.mkdir(parents=True, exist_ok=True)
+        args.json.write_text(json.dumps({"results": cdn.as_dicts(results), "alerts": alerts}, indent=1))
+    if alerts:
+        raise SystemExit(f"purge: {sum(len(a['urls']) for a in alerts)} URL(s) still stale")
+
+
 def main(argv=None) -> None:
     parser = argparse.ArgumentParser(prog="ace", description=__doc__)
     parser.add_argument("--config", default="sites.yaml")
@@ -270,6 +313,7 @@ def main(argv=None) -> None:
         ("refresh-boxes", cmd_refresh_boxes, "rebuild product boxes whose products went out of stock or changed (dry run unless --apply)"),
         ("submit", cmd_submit, "send new and changed pages to search engines via IndexNow (dry run unless --apply)"),
         ("site", cmd_site, "build the static dashboard from the latest report"),
+        ("purge", cmd_purge, "purge changed URLs from Cloudflare and verify the live page (dry run unless --apply)"),
     ]:
         p = sub.add_parser(name, help=help_text)
         p.set_defaults(fn=fn)
@@ -286,6 +330,10 @@ def main(argv=None) -> None:
         p.add_argument("--max-minutes", type=float, help="fix/refresh-boxes: stop taking new pages after this long, so the run can still commit")
         p.add_argument("--rebuild-boxes", action="store_true", help="fix: also rebuild product boxes that are already live")
         p.add_argument("--sources", help="pull: comma-separated subset of gsc,bing,ga4,inspect (default: all)")
+    purge = sub.choices["purge"]
+    purge.add_argument("--url", action="append", help="purge: a changed URL (repeatable)")
+    purge.add_argument("--expect", help="purge: text the fresh page contains, e.g. the box's data-asins value")
+    purge.add_argument("--json", type=Path, help="purge: also write the results and alerts to this file")
     args = parser.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(line_buffering=True)  # progress shows up live in CI logs

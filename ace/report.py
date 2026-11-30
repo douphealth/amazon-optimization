@@ -44,6 +44,8 @@ ISSUE_TEXT = {
     "thin_content": "under 300 words of article text",
     "near_duplicate": "shares half or more of its text with another page on the site",
     "duplicate_title": "same title as another page on the site",
+    "short_link_untagged": "amzn.to short link that leads to Amazon with no tracking tag (earns nothing)",
+    "short_link_foreign_tag": "amzn.to short link whose tracking ID is not this site's",
 }
 # Indexation checks get their own section, so the work queue only names money problems.
 INDEXATION = {"redirects", "thin_content", "near_duplicate", "duplicate_title", "noindex", "canonical_elsewhere",

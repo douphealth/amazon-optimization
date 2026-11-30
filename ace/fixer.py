@@ -6,13 +6,16 @@ What it will do, and nothing else:
   disclosure  add the "As an Amazon Associate" line to posts that have Amazon links and no disclosure
   blocked     point links to products listed in sites.yaml `blocked_asins` at an Amazon search
   box         add a product box near the top of pages that get Google traffic but link late
+  expand_short  (optional, not in auto_fix) replace a resolved amzn.to link with the full Amazon link
+              carrying the same tracking ID, only when that ID is the site's own (ace/shortlinks.py)
 
 Safety: dry run unless apply=True; only the post body is edited; the previous body is saved to
 backups/ and WordPress keeps it as a revision; a post is skipped if the edit would shrink it by
 more than 10%; after saving, the page visitors get is fetched again and re-audited (and a
 cache-busted copy when visitors do not see the change yet: see ace/verification.py). Backups never
 hold the engine's product box (Amazon names and images), only a marker with its ASINs; what was
-saved is fingerprinted in data/products/saved-fingerprints.json for `ace rollback`.
+saved is fingerprinted in data/products/saved-fingerprints.json for `ace rollback`. Every save is
+appended to the edit ledger (data/edits.csv, see ace/ledger.py).
 """
 from __future__ import annotations
 
@@ -26,7 +29,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from . import crawl, fixes, products, saves, transform, verification
+from . import crawl, fixes, ledger, products, saves, shortlinks, transform, verification
 from .config import Config
 from .score import Row, page_issues
 from .wp import NoAccess, WordPress, auth_for
@@ -39,6 +42,8 @@ CLEARS = {
     "disclosure": {"no_disclosure"},
     "blocked": {"blocked_product"},
     "box": {"first_link_late", "first_link_very_late", "no_amazon_links"},
+    # Short links whose tag is not verified for the site stay, so no finding is sure to clear.
+    "expand_short": set(),
 }
 
 
@@ -72,6 +77,8 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
         for name in ("rel", "disclosure", "blocked"):
             if issues & CLEARS[name]:
                 wanted.append(name)
+        if "short_link" in issues:
+            wanted.append("expand_short")  # only when listed in auto_fix (it is not by default)
         clicks = row.visits  # real visitors from any source, not only Google
         late = issues & {"first_link_late", "first_link_very_late"}
         if fixes.curated(row):
@@ -137,6 +144,8 @@ def transform_post(cfg: Config, action: Action, raw: str, picker=None) -> tuple[
             html, counts["box_added"] = transform.insert_box(html, box)
     if "disclosure" in action.fixes:
         html, counts["disclosure_added"] = transform.add_disclosure(html, site.name)
+    if "expand_short" in action.fixes:
+        html, counts["short_links_expanded"], counts["short_links_left"] = shortlinks.expand(html, site.tags, cfg.marketplace)
     return html, +counts
 
 
@@ -145,8 +154,10 @@ def run(
     limit: int | None = None, backups: Path = Path("backups"), pause: float = 0.5,
     require_login: bool = False,
     wp_factory=WordPress, verify=verification.live_page, log=print, picker=None, registry: Path | None = None,
-    max_minutes: float | None = None, fingerprints: Path | None = None,
+    max_minutes: float | None = None, fingerprints: Path | None = None, edits: Path | None = None,
 ) -> list[Action]:
+    """Plan, apply and verify the fixes. With `edits` (the ledger, data/edits.csv), every save is
+    appended to it, one row per kind of change."""
     actions = plan(cfg, rows, sites, picker)
     if require_login:  # unattended runs: leave sites alone unless their login is configured
         actions = [a for a in actions if auth_for(a.row.site.domain)]
@@ -223,6 +234,12 @@ def run(
             return sorted(targeted & set(page_issues(live, site, cfg)[0])) + verification.box_problems(live, html, want, gone)
 
         action.status, action.remaining = verification.verify(url, site, verify, still_failing)
+        if edits is not None and ledger.saved(action.status):
+            try:
+                ledger.record(edits, ledger.rows_for(site.domain, url, action.post_id, action.status, action.detail, out.name,
+                                                     asins=[p.item.asin for p in action.products], remaining=action.remaining))
+            except OSError as exc:  # the save itself happened: never stop the run over the ledger
+                log(f"[{site.domain}] could not append to the edit ledger: {exc}")
         if action.products and registry is not None:
             record_box(registry, action, out.name)
         elif registry is not None and "box_removed_by_editor_left_out" in action.detail:
@@ -260,8 +277,12 @@ def record_box(path: Path, action: Action, run: str) -> None:
 
 def _record_box(path: Path, action: Action, run: str) -> None:
     reg = products.load_registry(path)
+    previous = reg.get(action.row.page.url) or {}
+    day = ledger.today()
     reg[action.row.page.url] = {
         "site": action.row.site.domain, "post_id": action.post_id, "run": run,
+        # placed: the day this box first went live (kept on later rebuilds); checked: the last day the engine confirmed it
+        "placed": previous.get("placed") or day, "checked": day,
         "title": action.row.page.h1 or action.row.page.title,
         "asins": [p.item.asin for p in action.products], "sources": [p.source for p in action.products],
         # fingerprints, not Amazon's text or image URLs: the public repo keeps no product content

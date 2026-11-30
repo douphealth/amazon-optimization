@@ -440,6 +440,10 @@ def cmd_plan_new(cfg, args) -> None:
         client = amazon.Creators.from_env(marketplace=cfg.marketplace)
         if client is None:
             print("verify skipped: Creators API credentials not set (AMAZON_CREATORS_CREDENTIAL_ID/SECRET)")
+            import os
+            if os.environ.get("GITHUB_OUTPUT"):  # the run record says the plan went unverified
+                with open(os.environ["GITHUB_OUTPUT"], "a") as handle:
+                    handle.write("skip=plan written unverified: no Creators API secrets (AMAZON_CREATORS_CREDENTIAL_ID/SECRET)\n")
         else:
             domains = {s.domain for s in cfg.sites}
             tag_for = lambda d: ((cfg.site(d).tags if d in domains else []) or [cfg.default_tag])[0]

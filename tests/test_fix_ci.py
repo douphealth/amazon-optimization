@@ -162,6 +162,33 @@ def test_plan_new_verify_records_even_when_verify_raises(tmp_path, monkeypatch):
     assert breaker["breaker_tripped"] is True and breaker["creators_calls"] == 4 and breaker["run_id"] == "555"
 
 
+def test_weekly_health_records_the_plan_and_shortlinks_steps(tmp_path):
+    import yaml
+    steps = yaml.safe_load((ROOT / ".github" / "workflows" / "weekly-audit.yml").read_text())["jobs"]["audit"]["steps"]
+    ids = [s.get("id") for s in steps]
+    rec = steps[ids.index("health")]
+    for name in ("plan", "shortlinks"):
+        assert ids.index(name) < ids.index("health")
+        var = f"S_{name.upper()}"
+        assert rec["env"][var] == f"${{{{ steps.{name}.outcome }}}}:${{{{ steps.{name}.outputs.skip }}}}"
+        assert f'--step "{name}=${var}"' in rec["run"]
+    passed = [part.split("=")[0].strip('"') for part in rec["run"].split("--step ")[1:]]
+    assert passed == [i for i in ids if i in passed]  # in workflow order, so "not reached" is judged right
+    # a failed plan step is a failed step of the run, although continue-on-error keeps the job green
+    h = health.build({"audit": "success:", "plan": "failure:", "fix": "success:"}, "Weekly commission audit", "schedule",
+                     data_root=tmp_path)
+    assert "run-failed:weekly-commission-audit" in [a.key for a in alerts.run_alerts(h)[0]]
+
+
+def test_plan_new_verify_without_credentials_says_so_in_the_step_output(tmp_path, monkeypatch):
+    cli = _plan_new_env(tmp_path, monkeypatch, None, lambda *a, **kw: {})
+    out = tmp_path / "github-output"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(out))
+    cli.main(["plan-new", "--verify"])
+    skip = dict(line.split("=", 1) for line in out.read_text().splitlines())["skip"]
+    assert health.step_state(f"success:{skip}").startswith("skipped: plan written unverified")
+
+
 def test_record_creators_starts_afresh_for_another_run_and_counts_a_command_once(tmp_path, monkeypatch):
     path = tmp_path / "amazon-breaker.json"
     monkeypatch.setenv("GITHUB_RUN_ID", "1")

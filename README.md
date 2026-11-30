@@ -149,9 +149,17 @@ near the top of the article, then checks it every day.
 its subject, and if so up to three product types, each a search phrase, the words a correct
 product's title must contain, words that rule a product out, and a one-line factual role. It was
 written by 12 planners and checked line by line by 12 independent critics (no box on legal, hub,
-software-only or tenuous pages; no medical claims; no superlatives). Pages published later plan
-themselves when their title plainly names a product ("Best ...", "Top 10 ...", "... Review");
-pages that already link Amazon products late in the article get a box of their own products.
+software-only or tenuous pages; no medical claims; no superlatives). Pages published later are
+planned by `python -m ace plan-new` (`ace/planner.py`, no LLM): from the page's own Amazon
+searches, link text and headings, its title ("Best ...", "... Review", "X vs Y", "Model (2026)",
+model numbers kept whole), its Search Console and Bing queries, and the hand-reviewed noun list in
+`data/products/lexicon.yaml`. A critic rejects medical wording, superlatives, price claims,
+low-intent pages (legal, about, archives, hubs, calculators, news), software-only types and
+meaningless required words. The result, `data/products/plan-auto.json`, is for review; the picker
+uses `plan.json` first, then the plan-auto entries the critic passed, then a title plan only if the
+critic passes it too. `--critic-report FILE` runs the same critic over `plan.json` and lists what it
+flags without changing it (`docs/plan-critic-2026-11-30.md`). Pages that already link Amazon
+products late in the article get a box of their own products.
 
 **Which products.** `ace/products.py`, through `ace/amazon.py` (Creators API; PA-API 5 was shut off
 on 2026-05-15): the page's main product type first (a review's product leads its box; a "best X"
@@ -189,6 +197,7 @@ python -m ace rank --out reports/2026-11-26   # re-score a saved crawl after add
 python -m ace fix --apply             # save the safe fixes to WordPress
 python -m ace submit --apply          # tell Bing and other engines about new and changed pages
 python -m ace site                    # build the dashboard into dist/
+python -m ace plan-new                # plan boxes for pages plan.json does not cover (data/products/plan-auto.json)
 python -m pytest -q
 ```
 

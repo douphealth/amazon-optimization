@@ -297,7 +297,7 @@ def parse(url: str, html: str, programs: list | None = None) -> Page:
     page.seo_plugin = seo_plugin(html)
     page.has_box = 'class="ace-quick-picks"' in html
     site = urlsplit(url).netloc.lower().removeprefix("www.")
-    page.affiliate_links, page.mentions = affiliates.audit_html(html, programs, site)
+    page.affiliate_links, page.mentions = affiliates.audit_html(html, programs, site, skip=affiliates.skipped(url))
     return page
 
 

@@ -66,6 +66,7 @@ class Action:
     products: list = field(default_factory=list)  # what the product box holds, when it was built
     linked: list = field(default_factory=list)    # affiliate programs whose mention was linked (Program)
     programs: list | None = field(default=None, repr=False)  # the affiliate programs plan() used
+    skip: set = field(default_factory=set)        # programs never to link again on this page (opt-outs)
 
 
 def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=None, programs=None) -> list[Action]:
@@ -187,7 +188,7 @@ def transform_post(cfg: Config, action: Action, raw: str, picker=None, programs=
     if "expand_short" in action.fixes:
         html, counts["short_links_expanded"], counts["short_links_left"] = shortlinks.expand(html, site.tags, cfg.marketplace, stats=counts)
     if "affiliate_links" in action.fixes:
-        html, action.linked = affiliates.link_mentions(html, programs, site.domain)
+        html, action.linked = affiliates.link_mentions(html, programs, site.domain, skip=action.skip)
         counts["affiliate_links_added"] = len(action.linked)
         if action.linked:  # a post that now carries affiliate links says so, once, before the first of them
             html, added = transform.add_affiliate_disclosure(html, site.name, before=affiliates.first_added(html, action.linked))
@@ -203,12 +204,16 @@ def run(
     require_login: bool = False,
     wp_factory=WordPress, verify=verification.live_page, log=print, picker=None, registry: Path | None = None,
     max_minutes: float | None = None, fingerprints: Path | None = None, edits: Path | None = None,
-    programs=None,
+    programs=None, skip: Path | None = None,
 ) -> list[Action]:
     """Plan, apply and verify the fixes. With `edits` (the ledger, data/edits.csv), every save is
     appended to it, one row per kind of change. `programs`: the affiliate programs (default:
-    data/affiliates/programs.yaml)."""
+    data/affiliates/programs.yaml). `skip`: the affiliate opt-outs (default: affiliates/skip.json
+    beside the ledger). A program link the ledger says the engine added and the post no longer has
+    (an editor took it out, or a rollback undid it) is recorded there and never linked again."""
     programs = affiliates.usable_programs() if programs is None else programs
+    skip = skip or (edits.parent / "affiliates" / "skip.json" if edits is not None else None)
+    history: list | None = None  # the ledger's rows, read once, when a page needs them
     actions = plan(cfg, rows, sites, picker, programs)
     if require_login:  # unattended runs: leave sites alone unless their login is configured
         actions = [a for a in actions if auth_for(a.row.site.domain)]
@@ -239,12 +244,26 @@ def run(
                 action.status = "not_in_wordpress"
                 continue
             action.post_id = post["id"]
-            if "affiliate_links" in action.fixes and not affiliates.would_link(post["raw"], programs if action.programs is None else action.programs, site.domain):
+            mine = programs if action.programs is None else action.programs
+            if "affiliate_links" in action.fixes and skip is not None:
+                action.skip |= affiliates.skipped(url, skip)
+                if history is None:
+                    history = ledger.load(edits) if edits is not None else []
+                gone = [n for n in affiliates.removed_links(history, url, post["raw"], mine) if n not in action.skip]
+                if gone:  # someone took out a link the engine added: never put it back
+                    action.skip |= set(gone)
+                    if apply:
+                        affiliates.add_skip(skip, url, gone, "engine link removed from the post")
+                    log(f"[{site.domain}] {url}: affiliate link{'s' if len(gone) > 1 else ''} to {', '.join(gone)} removed since "
+                        "the engine added it: not linked again")
+            if "affiliate_links" in action.fixes and not affiliates.would_link(post["raw"], mine, site.domain, skip=action.skip):
                 # The live page names a program, but the post body holds no mention the fix may link
-                # (it sits in a shortcode, a block another plugin owns ...): drop the fix, say so.
+                # (it sits in a shortcode, a block another plugin owns ...), or only programs opted out
+                # on this page: drop the fix, say so.
                 action.fixes.remove("affiliate_links")
                 if not action.fixes:
-                    action.status = "no_linkable_mention_in_post_body"
+                    opted_out = action.skip and affiliates.would_link(post["raw"], mine, site.domain)
+                    action.status = "affiliate_links_opted_out_on_page" if opted_out else "no_linkable_mention_in_post_body"
                     continue
             new, counts = transform_post(cfg, action, post["raw"], picker)
             action.detail = ", ".join(f"{k}={v}" for k, v in counts.items())

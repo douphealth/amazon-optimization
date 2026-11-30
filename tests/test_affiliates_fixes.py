@@ -300,3 +300,71 @@ def test_a_general_statement_at_the_top_is_enough_and_the_line_is_added_once():
     assert out.startswith('<!-- wp:html -->\n<p class="ace-disclosure"') and counts["disclosure_added"] == 1
     again, counts = _transform(out, ["affiliate_links"])
     assert again == out and not counts
+
+
+# ---------- opt-outs: a link the engine added and someone took out ----------
+
+def _first_save(tmp_path, monkeypatch, url, body):
+    monkeypatch.setattr(ledger, "today", lambda: TODAY)
+    FakeWP.store, FakeWP.saved = {url: body}, []
+    cfg = Config("papalex", "www.amazon.com", [AMFS_SITE], auto_fix=["affiliate_links"])
+    a = fixer.run(cfg, _rows(cfg, {url: body}), tmp_path / "reports" / TODAY, apply=True, **_kw(tmp_path))[0]
+    assert a.status == "fixed" and [p.name for p in a.linked] == ["Writesonic"] and FakeWP.saved == [url]
+    return cfg
+
+
+def test_an_engine_link_an_editor_removed_is_never_added_again(tmp_path, monkeypatch):
+    url = f"https://{AMFS}/tools/"
+    body = "<p>I tried Writesonic last month and found it lacking.</p>"
+    cfg = _first_save(tmp_path, monkeypatch, url, body)
+    FakeWP.store[url] = body  # the editor took the link (and the disclosure) out again
+    skip = tmp_path / "data" / "affiliates" / "skip.json"
+
+    rows = _rows(cfg, {url: body})  # the audit still sees an unlinked mention
+    a = fixer.run(cfg, rows, tmp_path / "reports" / "2026-12-14", apply=True, **_kw(tmp_path))[0]
+    assert a.status == "affiliate_links_opted_out_on_page" and FakeWP.saved == [url]  # no second save
+    assert [(e["url"], e["program"]) for e in json.loads(skip.read_text())] == [(url, "Writesonic")]
+    assert aff.skipped(url, skip) == {"Writesonic"} and aff.skipped(f"https://www.{AMFS}/tools", skip) == {"Writesonic"}
+
+    # The audit, reading the opt-outs, no longer reports the mention; other programs still link there.
+    assert aff.audit_html(f'<div class="entry-content">{body}</div>', PROGRAMS, AMFS, skip={"Writesonic"})[1] == []
+    more = body + "<p>Frase too.</p>"
+    assert [p.name for p in aff.link_mentions(more, PROGRAMS, AMFS, skip=aff.skipped(url, skip))[1]] == ["Frase"]
+    again = fixer.run(cfg, _rows(cfg, {url: body}), tmp_path / "reports" / "2026-12-21", apply=True, **_kw(tmp_path))[0]
+    assert again.status == "affiliate_links_opted_out_on_page" and FakeWP.saved == [url]
+    assert len(json.loads(skip.read_text())) == 1
+
+
+def test_a_dry_run_honours_but_does_not_record_an_opt_out(tmp_path, monkeypatch):
+    url = f"https://{AMFS}/dry/"
+    body = "<p>Writesonic.</p>"
+    cfg = _first_save(tmp_path, monkeypatch, url, body)
+    FakeWP.store[url] = body
+    a = fixer.run(cfg, _rows(cfg, {url: body}), tmp_path / "reports" / "x", **_kw(tmp_path))[0]
+    assert a.status == "affiliate_links_opted_out_on_page" and not (tmp_path / "data" / "affiliates" / "skip.json").exists()
+
+
+def test_a_rollback_over_an_affiliate_save_records_the_opt_out(tmp_path, monkeypatch):
+    from ace import rollback
+    url = f"https://{AMFS}/undo/"
+    body = "<p>I tried Writesonic last month.</p>"
+    cfg = _first_save(tmp_path, monkeypatch, url, body)
+    skip = tmp_path / "data" / "affiliates" / "skip.json"
+    result = rollback.rollback(cfg, url, apply=True, backups=tmp_path / "backups", fingerprints=tmp_path / "fp.json",
+                               wp_factory=FakeWP, ledger_path=tmp_path / "data" / "edits.csv", today=TODAY)
+    assert result.status == "restored" and FakeWP.store[url] == body
+    assert "affiliate links to Writesonic will not be added again" in result.detail
+    assert [(e["url"], e["program"], e["why"]) for e in json.loads(skip.read_text())] == [(url, "Writesonic", "rolled back")]
+    FakeWP.saved = []
+    a = fixer.run(cfg, _rows(cfg, {url: body}), tmp_path / "reports" / "2026-12-14", apply=True, **_kw(tmp_path))[0]
+    assert a.status == "affiliate_links_opted_out_on_page" and FakeWP.saved == []
+
+
+def test_skip_files_merge_by_page_and_program(tmp_path):
+    a, b = tmp_path / "a.json", tmp_path / "b.json"
+    a.write_text(json.dumps([{"url": "https://x.com/p/", "program": "Frase", "date": "2026-12-08", "why": "w"}]))
+    b.write_text(json.dumps([{"url": "https://x.com/p", "program": "Frase", "date": "2026-12-07", "why": "w"},
+                             {"url": "https://x.com/q/", "program": "Jasper", "date": "2026-12-09", "why": "w"}]))
+    assert aff.merge_files(None, a, b) == 0
+    merged = json.loads(a.read_text())
+    assert [(e["program"], e["date"]) for e in merged] == [("Frase", "2026-12-07"), ("Jasper", "2026-12-09")]

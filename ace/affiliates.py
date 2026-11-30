@@ -11,6 +11,8 @@ linked on, status). This module:
                    unlinked mentions link_mentions() would link: what the audit stores (no text)
   link_mentions()  links the first plain-text mention of each allowed program a post does not link
   check_links()    is each program's link still alive? (`ace affiliates --check`)
+  skipped()        the programs never to link again on a page (data/affiliates/skip.json): an
+                   engine-added link an editor removed, or a save `ace rollback` undid
   discover()       data/affiliates/inventory.json from a saved audit (`ace affiliates --discover`)
 
 Mentions are only linked in paragraph, list-item and table-cell text a reader sees: never in
@@ -20,9 +22,12 @@ box or disclosure, site chrome, or blocks another plugin owns. Nothing here cont
 """
 from __future__ import annotations
 
+import fcntl
 import html as htmllib
 import json
+import os
 import re
+import sys
 import time
 from bisect import bisect_right
 from collections import Counter, defaultdict
@@ -35,9 +40,11 @@ from urllib.parse import parse_qs, urlsplit
 import yaml
 
 from . import htmlscan
+from .config import norm_url
 
 PROGRAMS = Path("data/affiliates/programs.yaml")
 INVENTORY = Path("data/affiliates/inventory.json")
+SKIP = Path("data/affiliates/skip.json")  # per page, programs the engine must never link again (opt-outs)
 STATUSES = ("active", "dead", "paused")
 REL = "sponsored nofollow noopener"
 REL_TOKENS = tuple(REL.split())
@@ -554,17 +561,18 @@ def _linked(doc: _Doc, program: Program) -> bool:
 
 
 def _plan(html: str, programs: list[Program], site: str, max_programs: int = MAX_PROGRAMS,
-          doc: _Doc | None = None) -> list[tuple[Program, int, int]]:
+          doc: _Doc | None = None, skip=frozenset()) -> list[tuple[Program, int, int]]:
     """(program, start, end) of each mention link_mentions() links: the first mention, in the text
     a reader sees, of each active program allowed on `site` that the post does not link yet, earliest
-    first, while the post links fewer than `max_programs` of the programs allowed on the site."""
+    first, while the post links fewer than `max_programs` of the programs allowed on the site.
+    Programs named in `skip` (opted out on this page, see skipped()) are never linked."""
     mine = [p for p in programs if site in p.sites]
     if not mine:
         return []
     doc = doc or _read(html)
     linked = {p.name for p in mine if _linked(doc, p)}
     slots = max_programs - len(linked)
-    wanted = [p for p in mine if p.allowed_on(site) and p.name not in linked]
+    wanted = [p for p in mine if p.allowed_on(site) and p.name not in linked and p.name not in skip]
     if slots <= 0 or not wanted:
         return []
     found = [(start, end, program) for program in wanted for start, end in doc.mentions(program)]
@@ -578,9 +586,9 @@ def _plan(html: str, programs: list[Program], site: str, max_programs: int = MAX
     return chosen
 
 
-def would_link(html: str, programs: list[Program], site: str, max_programs: int = MAX_PROGRAMS) -> list[Program]:
+def would_link(html: str, programs: list[Program], site: str, max_programs: int = MAX_PROGRAMS, skip=frozenset()) -> list[Program]:
     """The programs link_mentions() would link in this post body (none: it has no linkable mention)."""
-    return [p for p, _, _ in sorted(_plan(html, programs, site, max_programs), key=lambda c: c[1])]
+    return [p for p, _, _ in sorted(_plan(html, programs, site, max_programs, skip=skip), key=lambda c: c[1])]
 
 
 def anchor_open(program: Program) -> str:
@@ -594,12 +602,13 @@ def first_added(html: str, linked: list[Program]) -> int | None:
     return min(found) if found else None
 
 
-def link_mentions(html: str, programs: list[Program], site: str, max_programs: int = MAX_PROGRAMS) -> tuple[str, list[Program]]:
+def link_mentions(html: str, programs: list[Program], site: str, max_programs: int = MAX_PROGRAMS,
+                  skip=frozenset()) -> tuple[str, list[Program]]:
     """Link the first unlinked mention of each allowed program, as
     <a href="LINK" rel="sponsored nofollow noopener" target="_blank">mention</a>.
     Returns (html, programs linked). The html is returned as it was when nothing is linked, and a
     second run links nothing more (a linked program counts as linked, and toward max_programs)."""
-    chosen = _plan(html, programs, site, max_programs)
+    chosen = _plan(html, programs, site, max_programs, skip=skip)
     if not chosen:
         return html, []
     out = html
@@ -609,7 +618,8 @@ def link_mentions(html: str, programs: list[Program], site: str, max_programs: i
     return out, [p for p, _, _ in sorted(chosen, key=lambda c: c[1])]
 
 
-def audit_html(html: str, programs: list[Program] | None, site: str, max_programs: int = MAX_PROGRAMS) -> tuple[list[dict], list[str]]:
+def audit_html(html: str, programs: list[Program] | None, site: str, max_programs: int = MAX_PROGRAMS,
+               skip=frozenset()) -> tuple[list[dict], list[str]]:
     """What the audit stores about a crawled page: its affiliate links outside site chrome
     [{program, href, rel_ok}] (program is the network's name for network links; a link to one of the
     owner's programs carrying someone else's ID also has id_ok: false), and the programs
@@ -623,8 +633,122 @@ def audit_html(html: str, programs: list[Program] | None, site: str, max_program
         hit = classify(href, programs)
         if hit is not None:
             links.append({"program": hit.name, "href": href, "rel_ok": rel_ok(rel), **({"id_ok": False} if hit.foreign else {})})
-    mentions = [p.name for p, _, _ in _plan(html, programs, site, max_programs, doc)]
+    mentions = [p.name for p, _, _ in _plan(html, programs, site, max_programs, doc, skip=skip)]
     return links, mentions
+
+
+# ---------- opt-outs: links the engine added that someone took out ----------
+
+_PROGRAMS_NOTE = re.compile(r"programs: ([^|;]+)")
+
+
+def load_skip(path: str | Path = SKIP) -> list[dict]:
+    """data/affiliates/skip.json: [{url, program, date, why}] ([] when missing or unreadable)."""
+    path = Path(path)
+    try:
+        data = json.loads(path.read_text()) if path.exists() else []
+    except (OSError, ValueError):
+        return []
+    return [e for e in data if isinstance(e, dict) and e.get("url") and e.get("program")] if isinstance(data, list) else []
+
+
+_SKIP_CACHE: dict = {}
+
+
+def skipped(url: str, path: str | Path = SKIP) -> set[str]:
+    """The programs never to link again on this page."""
+    path = Path(path)
+    try:
+        key = (str(path.resolve()), path.stat().st_mtime_ns)
+    except OSError:
+        return set()
+    if key not in _SKIP_CACHE:
+        _SKIP_CACHE.clear()
+        by: dict[str, set[str]] = defaultdict(set)
+        for e in load_skip(path):
+            by[norm_url(str(e["url"]))].add(str(e["program"]))
+        _SKIP_CACHE[key] = by
+    return set(_SKIP_CACHE[key].get(norm_url(url), ()))
+
+
+def _merged(*lists) -> list[dict]:
+    """Entries by (page, program), the earliest kept."""
+    out: dict[tuple[str, str], dict] = {}
+    for e in (e for entries in lists for e in entries):
+        k = (norm_url(str(e["url"])), str(e["program"]))
+        if k not in out or str(e.get("date", "")) < str(out[k].get("date", "")):
+            out[k] = e
+    return sorted(out.values(), key=lambda e: (norm_url(str(e["url"])), str(e["program"])))
+
+
+def _write_skip(path: Path, entries: list[dict]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    try:
+        tmp.write_text(json.dumps(entries, indent=1) + "\n")
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def add_skip(path: str | Path, url: str, programs, why: str, day: str | None = None) -> list[str]:
+    """Record that these programs must never be linked again on this page. Returns the names new to the file."""
+    path, names = Path(path), [str(getattr(p, "name", p)) for p in programs]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path.with_name(path.name + ".lock"), "w") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        try:
+            entries = load_skip(path)
+            have = {(norm_url(str(e["url"])), str(e["program"])) for e in entries}
+            new = [n for n in dict.fromkeys(names) if (norm_url(url), n) not in have]
+            if new:
+                _write_skip(path, _merged(entries, [{"url": url, "program": n, "date": day or today(), "why": why} for n in new]))
+            return new
+        finally:
+            fcntl.flock(handle, fcntl.LOCK_UN)
+
+
+def engine_linked(ledger_rows, url: str, runs: set[str] | None = None) -> set[str]:
+    """The programs the edit ledger (data/edits.csv rows) says the engine linked on this page
+    (only in these runs, when given)."""
+    names: set[str] = set()
+    for row in ledger_rows:
+        if row.get("change") != "affiliate_link_added" or norm_url(row.get("url", "")) != norm_url(url):
+            continue
+        if runs is not None and row.get("run") not in runs:
+            continue
+        note = _PROGRAMS_NOTE.search(row.get("detail") or "")
+        if note:
+            names.update(n.strip() for n in note.group(1).split(",") if n.strip())
+    return names
+
+
+def linked_names(html: str, programs: list[Program]) -> set[str]:
+    """The programs this body links as the owner's (see _linked)."""
+    doc = _read(html)
+    return {p.name for p in programs if _linked(doc, p)}
+
+
+def removed_links(ledger_rows, url: str, raw: str, programs: list[Program]) -> list[str]:
+    """Programs the engine linked on this page (per the ledger) that the post body no longer links:
+    an editor took the link out, or a rollback restored the body from before it. Opt-outs."""
+    names = engine_linked(ledger_rows, url)
+    if not names:
+        return []
+    return sorted(names - linked_names(raw, programs))
+
+
+def merge_files(base, ours, theirs) -> int:
+    """git merge: both sides' skip.json entries, written into `ours`."""
+    try:
+        a = json.loads(Path(ours).read_text() or "[]")
+        b = json.loads(Path(theirs).read_text() or "[]")
+    except (OSError, ValueError) as exc:
+        print(f"ace.affiliates merge: {exc}", file=sys.stderr)
+        return 1
+    keep = lambda d: [e for e in d if isinstance(e, dict) and e.get("url") and e.get("program")] if isinstance(d, list) else []
+    _write_skip(Path(ours), _merged(keep(a), keep(b)))
+    return 0
 
 
 # ---------- link checks ----------
@@ -778,3 +902,9 @@ def load_inventory(path: str | Path = INVENTORY) -> dict | None:
     except ValueError:
         return None
     return data if isinstance(data, dict) else None
+
+
+if __name__ == "__main__":  # python -m ace.affiliates merge BASE OURS THEIRS (tools/push.sh, for skip.json)
+    if len(sys.argv) == 5 and sys.argv[1] == "merge":
+        sys.exit(merge_files(*sys.argv[2:]))
+    sys.exit("usage: python -m ace.affiliates merge BASE OURS THEIRS")

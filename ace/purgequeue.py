@@ -9,6 +9,8 @@ Entry: {"url", "expect", "saved", "run"} and, when sites.yaml names it, "zone" (
 id, so the Worker need not look it up).
   expect  "data-ace-box"   the fresh page carries the engine's product box
           "!data-ace-box"  the box was taken down: the fresh page must not carry it
+          "via=alexios70"  links to another affiliate program were added: the fresh page carries the
+                           first program's owner ID (id_param=value from data/affiliates/programs.yaml)
           ""               no marker to check: purge, then confirm the page loads
 
 Kept small: one entry per URL (the newest save wins; one purge covers the older one too), and
@@ -28,8 +30,10 @@ from .config import Config, norm_url
 QUEUE = Path("data/purge-queue.json")
 MAX_ENTRIES = 300
 MARKER = "data-ace-box"
-# fix-log statuses whose page visitors may still get from a cache
-PURGE_STATUSES = ("live_stale_cache", "live_unverified")
+# fix-log statuses of a save that changed the post: every one is purged. A visitor fetch that shows the
+# change ("fixed") proves only that one edge cache server missed; others in the same location can keep
+# the old page for the zone's s-maxage (6 hours on affiliatemarketingforsuccess.com, seen 2026-11-30).
+PURGE_STATUSES = ("fixed", "live_stale_cache", "live_unverified", "saved_but_live_page_unchanged")
 REMOVED = ("box_withdrawn_by_plan", "box_removed")   # box_removed_by_editor_left_out, box_removed_no_product
 PLACED = ("box_added", "box_updated")
 
@@ -38,12 +42,27 @@ def _now() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
-def expect_for(changes: str) -> str:
+def expect_for(changes: str, programs=None) -> str:
     """The marker the fresh page must (or, with "!", must not) carry after this save."""
     if any(k in changes for k in REMOVED):
         return "!" + MARKER
     if any(k in changes for k in PLACED):
         return MARKER
+    if "affiliate_links_added" in changes and "programs: " in changes:
+        return _program_marker(changes.split("programs: ", 1)[1].split(",")[0].strip(), programs)
+    return ""
+
+
+def _program_marker(name: str, programs=None) -> str:
+    """`id_param=owner_id` of the program called `name` (it survives HTML escaping of the link), else ""."""
+    from . import affiliates
+    try:
+        programs = affiliates.default_programs() if programs is None else programs
+    except Exception:  # an unreadable programs file: purge without a marker rather than not at all
+        return ""
+    for p in programs:
+        if p.name == name and p.owner_id:
+            return f"{p.id_param}={p.owner_id}"
     return ""
 
 
@@ -106,7 +125,7 @@ def entry(cfg: Config | None, url: str, expect: str, run: str, saved: str | None
 
 
 def from_log(cfg: Config | None, log: Path, run: str = "", saved: str | None = None) -> list[dict]:
-    """Entries for the fix-log's saves visitors may not see yet (live_stale_cache, live_unverified)."""
+    """Entries for every save in the fix-log (PURGE_STATUSES): any cached copy of a saved page is old."""
     if not log.exists():
         return []
     run = run or log.parent.name

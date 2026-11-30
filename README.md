@@ -123,7 +123,8 @@ keeps only the newest waiting run of a group, so an older waiting one shows as c
 **Cache purge.** Every 30 minutes the Worker reads `data/purge-queue.json` from the repository
 (`ace/purgequeue.py`: one entry per page, newest save wins, last 300 kept), purges each new entry
 by URL (zone id from `sites.yaml` `cloudflare_zone`, else looked up and cached), then fetches the
-page as a visitor would until the box marker is there (or, for a removed box, gone), up to three
+page as a visitor would until the marker is there (the box, or for added affiliate links the first
+program's ID such as `via=alexios70`; for a removed box, until the box is gone), up to three
 tries with backoff. At most 8 entries per run; the rest follow on the next. The result shows in
 `/api/status`. No Cloudflare token is kept in GitHub any more; `ace purge --apply` still works by hand.
 
@@ -396,8 +397,8 @@ page's affiliate links in its detail panel.
 7. `ace plan-new --verify`: plan product boxes for new pages; with the Creators API secrets,
    `--verify` calls the Creators API to check that real products pass each entry's checks.
 8. `ace fix --apply`: writes to live posts (see Safety).
-9. `ace purge-queue --from-log`: queues every page this run saved that visitors may still get from
-   cache in `data/purge-queue.json`; the gateway Worker purges them from Cloudflare within 30
+9. `ace purge-queue --from-log`: queues every page this run saved in `data/purge-queue.json` (also
+   the ones a visitor fetch already showed fresh: other edge servers can keep the old page for hours); the gateway Worker purges them from Cloudflare within 30
    minutes of the commit and checks they now see the change (see Remote control).
 10. `ace submit --apply`: sends new and changed URLs to IndexNow.
 11. `ace health`: records what each step really did.

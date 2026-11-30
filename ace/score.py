@@ -16,7 +16,7 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import dataclass, field
 
-from . import dupes, onelink, shortlinks
+from . import affiliates, dupes, onelink, shortlinks
 from .config import Config, Site, norm_url
 from .data import GscRow, TagStats
 from .page import Page
@@ -153,7 +153,7 @@ def page_issues(page: Page, site: Site, cfg: Config) -> tuple[list[str], float]:
         issues.append("affiliate_link_missing_sponsored")
     if any(l.get("id_ok") is False for l in page.affiliate_links):
         issues.append("affiliate_foreign_id")  # the owner's program, someone else's ID: never rewritten automatically
-    if page.mentions:
+    if page.mentions and not affiliates.utility_page(page.url):
         issues.append("affiliate_mention_unlinked")
     if links and all(l.kind == "search" for l in links):
         issues.append("search_links_only")

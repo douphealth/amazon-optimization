@@ -100,7 +100,8 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
                 wanted.append(name)
         if "short_link" in issues:
             wanted.append("expand_short")  # only when listed in auto_fix (it is not by default)
-        if issues & CLEARS["affiliate_links"] and any(p.allowed_on(row.site.domain) for p in programs):
+        if (issues & CLEARS["affiliate_links"] and any(p.allowed_on(row.site.domain) for p in programs)
+                and not affiliates.utility_page(row.page.url)):
             wanted.append("affiliate_links")
         if issues & CLEARS["affiliate_rel"]:
             wanted.append("affiliate_rel")

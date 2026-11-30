@@ -834,7 +834,7 @@ def main(argv=None) -> None:
         sub.choices[name].add_argument("--url", action="append", help=f"{name}: only this page (repeatable)")
     sub.choices["withdraw"].add_argument("--requested-by", help="withdraw: who asked (default: $ACE_REQUESTED_BY)")
     queue = sub.choices["purge-queue"]
-    queue.add_argument("--from-log", type=Path, help="purge-queue: queue this fix-log's live_stale_cache/live_unverified saves")
+    queue.add_argument("--from-log", type=Path, help="purge-queue: queue every save in this fix-log")
     queue.add_argument("--expect", help="purge-queue: marker for --url pages (default: from the box registry)")
     queue.add_argument("--run", help="purge-queue: the run these saves belong to (default: the log's folder name)")
     queue.add_argument("--queue", type=Path, default=Path("data/purge-queue.json"))

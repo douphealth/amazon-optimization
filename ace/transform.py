@@ -192,7 +192,7 @@ GENERAL_NOTICE = re.compile(
 )
 # Amazon's own wording discloses the Amazon relationship only: never enough for another program.
 AMAZON_ONLY = re.compile(r"amazon associate|qualifying purchases", re.I)
-OPENING_CHARS = 600  # the opening part of a post, in visible characters, where a statement must sit
+OPENING_CHARS = 1500  # the opening part of a post (visible characters; a lead paragraph and a summary box fit) where a statement must sit
 
 
 def has_general_statement(html: str, before: int | None = None) -> bool:

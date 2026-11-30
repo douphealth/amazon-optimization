@@ -54,6 +54,19 @@ REL = "sponsored nofollow noopener"
 REL_TOKENS = tuple(REL.split())
 MAX_PROGRAMS = 3   # a post links at most this many of the programs allowed on its site
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+# Pages about the site itself (about, contact, the disclosure, legal and editorial policies) never get
+# program links: a referral link there reads as an advert inside a trust page.
+UTILITY_START = re.compile(r"^(?:about|contact|privacy|terms|cookies?|legal|imprint|accessibility|editorial)(?:-|$)", re.I)
+UTILITY_ANY = re.compile(r"(?:^|-)(?:disclosure|disclaimer|methodology)(?:-|$)", re.I)
+
+
+def utility_page(url: str) -> bool:
+    """True for a page about the site itself (about, contact, disclosure, legal, editorial policy, author archive)."""
+    parts = [p for p in urlsplit(url).path.split("/") if p]
+    if not parts:
+        return False
+    last = parts[-1]
+    return parts[0] == "author" or bool(UTILITY_START.search(last) or UTILITY_ANY.search(last))
 
 
 class ProgramError(ValueError):

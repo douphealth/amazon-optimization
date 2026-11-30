@@ -281,7 +281,7 @@ def test_editorial_commission_prose_or_a_notice_after_the_link_does_not_count():
     assert n == 1 and out.startswith('<p class="ace-disclosure"')
     bottom = "<p>I drafted this with Writesonic.</p>" + "<p>Filler text.</p>" * 3 + "<p>This post contains affiliate links.</p>"
     assert transform.add_affiliate_disclosure(*_linked(bottom))[1] == 1
-    late = "<p>Intro. " + "Long opening paragraph. " * 40 + "</p><p>This post contains affiliate links.</p><p>Writesonic.</p>"
+    late = "<p>Intro. " + "Long opening paragraph. " * 80 + "</p><p>This post contains affiliate links.</p><p>Writesonic.</p>"
     assert transform.add_affiliate_disclosure(*_linked(late))[1] == 1  # past the opening part of the post
 
 
@@ -549,3 +549,37 @@ def test_the_push_failed_artifacts_keep_the_affiliate_data():
         assert "data/affiliates/" in step["with"]["path"].split(), name
     push = (ROOT / "tools" / "push.sh").read_text()
     assert "data/affiliates/inventory.json" in push.split('regenerated="', 1)[1].split('"', 1)[0]
+
+
+# --- pages about the site itself never get program links -----------------------------------------
+
+def test_utility_pages_are_recognised():
+    from ace.affiliates import utility_page
+    for url in ("https://a.com/about-alexios-lead-researcher-editor/", "https://a.com/affiliate-disclosure/",
+                "https://a.com/review-methodology-affiliate-marketing-for-success/", "https://a.com/privacy-policy/",
+                "https://a.com/contact/", "https://a.com/editorial-policy/", "https://a.com/author/alex/"):
+        assert utility_page(url), url
+    for url in ("https://a.com/affiliate-marketing/how-to-build-a-team/", "https://a.com/review/frase-vs-surfer/",
+                "https://a.com/affiliate-marketing/affiliate-marketing-terms-glossary/", "https://a.com/",
+                "https://a.com/blog/about-face-skincare-routine/x/"):
+        assert not utility_page(url), url
+
+
+def test_a_statement_after_a_long_lead_still_counts_when_it_precedes_the_new_link():
+    from ace import transform
+    lead = "<p>" + ("NeuronWriter is a content research tool for solo publishers. " * 14) + "</p>"  # about 900 characters
+    html = lead + "<p>Affiliate disclosure: This review contains affiliate links.</p><p>Alternatives: Frase.</p>"
+    assert transform.has_general_statement(html, before=html.index("Alternatives"))
+    late = "<p>" + ("Filler sentence about something else entirely here. " * 40) + "</p>" + html
+    assert not transform.has_general_statement(late, before=late.index("Alternatives"))  # past the opening: not a disclosure
+
+
+def test_an_affiliate_save_is_purged_with_the_first_programs_owner_id_as_its_marker():
+    from ace import purgequeue
+    from ace.affiliates import Program
+    progs = [Program("Frase", "frase.io", "via", "https://www.frase.io/?via=alexios70", r"Frase"),
+             Program("Jasper", "jasper.ai", "fpr", "https://jasper.ai?utm_source=partner&fpr=alexios81", r"Jasper")]
+    assert purgequeue.expect_for("affiliate_links_added=2, disclosure_added=1 | programs: Jasper, Frase", progs) == "fpr=alexios81"
+    assert purgequeue.expect_for("affiliate_links_added=1 | programs: Unknown", progs) == ""
+    assert purgequeue.expect_for("box_added=1", progs) == purgequeue.MARKER
+    assert purgequeue.expect_for("rel_added=2", progs) == ""

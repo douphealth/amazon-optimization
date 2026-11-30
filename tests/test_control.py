@@ -87,7 +87,7 @@ def test_single_page_commands_refuse_other_sites(project):
 
 # ---------------------------------------------------------------- the purge queue
 
-def test_purge_queue_from_log_takes_unseen_saves_with_the_right_marker(project):
+def test_purge_queue_from_log_takes_every_save_with_the_right_marker(project):
     log = project / "reports" / "2026-11-30" / "fix-log.csv"
     log.parent.mkdir(parents=True)
     log.write_text(LOG_HEAD +
@@ -100,7 +100,9 @@ def test_purge_queue_from_log_takes_unseen_saves_with_the_right_marker(project):
     cli.main(["purge-queue", "--from-log", str(log)])
     entries = purgequeue.load()
     by_url = {e["url"]: e for e in entries}
-    assert set(by_url) == {URL, "https://example.com/c/", "https://example.com/d/", "https://other.org/e/", "https://example.com/f/"}
+    # every save, "fixed" too: one fresh fetch proves only that one edge cache server missed
+    assert set(by_url) == {URL, "https://example.com/b/", "https://example.com/c/", "https://example.com/d/",
+                           "https://other.org/e/", "https://example.com/f/"}
     assert by_url[URL]["expect"] == "data-ace-box" and by_url["https://example.com/f/"]["expect"] == "data-ace-box"
     assert by_url["https://example.com/c/"]["expect"] == "!data-ace-box" == by_url["https://example.com/d/"]["expect"]
     assert by_url["https://other.org/e/"]["expect"] == ""      # no box involved: purge and check it loads

@@ -771,3 +771,15 @@ def test_the_committed_inventory_names_only_known_programs_and_networks():
             assert hit is not None and hit.name == name and isinstance(ok, bool), (url, href)
     assert set(inv) == {"generated", "source", "programs", "networks", "pages", "mentions", "check", "status"}
 
+
+
+def test_a_page_about_the_site_gets_no_program_link_finding():
+    body = '<p>Our editors use Writesonic to draft outlines.</p>'
+    cfg = Config("papalex", "www.amazon.com", [AMFS_SITE])
+    for path, wanted in (("affiliate-disclosure/", False), ("about-alexios-lead-researcher-editor/", False),
+                         ("review/writesonic-review/", True)):
+        page = pagemod.parse(f"https://{AMFS}/{path}", LIVE.format(body), PROGRAMS)
+        page.status = 200
+        assert page.mentions == ["Writesonic"]
+        issues, _ = score.page_issues(page, AMFS_SITE, cfg)
+        assert ("affiliate_mention_unlinked" in issues) is wanted, path

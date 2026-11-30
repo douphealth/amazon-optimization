@@ -97,3 +97,17 @@ def test_schedule_check_ignores_cancelled_runs_and_uses_created_at():
     found, _ = alerts.schedule_alerts(None, None, datetime(2026, 11, 27, 12, tzinfo=timezone.utc), runs=rerun,
                                       weekly_cron="17 5 * * 1")
     assert found == []  # a re-run on Thursday is not a Monday run that started 75 hours late
+
+
+# ---------- registry merge ----------
+
+def test_registry_merge_removal_wins_over_a_bookkeeping_only_change():
+    from ace import registry_merge
+    base = {"u": {"asins": ["A"], "checked": "2026-11-28", "run": "2026-11-23"}}
+    checked = {"u": {"asins": ["A"], "checked": "2026-11-30", "run": "2026-11-23"}}  # ledger.mark_checked
+    assert registry_merge.merge(base, {}, checked) == {}  # a session removed the box; the refresh only confirmed it
+    assert registry_merge.merge(base, checked, {}) == {}
+    rebuilt = {"u": {"asins": ["B"], "checked": "2026-11-30", "run": "refresh-2026-11-30"}}
+    assert registry_merge.merge(base, {}, rebuilt) == rebuilt  # a real change on the other side is kept
+    flagged = {"u": {**base["u"], "removed_by_editor": "2026-11-29"}}
+    assert registry_merge.merge(base, {}, flagged) == flagged

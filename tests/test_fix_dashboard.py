@@ -187,3 +187,34 @@ def test_action_pack_short_link_with_another_accounts_tag_asks_to_confirm():
     assert "`other-21`" in text and "Confirm the tracking ID is not intentional" in text
     own = _short_fix("https://amzn.to/3abc", {**entry, "tag": "papalex-ex-20"})
     assert "Confirm the tracking ID" not in own
+
+
+# ---------- README: the weekly order and every command that writes to a live site ----------
+
+def _readme_section(title: str) -> str:
+    import re
+    from pathlib import Path
+    text = (Path(__file__).resolve().parents[1] / "README.md").read_text()
+    m = re.search(rf"^## {re.escape(title)}\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+    assert m, title
+    return m.group(1)
+
+
+def test_readme_weekly_automation_matches_the_workflow_order():
+    import re
+    from pathlib import Path
+    workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "weekly-audit.yml").read_text()
+    steps = list(dict.fromkeys(re.findall(r"python -m ace ([a-z-]+)", workflow)))
+    assert steps[:2] == ["audit", "resolve-short"] and "plan-new" in steps
+    section = _readme_section("Weekly automation").split("###")[0]
+    positions = [section.find(f"`ace {s}") for s in steps]
+    assert all(p >= 0 for p in positions), dict(zip(steps, positions))
+    assert positions == sorted(positions)
+    assert "plan-new --verify" in section and section.find("push") > positions[-1]
+
+
+def test_readme_safety_lists_every_live_writer():
+    section = _readme_section("Safety")
+    for command in ("ace fix --apply", "ace refresh-boxes --apply", "ace rollback --apply", "ace purge --apply"):
+        assert f"`{command}`" in section, command
+    assert "Only `ace fix --apply` writes" not in section

@@ -302,9 +302,24 @@ Files can still be dropped in by hand (Search Console's Pages export as `data/gs
 
 ## Weekly automation
 
-`.github/workflows/weekly-audit.yml` runs every Monday: crawl, `ace pull` (each source is skipped
-while its secret is missing), score, fix, submit, commit. The fixer only touches sites whose
-`WP_AUTH_<DOMAIN>` repository secret is set; with no secrets it changes nothing.
+`.github/workflows/weekly-audit.yml` runs every Monday, in this order:
+
+1. `ace audit`: crawl and audit every site (read-only).
+2. `ace resolve-short`: follow each amzn.to short link's redirects (outbound requests to the
+   short-link hosts; stores only product ID, tracking ID and store).
+3. `ace pull`: Search Console, Bing and Analytics (each source is skipped while its secret is missing).
+4. `ace rank`: score pages and write the report.
+5. `ace lift`: clicks before and after each edit (see below).
+6. `ace plan-new --verify`: plan product boxes for new pages; with the Creators API secrets,
+   `--verify` calls the Creators API to check that real products pass each entry's checks.
+7. `ace fix --apply`: writes to live posts (see Safety).
+8. `ace submit --apply`: sends new and changed URLs to IndexNow.
+9. `ace health`: records what each step really did.
+10. `ace alerts --publish`: opens, updates and closes GitHub issues.
+11. Commit and push (`tools/push.sh`).
+
+The fixer only touches sites whose `WP_AUTH_<DOMAIN>` repository secret is set; with no secrets it
+changes nothing. `.github/workflows/daily-boxes.yml` also runs `ace refresh-boxes --apply` every day.
 `docs/experiments.md` records each live change with its baseline. `.github/workflows/tests.yml`
 runs the unit tests and the Node sign-in tests on every push.
 
@@ -363,12 +378,16 @@ git config merge.ace-registry.driver "python -m ace.registry_merge %O %A %B"
 ## OneLink, cache purge and the Action Pack
 
 **OneLink** (`ace/onelink.py`) is detect-and-report only: the render-time snippets own the script.
-A page has OneLink when it loads `z-na.amazon-adsystem.com/widgets/onejs?MarketPlace=US&adInstanceId=...`.
-The same loader without `adInstanceId`, or `amzn_assoc_*` script variables, is the Native Shopping
-Ads widget (`native_ads`); its `amzn_assoc_tracking_id` values are audited like link tags. Each
-site's block in `summary.md` says when OneLink is not set up (info), and an optional `onelink:`
-entry in `sites.yaml` (ad instance, regional tags, date verified; see the end of that file) is
-checked for format and against what the pages load.
+OneLink loads as `z-na.amazon-adsystem.com/widgets/onejs?MarketPlace=US&adInstanceId=...`, but the
+current Native Shopping Ads units load the same loader with their own ad instance, so the audit
+records every ad instance a page loads (`onelink_ids`) and only the `ad_instance_id` in the site's
+`onelink:` entry in `sites.yaml` says which one is OneLink; without it they are reported as "onejs
+ad instances present". The loader without `adInstanceId`, or `amzn_assoc_*` script variables, is
+the older Native Shopping Ads widget (`native_ads`); its `amzn_assoc_tracking_id` values are audited
+like link tags. Only real `<script>` elements count, never code samples in the article. Each site's
+block in `summary.md` says when OneLink is not set up (info), and the optional `onelink:` entry (ad
+instance, regional tags, date verified; see the end of that file) is checked for format and against
+the ad instances the pages load.
 
 **Cache purge** (`ace/cdn.py`): `python -m ace purge --url URL --expect 'data-asins="..."' --apply`
 purges the URL from Cloudflare, then fetches it as a visitor would (no cache-buster) until the
@@ -417,7 +436,14 @@ The score orders the work; it is not a revenue forecast.
 
 ## Safety
 
-- The audit is read-only. Only `ace fix --apply` writes to a site, and only the fixes named in `auto_fix`.
+- The audit is read-only. These commands write to a live site or its CDN, and only with `--apply`
+  (without it each is a dry run):
+  - `ace fix --apply` saves post bodies, only the fixes named in `auto_fix` (weekly, unattended);
+  - `ace refresh-boxes --apply` rebuilds or removes live product boxes (daily, unattended);
+  - `ace rollback --apply` restores a post body from `backups/`;
+  - `ace purge --apply` purges URLs (or, with `purge_everything_ok`, the whole zone) from Cloudflare.
+  `ace submit --apply` changes no site but sends URLs to IndexNow; `ace resolve-short` and
+  `ace plan-new --verify` only read (amzn.to redirects, the Creators API).
 - Fix drafts reuse only products already linked on that page, with that page's own tracking ID.
 - This repository holds Search Console data and a list of each site's weaknesses, so it is best
   kept private. Never commit a service-account key.

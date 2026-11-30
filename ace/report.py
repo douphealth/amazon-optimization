@@ -9,7 +9,7 @@ from pathlib import Path
 from statistics import median
 from urllib.parse import urlsplit
 
-from . import __version__, changes, data
+from . import __version__, changes, data, onelink
 from .config import Config
 from .crawl import ANALYTICS_ONLY
 from .data import TagStats
@@ -29,6 +29,8 @@ ISSUE_TEXT = {
     "search_links_only": "only Amazon search links, no product links",
     "cloaked_links": "redirect-style links (/go/, /recommends/)",
     "blocked_product": "links to a product listed as wrong or gone in sites.yaml",
+    "native_ads_foreign_tag": "Native Shopping Ads widget with a tracking ID that is not this site's (or none)",
+    "onelink_config_mismatch": "loads OneLink with a different ad instance than sites.yaml records",
     "earning_page_noindexed": "produces Amazon clicks but is set to noindex, so search engines will drop it",
     "low_serp_ctr": "Google shows it but few people click (title/description)",
     "low_bing_ctr": "Bing shows it but few people click (title/description)",
@@ -64,9 +66,16 @@ def load_audit(out: Path) -> tuple[dict[str, list[Page]], dict[str, dict[str, li
     pages_by_site = {}
     for domain, pages in payload["pages"].items():
         pages_by_site[domain] = [
-            Page(**{**p, "links": [Link(**l) for l in p["links"]]}) for p in pages
+            Page(**{**p, "links": [Link(**l) for l in p["links"]], **_legacy_onelink(p)}) for p in pages
         ]
     return pages_by_site, payload["sitemaps"]
+
+
+def _legacy_onelink(p: dict) -> dict:
+    """Audits saved before 2026-11-30 set `onelink` for any onejs loader, including the Native
+    Shopping Ads widget, so the flag cannot be trusted there: read it as "not OneLink" until the
+    next crawl sets both fields properly."""
+    return {} if "native_ads" in p else {"onelink": False}
 
 
 def _pct(value: float | None) -> str:
@@ -143,8 +152,8 @@ def _site_block(cfg: Config, rows: list[Row], sitemaps: dict[str, dict[str, list
             block.append(f"- {dupes} URLs are listed in more than one sitemap")
         if with_links and not any(r.page.disclosure for r in ok):
             block.append("- The exact statement \"As an Amazon Associate I earn from qualifying purchases\" was not found on any page. Amazon requires it somewhere on the site")
-        if ok and not any(r.page.onelink for r in ok) and with_links:
-            block.append("- No OneLink script found (non-US visitors land on amazon.com)")
+        # page.onelink is real OneLink (an adInstanceId), not the Native Shopping Ads loader
+        block += onelink.summary_lines(onelink.site_findings(cfg, {site.domain: [r.page for r in rs]}))
         if len(block) > 1:
             details.extend(block + [""])
     return lines + [""] + details

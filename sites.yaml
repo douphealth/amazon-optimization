@@ -101,3 +101,13 @@ sites:
     gsc_property: "sc-domain:efficientgptprompts.com"
     ga4_properties: [546666742]
     tags: []
+
+# Optional per-site keys for OneLink, cache purging and the Action Pack (add them under a site):
+#   onelink:                  # from Associates Central > Tools > OneLink; ace/onelink.py only checks it
+#     ad_instance_id: "<the adInstanceId in the OneLink script>"
+#     regional_tags: {GB: <tracking id>-21, DE: <tracking id>-21, CA: <tracking id>-20}
+#     verified: "YYYY-MM-DD"  # the day you last checked these in Associates Central
+#   cloudflare_zone: "<zone id>"   # looked up by domain when missing (needs CF_PURGE_TOKEN with Zone Read)
+#   purge: true                    # ace/cdn.py may purge this site's changed URLs from Cloudflare
+#   purge_everything_ok: true      # if a URL stays stale after its own purge, purge the whole zone once
+#   default_tag_ok: true           # the Action Pack may offer default_tag for untagged links on this site

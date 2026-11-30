@@ -16,7 +16,7 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import dataclass, field
 
-from . import dupes
+from . import dupes, onelink
 from .config import Config, Site, norm_url
 from .data import GscRow, TagStats
 from .page import Page
@@ -124,6 +124,7 @@ def page_issues(page: Page, site: Site, cfg: Config) -> tuple[list[str], float]:
         issues.append("cloaked_links")
     if any(l.asin in cfg.blocked_asins for l in page.links):
         issues.append("blocked_product")
+    issues += onelink.page_issues(page, site, cfg)  # Native Shopping Ads tracking IDs, OneLink ad instance
     return issues, gap
 
 

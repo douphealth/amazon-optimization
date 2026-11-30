@@ -25,6 +25,13 @@ class Site:
     bing_site: str = ""     # Bing Webmaster site URL; found automatically when empty
     max_fixes_per_run: int = 0   # 0 = no limit; a small number spreads edits over runs for a fragile server
     fix_pause: float = 0.0       # seconds to wait after each save on this site (0 = the run's default)
+    # OneLink as the owner set it up in Associates Central (ace/onelink.py checks it, never writes it):
+    # {ad_instance_id: str, regional_tags: {<country code>: <tracking id>}, verified: "YYYY-MM-DD"}
+    onelink: dict = field(default_factory=dict)
+    cloudflare_zone: str = ""          # Cloudflare zone id; looked up by domain when empty (ace/cdn.py)
+    purge: bool = False                # purge this site's Cloudflare cache for a changed URL (ace/cdn.py)
+    purge_everything_ok: bool = False  # if a URL stays stale after its own purge, purge the whole zone once
+    default_tag_ok: bool = False       # the action pack may offer default_tag for this site's untagged links
 
 
 @dataclass

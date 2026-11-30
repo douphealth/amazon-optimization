@@ -232,9 +232,9 @@ const card = (title, body, sub = "", right = "") =>
   `<section class="card"><div class="hd"><h2>${esc(title)}</h2>${sub ? `<span class="muted">${sub}</span>` : ""}${right ? `<span class="right">${right}</span>` : ""}</div><div class="bd">${body}</div></section>`;
 
 /* A sparkline needs at least three reports to say anything; before that the tile shows the change. */
-function spark(points, label, unit = "reports") {
+function spark(points, label, unit = "reports", W = 92) {
   if (!points || points.length < 3) return "";
-  const v = points.map(pt => pt.v), lo = Math.min(...v), hi = Math.max(...v), W = 92, H = 30, span = hi - lo || 1;
+  const v = points.map(pt => pt.v), lo = Math.min(...v), hi = Math.max(...v), H = 30, span = hi - lo || 1;
   const xy = v.map((y, i) => [3 + i * (W - 6) / (v.length - 1), H - 4 - (y - lo) / span * (H - 8)]);
   const first = points[0], last = points[points.length - 1];
   return `<svg class="spark" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)} over ${points.length} ${unit}" ${tipAttr(`<b>${esc(label)}</b><br>${day(first.d, 1)}: ${num(first.v)}<br>${day(last.d, 1)}: ${num(last.v)}`)}>
@@ -817,7 +817,7 @@ function progressCard() {
     const a = last.length === 4 ? sum(last, w => w.v) : now28, b = prev.length === 4 ? sum(prev, w => w.v) : null;
     const d = b ? (a - b) / b : null;
     const trendTxt = d == null ? "Too little history to compare yet" : Math.abs(d) < 0.03 ? "About the same as the 4 weeks before" : `${d > 0 ? "Up" : "Down"} ${Math.round(Math.abs(d) * 100)}% on the 4 weeks before`;
-    return `<div class="pm"><div class="pm-top"><span>${name} clicks · 4 weeks</span><b>${num(a)}</b></div>${spark(weeks.slice(-12).map(w => ({ d: w.d, v: w.v })), `${name} clicks per week`, "weeks")}
+    return `<div class="pm"><div class="pm-top"><span>${name} clicks · 4 weeks</span><b>${num(a)}</b></div>${spark(weeks.slice(-12).map(w => ({ d: w.d, v: w.v })), `${name} clicks per week`, "weeks", 320)}
       <p class="small ${d == null ? "muted" : d >= 0.03 ? "up" : d <= -0.03 ? "down" : "muted"}">${trendTxt}</p></div>`;
   };
   return card("Progress", `<div class="pms">
@@ -1125,7 +1125,7 @@ function openPageNow(url) {
       <button class="x" type="button" data-close aria-label="Close">${icon("close")}</button>
       <div class="row">${ext(p.url, "Open page", "btn primary")}${inspect}<button class="btn" type="button" data-copy="${esc(p.url)}">${icon("copy")}Copy URL</button></div></div>
     <div class="dr-body">
-      <section class="dr-acts" aria-label="Actions for this page"><div class="acts" data-acts>${s.wordpress ? slot("rebuild-box", p.url, liveBoxes()[p.url] ? "Rebuild box" : "Add product box") : ""}${liveBoxes()[p.url] ? slot("remove-box", p.url) : ""}${done || D.edits.some(e => e.url === p.url) ? slot("undo-change", p.url) : ""}${slot("purge-page", p.url)}${slot("resubmit-page", p.url)}</div>${roNote()}</section>
+      <section class="dr-acts" aria-labelledby="dr-acts-h"><h3 id="dr-acts-h">Fix this page</h3><div class="acts" data-acts>${!s.wordpress ? "" : liveBoxes()[p.url] ? slot("rebuild-box", p.url) : boxPlan()[p.url] !== undefined ? slot("rebuild-box", p.url, "Add product box now") : ""}${liveBoxes()[p.url] ? slot("remove-box", p.url) : ""}${done || D.edits.some(e => e.url === p.url) ? slot("undo-change", p.url) : ""}${slot("purge-page", p.url)}${slot("resubmit-page", p.url)}</div>${roNote()}</section>
       ${done ? `<p>${status(done.status === "fixed" ? "good" : "warning", done.status === "fixed" ? "The engine changed this page" : "The engine saved a change that does not show on the live page")} <span class="muted">${esc(done.changes.replace(/_/g, " ").replace(/=/g, ": "))}</span></p>` : ""}
       <dl class="stats">${stat("Amazon clicks", num(p.aclicks))}${stat("Organic sessions", num(p.sessions))}${stat("Priority", p.score ? p.score.toFixed(1) : "–")}
         ${stat("Google clicks", num(p.gclicks))}${stat("Google impressions", num(p.gimpr))}${stat("Google position", p.gpos ?? "–")}

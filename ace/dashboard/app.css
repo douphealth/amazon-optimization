@@ -380,7 +380,9 @@ table.q td:first-child{overflow-wrap:anywhere}
 @media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])){--danger:#ff7b7b;--up:#5bd16c;--down:#ff8a7a}}
 :root[data-theme="dark"]{--danger:#ff7b7b;--up:#5bd16c;--down:#ff8a7a}
 .grid.today{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}
-@media (max-width:1100px){.grid.today{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:1100px){.grid.today{grid-template-columns:minmax(0,1fr)}.grid.today>.stack{display:contents}
+  .grid.today>.stack:first-child>:first-child{order:1}.grid.today>.stack:last-child>:first-child{order:2}
+  .grid.today>.stack:first-child>:nth-child(2){order:3}.grid.today>.stack:last-child>:nth-child(2){order:4}}
 
 /* Status hero */
 .status{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:var(--s4) var(--s6);padding:var(--s5) var(--s6);overflow:hidden;position:relative;
@@ -441,7 +443,7 @@ table.q td:first-child{overflow-wrap:anywhere}
 .pm-top{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s3);font-size:13.5px;color:var(--ink-2)}
 .pm-top b{font-size:22px;font-weight:680;letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
 .pm-top .of{font-size:13px;font-weight:550;color:var(--ink-2);letter-spacing:0}
-.pm .spark{width:100%;height:34px}
+.pm .spark{width:100%;height:auto;max-height:44px}
 .pm .up{color:var(--up);font-weight:600}.pm .down{color:var(--down);font-weight:600}
 
 /* Drawer actions, live runs, page-cache list */
@@ -484,7 +486,10 @@ table.q td:first-child{overflow-wrap:anywhere}
   nav a,.search,.ghost,.list a,.pal-i{min-height:44px}
   .ghost{min-width:44px;justify-content:center}
   .dr-head .x{width:44px;height:44px}
-  .cmd button{padding:12px}
+  .cmd button{display:inline-flex;align-items:center;min-height:44px;padding:0 12px}
+  th button{min-height:44px}
+  .filters input[type=search],.filters select,.filters label.tog{min-height:44px}
+  th{height:44px;padding-top:0;padding-bottom:0;vertical-align:middle}
   .toast .t-x{width:44px;height:44px;margin:-12px -12px -12px 0}
   .topbar #run-pill{display:inline-flex;min-width:0;max-width:46%}
   .topbar #run-pill .pill{min-height:44px;max-width:100%;overflow:hidden}
@@ -503,3 +508,5 @@ table.q td:first-child{overflow-wrap:anywhere}
   .cf-acts .btn{width:100%;justify-content:center}
   #toasts{bottom:var(--s4)}
 }
+.prose{overflow-wrap:anywhere}
+.split>*{min-width:0}

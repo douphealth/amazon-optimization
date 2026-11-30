@@ -1,0 +1,473 @@
+"""Alerts: conditions that need a person, as data/alerts.json and as GitHub Issues.
+
+Conditions (each has a stable key; one open issue per key):
+
+    run-idle:<workflow>     the run did nothing: every data and fix step skipped (health.json)
+    run-failed:<workflow>   a step failed (health.json)
+    breaker:<workflow>      the Amazon circuit breaker tripped (health.json)
+    stale-data              a source the last pull skipped or failed, or data older than 10 days
+    link-loss:<site>        the site lost more than 10% of its Amazon links on the pages both of
+                            the latest two reports crawled
+    noindex:<site>          a page with Amazon links (or recorded Amazon clicks) turned noindex
+                            since the previous report; `noindex_ok` in sites.yaml (a regex of
+                            paths) lists pages that are meant to be noindex
+    ga4-organic:<site>      Google Analytics records ~0 organic visits while Search Console and
+                            Bing report 30 or more clicks (the tag or the property is wrong)
+    schedule:weekly|daily   the scheduled run did not happen (weekly: none in 8 days; daily: none
+                            in 2 days) or started late (with the run list from GitHub)
+
+`ace alerts --publish` keeps one open issue per key (label `ace-alert`, the key in a hidden HTML
+comment), rewrites its body when the condition changes and closes it when the condition clears.
+A condition is only closed when this run could check it (e.g. link loss needs two reports), so a
+missing input never closes an issue. With ALERT_WEBHOOK_URL set, each change is also POSTed there.
+
+The repository is public: titles and bodies hold only the sites' own public URLs, counts and the
+*names* of secrets. Everything published passes `public_safe`, which removes other links (Amazon
+included) and anything that looks like a credential.
+"""
+from __future__ import annotations
+
+import csv
+import json
+import os
+import re
+from dataclasses import asdict, dataclass, field
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+from urllib.parse import urlsplit
+
+import requests
+
+from . import data, health
+
+ALERTS = Path("data/alerts.json")
+LABEL = "ace-alert"
+MARKER = re.compile(r"<!--\s*ace-alert-key:\s*([A-Za-z0-9._:/-]+)\s*-->")
+LINK_LOSS_SHARE = 0.10    # more than this share of links gone on common URLs
+LINK_LOSS_MIN = 2         # and at least this many links, so one link on a tiny site is not an alert
+GA4_MIN_CLICKS = 30
+GA4_ZERO = 2              # this many organic sessions or fewer counts as "about zero"
+WEEKLY_DAYS = 8
+DAILY_DAYS = 2
+LATE_HOURS = 3
+SEVERITY_ORDER = {"critical": 0, "warning": 1, "info": 2}
+SECRETS_FOR = {
+    "pull": "GSC_SERVICE_ACCOUNT_JSON, BING_API_KEY",
+    "fix": "WP_AUTH_<DOMAIN> (one per WordPress site), AMAZON_CREATORS_CREDENTIAL_ID, AMAZON_CREATORS_CREDENTIAL_SECRET",
+    "refresh": "AMAZON_CREATORS_CREDENTIAL_ID, AMAZON_CREATORS_CREDENTIAL_SECRET, WP_AUTH_<DOMAIN>",
+    "submit": "INDEXNOW_KEY",
+    "gsc": "GSC_SERVICE_ACCOUNT_JSON", "ga4": "GSC_SERVICE_ACCOUNT_JSON", "inspect": "GSC_SERVICE_ACCOUNT_JSON",
+    "bing": "BING_API_KEY",
+}
+
+
+@dataclass
+class Alert:
+    key: str
+    severity: str
+    title: str
+    body: str
+    urls: list[str] = field(default_factory=list)
+    since: str = ""
+
+
+def slug(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", (text or "").lower()).strip("-") or "run"
+
+
+def in_scope(key: str, checked) -> bool:
+    return any(key == c or key.startswith(c + ":") for c in checked)
+
+
+# ---------- public safety ----------
+
+SECRET_NAME = re.compile(r"SECRET|TOKEN|PASSWORD|PASSWD|AUTH|CREDENTIAL|WEBHOOK|API_KEY|_KEY$|PRIVATE", re.I)
+SECRET_SHAPES = [
+    re.compile(r"-----BEGIN [A-Z ]+-----.*?-----END [A-Z ]+-----", re.S),
+    re.compile(r"\bgh[pousr]_[A-Za-z0-9]{20,}"), re.compile(r"\bgithub_pat_[A-Za-z0-9_]{20,}"),
+    re.compile(r"\bamzn1\.[A-Za-z0-9._-]+"), re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
+    re.compile(r"\bxox[abprs]-[A-Za-z0-9-]{10,}"), re.compile(r"\bBearer\s+[A-Za-z0-9._~+/=-]{8,}", re.I),
+    # long opaque strings (keys, tokens, signatures): letters and digits mixed, no hyphen, so URL slugs survive
+    re.compile(r"(?<![A-Za-z0-9+_=])(?=[A-Za-z0-9+_=]*\d)(?=[A-Za-z0-9+_=]*[A-Za-z])[A-Za-z0-9+_=]{32,}"),
+]
+URL = re.compile(r"https?://[^\s<>()\"'`\]]+")
+
+
+def _allowed(url: str, hosts: set[str]) -> bool:
+    host = urlsplit(url).netloc.lower().split("@")[-1].split(":")[0].removeprefix("www.")
+    return host in hosts
+
+
+def public_safe(text: str, hosts: set[str], env=None) -> str:
+    """Text fit for a public issue: links only to the given hosts, no credential values."""
+    env = os.environ if env is None else env
+    for name, value in env.items():
+        if value and len(value) >= 8 and SECRET_NAME.search(name):
+            text = text.replace(value, "[redacted]")
+    for shape in SECRET_SHAPES:
+        text = shape.sub("[redacted]", text)
+    return URL.sub(lambda m: m.group(0) if _allowed(m.group(0), hosts) else "[link removed]", text)
+
+
+def safe_alert(alert: Alert, hosts: set[str], env=None) -> Alert:
+    return Alert(key=alert.key, severity=alert.severity if alert.severity in SEVERITY_ORDER else "warning",
+                 title=public_safe(alert.title, hosts, env)[:200], body=public_safe(alert.body, hosts, env),
+                 urls=[u for u in alert.urls if _allowed(u, hosts) and public_safe(u, hosts, env) == u][:25], since=alert.since)
+
+
+# ---------- conditions ----------
+
+def run_alerts(h: dict) -> tuple[list[Alert], list[str]]:
+    run = h.get("run") or {}
+    name = run.get("workflow") or "run"
+    wf = slug(name)
+    steps = run.get("steps") or {}
+    out = []
+    if not h.get("did_work", True):
+        skipped = [f"- `{s}`: {state}" + (f" (needs secrets: {SECRETS_FOR[s]})" if s in SECRETS_FOR else "")
+                   for s, state in steps.items() if s in health.WORK_STEPS]
+        out.append(Alert(f"run-idle:{wf}", "warning", f"{name}: the run did nothing",
+                         "Every data and fix step of the latest run skipped, so nothing was pulled or changed, "
+                         "although the run shows green.\n\n" + "\n".join(skipped)))
+    failed = [f"- `{s}`: {state}" for s, state in steps.items() if str(state).startswith("failed")]
+    if failed:
+        out.append(Alert(f"run-failed:{wf}", "critical", f"{name}: {len(failed)} step(s) failed",
+                         "Steps that failed in the latest run:\n\n" + "\n".join(failed)))
+    if h.get("breaker_tripped"):
+        out.append(Alert(f"breaker:{wf}", "critical", f"{name}: Amazon Creators API circuit breaker tripped",
+                         f"Three Creators API calls in a row failed, so the run stopped calling Amazon "
+                         f"({h.get('creators_calls', 0)} calls made). Posts were left as they were. Usual causes: "
+                         "Amazon outage, spent quota, or the account lost API access (it needs 10 qualifying sales in 30 days)."))
+    return out, [f"run-idle:{wf}", f"run-failed:{wf}", f"breaker:{wf}"]
+
+
+def stale_alerts(details: dict[str, str]) -> tuple[list[Alert], list[str]]:
+    if not details:
+        return [], ["stale-data"]
+    lines = [f"- `{name}`: {why}" + (f" (secret: {SECRETS_FOR[name]})" if name in SECRETS_FOR else "")
+             for name, why in details.items()]
+    return [Alert("stale-data", "warning", f"Stale data: {', '.join(details)}",
+                  f"These sources were skipped or failed in the last pull, or their newest data is older than "
+                  f"{health.STALE_DAYS} days. Scores and alerts that depend on them are out of date.\n\n" + "\n".join(lines))], ["stale-data"]
+
+
+def report_dirs(root: Path = Path("reports")) -> list[Path]:
+    """Dated report folders that hold a pages.csv, oldest first."""
+    if not root.exists():
+        return []
+    return sorted(d for d in root.iterdir() if d.is_dir() and re.fullmatch(r"\d{4}-\d{2}-\d{2}", d.name) and (d / "pages.csv").exists())
+
+
+def read_pages(report: Path) -> dict[str, dict]:
+    with (report / "pages.csv").open(newline="") as f:
+        return {r["url"]: r for r in csv.DictReader(f)}
+
+
+def _int(value) -> int:
+    try:
+        return int(float(value or 0))
+    except ValueError:
+        return 0
+
+
+def link_loss_alerts(prev: dict[str, dict], cur: dict[str, dict], prev_name: str, cur_name: str) -> list[Alert]:
+    by_site: dict[str, list[tuple[str, int, int]]] = {}
+    for url, p in prev.items():
+        c = cur.get(url)
+        if c is None or str(p.get("status")) != "200" or str(c.get("status")) != "200":
+            continue  # only pages both crawls loaded: a failed fetch is not a lost link
+        by_site.setdefault(p["site"], []).append((url, _int(p.get("amazon_links")), _int(c.get("amazon_links"))))
+    out = []
+    for site, rows in sorted(by_site.items()):
+        before, now = sum(r[1] for r in rows), sum(r[2] for r in rows)
+        lost = before - now
+        if before <= 0 or lost < LINK_LOSS_MIN or lost / before <= LINK_LOSS_SHARE:
+            continue
+        worst = sorted((r for r in rows if r[2] < r[1]), key=lambda r: (r[2] - r[1], r[0]))[:10]
+        out.append(Alert(f"link-loss:{site}", "critical" if lost / before >= 0.25 else "warning",
+                         f"{site} lost {lost / before:.0%} of its Amazon links",
+                         f"On the {len(rows)} pages both reports crawled, {site} had {before} Amazon links on {prev_name} "
+                         f"and has {now} on {cur_name} ({lost} fewer).\n\nPages that lost the most:\n\n"
+                         + "\n".join(f"- {u}: {a} -> {b}" for u, a, b in worst),
+                         urls=[u for u, _, _ in worst]))
+    return out
+
+
+def noindex_alerts(prev: dict[str, dict], cur: dict[str, dict], allow: dict[str, str], prev_name: str, cur_name: str) -> list[Alert]:
+    by_site: dict[str, list[str]] = {}
+    for url, p in prev.items():
+        c = cur.get(url)
+        if c is None or str(p.get("status")) != "200":
+            continue
+        earning = _int(p.get("amazon_links")) > 0 or data._num(p.get("ga_amazon_clicks", "")) > 0
+        was = "noindex" in (p.get("issues") or "").split()
+        now = "noindex" in (c.get("issues") or "").split()
+        pattern = allow.get(p["site"]) or ""
+        if earning and not was and now and not (pattern and re.search(pattern, urlsplit(url).path or "/")):
+            by_site.setdefault(p["site"], []).append(url)
+    return [Alert(f"noindex:{site}", "critical", f"{site}: {len(urls)} page(s) with Amazon links turned noindex",
+                  f"These pages carry Amazon links (or recorded Amazon clicks) and were indexable on {prev_name}; on "
+                  f"{cur_name} they ask search engines not to index them, so they will lose their search traffic. "
+                  "If that is intended, add the paths to `noindex_ok` for the site in sites.yaml.\n\n"
+                  + "\n".join(f"- {u}" for u in urls[:25]), urls=urls[:25])
+            for site, urls in sorted(by_site.items())]
+
+
+def ga4_alerts(domains: list[str], data_root: Path = Path("data")) -> list[Alert]:
+    out = []
+    for domain in domains:
+        meta_path = data_root / "ga4" / domain / "meta.json"
+        try:
+            meta = json.loads(meta_path.read_text()) if meta_path.exists() else None
+        except ValueError:
+            meta = None
+        if not meta or "organic_sessions" not in meta:
+            continue
+        gsc_rows, gsc_meta = data.load_gsc(domain, data_root / "gsc")
+        google = sum(r.clicks for r in gsc_rows.values())
+        bing_meta_path = data_root / "bing" / domain / "meta.json"
+        try:
+            bing = float((json.loads(bing_meta_path.read_text()) if bing_meta_path.exists() else {}).get("site_clicks_in_window") or 0)
+        except ValueError:
+            bing = 0.0
+        clicks, organic = google + bing, float(meta.get("organic_sessions") or 0)
+        if clicks < GA4_MIN_CLICKS or organic > GA4_ZERO:
+            continue
+        notes = [str(n) for n in meta.get("notes") or []]
+        out.append(Alert(f"ga4-organic:{domain}", "warning",
+                         f"{domain}: Analytics records no organic visits against {clicks:.0f} search clicks",
+                         f"Google Analytics (property {meta.get('property', '?')}, {meta.get('start', '?')} to {meta.get('end', '?')}) "
+                         f"records {organic:.0f} organic-search sessions, while Search Console reports {google:.0f} clicks "
+                         f"({gsc_meta.get('start', '?')} to {gsc_meta.get('end', '?')}) and Bing {bing:.0f}. The Analytics tag is "
+                         "probably missing or points at another property, so Amazon clicks and landing pages are not measured."
+                         + ("\n\nNotes from the pull:\n\n" + "\n".join(f"- {n}" for n in notes) if notes else "")))
+    return out
+
+
+def _parse_time(value) -> datetime | None:
+    if not value:
+        return None
+    try:
+        t = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return t if t.tzinfo else t.replace(tzinfo=timezone.utc)
+
+
+def cron_of(workflow: Path) -> str:
+    if not workflow.exists():
+        return ""
+    m = re.search(r"cron:\s*[\"']([^\"']+)[\"']", workflow.read_text())
+    return m.group(1).strip() if m else ""
+
+
+def last_slot(cron: str, before: datetime) -> datetime | None:
+    """The latest time at or before `before` that a simple cron line ("M H * * D" or "M H * * *") fires."""
+    parts = cron.split()
+    if len(parts) != 5 or not parts[0].isdigit() or not parts[1].isdigit():
+        return None
+    minute, hour, dow = int(parts[0]), int(parts[1]), parts[4]
+    for back in range(0, 8):
+        day = (before - timedelta(days=back)).date()
+        slot = datetime(day.year, day.month, day.day, hour, minute, tzinfo=timezone.utc)
+        if slot <= before and (dow == "*" or (dow.isdigit() and (day.isoweekday() % 7) == int(dow) % 7)):
+            return slot
+    return None
+
+
+def _scheduled_runs(runs) -> list[datetime]:
+    items = runs.get("workflow_runs", []) if isinstance(runs, dict) else (runs or [])
+    times = [_parse_time(r.get("run_started_at") or r.get("created_at")) for r in items
+             if isinstance(r, dict) and r.get("event") == "schedule"]
+    return sorted(t for t in times if t)
+
+
+def schedule_alerts(last_run: dict | None, last_refresh: dict | None, now: datetime, runs=None,
+                    weekly_cron: str = "", daily_cron: str = "") -> tuple[list[Alert], list[str]]:
+    out, checked = [], []
+    if last_run is not None or runs is not None:
+        checked.append("schedule:weekly")
+        times = _scheduled_runs(runs) if runs is not None else []
+        last = times[-1] if times else _parse_time((last_run or {}).get("last_scheduled"))
+        if last is None or now - last > timedelta(days=WEEKLY_DAYS):
+            seen = f"the last scheduled run started {last:%Y-%m-%d %H:%M} UTC" if last else "no scheduled run is recorded"
+            manual = str((last_run or {}).get("finished") or "")[:10]
+            out.append(Alert("schedule:weekly", "warning", "The weekly audit did not run on its schedule",
+                             f"The weekly audit ({weekly_cron or 'schedule'} UTC) should run every week; {seen}. "
+                             + (f"The last run of any kind finished on {manual}. " if manual else "")
+                             + "GitHub disables schedules after 60 days without repository activity and sometimes "
+                               "drops scheduled runs; check Actions > Weekly commission audit."))
+        elif runs is not None and weekly_cron:
+            slot = last_slot(weekly_cron, last)
+            if slot and last - slot > timedelta(hours=LATE_HOURS):
+                out.append(Alert("schedule:weekly", "info", "The weekly audit started late",
+                                 f"The last scheduled run started {last:%Y-%m-%d %H:%M} UTC, "
+                                 f"{(last - slot).total_seconds() / 3600:.1f} hours after its slot ({weekly_cron} UTC)."))
+    if last_refresh is not None:
+        checked.append("schedule:daily")
+        last = _parse_time(last_refresh.get("last_scheduled") or last_refresh.get("finished"))
+        if last is None or now - last > timedelta(days=DAILY_DAYS):
+            out.append(Alert("schedule:daily", "warning", "The daily box refresh did not run",
+                             f"The daily product box refresh ({daily_cron or 'schedule'} UTC) last ran "
+                             f"{f'{last:%Y-%m-%d %H:%M} UTC' if last else 'never'}; Amazon asks that product data be at most a day old."))
+    return out, checked
+
+
+# ---------- putting it together ----------
+
+def compute(cfg, h: dict | None = None, reports_root: Path = Path("reports"), data_root: Path = Path("data"),
+            last_run: dict | None = None, last_refresh: dict | None = None, runs=None, previous: dict | None = None,
+            now: datetime | None = None, workflows: Path = Path(".github/workflows")) -> tuple[list[Alert], list[str]]:
+    """All current alerts, and the key scopes this run could check."""
+    now = now or datetime.now(timezone.utc).replace(microsecond=0)
+    alerts: list[Alert] = []
+    checked: list[str] = []
+    if h:
+        found, scope = run_alerts(h)
+        alerts += found
+        checked += scope
+    found, scope = stale_alerts(health.stale_details(data_root=data_root, today=now.date()))
+    alerts += found
+    checked += scope
+    reports = report_dirs(reports_root)
+    if len(reports) >= 2:
+        prev, cur = read_pages(reports[-2]), read_pages(reports[-1])
+        allow = {s.domain: getattr(s, "noindex_ok", "") or "" for s in cfg.sites}
+        alerts += link_loss_alerts(prev, cur, reports[-2].name, reports[-1].name)
+        alerts += noindex_alerts(prev, cur, allow, reports[-2].name, reports[-1].name)
+        checked += ["link-loss", "noindex"]
+    alerts += ga4_alerts([s.domain for s in cfg.sites], data_root)
+    checked.append("ga4-organic")
+    found, scope = schedule_alerts(last_run, last_refresh, now, runs, cron_of(workflows / "weekly-audit.yml"),
+                                   cron_of(workflows / "daily-boxes.yml"))
+    alerts += found
+    checked += scope
+    since = {a.get("key"): a.get("since") for a in (previous or {}).get("alerts", []) if isinstance(a, dict)}
+    for a in alerts:
+        a.since = since.get(a.key) or now.date().isoformat()
+    alerts.sort(key=lambda a: (SEVERITY_ORDER.get(a.severity, 9), a.key))
+    return alerts, checked
+
+
+def hosts_for(cfg) -> set[str]:
+    return {s.domain.lower().removeprefix("www.") for s in cfg.sites} | {"github.com"}
+
+
+def write(alerts: list[Alert], checked: list[str], path: Path = ALERTS, now: datetime | None = None) -> None:
+    now = now or datetime.now(timezone.utc).replace(microsecond=0)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"generated": now.isoformat(), "alerts": [asdict(a) for a in alerts],
+                                "checked": sorted(set(checked))}, indent=1) + "\n")
+
+
+# ---------- GitHub Issues ----------
+
+def render(alert: Alert) -> str:
+    lines = [f"<!-- ace-alert-key: {alert.key} -->", f"**{alert.severity.capitalize()}** · since {alert.since}", "", alert.body.strip(), ""]
+    extra = [u for u in alert.urls if u not in alert.body]
+    if extra:
+        lines += ["Pages:", ""] + [f"- {u}" for u in extra] + [""]
+    lines += ["---", "_Opened and kept current by the commission engine (`python -m ace alerts --publish`). "
+                     "It closes itself when the condition clears._"]
+    return "\n".join(lines)
+
+
+class GitHubError(RuntimeError):
+    pass
+
+
+class GitHub:
+    """The few REST calls alerts need, with the workflow's GITHUB_TOKEN. The token is never printed."""
+
+    def __init__(self, repo: str, token: str, session=None, api: str = "https://api.github.com"):
+        self.repo, self.api = repo, api.rstrip("/")
+        self.http = session or requests.Session()
+        self._headers = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json",
+                         "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "commission-engine-alerts"}
+
+    def _call(self, method: str, path: str, **kw):
+        r = self.http.request(method, f"{self.api}/repos/{self.repo}{path}", headers=self._headers, timeout=30, **kw)
+        if r.status_code >= 400:
+            raise GitHubError(f"{method} {path}: HTTP {r.status_code}")
+        return r.json() if r.text else {}
+
+    def open_issues(self) -> list[dict]:
+        out, page = [], 1
+        while True:
+            batch = self._call("GET", "/issues", params={"labels": LABEL, "state": "open", "per_page": 100, "page": page})
+            out += [i for i in batch if "pull_request" not in i]
+            if len(batch) < 100:
+                return out
+            page += 1
+
+    def create(self, title: str, body: str) -> dict:
+        return self._call("POST", "/issues", json={"title": title, "body": body, "labels": [LABEL]})
+
+    def update(self, number: int, **fields) -> dict:
+        return self._call("PATCH", f"/issues/{number}", json=fields)
+
+    def comment(self, number: int, body: str) -> dict:
+        return self._call("POST", f"/issues/{number}/comments", json={"body": body})
+
+
+def publish(alerts: list[Alert], checked: list[str], gh: GitHub, hosts: set[str], today: str = "",
+            webhook: str = "", session=None, log=print, env=None) -> dict[str, list[str]]:
+    """Make the open `ace-alert` issues match `alerts`. Returns {"opened", "updated", "closed", "unchanged"}: keys."""
+    today = today or date.today().isoformat()
+    result: dict[str, list[str]] = {"opened": [], "updated": [], "closed": [], "unchanged": []}
+    by_key: dict[str, list[dict]] = {}
+    for issue in sorted(gh.open_issues(), key=lambda i: i["number"]):
+        m = MARKER.search(issue.get("body") or "")
+        if m:
+            by_key.setdefault(m.group(1), []).append(issue)
+    for key, issues in by_key.items():  # one open issue per key: close any duplicates
+        for dup in issues[1:]:
+            gh.comment(dup["number"], f"Duplicate of #{issues[0]['number']}.")
+            gh.update(dup["number"], state="closed", state_reason="not_planned")
+    current = {}
+    for alert in alerts:
+        safe = safe_alert(alert, hosts, env)
+        current[safe.key] = safe
+        title, body = safe.title, render(safe)
+        existing = by_key.get(safe.key, [None])[0]
+        if existing is None:
+            created = gh.create(title, body)
+            result["opened"].append(safe.key)
+            log(f"opened #{created.get('number', '?')}: {title}")
+        elif existing.get("body") != body or existing.get("title") != title:
+            gh.update(existing["number"], title=title, body=body)
+            result["updated"].append(safe.key)
+            log(f"updated #{existing['number']}: {title}")
+        else:
+            result["unchanged"].append(safe.key)
+    for key, issues in by_key.items():
+        if key in current or not in_scope(key, checked):
+            continue  # still true, or not checked this run: leave it open
+        gh.comment(issues[0]["number"], f"The condition cleared on {today}. Closing.")
+        gh.update(issues[0]["number"], state="closed", state_reason="completed")
+        result["closed"].append(key)
+        log(f"closed #{issues[0]['number']}: {issues[0].get('title', key)}")
+    if webhook and (result["opened"] or result["updated"] or result["closed"]):
+        notify(webhook, result, current, session=session, log=log)
+    return result
+
+
+def notify(webhook: str, result: dict, current: dict[str, Alert], session=None, log=print) -> None:
+    """POST a short summary of what changed to ALERT_WEBHOOK_URL (Slack/Discord-style {"text": ...})."""
+    changes = [{"key": k, "action": action, "severity": current[k].severity if k in current else "info",
+                "title": current[k].title if k in current else f"cleared: {k}"}
+               for action in ("opened", "updated", "closed") for k in result[action]]
+    text = "Commission engine alerts: " + ", ".join(f"{len(result[a])} {a}" for a in ("opened", "updated", "closed") if result[a])
+    text += "".join(f"\n- [{c['severity']}] {c['action']}: {c['title']}" for c in changes)
+    try:
+        r = (session or requests).post(webhook, json={"text": text, "changes": changes}, timeout=15)
+        if r.status_code >= 400:
+            log(f"alert webhook answered HTTP {r.status_code}")
+    except requests.RequestException as exc:
+        log(f"alert webhook failed: {type(exc).__name__}")  # never the URL: it is a secret
+
+
+def summarize(alerts: list[Alert]) -> str:
+    if not alerts:
+        return "no alerts"
+    return "\n".join(f"[{a.severity}] {a.key}: {a.title}" for a in alerts)

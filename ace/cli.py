@@ -89,6 +89,7 @@ def cmd_fix(cfg, args) -> None:
     actions = fixer.run(cfg, _scored(cfg, args), args.out, apply=args.apply, sites=args.site, limit=args.limit,
                         require_login=args.only_with_login, picker=picker,
                         registry=products.REGISTRY if picker else None, max_minutes=args.max_minutes, pause=args.pause)
+    _record_creators(picker.client if picker else None, "fix", args.out)  # for data/health.json
     if picker:
         print(f"Creators API calls: {picker.client.calls}")
     print(fixer.summarize(actions))
@@ -141,10 +142,12 @@ def cmd_refresh_boxes(cfg, args) -> None:
             site = cfg.site(rec["site"])
             stale.append(score.Row(site=site, page=Page(url=url, status=200, has_box=True, h1=rec.get("title", "")), gsc=None))
     print(f"{len(live_boxes)} boxes checked, {len(stale)} to rebuild, {unknown} could not be checked, {picker.client.calls} Creators API calls")
+    _record_creators(picker.client, "refresh-boxes", args.out)
     if stale:
         picker.known -= {r.page.url for r in stale}  # these are exactly the boxes to rebuild
         actions = fixer.run(cfg, stale, args.out, apply=args.apply, require_login=args.only_with_login,
                             picker=picker, registry=products.REGISTRY, max_minutes=args.max_minutes)
+        _record_creators(picker.client, "refresh-boxes", args.out)
         print(fixer.summarize(actions))
         _fail_if_mostly_errors(actions, "refresh-boxes")
     if live_boxes and unknown > len(live_boxes) / 2:
@@ -256,6 +259,89 @@ def cmd_pull(cfg, args) -> None:
         raise SystemExit(f"pull finished with problems in: {', '.join(problems)}")
 
 
+def _record_creators(client, command: str, out: Path) -> None:
+    """Creators API calls and circuit-breaker state of this command, for `ace health`."""
+    from . import health
+    health.record_creators(client, command, out)
+
+
+def _env_run_url() -> str:
+    import os
+    server, repo, run_id = (os.environ.get(k, "") for k in ("GITHUB_SERVER_URL", "GITHUB_REPOSITORY", "GITHUB_RUN_ID"))
+    return f"{server}/{repo}/actions/runs/{run_id}" if server and repo and run_id else ""
+
+
+def cmd_health(cfg, args) -> None:
+    """Write data/health.json (and with --record, the run record the dashboard reads) from the
+    workflow's step outcomes, data/pull-status.json and the Creators API breaker file."""
+    import os
+    from . import health
+    steps = {}
+    for item in args.step or []:
+        name, _, value = item.partition("=")
+        steps[name.strip()] = value
+    h = health.build(steps, workflow=args.workflow or os.environ.get("GITHUB_WORKFLOW", "local"),
+                     event=args.event or os.environ.get("GITHUB_EVENT_NAME", "manual"),
+                     pull_status=health._read_json(health.PULL_STATUS), breaker=health._read_json(health.BREAKER),
+                     run_id=os.environ.get("GITHUB_RUN_ID", ""),
+                     work_steps=tuple(args.work_steps.split(",")) if args.work_steps else health.WORK_STEPS)
+    health.write(h, args.health_out)
+    if args.record:
+        number = os.environ.get("GITHUB_RUN_NUMBER")
+        record = health.run_record(h, health._read_json(args.record), run_number=int(number) if number and number.isdigit() else None,
+                                   url=_env_run_url())
+        health.write_record(record, args.record)
+    print(health.summarize(h))
+    print(f"health: {args.health_out}" + (f" | run record: {args.record}" if args.record else ""))
+
+
+def cmd_alerts(cfg, args) -> None:
+    """Compute the alerts into data/alerts.json; with --publish, mirror them as GitHub Issues."""
+    import os
+    from . import alerts, health
+    runs = None
+    if args.runs and Path(args.runs).exists() and Path(args.runs).stat().st_size:
+        try:
+            runs = json.loads(Path(args.runs).read_text())
+        except ValueError:
+            print(f"{args.runs} is not JSON: schedule checked from the run record only")
+    previous = health._read_json(args.alerts_out)
+    found, checked = alerts.compute(cfg, h=health._read_json(args.health_in), last_run=health._read_json(Path("data/last-run.json")),
+                                    last_refresh=health._read_json(Path("data/last-refresh.json")), runs=runs, previous=previous)
+    hosts = alerts.hosts_for(cfg)
+    found = [alerts.safe_alert(a, hosts) for a in found]
+    alerts.write(found, checked, args.alerts_out)
+    print(alerts.summarize(found))
+    if not args.publish:
+        print(f"alerts: {args.alerts_out}  (not published; add --publish)")
+        return
+    token, repo = os.environ.get("GITHUB_TOKEN", ""), os.environ.get("GITHUB_REPOSITORY") or cfg.repository
+    if not token or not repo:
+        print("No GITHUB_TOKEN or repository: alerts not published")
+        return
+    try:
+        result = alerts.publish(found, checked, alerts.GitHub(repo, token), hosts, webhook=os.environ.get("ALERT_WEBHOOK_URL", ""))
+    except alerts.GitHubError as exc:
+        raise SystemExit(f"publishing alerts failed: {exc}")
+    print(", ".join(f"{len(v)} {k}" for k, v in result.items()))
+
+
+def _ci_alert_flags(choices) -> None:
+    """Flags only `ace health` and `ace alerts` take."""
+    h = choices["health"]
+    h.add_argument("--step", action="append", help="health: NAME=OUTCOME[:REASON] per workflow step (repeatable)")
+    h.add_argument("--workflow", help="health: workflow name (default: $GITHUB_WORKFLOW)")
+    h.add_argument("--event", help="health: what started the run (default: $GITHUB_EVENT_NAME)")
+    h.add_argument("--work-steps", help="health: comma-separated steps that count as doing work (default: pull,fix,submit,refresh)")
+    h.add_argument("--record", type=Path, help="health: also write the run record here (data/last-run.json, data/last-refresh.json)")
+    h.add_argument("--health-out", type=Path, default=Path("data/health.json"))
+    a = choices["alerts"]
+    a.add_argument("--publish", action="store_true", help="alerts: open, update and close GitHub Issues (needs GITHUB_TOKEN)")
+    a.add_argument("--runs", help="alerts: JSON of recent workflow runs from `gh api` (optional, for the schedule check)")
+    a.add_argument("--health-in", type=Path, default=Path("data/health.json"))
+    a.add_argument("--alerts-out", type=Path, default=Path("data/alerts.json"))
+
+
 def main(argv=None) -> None:
     parser = argparse.ArgumentParser(prog="ace", description=__doc__)
     parser.add_argument("--config", default="sites.yaml")
@@ -270,6 +356,8 @@ def main(argv=None) -> None:
         ("refresh-boxes", cmd_refresh_boxes, "rebuild product boxes whose products went out of stock or changed (dry run unless --apply)"),
         ("submit", cmd_submit, "send new and changed pages to search engines via IndexNow (dry run unless --apply)"),
         ("site", cmd_site, "build the static dashboard from the latest report"),
+        ("health", cmd_health, "record what this workflow run really did (data/health.json)"),
+        ("alerts", cmd_alerts, "compute alerts (data/alerts.json); --publish mirrors them as GitHub Issues"),
     ]:
         p = sub.add_parser(name, help=help_text)
         p.set_defaults(fn=fn)
@@ -286,6 +374,7 @@ def main(argv=None) -> None:
         p.add_argument("--max-minutes", type=float, help="fix/refresh-boxes: stop taking new pages after this long, so the run can still commit")
         p.add_argument("--rebuild-boxes", action="store_true", help="fix: also rebuild product boxes that are already live")
         p.add_argument("--sources", help="pull: comma-separated subset of gsc,bing,ga4,inspect (default: all)")
+    _ci_alert_flags(sub.choices)
     args = parser.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(line_buffering=True)  # progress shows up live in CI logs

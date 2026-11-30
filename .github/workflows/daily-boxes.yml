@@ -11,7 +11,9 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: write   # commit the box registry, the backups and the run record
+  issues: write     # open, update and close the ace-alert issues
+  actions: read     # read the weekly audit's recent runs, to notice a missed schedule
 
 concurrency:
   group: wordpress-writes   # never at the same time as another run that edits posts
@@ -42,14 +44,54 @@ jobs:
           WP_AUTH_MYSTICALDIGITS_COM: ${{ secrets.WP_AUTH_MYSTICALDIGITS_COM }}
           WP_AUTH_EFFICIENTGPTPROMPTS_COM: ${{ secrets.WP_AUTH_EFFICIENTGPTPROMPTS_COM }}
         run: |
-          if [ -z "$AMAZON_CREATORS_CREDENTIAL_ID" ]; then echo "No Creators API secrets: skipping"; exit 0; fi
+          if [ -z "$AMAZON_CREATORS_CREDENTIAL_ID" ]; then
+            echo "No Creators API secrets: skipping"
+            echo "skip=no Creators API secrets (AMAZON_CREATORS_CREDENTIAL_ID/SECRET)" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           python -m ace refresh-boxes --apply --only-with-login --max-minutes 90 --out "reports/refresh-$(date -u +%F)"
 
-      - name: Commit what changed
+      # What this run really did: data/health.json and data/last-refresh.json (the daily run record).
+      - name: Record what this run did
+        id: health
+        if: ${{ always() }}
+        env:
+          S_REFRESH: "${{ steps.refresh.outcome }}:${{ steps.refresh.outputs.skip }}"
+        run: python -m ace health --record data/last-refresh.json --step "refresh=$S_REFRESH"
+
+      # One GitHub issue per open condition (label ace-alert). This daily pass also notices a weekly
+      # audit that missed its schedule. Never fails the run.
+      - name: Publish alerts
+        if: ${{ always() }}
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/weekly-audit.yml/runs?per_page=30" > "$RUNNER_TEMP/runs.json" || rm -f "$RUNNER_TEMP/runs.json"
+          python -m ace alerts --publish --runs "$RUNNER_TEMP/runs.json"
+
+      # Fails the job if the work cannot be pushed; the next step then keeps the backups and the box
+      # registry as an artifact.
+      - name: Commit and push what changed
+        id: push
         if: ${{ always() }}
         run: |
           git config user.name "commission-audit"
           git config user.email "actions@users.noreply.github.com"
-          git add data/products reports backups
-          git diff --cached --quiet || git commit -m "Product box refresh $(date -u +%F)"
-          for i in 1 2 3 4; do git pull --rebase --autostash -q && git push && break; sleep $((i * 5)); done
+          git config merge.ace-registry.name "product-box registry merge by URL"
+          git config merge.ace-registry.driver "python -m ace.registry_merge %O %A %B"
+          tools/push.sh "Product box refresh $(date -u +%F)" data/products data/health.json data/alerts.json \
+            data/last-refresh.json data/amazon-breaker.json data/edits.csv reports backups
+
+      - name: Keep the backups and the box registry (push failed)
+        if: ${{ failure() && steps.push.outcome == 'failure' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: unpushed-work-${{ github.run_id }}
+          path: |
+            backups/
+            data/products/boxes.json
+            data/edits.csv
+          retention-days: 30

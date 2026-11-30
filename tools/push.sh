@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+# Commit the given paths and push them, or fail loudly.
+#
+#   tools/push.sh "Commit message" reports data backups
+#
+# What it does:
+#   1. stages the paths that exist and commits them (nothing to commit: still pushes earlier commits);
+#   2. fetches the remote branch and rebases onto it. data/products/boxes.json is merged by page URL
+#      (ace/registry_merge.py, registered here as the "ace-registry" merge driver; .gitattributes
+#      routes the file to it). Files every run regenerates (run records, health, alerts, pull status)
+#      keep this run's version. Any other conflict stops the attempt;
+#   3. pushes; on failure waits (5 s, 10 s, 20 s, ...) and tries again from step 2;
+#   4. exits non-zero if it could not push, so the job fails and the workflow can upload the
+#      backups and the registry as an artifact instead of losing them.
+#
+# Settings (environment): PUSH_REMOTE (origin), PUSH_BRANCH (the current branch),
+# PUSH_ATTEMPTS (5), PUSH_WAIT (5, seconds before the second attempt; doubles each time).
+set -uo pipefail
+
+if [ $# -lt 2 ]; then
+  echo "usage: tools/push.sh MESSAGE PATH..." >&2
+  exit 2
+fi
+message=$1
+shift
+
+remote=${PUSH_REMOTE:-origin}
+branch=${PUSH_BRANCH:-$(git rev-parse --abbrev-ref HEAD)}
+attempts=${PUSH_ATTEMPTS:-5}
+wait_s=${PUSH_WAIT:-5}
+python_bin=${PYTHON:-python}
+# Files the run writes from scratch every time: on a conflict this run's copy is the truth.
+regenerated="data/last-run.json data/last-refresh.json data/health.json data/alerts.json data/pull-status.json data/amazon-breaker.json"
+
+git config merge.ace-registry.name "product-box registry merge by URL"
+git config merge.ace-registry.driver "$python_bin -m ace.registry_merge %O %A %B"
+
+paths=()
+for p in "$@"; do
+  if [ -e "$p" ] || git ls-files --error-unmatch -- "$p" >/dev/null 2>&1; then paths+=("$p"); fi
+done
+if [ ${#paths[@]} -gt 0 ]; then
+  git add -A -- "${paths[@]}"
+fi
+if ! git diff --cached --quiet; then
+  git commit -q -m "$message" || { echo "push.sh: commit failed" >&2; exit 1; }
+fi
+
+# Resolve the conflicts of the rebase step that just stopped. Returns 1 if one cannot be resolved.
+resolve() {
+  local f conflicted
+  conflicted=$(git diff --name-only --diff-filter=U)
+  [ -z "$conflicted" ] && return 1
+  for f in $conflicted; do
+    if [ "$f" = "data/products/boxes.json" ]; then
+      # The driver normally merges this already; this covers a git without the driver configured.
+      local tmp
+      tmp=$(mktemp -d)
+      git show ":1:$f" >"$tmp/base" 2>/dev/null || : >"$tmp/base"
+      git show ":2:$f" >"$tmp/upstream" 2>/dev/null || : >"$tmp/upstream"
+      git show ":3:$f" >"$tmp/mine" 2>/dev/null || : >"$tmp/mine"
+      if ! "$python_bin" -m ace.registry_merge "$tmp/base" "$tmp/upstream" "$tmp/mine" "$f"; then
+        rm -rf "$tmp"
+        return 1
+      fi
+      rm -rf "$tmp"
+      git add -- "$f"
+    elif [[ " $regenerated " == *" $f "* ]]; then
+      # During a rebase "theirs" is the commit being replayed, i.e. this run's version.
+      git checkout --theirs -- "$f" 2>/dev/null || git rm -q -- "$f"
+      git add -- "$f" 2>/dev/null || true
+    else
+      echo "push.sh: cannot merge $f automatically" >&2
+      return 1
+    fi
+  done
+  return 0
+}
+
+rebase_onto_remote() {
+  git -c rebase.autoStash=true rebase -q "$remote/$branch" >/dev/null 2>&1 && return 0
+  local steps=0
+  while [ -d "$(git rev-parse --git-path rebase-merge)" ] || [ -d "$(git rev-parse --git-path rebase-apply)" ]; do
+    steps=$((steps + 1))
+    if [ $steps -gt 200 ] || ! resolve; then
+      git rebase --abort >/dev/null 2>&1
+      return 1
+    fi
+    GIT_EDITOR=true git -c core.editor=true rebase --continue >/dev/null 2>&1 || true
+  done
+  return 0
+}
+
+for i in $(seq 1 "$attempts"); do
+  if git fetch -q "$remote" "+refs/heads/$branch:refs/remotes/$remote/$branch" 2>/dev/null; then
+    if git rev-parse -q --verify "refs/remotes/$remote/$branch" >/dev/null && ! rebase_onto_remote; then
+      echo "push.sh: attempt $i: could not rebase onto $remote/$branch" >&2
+    elif git push -q "$remote" "HEAD:$branch"; then
+      echo "push.sh: pushed to $remote/$branch"
+      exit 0
+    else
+      echo "push.sh: attempt $i: push rejected" >&2
+    fi
+  else
+    # A branch the remote does not have yet: push creates it.
+    if git push -q "$remote" "HEAD:$branch" 2>/dev/null; then
+      echo "push.sh: pushed to $remote/$branch"
+      exit 0
+    fi
+    echo "push.sh: attempt $i: could not reach $remote" >&2
+  fi
+  if [ "$i" -lt "$attempts" ]; then
+    sleep "$wait_s"
+    wait_s=$((wait_s * 2))
+  fi
+done
+echo "push.sh: could not push after $attempts attempts; the commit is only on this runner" >&2
+exit 1

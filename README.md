@@ -149,6 +149,9 @@ empty is left as it is on the Worker; without `GATEWAY_GITHUB_TOKEN` ever set th
   indexable, in a sitemap and well linked
 - Pages with Amazon links and no affiliate statement of any kind, and sites where the exact
   Amazon Associates statement appears nowhere
+- Links to the owner's other affiliate programs and to affiliate networks (ClickBank, Impact,
+  ShareASale and others) without `rel="sponsored"`, and pages that name one of the owner's
+  programs without linking it where the program may be linked (see Other affiliate programs)
 - Indexation signals per sitemap: thin pages, pages that share half or more of their text with
   another page (templated or programmatic content), duplicate titles, redirects in the sitemap
 - Every run after the first: what changed since the previous report, including pages that

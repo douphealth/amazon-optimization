@@ -9,6 +9,7 @@ from datetime import date
 from pathlib import Path
 
 from . import amazon, bing, changes, config, crawl, data, fixer, fixes, ga4, gcp, gsc, indexnow, products, report, score, site
+from . import ledger
 from .page import Page
 from .config import norm_url
 
@@ -88,7 +89,8 @@ def cmd_fix(cfg, args) -> None:
         picker.known = set()  # re-render registered boxes too (e.g. after a design change)
     actions = fixer.run(cfg, _scored(cfg, args), args.out, apply=args.apply, sites=args.site, limit=args.limit,
                         require_login=args.only_with_login, picker=picker,
-                        registry=products.REGISTRY if picker else None, max_minutes=args.max_minutes, pause=args.pause)
+                        registry=products.REGISTRY if picker else None, max_minutes=args.max_minutes, pause=args.pause,
+                        edits=ledger.EDITS)
     if picker:
         print(f"Creators API calls: {picker.client.calls}")
     print(fixer.summarize(actions))
@@ -114,7 +116,7 @@ def cmd_refresh_boxes(cfg, args) -> None:
             picker.client.get_items(sorted(asins), tag)
         except amazon.AmazonError as exc:
             print(f"getItems for {tag}: {exc}")
-    stale = []
+    stale, current = [], []
     for url, rec in live_boxes.items():
         if args.site and rec["site"] not in args.site:
             continue
@@ -140,11 +142,15 @@ def cmd_refresh_boxes(cfg, args) -> None:
             print(f"{url}: {', '.join(reasons)}")
             site = cfg.site(rec["site"])
             stale.append(score.Row(site=site, page=Page(url=url, status=200, has_box=True, h1=rec.get("title", "")), gsc=None))
+        else:
+            current.append(url)
     print(f"{len(live_boxes)} boxes checked, {len(stale)} to rebuild, {unknown} could not be checked, {picker.client.calls} Creators API calls")
+    if args.apply:  # the registry's `checked`: the last day each box was confirmed current
+        ledger.mark_checked(products.REGISTRY, current)
     if stale:
         picker.known -= {r.page.url for r in stale}  # these are exactly the boxes to rebuild
         actions = fixer.run(cfg, stale, args.out, apply=args.apply, require_login=args.only_with_login,
-                            picker=picker, registry=products.REGISTRY, max_minutes=args.max_minutes)
+                            picker=picker, registry=products.REGISTRY, max_minutes=args.max_minutes, edits=ledger.EDITS)
         print(fixer.summarize(actions))
         _fail_if_mostly_errors(actions, "refresh-boxes")
     if live_boxes and unknown > len(live_boxes) / 2:
@@ -256,6 +262,14 @@ def cmd_pull(cfg, args) -> None:
         raise SystemExit(f"pull finished with problems in: {', '.join(problems)}")
 
 
+def cmd_ledger(cfg, args) -> None:
+    """Show the edit ledger; with --backfill, first add the edits made before it existed."""
+    if args.backfill:
+        added = ledger.backfill(ledger.EDITS, Path("reports"), Path("backups"), registry=products.REGISTRY)
+        print(f"{len(added)} rows added to {ledger.EDITS}")
+    print(ledger.summary(ledger.load(ledger.EDITS)))
+
+
 def main(argv=None) -> None:
     parser = argparse.ArgumentParser(prog="ace", description=__doc__)
     parser.add_argument("--config", default="sites.yaml")
@@ -270,6 +284,7 @@ def main(argv=None) -> None:
         ("refresh-boxes", cmd_refresh_boxes, "rebuild product boxes whose products went out of stock or changed (dry run unless --apply)"),
         ("submit", cmd_submit, "send new and changed pages to search engines via IndexNow (dry run unless --apply)"),
         ("site", cmd_site, "build the static dashboard from the latest report"),
+        ("ledger", cmd_ledger, "show the edit ledger (data/edits.csv); --backfill adds edits from fix logs and backups"),
     ]:
         p = sub.add_parser(name, help=help_text)
         p.set_defaults(fn=fn)
@@ -286,6 +301,7 @@ def main(argv=None) -> None:
         p.add_argument("--max-minutes", type=float, help="fix/refresh-boxes: stop taking new pages after this long, so the run can still commit")
         p.add_argument("--rebuild-boxes", action="store_true", help="fix: also rebuild product boxes that are already live")
         p.add_argument("--sources", help="pull: comma-separated subset of gsc,bing,ga4,inspect (default: all)")
+    sub.choices["ledger"].add_argument("--backfill", action="store_true", help="add rows from reports/*/fix-log.csv and backups/")
     args = parser.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(line_buffering=True)  # progress shows up live in CI logs

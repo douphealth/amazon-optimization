@@ -9,7 +9,8 @@ What it will do, and nothing else:
 
 Safety: dry run unless apply=True; only the post body is edited; the previous body is saved to
 backups/ and WordPress keeps it as a revision; a post is skipped if the edit would shrink it by
-more than 10%; after saving, the live page is fetched again and re-audited.
+more than 10%; after saving, the live page is fetched again and re-audited. Every save is
+appended to the edit ledger (data/edits.csv, see ace/ledger.py).
 """
 from __future__ import annotations
 
@@ -23,7 +24,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from . import crawl, fixes, products, transform
+from . import crawl, fixes, ledger, products, transform
 from .config import Config
 from .score import Row, page_issues
 from .wp import NoAccess, WordPress, auth_for
@@ -142,8 +143,10 @@ def run(
     limit: int | None = None, backups: Path = Path("backups"), pause: float = 0.5,
     require_login: bool = False,
     wp_factory=WordPress, verify=crawl.audit_url, log=print, picker=None, registry: Path | None = None,
-    max_minutes: float | None = None,
+    max_minutes: float | None = None, edits: Path | None = None,
 ) -> list[Action]:
+    """Plan, apply and verify the fixes. With `edits` (the ledger, data/edits.csv), every save is
+    appended to it, one row per kind of change."""
     actions = plan(cfg, rows, sites, picker)
     if require_login:  # unattended runs: leave sites alone unless their login is configured
         actions = [a for a in actions if auth_for(a.row.site.domain)]
@@ -216,6 +219,12 @@ def run(
         targeted = set().union(*(CLEARS[f] for f in action.fixes))
         action.remaining = sorted(targeted & set(page_issues(live, site, cfg)[0])) if live.status == 200 else ["live page did not load"]
         action.status = "fixed" if not action.remaining else "saved_but_live_page_unchanged"
+        if edits is not None and ledger.saved(action.status):
+            try:
+                ledger.record(edits, ledger.rows_for(site.domain, url, action.post_id, action.status, action.detail, out.name,
+                                                     asins=[p.item.asin for p in action.products], remaining=action.remaining))
+            except OSError as exc:  # the save itself happened: never stop the run over the ledger
+                log(f"[{site.domain}] could not append to the edit ledger: {exc}")
         if action.products and registry is not None:
             record_box(registry, action, out.name)
         elif registry is not None and "box_removed_by_editor_left_out" in action.detail:
@@ -253,8 +262,12 @@ def record_box(path: Path, action: Action, run: str) -> None:
 
 def _record_box(path: Path, action: Action, run: str) -> None:
     reg = products.load_registry(path)
+    previous = reg.get(action.row.page.url) or {}
+    day = ledger.today()
     reg[action.row.page.url] = {
         "site": action.row.site.domain, "post_id": action.post_id, "run": run,
+        # placed: the day this box first went live (kept on later rebuilds); checked: the last day the engine confirmed it
+        "placed": previous.get("placed") or day, "checked": day,
         "title": action.row.page.h1 or action.row.page.title,
         "asins": [p.item.asin for p in action.products], "sources": [p.source for p in action.products],
         # fingerprints, not Amazon's text or image URLs: the public repo keeps no product content

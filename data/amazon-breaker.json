@@ -1,17 +1,23 @@
 {
  "command": "fix",
- "run": "2026-11-28",
- "run_id": "",
+ "run": "2026-11-30",
+ "run_id": "46467622307",
  "date": "2026-11-30",
- "written": "2026-11-30T15:59:27+00:00",
+ "written": "2026-11-30T17:10:04+00:00",
  "credentials": true,
- "creators_calls": 0,
+ "creators_calls": 143,
  "failures_in_a_row": 0,
  "breaker_tripped": false,
  "commands": {
+  "plan-new": {
+   "credentials": true,
+   "creators_calls": 13,
+   "failures_in_a_row": 0,
+   "breaker_tripped": false
+  },
   "fix": {
    "credentials": true,
-   "creators_calls": 0,
+   "creators_calls": 130,
    "failures_in_a_row": 0,
    "breaker_tripped": false
   }

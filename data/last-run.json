@@ -1,9 +1,9 @@
 {
- "run_number": 7,
- "url": "https://github.com/douphealth/amazon-optimization/actions/runs/46432010989",
- "event": "workflow_dispatch",
+ "run_number": 8,
+ "url": "https://github.com/douphealth/amazon-optimization/actions/runs/46467622307",
+ "event": "schedule",
  "workflow": "Weekly commission audit",
- "finished": "2026-11-30T14:09:39+00:00",
+ "finished": "2026-11-30T17:10:09+00:00",
  "audit": "success",
  "shortlinks": "success",
  "pull": "success",
@@ -21,5 +21,5 @@
   "submit": "ran"
  },
  "did_work": true,
- "last_scheduled": null
+ "last_scheduled": "2026-11-30T17:10:09+00:00"
 }

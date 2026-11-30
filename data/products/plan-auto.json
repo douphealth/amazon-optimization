@@ -41,48 +41,6 @@
    "reasons": []
   }
  },
- "gearuptofit.com/compare/adidas-boston-13-vs-adidas-adios-pro-4": {
-  "url": "https://gearuptofit.com/compare/adidas-boston-13-vs-adidas-adios-pro-4/",
-  "box": true,
-  "topic": "adidas boston 13 vs adidas adios pro 4",
-  "why": "auto: from title",
-  "picks": [
-   {
-    "keywords": "adidas boston 13",
-    "index": "All",
-    "must": [
-     "adidas",
-     "boston 13"
-    ],
-    "avoid": [
-     "compatible",
-     "replacement",
-     "protector"
-    ],
-    "role": ""
-   },
-   {
-    "keywords": "adidas adios pro 4",
-    "index": "All",
-    "must": [
-     "adidas",
-     "adios",
-     "pro 4"
-    ],
-    "avoid": [
-     "compatible",
-     "replacement",
-     "protector"
-    ],
-    "role": ""
-   }
-  ],
-  "source": "auto",
-  "critic": {
-   "passed": true,
-   "reasons": []
-  }
- },
  "gearuptofit.com/fitness-and-health-calculators/weight-loss-calculation-tool": {
   "url": "https://gearuptofit.com/fitness-and-health-calculators/weight-loss-calculation-tool/",
   "box": false,
@@ -366,6 +324,32 @@
    "reasons": []
   }
  },
+ "gearuptofit.com/review/best-running-shoes-for-flat-feet": {
+  "url": "https://gearuptofit.com/review/best-running-shoes-for-flat-feet/",
+  "box": true,
+  "topic": "running shoes for flat feet",
+  "why": "auto: from title",
+  "picks": [
+   {
+    "keywords": "Running Shoes for Flat Feet",
+    "index": "Shoes",
+    "must": [
+     "shoe"
+    ],
+    "avoid": [
+     "kids",
+     "insole",
+     "lace"
+    ],
+    "role": ""
+   }
+  ],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
  "gearuptofit.com/review/hoka-skyward-x-2": {
   "url": "https://gearuptofit.com/review/hoka-skyward-x-2/",
   "box": true,
@@ -567,20 +551,9 @@
  "micegoneguide.com/verified-mouse-control-tools-safety-gear": {
   "url": "https://micegoneguide.com/verified-mouse-control-tools-safety-gear/",
   "box": true,
-  "topic": "enclosed mouse traps",
+  "topic": "copper mesh rodent exclusion sealant",
   "why": "auto: from page's Amazon searches, link text",
   "picks": [
-   {
-    "keywords": "enclosed mouse traps",
-    "index": "ToolsAndHomeImprovement",
-    "must": [
-     "trap"
-    ],
-    "avoid": [
-     "bait refill"
-    ],
-    "role": ""
-   },
    {
     "keywords": "copper mesh rodent exclusion sealant",
     "index": "ToolsAndHomeImprovement",
@@ -597,6 +570,17 @@
      "glove"
     ],
     "avoid": [],
+    "role": ""
+   },
+   {
+    "keywords": "enclosed mouse traps",
+    "index": "ToolsAndHomeImprovement",
+    "must": [
+     "trap"
+    ],
+    "avoid": [
+     "bait refill"
+    ],
     "role": ""
    }
   ],

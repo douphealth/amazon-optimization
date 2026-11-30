@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -256,3 +257,271 @@ def test_the_repository_build_passes_its_checks(tmp_path, monkeypatch):
     from ace import config
     data = site.build_data(config.load("sites.yaml"))
     assert isinstance(site.validate(data), list)
+
+
+# ---------- app.js: nothing reads D before data.json has loaded ----------
+
+JS_KEYWORDS_BEFORE_REGEX = {"return", "typeof", "case", "in", "of", "void", "delete", "throw", "else", "new", "instanceof", "yield", "await"}
+
+
+def js_code_only(js: str) -> str:
+    """The script with comments, string text, template text and regex literals blanked out (same
+    length, newlines kept). Template ${...} expressions stay, since they run."""
+    out = list(js)
+    i, n = 0, len(js)
+    stack: list[str] = []  # "brace" or "tpl" for each open { in code
+
+    def blank(a, b):
+        for k in range(a, b):
+            if out[k] != "\n":
+                out[k] = " "
+
+    def template(k):  # k is just after an opening backtick or the } closing a ${...}; returns (resume at, opened ${)
+        start = k
+        while k < n:
+            if js[k] == "\\":
+                k += 2
+                continue
+            if js[k] == "`":
+                blank(start, k)
+                return k + 1, False
+            if js[k] == "$" and k + 1 < n and js[k + 1] == "{":
+                blank(start, k)
+                return k + 2, True
+            k += 1
+        blank(start, n)
+        return n, False
+
+    def regex_allowed(k):
+        j = k - 1
+        while j >= 0 and out[j] in " \t\r\n":
+            j -= 1
+        if j < 0 or out[j] in "(,=:[!&|?{};+-*%<>~^":
+            return True
+        word = re.search(r"([A-Za-z_$][\w$]*)$", "".join(out[max(0, j - 11):j + 1]))
+        return bool(word and word.group(1) in JS_KEYWORDS_BEFORE_REGEX)
+
+    while i < n:
+        c = js[i]
+        if c == "/" and js[i + 1:i + 2] == "/":
+            j = js.find("\n", i)
+            j = n if j < 0 else j
+            blank(i, j)
+            i = j
+        elif c == "/" and js[i + 1:i + 2] == "*":
+            j = js.find("*/", i + 2)
+            j = n if j < 0 else j + 2
+            blank(i, j)
+            i = j
+        elif c in "'\"":
+            j = i + 1
+            while j < n and js[j] != c:
+                j += 2 if js[j] == "\\" else 1
+            blank(i + 1, j)
+            i = j + 1
+        elif c == "`":
+            i, opened = template(i + 1)
+            if opened:
+                stack.append("tpl")
+        elif c == "/" and regex_allowed(i):
+            k, in_class = i + 1, False
+            while k < n:
+                ch = js[k]
+                if ch == "\\":
+                    k += 2
+                    continue
+                if ch == "[":
+                    in_class = True
+                elif ch == "]":
+                    in_class = False
+                elif ch == "/" and not in_class:
+                    break
+                k += 1
+            blank(i + 1, k)
+            i = k + 1
+        elif c == "{":
+            stack.append("brace")
+            i += 1
+        elif c == "}":
+            if stack and stack.pop() == "tpl":
+                i, opened = template(i + 1)
+                if opened:
+                    stack.append("tpl")
+            else:
+                i += 1
+        else:
+            i += 1
+    return "".join(out)
+
+
+def top_level_d_reads(js: str) -> list[str]:
+    """Statements directly inside the script's outer function that read D.something while the
+    script loads, i.e. not inside a function or an arrow function. A heuristic, not a parser:
+    a statement is flagged when D. (or D[ / D?.) comes before any => or function keyword in it."""
+    code = js_code_only(js)
+    start = code.index("{") + 1  # the body of the outer (() => { ... })()
+    found, depth, paren, stmt_start = [], 0, 0, start
+    d_read = re.compile(r"(?<![\w$.])D\s*(?:\.|\?\.|\[)")
+    fn = re.compile(r"=>|\bfunction\b")
+
+    def check(a, b):
+        text = code[a:b]
+        stripped = text.strip()
+        if not stripped or stripped.startswith(("function", "async function")):
+            return
+        m = d_read.search(text)
+        if m and not fn.search(text[:m.start()]):
+            line = code.count("\n", 0, a + m.start()) + 1
+            found.append(f"line {line}: {js.splitlines()[line - 1].strip()[:120]}")
+
+    for k in range(start, len(code)):
+        c = code[k]
+        if c == "{":
+            depth += 1
+        elif c == "}":
+            if depth == 0:  # the end of the outer function
+                check(stmt_start, k)
+                break
+            depth -= 1
+            if depth == 0 and paren == 0 and code[stmt_start:k].strip().startswith(("function", "async function")):
+                check(stmt_start, k + 1)
+                stmt_start = k + 1
+        elif c in "([":
+            paren += 1
+        elif c in ")]":
+            paren -= 1
+        elif c == ";" and depth == 0 and paren == 0:
+            check(stmt_start, k)
+            stmt_start = k + 1
+    return found
+
+
+def test_the_top_level_d_scan_finds_reads_and_ignores_functions():
+    bad = ('(() => {\n"use strict";\nlet D;\nconst a = D.sites.length;\nconst f = () => D.sites;\nfunction g() { return D.pages; }\n'
+           'const re = /[{"]/g, s = "D.not code {", t = `x ${D.notes.length} y`;\nh.after = route => D.x;\n'
+           'fetch("x").then(d => { D = d; D.y; });\nconst q = x / 2, r = D?.z;\n})();\n')
+    assert [f.split(":")[0] for f in top_level_d_reads(bad)] == ["line 4", "line 7", "line 10"]
+
+
+def test_app_js_reads_no_data_at_load_time():
+    js = (site.ASSETS / "app.js").read_text()
+    assert top_level_d_reads(js) == []
+
+
+def test_app_js_defaults_cover_every_section_the_build_writes(repo):
+    js = (site.ASSETS / "app.js").read_text()
+    block = re.search(r"const DEFAULTS = \{(.*?)\};", js, re.S).group(1)
+    defaults = set(re.findall(r"(\w+):", block))
+    data = site.build_data(**repo(optional=True))
+    assert set(data) <= defaults, set(data) - defaults
+    assert set(dashdata.REQUIRED) | set(dashdata.OPTIONAL) <= defaults
+
+
+# ---------- in a real browser ----------
+
+def _browser():
+    """(node, NODE_PATH) when Node.js and Playwright are installed, else skip."""
+    import shutil
+    import subprocess
+    node = shutil.which("node")
+    roots = [ROOT / "node_modules"]
+    if shutil.which("npm"):
+        roots.insert(0, Path(subprocess.run(["npm", "root", "-g"], capture_output=True, text=True).stdout.strip()))
+    found = next((r for r in roots if (r / "playwright").exists()), None)
+    if not node or not found:
+        pytest.skip("Node.js with Playwright is not installed")
+    return node, str(found)
+
+
+def _serve_and_run(folder: Path, script: Path, *args: str):
+    import functools
+    import http.server
+    import os
+    import subprocess
+    import threading
+    node, node_path = _browser()
+
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=str(folder)))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        return subprocess.run([node, str(script), f"http://127.0.0.1:{server.server_port}", *args], capture_output=True, text=True,
+                              timeout=240, env={**os.environ, "NODE_PATH": node_path, "NODE_NO_WARNINGS": "1"})
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+@pytest.mark.parametrize("optional", [False, True], ids=["without-optional-files", "with-optional-files"])
+def test_smoke_on_fixture(repo, tmp_path, optional):
+    _browser()
+    out = site.build(tmp_path / "dist", **repo(optional=optional))
+    result = _serve_and_run(out, ROOT / "tests" / "dashboard_smoke.cjs")
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_smoke_on_a_data_file_from_before_the_optional_sections(repo, tmp_path):
+    """A data.json written by an older build (no optional sections, sites without newer fields)
+    still renders: the defaults fill every gap."""
+    _browser()
+    out = site.build(tmp_path / "dist", **repo(optional=False))
+    data = json.loads((out / "data.json").read_text())
+    for key in ("alerts", "health", "lift", "edits", "removed_boxes", "action_packs", "product_boxes", "box_plan", "trend", "last_run"):
+        data.pop(key, None)
+    for s in data["sites"]:
+        for key in ("onelink", "trend", "sitemaps", "ga_sources", "coverage", "history"):
+            s.pop(key, None)
+    (out / "data.json").write_text(json.dumps(data))
+    result = _serve_and_run(out, ROOT / "tests" / "dashboard_smoke.cjs")
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+ISOLATION = r"""
+const { chromium } = require('playwright');
+(async () => {
+  const b = await chromium.launch(); const p = await b.newPage();
+  await p.route('https://api.github.com/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"workflow_runs":[]}' }));
+  const out = {};
+  for (const hash of ['', '#/activity']) {
+    await p.goto(process.argv[2] + '/' + hash); await p.waitForSelector('h1');
+    out[hash || 'overview'] = { h1: await p.textContent('h1'), errors: await p.$$eval('.card.error', e => e.map(x => x.textContent)),
+                                cards: await p.$$eval('section.card, a.card', e => e.length) };
+  }
+  console.log(JSON.stringify(out)); await b.close();
+})().catch(e => { console.error(e); process.exit(1); });
+"""
+
+
+def test_one_broken_card_does_not_blank_the_view(repo, tmp_path):
+    """Data that breaks a card (a search trend without its series, an unreadable lift record) shows
+    that card's inline error; the rest of the view still renders."""
+    _browser()
+    out = site.build(tmp_path / "dist", **repo(optional=True))
+    data = json.loads((out / "data.json").read_text())
+    data["trend"] = {"dates": ["2026-11-01", "2026-11-02"]}  # no google/bing series: the chart card throws
+    data["lift"]["edits"].append(None)  # an unreadable lift record: the cards that list lift records throw
+    (out / "data.json").write_text(json.dumps(data))
+    script = tmp_path / "isolation.cjs"
+    script.write_text(ISOLATION)
+    result = _serve_and_run(out, script)
+    assert result.returncode == 0, result.stderr
+    seen = json.loads(result.stdout.strip().splitlines()[-1])
+    overview, activity = seen["overview"], seen["#/activity"]
+    assert overview["h1"] == "Overview" and overview["cards"] > 8, overview
+    assert sorted(e.split(":")[0].strip() for e in overview["errors"]) == ["After the edits", "Search clicks per day"], overview["errors"]
+    assert activity["h1"] == "Activity" and activity["cards"] > 3, activity
+    assert sorted(e.split(":")[0].strip() for e in activity["errors"]) == ["After the edits", "Changes made to pages"], activity["errors"]
+
+
+def test_smoke_fails_on_a_broken_card(repo, tmp_path):
+    """The smoke test is not satisfied by an inline error card: CI must notice a broken card."""
+    _browser()
+    out = site.build(tmp_path / "dist", **repo(optional=True))
+    data = json.loads((out / "data.json").read_text())
+    data["trend"] = {"dates": ["2026-11-01"]}
+    (out / "data.json").write_text(json.dumps(data))
+    result = _serve_and_run(out, ROOT / "tests" / "dashboard_smoke.cjs")
+    assert result.returncode == 1 and "error card on overview: Search clicks per day" in result.stderr, result.stdout + result.stderr

@@ -64,7 +64,7 @@ const LINE = {
 };
 const icon = (name, cls = "") => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LINE[name] || LINE.dot}</svg>`;
 const status = (sev, text) => `<span class="st ${sev}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[sev] || ICON.info}</svg>${esc(text ?? SEV_LABEL[sev])}</span>`;
-const ext = (href, text, cls = "btn") => `<a class="${cls}" href="${esc(href)}" target="_blank" rel="noopener">${esc(text)}${icon("ext")}</a>`;
+const ext = (href, text, cls = "btn") => `<a class="${cls}" href="${esc(href)}" target="_blank" rel="noopener">${esc(text)}${icon("ext", "ico")}</a>`;
 const tipAttr = html => `data-tip="${esc(html)}" tabindex="0"`;
 
 const FIX_LABEL = {
@@ -76,14 +76,50 @@ const FIX_LABEL = {
 };
 const GROUPS = [["money", "Costs clicks or commission"], ["indexing", "Indexing"], ["search", "Search appearance"]];
 
-let D, P, QUEUE, FIXED, BY, LINKS, QUERIES, RUNS = null;
+let D, P, QUEUE, FIXED, BY, LINKS, QUERIES, REGRESS = new Map(), RUNS = null;
 const CHARTS = {};
 let DONE = store.get("ace-queue-done", {});
 
+/* ---------- guards ----------
+   D is filled in only after data.json has loaded, so nothing outside a function may read it.
+   Every section the build may leave out has an empty default here, and every card is drawn
+   through part(): a card that fails shows an inline error instead of blanking the whole view. */
+const DEFAULTS = {
+  generated: "", previous: null, repository: "", repository_public: null, auto_fix: [], box_min_clicks: 1, schedule: "",
+  history: [], trend: {}, coverage_advice: {}, last_run: null, pull_status: null, drafts: {}, boxes: {},
+  product_boxes: {}, box_plan: {}, sites: [], cols: [], pages: [], issues: {}, attention: [], fixes: [], submissions: [], notes: [],
+  alerts: null, health: null, lift: null, edits: [], removed_boxes: {}, action_packs: [],
+};
+const SITE_DEFAULTS = {
+  domain: "", name: "", pages: 0, ok: 0, with_links: 0, links: 0, early: 0, late: 0, to_fix: 0, ga_clicks: 0, issues: {},
+  tags_seen: {}, expected_tags: [], history: [], coverage: {}, ga_sources: [], sitemaps: [], trend: {}, prev: null, ga: null,
+  ga_health: null, onelink: null, wordpress: true, has_gsc: false, has_bing: false, has_ga: false, google_inspected: 0,
+  google_indexed: 0, submitted: 0,
+};
+/* Fill in what is missing, null or of the wrong shape; keep everything else as the build wrote it. */
+function withDefaults(obj, defs) {
+  const out = obj && typeof obj === "object" && !Array.isArray(obj) ? obj : {};
+  for (const [k, v] of Object.entries(defs)) {
+    const have = out[k], wrong = v !== null && have != null && (Array.isArray(v) !== Array.isArray(have) || typeof v !== typeof have);
+    if (have === undefined || (have === null && v !== null) || wrong) out[k] = v && typeof v === "object" ? JSON.parse(JSON.stringify(v)) : v;
+  }
+  return out;
+}
+function safe(fn, fallback = "") {
+  try { return fn(); } catch (e) { console.error(e); return typeof fallback === "function" ? fallback(e) : fallback; }
+}
+const errorCard = (title, e) => `<section class="card error" role="alert"><div class="bd flush">${status("warning", `${title}: could not be shown`)}<p class="muted small" style="margin-top:6px">${esc((e && e.message) || e)}. The rest of the page is unaffected; rebuilding with <code>python -m ace site</code> usually fixes it.</p></div></section>`;
+const part = (title, fn) => safe(fn, e => errorCard(title, e));
+
 /* ---------- data ---------- */
 function prepare(data) {
-  D = data;
-  Object.values(D.issues).forEach(i => (i.label = i.label.charAt(0).toUpperCase() + i.label.slice(1)));
+  D = withDefaults(data, DEFAULTS);
+  D.sites = D.sites.map(s => withDefaults(s, SITE_DEFAULTS));
+  if (D.alerts) withDefaults(D.alerts, { generated: "", alerts: [] });
+  if (D.health) { withDefaults(D.health, { generated: "", run: {}, did_work: true, breaker_tripped: false, stale_sources: [], creators_calls: 0 }); withDefaults(D.health.run, { workflow: "", event: "", steps: {} }); }
+  if (D.lift) withDefaults(D.lift, { generated: "", data_through: {}, edits: [], cohorts: [] });
+  Object.entries(D.issues).forEach(([code, i]) => { const l = String(i.label || code.replace(/_/g, " ")); i.label = l.charAt(0).toUpperCase() + l.slice(1); });
+  REGRESS = new Map((D.lift ? D.lift.edits : []).filter(e => e && e.status === "regression").sort((a, b) => String(a.date).localeCompare(String(b.date))).map(e => [e.url, e]));
   P = D.pages.map(row => {
     const p = {};
     D.cols.forEach((c, i) => (p[c] = row[i]));
@@ -98,14 +134,20 @@ function prepare(data) {
     return p;
   });
   BY = new Map(P.map(p => [p.url, p]));
-  QUEUE = P.filter(p => p.score > 0).sort((a, b) => b.score - a.score);
+  // A page whose search clicks fell after an edit goes back on the queue, at the top, even if the engine fixed it.
+  QUEUE = P.filter(p => p.score > 0 || REGRESS.has(p.url)).sort((a, b) => REGRESS.has(b.url) - REGRESS.has(a.url) || b.score - a.score);
   FIXED = new Map(D.fixes.map(f => [f.url, f]));
+  // The edit ledger also records the daily box refresh: a page it shows as edited counts as fixed too.
+  D.edits.filter(e => FIX_CHANGES.has(e.change) && !FIXED.has(e.url)).forEach(e =>
+    FIXED.set(e.url, { url: e.url, site: e.site, status: "fixed", changes: e.change + (e.asins ? " | " + e.asins : ""), date: e.date, source: "ledger" }));
   D.sites.forEach((s, i) => { s.worst = Math.min(4, ...P.filter(p => p.site === i && p.fix).map(p => p.sev)); });
 }
 const issue = code => D.issues[code] || { label: code.replace(/_/g, " "), severity: "info", action: "", group: "search" };
 const gh = path => (D.repository ? `https://github.com/${D.repository}${path}` : "");
 const slugOf = p => { try { return new URL(p.url).pathname.replace(/^\/|\/$/g, "").replace(/\//g, "__") || "home"; } catch { return "home"; } };
-const handled = p => FIXED.get(p.url)?.status === "fixed" || !!DONE[p.url];
+const FIX_CHANGES = new Set(["box_added", "box_updated", "rel_added", "disclosure_added", "blocked_repointed"]);
+const engineFixed = p => FIXED.get(p.url)?.status === "fixed" && !REGRESS.has(p.url);
+const handled = p => engineFixed(p) || !!DONE[p.url];
 
 /* How a finding gets resolved on a given site: by the engine, or by hand. */
 function handling(code, s) {
@@ -131,7 +173,7 @@ const VIEWS = { overview, site, pages, queue, findings, activity, notes, control
 const NAV = [["overview", "Overview"], ["queue", "Work queue"], ["findings", "Findings"], ["pages", "Pages"], ["activity", "Activity"], ["notes", "Notes"], ["controls", "Controls"]];
 
 function nav(route) {
-  const count = { queue: QUEUE.filter(p => !handled(p)).length, findings: Object.keys(D.issues).filter(c => issue(c).to_fix && total(c)).length, pages: P.length, activity: D.fixes.length };
+  const count = { queue: QUEUE.filter(p => !handled(p)).length, findings: Object.keys(D.issues).filter(c => issue(c).to_fix && total(c)).length, pages: P.length, activity: D.edits.length || D.fixes.length };
   const item = (href, key, label, n, current, cls = "") =>
     `<a${cls ? ` class="${cls}"` : ""} href="#/${href}"${current ? ' aria-current="page"' : ""}>${icon(key)}<span>${esc(label)}</span>${n != null ? `<span class="count">${num(n)}</span>` : ""}</a>`;
   $("#nav").innerHTML = NAV.map(([k, l]) => item(k, k, l, count[k], route.name === k)).join("") + `<div class="nav-h">Sites</div>` +
@@ -140,14 +182,14 @@ function nav(route) {
 
 function render() {
   const route = parse(), key = route.name + "/" + route.arg;
-  nav(route);
-  const fn = VIEWS[route.name] || overview;
-  view.innerHTML = fn(route) || "";
-  if (fn.after) fn.after(route);
-  drawCharts();
+  safe(() => nav(route));
+  const fn = VIEWS[route.name] || overview, title = (NAV.find(n => n[0] === route.name) || [, "Overview"])[1];
+  view.innerHTML = safe(() => fn(route) || "", e => head(title, "") + errorCard("This view", e));
+  if (fn.after) safe(() => fn.after(route), e => view.insertAdjacentHTML("beforeend", errorCard("Part of this view", e)));
+  safe(drawCharts);
   if (render.last !== key) { window.scrollTo(0, 0); view.classList.remove("fade"); void view.offsetWidth; view.classList.add("fade"); render.last = key; }
   document.title = ($("h1", view)?.textContent || "Overview") + " · Commission Engine";
-  paintRuns();
+  safe(paintRuns);
 }
 
 /* ---------- building blocks ---------- */
@@ -208,7 +250,7 @@ function loadRuns() {
     .then(r => (r.ok ? r.json() : Promise.reject(new Error(r.status === 404 ? "private" : "unavailable"))))
     .then(j => { RUNS = j.workflow_runs || []; })
     .catch(e => { RUNS = e.message === "private" ? "private" : "unavailable"; })
-    .finally(() => { paintRuns(); nav(parse()); });
+    .finally(() => { safe(paintRuns); safe(() => nav(parse())); });
 }
 function runState(r) {
   if (r.status !== "completed") return ["info", r.status === "queued" ? "Queued" : "Running now"];
@@ -293,7 +335,10 @@ function niceMax(v) {
   return step * 4;
 }
 function drawCharts() {
-  $$(".chart[data-chart]", view).forEach(el => {
+  $$(".chart[data-chart]", view).forEach(el => safe(() => drawChart(el), e => (el.innerHTML = `<p class="muted small">The chart could not be drawn (${esc(e.message)}).</p>`)));
+}
+function drawChart(el) {
+  {
     const tr = CHARTS[el.dataset.chart];
     if (!tr) return;
     const W = Math.max(280, el.clientWidth), H = 230, L = 40, R = 64, T = 14, B = 26, iw = W - L - R, ih = H - T - B;
@@ -337,10 +382,77 @@ function drawCharts() {
     el.onkeydown = e => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); show(at() + (e.key === "ArrowRight" ? 1 : -1)); } };
     el.onfocus = () => show(at());
     el.onblur = hide;
-  });
+  }
 }
 let resizeT;
 addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(drawCharts, 150); });
+
+/* ---------- optional signals: alerts, run health, lift after edits, OneLink, action packs ----------
+   Each reads a section the build only writes when its file exists; with the file absent they draw nothing. */
+const alertList = list => `<ul class="attn">${list.map(a => `<li>${status(a.severity === "critical" ? "critical" : a.severity === "warning" ? "warning" : "info")}<b>${esc(a.title)}</b><span class="detail">${esc(a.body)}${a.since ? ` <span class="small">Since ${day(a.since)}.</span>` : ""}${(a.urls || []).length ? `<span class="urls">${a.urls.slice(0, 6).map(u => BY.has(u) ? `<a href="#" data-open="${esc(u)}">${esc(BY.get(u).path)}</a>` : `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\//, ""))}</a>`).join("")}${a.urls.length > 6 ? `<span class="muted">and ${num(a.urls.length - 6)} more</span>` : ""}</span>` : ""}</span></li>`).join("")}</ul>`;
+const openAlerts = () => (D.alerts ? D.alerts.alerts : []);
+function alertBanner() {
+  const urgent = openAlerts().filter(a => a.severity !== "info");
+  if (!urgent.length) return "";
+  const worst = urgent.some(a => a.severity === "critical") ? "critical" : "warning";
+  return `<section class="card banner ${worst}" aria-label="Alerts"><div class="bd flush"><div class="hd2">${status(worst, plural(urgent.length, "open alert"))}<a class="btn sm" href="#/findings">All alerts</a></div>${alertList(urgent)}</div></section>`;
+}
+const STEP_STATE = v => (/^failed/.test(v) ? ["critical", "Failed"] : /^skipped/.test(v) ? ["warning", "Skipped"] : v === "ran" ? ["good", "Ran"] : ["info", v || "Unknown"]);
+function healthRows() {
+  const h = D.health;
+  if (!h) return "";
+  const steps = Object.entries(h.run.steps), ran = steps.filter(([, v]) => v === "ran").length;
+  return `<div><dt>What the last run did</dt><dd>${h.did_work ? status("good", "Did real work") : status("warning", "Did nothing")}<span class="muted small">${num(ran)} of ${plural(steps.length, "step")} ran${h.generated ? ` · ${esc(ago(h.generated))}` : ""}</span>
+    ${h.breaker_tripped ? status("critical", "Amazon breaker tripped") : ""}${h.stale_sources.length ? status("warning", "Stale: " + h.stale_sources.join(", ")) : ""}</dd></div>`;
+}
+function healthCard() {
+  const h = D.health;
+  if (!h) return "";
+  const steps = Object.entries(h.run.steps);
+  const rows = steps.map(([name, v]) => { const [sev, text] = STEP_STATE(v); const why = v.replace(/^(skipped|failed):?\s*/, ""); return `<tr><td>${esc(name)}</td><td>${status(sev, text)}</td><td class="muted">${v === "ran" ? "" : esc(why)}</td></tr>`; }).join("");
+  return card("What the last run actually did", `<div class="kv" style="margin-bottom:12px"><span>${h.did_work ? status("good", "Did real work") : status("warning", "Did nothing")}</span>${h.run.workflow ? `<span>Workflow <b>${esc(h.run.workflow)}</b></span>` : ""}${h.run.event ? `<span>Trigger <b>${esc(h.run.event)}</b></span>` : ""}<span><b>${num(h.creators_calls)}</b> Creators API calls</span>${h.breaker_tripped ? `<span>${status("critical", "Amazon breaker tripped")} <span class="muted small">the run stopped calling Amazon</span></span>` : ""}${h.stale_sources.length ? `<span>${status("warning", "Stale data: " + h.stale_sources.join(", "))}</span>` : ""}</div>` +
+    (steps.length ? `<div class="scroll"><table><thead><tr><th>Step</th><th>Result</th><th>Why</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="muted">The run recorded no steps.</p>`),
+    h.generated ? `Recorded ${esc(ago(h.generated))}` : "");
+}
+const LIFT_STATE = { pending: ["info", "Waiting for data"], insufficient_data: ["info", "Too little data"], no_change: ["info", "No clear change"], improved: ["good", "Improved"], regression: ["critical", "Fell after the edit"] };
+/* The lift record for an edit: same page and date when there is one, else the page's latest. */
+function liftFor(url, date) {
+  if (!D.lift) return null;
+  const all = D.lift.edits.filter(e => e.url === url);
+  return all.find(e => date && e.date === date) || all.sort((a, b) => String(b.date).localeCompare(String(a.date)))[0] || null;
+}
+function liftChip(e) {
+  if (!e) return `<span class="muted small">Not measured</span>`;
+  const [sev, text] = LIFT_STATE[e.status] || LIFT_STATE.pending;
+  const windows = Object.entries(e.windows || {}).map(([d, w]) => `<br>${esc(d)} days: ${w && typeof w === "object" ? Object.entries(w).map(([k, v]) => `${esc(k.replace(/_/g, " "))} ${esc(v)}`).join(", ") : esc(w)}`).join("");
+  return `<span ${tipAttr(`<b>${esc(text)}</b>${e.date ? ` · edit of ${day(e.date)}` : ""}${windows}`)}>${status(sev, text)}</span>`;
+}
+function regressionsCard() {
+  if (!D.lift) return "";
+  const edits = D.lift.edits, cohorts = D.lift.cohorts.filter(c => c.status === "regression"), bad = edits.filter(e => e.status === "regression");
+  const counts = Object.keys(LIFT_STATE).map(k => [k, edits.filter(e => e.status === k).length]).filter(([, n]) => n);
+  const through = Object.entries(D.lift.data_through).filter(([, v]) => v).map(([k, v]) => `${esc(k.toUpperCase())} ${day(v, 1)}`).join(", ");
+  const body = `<div class="kv" style="margin-bottom:12px">${counts.length ? counts.map(([k, n]) => `<span>${status(LIFT_STATE[k][0], `${LIFT_STATE[k][1]}: ${num(n)}`)}</span>`).join("") : `<span>No edit is old enough to measure yet.</span>`}</div>` +
+    (bad.length ? `<div class="scroll"><table><thead><tr><th>Page</th><th>Edit</th><th>After the edit</th></tr></thead><tbody>${bad.map(e => {
+      const pg = BY.get(e.url);
+      return `<tr class="row" data-open="${esc(e.url)}" tabindex="0"><td><span class="path">${esc(pg ? pg.path : e.url)}</span><span class="sub">${esc(pg ? pg.s.name : e.site)}</span></td><td>${esc(e.change.replace(/_/g, " "))}<span class="sub">${day(e.date)}</span></td><td>${liftChip(e)}</td></tr>`; }).join("")}</tbody></table></div>` : `<p>${status("good", "No page lost search clicks after an edit.")}</p>`) +
+    (cohorts.length ? `<p class="small" style="margin-top:12px">${status("critical", "Whole groups fell")} ${cohorts.map(c => `${esc(c.site)} · ${esc(c.change.replace(/_/g, " "))} (${plural(c.n, "page")})${c.detail ? `: ${esc(c.detail)}` : ""}`).join("; ")}</p>` : "");
+  return card("After the edits", body, through ? `Search data through ${through}` : "Search clicks before and after each change");
+}
+function onelinkCard(s) {
+  const o = s.onelink;
+  if (!o || (!o.checked && !o.config)) return "";
+  const c = o.config, own = new Set(s.expected_tags);
+  const region = c && Object.keys(c.regional_tags).length ? Object.entries(c.regional_tags).map(([cc, t]) => `${esc(cc.toUpperCase())} <code>${esc(t)}</code>`).join(" · ") : "none set";
+  const body = `<ul class="steps" style="padding-left:18px">
+      <li><b>OneLink</b> ${!o.checked ? `<span class="muted">not checked in this report</span>` : o.pages ? status("good", `Loaded on ${plural(o.pages, "page")}`) : status("info", "Not loaded on any page")}${o.checked && !o.pages && s.with_links ? ` <span class="muted">Visitors outside the US land on amazon.com.</span>` : ""}</li>
+      <li><b>Settings in sites.yaml</b> ${c ? `ad instance <code>${esc(c.ad_instance_id || "–")}</code>; regional tracking IDs: ${region}; ${c.verified ? `verified ${day(c.verified)}` : "not verified yet"}` : `<span class="muted">none (<code>onelink:</code> with the ad instance ID and regional tracking IDs)</span>`}</li>
+      <li><b>Native Shopping Ads</b> ${!o.checked ? `<span class="muted">not checked in this report</span>` : o.native_ads ? `${plural(o.native_ads, "page")}${o.native_ads_tags.length ? `, tracking IDs ${o.native_ads_tags.map(t => `<code>${esc(t)}</code>${own.size && !own.has(t) ? " (not this site's ID)" : ""}`).join(" ")}` : ""}` : "none found"}</li>
+    </ul>`;
+  return card("OneLink and Native Shopping Ads", body, "For information");
+}
+const packFor = domain => D.action_packs.find(a => a.domain === domain);
+const packLink = (a, text, cls = "btn") => (gh("") ? ext(gh("/blob/main/" + a.path), text, cls) : `<code>${esc(a.path)}</code>`);
 
 /* ---------- Overview ---------- */
 const g28 = s => s.google_clicks_28 ?? null, b28 = s => s.bing_clicks_28 ?? null;
@@ -379,6 +491,7 @@ function briefing() {
     <div class="eng"><div class="eyebrow">Engine</div>
       <dl><div><dt>Last run</dt><dd data-run-latest></dd></div>
         ${next ? `<div><dt>Next scheduled run</dt><dd>${esc(when(next))}<span class="muted small">your time</span></dd></div>` : ""}
+        ${safe(healthRows)}
         <div><dt>Fixes it applies on its own</dt><dd>${auto}</dd></div></dl>
       <div class="acts">${gh("") ? ext(gh("/actions/workflows/weekly-audit.yml"), "Run the engine", "btn primary") : ""}<a class="btn" href="#/controls">Controls</a></div>
     </div></section>`;
@@ -414,44 +527,48 @@ function indexHealth(s) {
 }
 function overview() {
   const S = D.sites, withGa = S.filter(s => s.has_ga), noGa = S.filter(s => !s.has_ga);
-  const attn = D.attention.length
+  const attn = () => D.attention.length
     ? `<ul class="attn">${D.attention.map(a => `<li>${status(a.severity)}<b>${esc(a.title)}</b><span class="detail">${esc(a.detail)}</span>${a.issue ? `<a class="btn go" href="#/pages?issue=${a.issue}">Show pages</a>` : ""}</li>`).join("")}</ul>`
     : `<p>${status("good", "Nothing needs a decision right now.")}</p>`;
-  const earners = P.filter(p => p.aclicks > 0).sort((a, b) => b.aclicks - a.aclicks).slice(0, 8);
-  const earning = earners.length
-    ? bars(earners.map(p => ({ name: p.path, value: p.aclicks, open: p.url, tip: p.s.name })), "recorded Amazon clicks") +
-      (noGa.length ? `<p class="small muted" style="margin-top:14px">No Analytics data for ${esc(noGa.map(s => s.name).join(", "))}.</p>` : "")
-    : `<p class="muted">No Analytics data yet. The weekly run pulls it once the service account can read the Analytics properties (see <a href="#/controls">Controls</a>).</p>`;
-  const fix = bars(S.map(s => ({ name: s.name, value: s.to_fix, href: `#/site/${s.domain}`, tip: `of ${num(s.pages)} pages audited` })).sort((a, b) => b.value - a.value), "pages with a finding that costs clicks or commission");
-  const cards = S.map(s => `<a class="card site" href="#/site/${esc(s.domain)}">
+  const earning = () => {
+    const earners = P.filter(p => p.aclicks > 0).sort((a, b) => b.aclicks - a.aclicks).slice(0, 8);
+    return earners.length
+      ? bars(earners.map(p => ({ name: p.path, value: p.aclicks, open: p.url, tip: p.s.name })), "recorded Amazon clicks") +
+        (noGa.length ? `<p class="small muted" style="margin-top:14px">No Analytics data for ${esc(noGa.map(s => s.name).join(", "))}.</p>` : "")
+      : `<p class="muted">No Analytics data yet. The weekly run pulls it once the service account can read the Analytics properties (see <a href="#/controls">Controls</a>).</p>`;
+  };
+  const fix = () => bars(S.map(s => ({ name: s.name, value: s.to_fix, href: `#/site/${s.domain}`, tip: `of ${num(s.pages)} pages audited` })).sort((a, b) => b.value - a.value), "pages with a finding that costs clicks or commission");
+  const siteCard = s => part(s.name || "A site", () => `<a class="card site" href="#/site/${esc(s.domain)}">
       <div class="top"><h3>${esc(s.name)}</h3><span class="dom">${esc(s.domain)}</span></div>
       <dl><div><dt>Google clicks</dt><dd>${num(g28(s))}</dd></div><div><dt>Bing clicks</dt><dd>${num(b28(s))}</dd></div><div><dt>Amazon clicks</dt><dd>${s.has_ga ? num(s.ga_clicks) : "–"}</dd></div></dl>
       ${split(s)}
       <p class="small muted" style="margin-top:8px">${num(s.early)} near top · ${num(s.late)} late · ${num(s.ok - s.with_links)} none</p>
-      <div class="chips">${siteHealth(s)}${indexHealth(s)}${s.ga_health ? status("warning", s.ga_health.title) : ""}${s.has_gsc ? "" : status("info", "No Search Console data")}</div>
-    </a>`).join("");
+      <div class="chips">${siteHealth(s)}${indexHealth(s)}${s.ga_health ? status("warning", s.ga_health.title) : ""}${s.has_gsc ? "" : status("info", "No Search Console data")}${s.onelink && s.onelink.checked && s.with_links ? status("info", s.onelink.pages ? "OneLink" : "No OneLink") : ""}</div>
+    </a>`);
   return head("Overview", `${plural(S.length, "site")} · ${plural(P.length, "page")} audited${D.previous ? ` · compared with ${day(D.previous)}` : ""}`,
       `<a class="btn" href="downloads/pages.csv" download>${icon("down")}Download CSV</a>`) +
     `<div class="stack">
-      ${briefing()}
+      ${part("Alerts", alertBanner)}
+      ${part("Briefing", briefing)}
       <div class="tiles n6">
-        ${searchTile("Google clicks", S, "google", g28, s => s.google_impr_28)}
-        ${searchTile("Bing clicks", S, "bing", b28, s => s.bing_impr_28)}
-        ${tile("Amazon clicks", withGa.length ? num(sum(withGa, s => s.ga_clicks)) : "–", withGa.length ? `Recorded by Analytics on ${plural(withGa.filter(s => s.ga_clicks).length, "site")}` : "No Analytics data yet")}
-        ${indexTile(S)}
-        ${trendTile("Pages to fix", D.history, "to_fix")}
-        ${boxTile()}
+        ${part("Google clicks", () => searchTile("Google clicks", S, "google", g28, s => s.google_impr_28))}
+        ${part("Bing clicks", () => searchTile("Bing clicks", S, "bing", b28, s => s.bing_impr_28))}
+        ${part("Amazon clicks", () => tile("Amazon clicks", withGa.length ? num(sum(withGa, s => s.ga_clicks)) : "–", withGa.length ? `Recorded by Analytics on ${plural(withGa.filter(s => s.ga_clicks).length, "site")}` : "No Analytics data yet"))}
+        ${part("Google index", () => indexTile(S))}
+        ${part("Pages to fix", () => trendTile("Pages to fix", D.history, "to_fix"))}
+        ${part("Product boxes", boxTile)}
       </div>
-      ${trendCard("all", D.trend, "Search clicks per day", "All sites · Google and Bing")}
+      ${part("Search clicks per day", () => trendCard("all", D.trend, "Search clicks per day", "All sites · Google and Bing"))}
       <div class="grid cols-wide">
-        ${card("Needs attention", attn, "Worst first")}
-        ${card("Since the last report", sinceLast(), D.previous ? `${day(D.previous, 1)} to ${day(D.generated, 1)}` : "")}
+        ${part("Needs attention", () => card("Needs attention", attn(), "Worst first"))}
+        ${part("Since the last report", () => card("Since the last report", sinceLast(), D.previous ? `${day(D.previous, 1)} to ${day(D.generated, 1)}` : ""))}
       </div>
+      ${part("After the edits", regressionsCard)}
       <div class="grid cols-2">
-        ${card("Pages sending the most people to Amazon", earning, "Select a page for its detail")}
-        ${card("Pages to fix by site", fix, "Findings that cost clicks or commission")}
+        ${part("Pages sending the most people to Amazon", () => card("Pages sending the most people to Amazon", earning(), "Select a page for its detail"))}
+        ${part("Pages to fix by site", () => card("Pages to fix by site", fix(), "Findings that cost clicks or commission"))}
       </div>
-      <section><div class="head" style="margin:8px 0 12px"><h2>Sites</h2><div class="right">${LEGEND}</div></div><div class="sites">${cards}</div></section>
+      <section><div class="head" style="margin:8px 0 12px"><h2>Sites</h2><div class="right">${LEGEND}</div></div><div class="sites">${S.map(siteCard).join("")}</div></section>
     </div>`;
 }
 
@@ -459,59 +576,58 @@ function overview() {
 function site(route) {
   const s = D.sites.find(x => x.domain === route.arg);
   if (!s) return head("Site not found", `No site called ${esc(route.arg)} is in the report.`);
-  const i = D.sites.indexOf(s), own = P.filter(p => p.site === i);
+  const i = D.sites.indexOf(s), own = P.filter(p => p.site === i), pack = packFor(s.domain);
   const codes = Object.entries(s.issues).sort((a, b) => RANK[issue(a[0]).severity] - RANK[issue(b[0]).severity] || b[1] - a[1]);
-  const findingsHtml = codes.length ? `<div class="meters">${codes.map(([c, n]) => {
+  const findingsHtml = () => codes.length ? `<div class="meters">${codes.map(([c, n]) => {
       const was = s.prev ? s.prev.issues[c] || 0 : null, d = was == null ? 0 : n - was;
       return `<a class="meter" href="#/pages?site=${esc(s.domain)}&issue=${c}">
       <span>${status(issue(c).severity)}<span class="lbl">${esc(issue(c).label)}</span></span><span class="num">${plural(n, "page")}${d ? ` (${signed(d)})` : ""}</span>
       <span class="bar"><i style="width:${Math.max(1, n / Math.max(1, s.pages) * 100).toFixed(1)}%"></i></span></a>`; }).join("")}</div>` : `<p>${status("good", "No findings on this site.")}</p>`;
-  const expected = new Set(s.expected_tags), tags = Object.entries(s.tags_seen).sort((a, b) => b[1] - a[1]);
-  const tagBody = (tags.length ? bars(tags.map(([t, n]) => ({ name: t, value: n, note: !expected.size ? "" : expected.has(t) ? "this site's ID" : "not this site's ID" })), "pages") : `<p class="muted">No tracking IDs found on this site's pages.</p>`) +
-    `<p class="small muted" style="margin-top:14px">${s.expected_tags.length ? `Expected: ${s.expected_tags.map(t => `<code>${esc(t)}</code>`).join(" ")}` : "No tracking ID is configured for this site in <code>sites.yaml</code>."}</p>`;
-  const top = own.filter(p => p.score > 0).sort((a, b) => b.score - a.score).slice(0, 8);
-  const topBody = top.length ? table(top, QUEUE_COLS.filter(c => c.key !== "site" && c.key !== "done"), {}) : `<p class="muted">No page on this site has measured demand and a gap to close. Add Search Console or analytics data to rank its pages.</p>`;
+  const tagBody = () => { const expected = new Set(s.expected_tags), tags = Object.entries(s.tags_seen).sort((a, b) => b[1] - a[1]); return (tags.length ? bars(tags.map(([t, n]) => ({ name: t, value: n, note: !expected.size ? "" : expected.has(t) ? "this site's ID" : "not this site's ID" })), "pages") : `<p class="muted">No tracking IDs found on this site's pages.</p>`) +
+    `<p class="small muted" style="margin-top:14px">${s.expected_tags.length ? `Expected: ${s.expected_tags.map(t => `<code>${esc(t)}</code>`).join(" ")}` : "No tracking ID is configured for this site in <code>sites.yaml</code>."}</p>`; };
+  const topBody = () => { const top = own.filter(p => p.score > 0).sort((a, b) => b.score - a.score).slice(0, 8); return top.length ? table(top, QUEUE_COLS.filter(c => c.key !== "site" && c.key !== "done"), {}) : `<p class="muted">No page on this site has measured demand and a gap to close. Add Search Console or analytics data to rank its pages.</p>`; };
   const gw = s.gsc_window, bw = s.bing_window;
-  const search = `<ul class="steps" style="padding-left:18px">
+  const search = () => `<ul class="steps" style="padding-left:18px">
       <li><b>Google</b> ${s.has_gsc ? `${plural(g28(s) ?? 0, "click")}, ${plural(s.google_impr_28 ?? 0, "impression")}, ${day(gw?.start, 1)} to ${day(gw?.end)}. ${plural(s.gsc_pages, "page")} had impressions. Property <code>${esc(gw?.property || s.gsc_property)}</code>.` : "No Search Console data for this site yet."}${sitemapLine(s)}</li>
       <li><b>Bing</b> ${s.has_bing ? `${plural(b28(s) ?? 0, "click")}, ${plural(s.bing_impr_28 ?? 0, "impression")}, ${day(bw.start, 1)} to ${day(bw.end)}. Bing names the page for ${bw.page_share_of_clicks == null ? "–" : pct(Math.min(1, bw.page_share_of_clicks))} of those clicks; ${plural(s.bing_pages, "page")} listed.${s.bing_crawl_errors ? ` ${plural(s.bing_crawl_errors, "URL")} with crawl errors.` : ""}` : "No Bing Webmaster data for this site yet."}</li>
       <li><b>IndexNow</b> ${num(s.submitted)} pages submitted, last on ${day(s.last_submission)}${s.submission_status ? ` (${esc(s.submission_status)})` : ""}.</li>
     </ul>`;
   const cov = Object.entries(s.coverage || {}).sort((a, b) => b[1] - a[1]);
-  const indexBody = cov.length
+  const fixes = D.fixes.filter(f => f.site === s.domain);
+  const indexBody = () => cov.length
     ? bars(cov.map(([c, n]) => ({ name: coverageShort(c), value: n, href: `#/pages?site=${encodeURIComponent(s.domain)}&gidx=${encodeURIComponent(c)}`, tip: D.coverage_advice[c] || c })), "pages") +
       `<p class="small muted" style="margin-top:14px">Google's own verdict for ${plural(s.google_inspected, "page")} (URL Inspection), checked ${day(s.inspected_at)}. Select a state for its pages; hover for what it means.</p>`
     : `<p class="muted">No page on this site has been inspected yet. The next run checks every page with Google's URL Inspection.</p>`;
   const ga = s.ga;
-  const gaBody = !ga ? `<p class="muted">No Analytics property is configured for this site (<code>ga4_properties</code> in sites.yaml).</p>` :
+  const gaBody = () => !ga ? `<p class="muted">No Analytics property is configured for this site (<code>ga4_properties</code> in sites.yaml).</p>` :
     (s.ga_health ? `<p style="margin-bottom:12px">${status("warning", s.ga_health.title)} <span class="muted small">${esc(s.ga_health.detail)}</span></p>` : "") +
     `<div class="kv" style="margin-bottom:12px"><span>Property <b>${esc(ga.property || "none")}</b></span><span><b>${num(ga.sessions)}</b> sessions</span><span><b>${num(ga.organic_sessions)}</b> organic</span><span><b>${num(ga.amazon_clicks)}</b> Amazon clicks</span><span>${day(ga.start, 1)} to ${day(ga.end)}</span></div>` +
     (s.ga_sources.length ? `<div class="scroll"><table><thead><tr><th>Source / medium</th><th class="n">Sessions</th><th class="n">Engaged</th></tr></thead><tbody>${s.ga_sources.slice(0, 8).map(r => `<tr><td>${esc(r.source)} / ${esc(r.medium)}</td><td class="n">${num(+r.sessions)}</td><td class="n">${pct(+r.sessions ? +r.engaged_sessions / +r.sessions : null)}</td></tr>`).join("")}</tbody></table></div>` : "");
-  const fixes = D.fixes.filter(f => f.site === s.domain);
   const moved = s.new_pages == null ? "" : ` · ${num(s.new_pages)} new since ${day(D.previous, 1)}`;
   return head(s.name, `${esc(s.domain)} · ${plural(s.pages, "page")} audited${moved}${s.wordpress ? "" : " · not WordPress, so the engine cannot edit it"}`,
-      ext("https://" + s.domain + "/", "Open site") + `<a class="btn" href="#/pages?site=${esc(s.domain)}">All pages</a>`, `<a href="#/overview">Overview</a> / Sites`) +
+      ext("https://" + s.domain + "/", "Open site") + (pack ? packLink(pack, "Action pack") : "") + `<a class="btn" href="#/pages?site=${esc(s.domain)}">All pages</a>`, `<a href="#/overview">Overview</a> / Sites`) +
     `<div class="stack">
       <div class="tiles n6">
-        ${searchTile("Google clicks", [s], "google", g28, x => x.google_impr_28)}
-        ${searchTile("Bing clicks", [s], "bing", b28, x => x.bing_impr_28)}
-        ${indexTile([s])}
-        ${tile("Amazon clicks", s.has_ga ? num(s.ga_clicks) : "–", s.has_ga ? "Recorded by Analytics" : "No Analytics data")}
-        ${trendTile("Pages with Amazon links", s.history, "with_links", s.history.length < 2 ? `${pct(s.with_links / Math.max(1, s.ok))} of pages` : "")}
-        ${trendTile("Pages to fix", s.history, "to_fix")}
+        ${part("Google clicks", () => searchTile("Google clicks", [s], "google", g28, x => x.google_impr_28))}
+        ${part("Bing clicks", () => searchTile("Bing clicks", [s], "bing", b28, x => x.bing_impr_28))}
+        ${part("Google index", () => indexTile([s]))}
+        ${part("Amazon clicks", () => tile("Amazon clicks", s.has_ga ? num(s.ga_clicks) : "–", s.has_ga ? "Recorded by Analytics" : "No Analytics data"))}
+        ${part("Pages with Amazon links", () => trendTile("Pages with Amazon links", s.history, "with_links", s.history.length < 2 ? `${pct(s.with_links / Math.max(1, s.ok))} of pages` : ""))}
+        ${part("Pages to fix", () => trendTile("Pages to fix", s.history, "to_fix"))}
       </div>
-      ${trendCard("site:" + s.domain, s.trend, "Search clicks per day", `${esc(s.domain)} · Google and Bing`)}
+      ${part("Search clicks per day", () => trendCard("site:" + s.domain, s.trend, "Search clicks per day", `${esc(s.domain)} · Google and Bing`))}
       <div class="grid cols-2">
-        ${card("Google index status", indexBody, "URL Inspection")}
-        ${card("Analytics", gaBody, "Google Analytics 4")}
+        ${part("Google index status", () => card("Google index status", indexBody(), "URL Inspection"))}
+        ${part("Analytics", () => card("Analytics", gaBody(), "Google Analytics 4"))}
       </div>
-      ${card("Where the first Amazon link sits", split(s) + `<p class="small muted" style="margin:10px 0 12px">${num(s.early)} near top · ${num(s.late)} late · ${num(s.ok - s.with_links)} without Amazon links</p>` + LEGEND)}
+      ${part("Where the first Amazon link sits", () => card("Where the first Amazon link sits", split(s) + `<p class="small muted" style="margin:10px 0 12px">${num(s.early)} near top · ${num(s.late)} late · ${num(s.ok - s.with_links)} without Amazon links</p>` + LEGEND))}
       <div class="grid cols-2">
-        ${card("Findings", findingsHtml, "Select one to see its pages")}
-        <div class="stack">${card("Tracking IDs in use", tagBody, "Pages using each ID")}${card("Search engines", search)}</div>
+        ${part("Findings", () => card("Findings", findingsHtml(), "Select one to see its pages"))}
+        <div class="stack">${part("Tracking IDs in use", () => card("Tracking IDs in use", tagBody(), "Pages using each ID"))}${part("Search engines", () => card("Search engines", search()))}</div>
       </div>
-      ${card("Pages to work on first", topBody, "Ranked by measured demand times the gap to close")}
-      ${fixes.length ? card("Changes the engine made here", fixTable(fixes, false)) : ""}
+      ${part("OneLink and Native Shopping Ads", () => onelinkCard(s))}
+      ${part("Pages to work on first", () => card("Pages to work on first", topBody(), "Ranked by measured demand times the gap to close"))}
+      ${part("Changes the engine made here", () => (fixes.length ? card("Changes the engine made here", fixTable(fixes, false)) : ""))}
     </div>`;
 }
 
@@ -539,23 +655,27 @@ const PAGE_COLS = [
   { key: "score", label: "Priority", n: 1, cell: p => (p.score ? p.score.toFixed(1) : "–"), sort: p => p.score },
 ];
 // Read lazily: D is filled in only after data.json has loaded.
-const liveBoxes = () => (D && D.product_boxes) || {}, boxPlan = () => (D && D.box_plan) || {};
+const liveBoxes = () => (D && D.product_boxes) || {}, boxPlan = () => (D && D.box_plan) || {}, removedBoxes = () => (D && D.removed_boxes) || {};
 function boxTile() {
-  const live = Object.keys(liveBoxes()).length, planned = Object.keys(boxPlan()).length;
+  const live = Object.keys(liveBoxes()).length, planned = Object.keys(boxPlan()).length, removed = Object.keys(removedBoxes()).length;
   if (!live && !planned) return tile("Product boxes", "–", "No product plan yet");
   const fromSearch = Object.values(liveBoxes()).filter(b => (b.sources || []).includes("search")).length;
   return tile("Product boxes live", `${num(live)}<span class="of"> of ${num(Math.max(planned, live))}</span>`,
-    `${num(fromSearch)} with products found by the engine · checked daily`);
+    `${num(fromSearch)} with products found by the engine · checked daily${removed ? ` · ${num(removed)} removed by editors` : ""}`);
 }
 const boxLine = p => {
+  const gone = removedBoxes()[p.url];
+  if (gone) return status("info", "Removed by an editor - not re-added") + `<span class="sub">The engine noticed the box was taken out${gone.removed ? ` (${esc(day(gone.removed))})` : ""} and leaves this page alone.</span>`;
   const b = liveBoxes()[p.url];
   if (b) return status("good", "Product box live") + `<span class="sub">${(b.asins || []).map((a, i) => `<a href="https://www.amazon.com/dp/${esc(a)}" target="_blank" rel="noopener">${esc(a)}</a>${b.sources?.[i] === "search" ? " (found)" : ""}`).join(" · ")} · placed ${esc(day(b.run))}</span>`;
   if (boxPlan()[p.url] !== undefined) return status("info", "Product box planned") + `<span class="sub">Placed automatically on the next run${boxPlan()[p.url] ? `: picks for ${esc(boxPlan()[p.url])}` : ""}</span>`;
   return "";
 };
 const nextStep = p => {
+  const fell = REGRESS.get(p.url);
+  if (fell) return status("critical", "Search clicks fell after the edit") + `<span class="sub">${esc(String(fell.change || "edit").replace(/_/g, " "))} on ${day(fell.date)}. Check the change on the live page; roll it back if it is the cause.</span>`;
   const live = boxLine(p);
-  if (live && liveBoxes()[p.url]) return live;
+  if (live && (liveBoxes()[p.url] || removedBoxes()[p.url])) return live;
   const done = FIXED.get(p.url);
   if (done) return done.status === "fixed" ? status("good", "Fixed by the engine") : status("warning", "Saved, not visible on the live page");
   const gap = ["no_amazon_links", "first_link_very_late", "first_link_late"].find(c => p.codes.includes(c));
@@ -565,7 +685,7 @@ const nextStep = p => {
   return esc(issue(gap).action) + (ready ? `<span class="sub">${ready}</span>` : "");
 };
 const QUEUE_COLS = [
-  { key: "done", label: "Done", cls: "chk", cell: p => (FIXED.get(p.url)?.status === "fixed" ? `<input type="checkbox" checked disabled aria-label="Fixed by the engine">` : `<input type="checkbox" data-done="${esc(p.url)}"${DONE[p.url] ? " checked" : ""} aria-label="Mark ${esc(p.path)} as done">`) },
+  { key: "done", label: "Done", cls: "chk", cell: p => (engineFixed(p) ? `<input type="checkbox" checked disabled aria-label="Fixed by the engine">` : `<input type="checkbox" data-done="${esc(p.url)}"${DONE[p.url] ? " checked" : ""} aria-label="Mark ${esc(p.path)} as done">`) },
   { key: "url", label: "Page", cls: "page", cell: pageCell },
   { key: "site", label: "Site", cls: "fit", cell: p => esc(p.s.name) },
   { key: "search", label: "Search clicks", n: 1, cell: p => num(p.search || null) },
@@ -595,6 +715,12 @@ function indexDetail(p) {
 }
 let lastFocus = null;
 function openPage(url) {
+  safe(() => openPageNow(url), e => {
+    drawer.innerHTML = `<div class="dr-head"><div><h2>${esc(url)}</h2></div><button class="x" type="button" data-close aria-label="Close">${icon("close")}</button></div><div class="dr-body">${errorCard("This page's detail", e)}</div>`;
+    scrim.hidden = drawer.hidden = false;
+  });
+}
+function openPageNow(url) {
   const p = BY.get(url);
   if (!p) return;
   closePalette();
@@ -623,6 +749,7 @@ function openPage(url) {
       <section><h3>Google index</h3>${indexDetail(p)}</section>
       <section><h3>Findings</h3>${findings}</section>
       <section><h3>Search queries</h3><div id="dr-queries"><p class="muted small">Loading…</p></div></section>
+      ${D.lift && liftFor(p.url) ? `<section><h3>After the last edit</h3><p>${liftChip(liftFor(p.url))}</p></section>` : ""}
       ${box || boxLine(p) ? `<section><h3>Product box</h3>${boxLine(p) ? `<p>${boxLine(p)}</p>` : ""}${box}</section>` : ""}
       <section><h3>Amazon links on this page</h3><div id="dr-links"><p class="muted small">${p.links ? "Loading…" : "This page has no Amazon links in its article."}</p></div></section>
     </div>`;
@@ -731,14 +858,15 @@ function exportCsv(rows) {
 /* ---------- Work queue ---------- */
 function queue(route) {
   const show = route.q.show || "open";
-  const engine = QUEUE.filter(p => FIXED.get(p.url)?.status === "fixed").length, done = QUEUE.filter(handled).length;
+  const engine = QUEUE.filter(engineFixed).length, done = QUEUE.filter(handled).length;
   const rows = QUEUE.filter(p => show === "all" || (show === "done") === handled(p));
   const tab = (k, l, n) => `<a class="btn" href="#/queue${k === "open" ? "" : "?show=" + k}" aria-pressed="${show === k}">${l} <span class="muted">${num(n)}</span></a>`;
-  const body = QUEUE.length ? table(rows, QUEUE_COLS, {}) : `<p class="muted">No page has both measured demand and a gap to close. Add Search Console or analytics data (see Controls) so pages can be ranked.</p>`;
+  const fell = QUEUE.filter(p => REGRESS.has(p.url)).length;
+  const body = QUEUE.length ? part("Work queue", () => table(rows, QUEUE_COLS, {})) : `<p class="muted">No page has both measured demand and a gap to close. Add Search Console or analytics data (see Controls) so pages can be ranked.</p>`;
   return head("Work queue", "Pages where measured demand meets a gap in Amazon links, highest priority first.", `<div class="seg-ctl" role="group" aria-label="Show">${tab("open", "Open", QUEUE.length - done)}${tab("done", "Done", done)}${tab("all", "All", QUEUE.length)}</div>`) +
     `<div class="stack">
       <section class="card"><div class="bd flush">
-        <div style="display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;margin-bottom:10px"><b>${num(done)} of ${num(QUEUE.length)} handled</b><span class="muted small">${num(engine)} fixed by the engine · ${num(done - engine)} ticked by you (kept in this browser only)</span></div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;margin-bottom:10px"><b>${num(done)} of ${num(QUEUE.length)} handled</b><span class="muted small">${num(engine)} fixed by the engine · ${num(done - engine)} ticked by you (kept in this browser only)${fell ? ` · ${plural(fell, "page")} back on the queue because search clicks fell after an edit` : ""}</span></div>
         <div class="progress" role="img" aria-label="${done} of ${QUEUE.length} pages handled"><i style="width:${(QUEUE.length ? done / QUEUE.length * 100 : 0).toFixed(1)}%"></i></div>
       </div></section>
       <section class="card"><div class="bd flush">${body}
@@ -760,53 +888,83 @@ function findings() {
     }).join("")}</tbody></table></div>`, group === "money" ? "Select a finding to see its pages" : "");
   };
   const toFix = sum(D.sites, s => s.to_fix), auto = Object.keys(D.issues).filter(c => handling(c)?.cls === "auto" && total(c)).length, off = Object.keys(D.issues).filter(c => issue(c).fix && !issue(c).fix_on && total(c)).length;
+  const alerts = () => (openAlerts().length ? card("Alerts from the engine", alertList(openAlerts()), D.alerts.generated ? `Checked ${esc(ago(D.alerts.generated))}` : "Open until the condition clears") : "");
   return head("Findings", `Every check the engine runs, across all sites${D.previous ? `, with the change since ${day(D.previous)}` : ""}.`, `<a class="btn" href="#/controls">Change what is automatic</a>`) +
     `<div class="stack">
+      ${part("Alerts from the engine", alerts)}
       <div class="tiles">
         ${tile("Pages to fix", num(toFix), "With a finding that costs clicks or commission")}
         ${tile("Finding types handled automatically", num(auto), "On sites whose login secret exists")}
         ${tile("Automatic fixes switched off", num(off), off ? "Present on pages, fix disabled in sites.yaml" : "")}
       </div>
-      ${GROUPS.map(section).join("")}
+      ${GROUPS.map(g => part(g[1], () => section(g))).join("")}
     </div>`;
 }
 
 /* ---------- Activity ---------- */
+const pathOf = url => { try { return new URL(url).pathname; } catch { return url; } };
+const siteName = domain => D.sites.find(s => s.domain === domain)?.name || domain;
+const LIFT_HEAD = () => (D.lift ? `<th>After the edit</th>` : "");
 function fixTable(rows, showSite = true) {
-  return `<div class="scroll"><table><thead><tr><th>Page</th><th>Change</th><th>Result</th></tr></thead><tbody>${rows.map(f => {
-    let path = f.url; try { path = new URL(f.url).pathname; } catch {}
-    const name = D.sites.find(s => s.domain === f.site)?.name || f.site;
-    return `<tr class="row" data-open="${esc(f.url)}" tabindex="0"><td><span class="path">${esc(path)}</span>${showSite ? `<span class="sub">${esc(name)}</span>` : ""}</td>
-      <td>${esc((f.changes || f.fixes || "").replace(/_/g, " ").replace(/=/g, ": ").replace(/;/g, ", "))}${f.report ? `<span class="sub">${day(f.report)}</span>` : ""}</td>
-      <td>${f.status === "fixed" ? status("good", "Live") : status("warning", "Saved, not visible on the live page")}${f.still_failing_on_live_page ? `<span class="sub">Still found: ${esc(f.still_failing_on_live_page.split(" ").map(c => issue(c).label).join(", "))}</span>` : ""}</td></tr>`;
+  return `<div class="scroll"><table><thead><tr><th>Page</th><th>Change</th><th>Result</th>${LIFT_HEAD()}</tr></thead><tbody>${rows.map(f => {
+    const when = f.date || f.report;
+    return `<tr class="row" data-open="${esc(f.url)}" tabindex="0"><td><span class="path">${esc(pathOf(f.url))}</span>${showSite ? `<span class="sub">${esc(siteName(f.site))}</span>` : ""}</td>
+      <td>${esc(String(f.changes || f.fixes || "").replace(/_/g, " ").replace(/=/g, ": ").replace(/;/g, ", "))}${when ? `<span class="sub">${day(when)}${f.source === "daily refresh" ? " · daily box refresh" : ""}</span>` : ""}</td>
+      <td>${f.status === "fixed" ? status("good", "Live") : status("warning", "Saved, not visible on the live page")}${f.still_failing_on_live_page ? `<span class="sub">Still found: ${esc(f.still_failing_on_live_page.split(" ").map(c => issue(c).label).join(", "))}</span>` : ""}</td>${D.lift ? `<td>${liftChip(liftFor(f.url, f.date))}</td>` : ""}</tr>`;
   }).join("")}</tbody></table></div>`;
 }
+/* The edit ledger (data/edits.csv): every live save, weekly fixes and daily box refreshes alike. */
+const EDIT_LABEL = { box_added: "Product box added", box_updated: "Product box rebuilt", box_removed: "Product box removed", rel_added: "Links marked sponsored",
+  disclosure_added: "Disclosure added", blocked_repointed: "Blocked product repointed", restored: "Restored from backup", rollback: "Rolled back" };
+const LEDGER_MAX = 300;
+function editTable(rows) {
+  const shown = rows.slice(0, LEDGER_MAX);
+  return `<div class="scroll"><table><thead><tr><th>Date</th><th>Page</th><th>Change</th>${LIFT_HEAD()}</tr></thead><tbody>${shown.map(e =>
+    `<tr class="row" data-open="${esc(e.url)}" tabindex="0"><td class="fit">${day(e.date)}${/refresh/.test(e.run || "") ? `<span class="sub">daily refresh</span>` : ""}</td><td><span class="path">${esc(pathOf(e.url))}</span><span class="sub">${esc(siteName(e.site))}</span></td>
+      <td>${esc(EDIT_LABEL[e.change] || String(e.change || "").replace(/_/g, " "))}${e.asins ? `<span class="sub">${esc(e.asins)}</span>` : ""}${e.detail ? `<span class="sub">${esc(e.detail)}</span>` : ""}</td>${D.lift ? `<td>${liftChip(liftFor(e.url, e.date))}</td>` : ""}</tr>`).join("")}</tbody></table></div>` +
+    (rows.length > shown.length ? `<p class="small muted" style="margin-top:10px">Showing the newest ${num(shown.length)} of ${num(rows.length)} edits. ${gh("") ? ext(gh("/blob/main/data/edits.csv"), "Full ledger", "") : "The full ledger is data/edits.csv."}</p>` : "");
+}
+function removedCard() {
+  const rows = Object.entries(removedBoxes());
+  if (!rows.length) return "";
+  return card("Boxes removed by editors", `<div class="scroll"><table><thead><tr><th>Page</th><th>Products it had</th><th>Status</th></tr></thead><tbody>${rows.map(([url, b]) => {
+    const pg = BY.get(url);
+    return `<tr class="row" data-open="${esc(url)}" tabindex="0"><td><span class="path">${esc(pg ? pg.path : pathOf(url))}</span><span class="sub">${esc(pg ? pg.s.name : "")}</span></td><td>${esc((b.asins || []).join(" · "))}</td><td>${status("info", "Removed by an editor - not re-added")}${b.removed ? `<span class="sub">noticed ${day(b.removed)}</span>` : ""}</td></tr>`;
+  }).join("")}</tbody></table></div>`, "The engine never puts these back");
+}
 function activity() {
-  const subs = D.submissions.length ? `<div class="scroll"><table><thead><tr><th>Site</th><th class="n">New or changed</th><th class="n">Unchanged</th><th class="n">Total submitted</th><th>Result</th></tr></thead><tbody>${D.submissions.map(r => {
+  const subs = () => D.submissions.length ? `<div class="scroll"><table><thead><tr><th>Site</th><th class="n">New or changed</th><th class="n">Unchanged</th><th class="n">Total submitted</th><th>Result</th></tr></thead><tbody>${D.submissions.map(r => {
     const s = D.sites.find(x => x.domain === r.site), okay = r.status === "submitted" || r.status === "nothing_new";
     return `<tr><td><a href="#/site/${esc(r.site)}">${esc(s?.name || r.site)}</a></td><td class="n">${num(+r.urls_new_or_changed || 0)}</td><td class="n">${num(+r.urls_unchanged || 0)}</td><td class="n">${num(r.total)}</td><td>${status(okay ? "good" : "warning", r.detail || r.status.replace(/_/g, " "))}</td></tr>`;
   }).join("")}</tbody></table></div>` : `<p class="muted">No submission was recorded in this report.</p>`;
-  const live = D.fixes.filter(f => f.status === "fixed").length;
-  return head("Activity", `What the engine ran, changed and sent. Page changes cover every report; submissions are from the report of ${day(D.generated)}.`) +
+  const live = D.fixes.filter(f => f.status === "fixed").length, ledger = D.edits.length > 0;
+  const changes = () => ledger
+    ? card("Changes made to pages", editTable(D.edits), "Every live save from the edit ledger, newest first, including the daily box refresh")
+    : card("Changes made to pages", D.fixes.length ? fixTable(D.fixes) : `<p class="muted">No page was changed in this report.</p>`, "WordPress keeps the previous version of each page as a revision");
+  return head("Activity", `What the engine ran, changed and sent. Page changes cover every report and daily box refresh; submissions are from the report of ${day(D.generated)}.`) +
     `<div class="stack">
       <div class="tiles">
-        ${tile("Page changes live", num(live))}
-        ${tile("Saved but not visible", num(D.fixes.length - live), D.fixes.length - live ? "Another plugin rewrites these at display time" : "")}
-        ${tile("Pages sent this run", num(sum(D.submissions, r => +r.urls_new_or_changed)), "New or changed since the last submission")}
-        ${tile("Pages submitted in total", num(sum(D.sites, s => s.submitted)))}
+        ${part("Page changes", () => (ledger ? tile("Edits recorded", num(D.edits.length), D.edits[0] ? `Latest ${day(D.edits[0].date)}` : "") : tile("Page changes live", num(live))))}
+        ${part("Saved but not visible", () => tile("Saved but not visible", num(D.fixes.length - live), D.fixes.length - live ? "Another plugin rewrites these at display time" : ""))}
+        ${part("Pages sent this run", () => tile("Pages sent this run", num(sum(D.submissions, r => +r.urls_new_or_changed)), "New or changed since the last submission"))}
+        ${part("Pages submitted in total", () => tile("Pages submitted in total", num(sum(D.sites, s => s.submitted))))}
       </div>
+      ${part("What the last run did", healthCard)}
       ${D.repository ? card("Engine runs", `<div data-run-list></div>`, "Live from GitHub", ext(gh("/actions"), "All runs", "btn sm")) : ""}
-      ${card("Changes made to pages", D.fixes.length ? fixTable(D.fixes) : `<p class="muted">No page was changed in this report.</p>`, "WordPress keeps the previous version of each page as a revision")}
-      ${card("Submissions to search engines", subs, "IndexNow: Bing, Yandex, Seznam, Naver and others. Google does not use it.")}
+      ${part("Changes made to pages", changes)}
+      ${part("After the edits", regressionsCard)}
+      ${part("Boxes removed by editors", removedCard)}
+      ${part("Submissions to search engines", () => card("Submissions to search engines", subs(), "IndexNow: Bing, Yandex, Seznam, Naver and others. Google does not use it."))}
     </div>`;
 }
 
 /* ---------- Notes ---------- */
 function notes(route) {
-  if (!D.notes.length) return head("Notes", "No notes are in the repository yet.");
+  const packs = D.action_packs.length ? `<div class="nav-h">Action packs</div>${D.action_packs.map(a => (gh("") ? `<a href="${esc(gh("/blob/main/" + a.path))}" target="_blank" rel="noopener">${esc(siteName(a.domain))}${icon("ext", "ico")}</a>` : `<span class="muted small" style="padding:7px 10px">${esc(a.path)}</span>`)).join("")}` : "";
+  if (!D.notes.length) return head("Notes", "No notes are in the repository yet.") + (packs ? `<nav class="card list" aria-label="Action packs" style="padding:8px">${packs}</nav>` : "");
   const cur = D.notes.find(n => n.slug === route.arg) || D.notes[0];
   return head("Notes", "The full report and the written findings behind the numbers") +
-    `<div class="split"><nav class="card list" aria-label="Notes" style="padding:8px">${D.notes.map(n => `<a href="#/notes/${esc(n.slug)}"${n === cur ? ' aria-current="page"' : ""}>${esc(n.title)}</a>`).join("")}</nav>
+    `<div class="split"><nav class="card list" aria-label="Notes" style="padding:8px">${D.notes.map(n => `<a href="#/notes/${esc(n.slug)}"${n === cur ? ' aria-current="page"' : ""}>${esc(n.title)}</a>`).join("")}${packs}</nav>
       <article class="card"><div class="bd prose flush">${cur.html}</div></article></div>`;
 }
 
@@ -859,7 +1017,8 @@ function controls() {
             <li><b>BING_API_KEY</b> the Bing Webmaster Tools API key. Pulls Bing clicks, impressions, queries and crawl errors.</li>
           </ul>`)}
       </div>
-      ${card("Data sources", pullStatus() + sourcesTable(), "What each site's numbers are based on")}
+      ${part("Data sources", () => card("Data sources", pullStatus() + sourcesTable(), "What each site's numbers are based on"))}
+      ${part("Action packs", () => (D.action_packs.length ? card("Action packs", `<p class="muted small" style="margin-bottom:12px">Copy-paste changes for sites the engine cannot edit itself, and search titles and descriptions to paste into the SEO plugin.</p><div class="actions">${D.action_packs.map(a => `<div class="card action"><h3>${esc(siteName(a.domain))}</h3><p>${esc(a.title)}${a.generated ? ` · ${day(a.generated)}` : ""}</p><div>${packLink(a, "Open the pack")}</div></div>`).join("")}</div>`, "data/actionpacks/") : ""))}
       ${card("Downloads from this report", `<p style="display:flex;flex-wrap:wrap;gap:8px">${[["pages.csv", "All pages"], ["links.csv", "All Amazon links"], ["fix-log.csv", "Changes made"], ["indexnow-log.csv", "Submissions"], ["summary.md", "Full report"]].map(([f, l]) => `<a class="btn" href="downloads/${f}" download>${icon("down")}${l}</a>`).join("")}</p>`)}
       ${card("Run it on your own computer", `<div class="stack" style="gap:8px">${cmd("python -m ace run")}${cmd("python -m ace fix")}${cmd("python -m ace fix --apply")}${cmd("python -m ace submit --apply")}${cmd("python -m ace site --site-out dist")}</div>
         <p class="small muted" style="margin-top:12px"><code>fix</code> and <code>submit</code> only show what they would do until <code>--apply</code> is added.</p>`)}

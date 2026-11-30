@@ -394,3 +394,18 @@ def test_cli_plan_new_writes_plan_auto_and_skips_verify_without_credentials(tmp_
     assert set(plan) == {"example.com/home-gym", "example.com/review/garmin-enduro-3"}
     assert all(e["source"] == "auto" and "critic" in e for e in plan.values())
     assert "superlative in topic: 'best'" in (tmp_path / "docs" / "critic.md").read_text()
+
+
+def test_superlatives_are_stripped_from_phrases_not_left_for_the_critic():
+    from ace import planner
+    assert planner.clean_phrase("best protein for crossfit") == "protein for crossfit"
+    assert planner.clean_phrase("Protein Powder - Top Picks") == "Protein Powder"
+    assert "best" not in planner.clean_phrase("the most comfortable best running socks").lower()
+
+
+def test_a_best_list_with_a_year_is_not_read_as_a_model_page():
+    from ace import products
+    e = products.auto_entry("https://example.com/x/", "7 Best Protein for CrossFit (2026) | Top Recovery Powders")
+    assert e.picks[0].keywords == "Protein for CrossFit" and e.picks[0].must == ("protein",)
+    m = products.auto_entry("https://example.com/y/", "Brooks Cascadia 20 (2026)")
+    assert m is not None and "cascadia 20" in m.picks[0].must  # model number kept with its name

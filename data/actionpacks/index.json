@@ -1,0 +1,105 @@
+{
+ "generated": "2026-11-30T11:40:09+00:00",
+ "audit": "reports/2026-11-28",
+ "sites": [
+  {
+   "domain": "gearuptofit.com",
+   "name": "GearUpToFit",
+   "file": "gearuptofit.com.md",
+   "wordpress": true,
+   "seo_plugin": "unknown",
+   "pages_with_findings": 0,
+   "findings": 0,
+   "seo_copy": 0,
+   "seo_copy_unreviewed": 0
+  },
+  {
+   "domain": "plantastichaven.com",
+   "name": "Plantastic Haven",
+   "file": "plantastichaven.com.md",
+   "wordpress": true,
+   "seo_plugin": "unknown",
+   "pages_with_findings": 0,
+   "findings": 0,
+   "seo_copy": 0,
+   "seo_copy_unreviewed": 0
+  },
+  {
+   "domain": "micegoneguide.com",
+   "name": "Mice Gone Guide",
+   "file": "micegoneguide.com.md",
+   "wordpress": true,
+   "seo_plugin": "unknown",
+   "pages_with_findings": 0,
+   "findings": 0,
+   "seo_copy": 0,
+   "seo_copy_unreviewed": 0
+  },
+  {
+   "domain": "gearuptogrow.com",
+   "name": "GearUpToGrow",
+   "file": "gearuptogrow.com.md",
+   "wordpress": true,
+   "seo_plugin": "unknown",
+   "pages_with_findings": 0,
+   "findings": 0,
+   "seo_copy": 0,
+   "seo_copy_unreviewed": 0
+  },
+  {
+   "domain": "affiliatemarketingforsuccess.com",
+   "name": "Affiliate Marketing for Success",
+   "file": "affiliatemarketingforsuccess.com.md",
+   "wordpress": true,
+   "seo_plugin": "unknown",
+   "pages_with_findings": 0,
+   "findings": 0,
+   "seo_copy": 0,
+   "seo_copy_unreviewed": 0
+  },
+  {
+   "domain": "frenchyfab.com",
+   "name": "FrenchyFab",
+   "file": "frenchyfab.com.md",
+   "wordpress": true,
+   "seo_plugin": "unknown",
+   "pages_with_findings": 0,
+   "findings": 0,
+   "seo_copy": 0,
+   "seo_copy_unreviewed": 0
+  },
+  {
+   "domain": "mysticaldigits.com",
+   "name": "Mystical Digits",
+   "file": "mysticaldigits.com.md",
+   "wordpress": true,
+   "seo_plugin": "unknown",
+   "pages_with_findings": 0,
+   "findings": 0,
+   "seo_copy": 0,
+   "seo_copy_unreviewed": 0
+  },
+  {
+   "domain": "outdoormisting.com",
+   "name": "Outdoor Misting",
+   "file": "outdoormisting.com.md",
+   "wordpress": false,
+   "seo_plugin": "unknown",
+   "pages_with_findings": 21,
+   "findings": 43,
+   "seo_copy": 0,
+   "seo_copy_unreviewed": 0
+  },
+  {
+   "domain": "efficientgptprompts.com",
+   "name": "Efficient GPT Prompts",
+   "file": "efficientgptprompts.com.md",
+   "wordpress": true,
+   "seo_plugin": "unknown",
+   "pages_with_findings": 0,
+   "findings": 0,
+   "seo_copy": 0,
+   "seo_copy_unreviewed": 0
+  }
+ ]
+}

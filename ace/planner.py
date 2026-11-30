@@ -254,6 +254,7 @@ def clean_phrase(text: str) -> str:
     text = re.sub(r"^\s*\d+[.)]\s+", " ", text)  # "3. Folding Treadmill"
     text = LEAD.sub("", " ".join(text.split()))
     text = NOISE.sub(" ", text)
+    text = SUPERLATIVE.sub(" ", text)  # "protein for crossfit best picks" -> a phrase the critic accepts
     return " ".join(text.split()).strip(" .-&/")
 
 

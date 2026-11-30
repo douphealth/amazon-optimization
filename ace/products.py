@@ -336,7 +336,7 @@ def auto_entry(url: str, title: str) -> PlanEntry | None:
     vs = _vs_entry(url, title)
     if vs:
         return vs
-    model = MODEL.match(title)
+    model = None if BEST.match(title) else MODEL.match(title)  # "7 Best Protein for CrossFit (2026)" is a list, not a model
     if model and not QUESTION.match(model.group("thing")):
         thing = " ".join(model.group("thing").split()).strip(" ,.-")
         pick = model_pick(thing)

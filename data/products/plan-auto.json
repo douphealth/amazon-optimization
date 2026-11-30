@@ -111,13 +111,22 @@
   "url": "https://gearuptofit.com/fitness/crossfit-workouts/",
   "box": true,
   "topic": "jump rope",
-  "why": "auto: from link text",
+  "why": "auto: from link text, headings",
   "picks": [
    {
     "keywords": "jump rope",
     "index": "SportsAndOutdoors",
     "must": [
      "rope"
+    ],
+    "avoid": [],
+    "role": ""
+   },
+   {
+    "keywords": "resistance bands",
+    "index": "SportsAndOutdoors",
+    "must": [
+     "band"
     ],
     "avoid": [],
     "role": ""
@@ -131,15 +140,6 @@
     "avoid": [
      "rack"
     ],
-    "role": ""
-   },
-   {
-    "keywords": "kettlebell",
-    "index": "SportsAndOutdoors",
-    "must": [
-     "kettlebell"
-    ],
-    "avoid": [],
     "role": ""
    }
   ],
@@ -177,7 +177,7 @@
   "url": "https://gearuptofit.com/fitness/pre-workout-vs-post-workout/",
   "box": true,
   "topic": "whey protein",
-  "why": "auto: from link text",
+  "why": "auto: from link text, headings",
   "picks": [
    {
     "keywords": "whey protein",
@@ -212,10 +212,20 @@
  },
  "gearuptofit.com/fitness/why-your-gym-needs-stationary-recumbent-bikes": {
   "url": "https://gearuptofit.com/fitness/why-your-gym-needs-stationary-recumbent-bikes/",
-  "box": false,
-  "topic": "",
-  "why": "auto: the title, links and searches name no product",
-  "picks": [],
+  "box": true,
+  "topic": "benefits of stationary recumbent bikes for gyms",
+  "why": "auto: from title",
+  "picks": [
+   {
+    "keywords": "Benefits of Stationary Recumbent Bikes for Gyms",
+    "index": "All",
+    "must": [
+     "bike"
+    ],
+    "avoid": [],
+    "role": ""
+   }
+  ],
   "source": "auto",
   "critic": {
    "passed": true,
@@ -224,14 +234,29 @@
  },
  "gearuptofit.com/health/ranking-the-best-vitamins-that-help-with-anxiety": {
   "url": "https://gearuptofit.com/health/ranking-the-best-vitamins-that-help-with-anxiety/",
-  "box": false,
-  "topic": "",
-  "why": "auto: the title, links and searches name no product",
-  "picks": [],
+  "box": true,
+  "topic": "vitamins for anxiety & stress",
+  "why": "auto: from title",
+  "picks": [
+   {
+    "keywords": "Vitamins for Anxiety & Stress",
+    "index": "All",
+    "must": [
+     "vitamin"
+    ],
+    "avoid": [],
+    "role": ""
+   }
+  ],
   "source": "auto",
   "critic": {
-   "passed": true,
-   "reasons": []
+   "passed": false,
+   "reasons": [
+    "medical wording in page URL: 'anxiety'",
+    "medical wording in page title: 'anxiety'",
+    "medical wording in topic: 'anxiety'",
+    "medical wording in keywords: 'anxiety'"
+   ]
   }
  },
  "gearuptofit.com/review/adidas-adizero-boston-13": {
@@ -241,7 +266,7 @@
   "why": "auto: from title",
   "picks": [
    {
-    "keywords": "adidas adizero boston 13",
+    "keywords": "Adidas Adizero Boston 13",
     "index": "All",
     "must": [
      "adidas",
@@ -264,10 +289,23 @@
  },
  "gearuptofit.com/review/adidas-dropset-pro-hybrid": {
   "url": "https://gearuptofit.com/review/adidas-dropset-pro-hybrid/",
-  "box": false,
-  "topic": "",
-  "why": "auto: the title, links and searches name no product",
-  "picks": [],
+  "box": true,
+  "topic": "adidas dropset pro hybrid",
+  "why": "auto: from title",
+  "picks": [
+   {
+    "keywords": "adidas Dropset Pro Hybrid",
+    "index": "All",
+    "must": [
+     "adidas",
+     "dropset",
+     "pro",
+     "hybrid"
+    ],
+    "avoid": [],
+    "role": ""
+   }
+  ],
   "source": "auto",
   "critic": {
    "passed": true,
@@ -281,7 +319,7 @@
   "why": "auto: from title",
   "picks": [
    {
-    "keywords": "apple watch series 10",
+    "keywords": "Apple Watch Series 10",
     "index": "All",
     "must": [
      "apple",
@@ -309,7 +347,7 @@
   "why": "auto: from title",
   "picks": [
    {
-    "keywords": "protein for crossfit",
+    "keywords": "Protein for CrossFit",
     "index": "All",
     "must": [
      "protein"
@@ -331,7 +369,7 @@
   "why": "auto: from title",
   "picks": [
    {
-    "keywords": "hoka skyward x 2",
+    "keywords": "HOKA Skyward X 2",
     "index": "All",
     "must": [
      "hoka",
@@ -353,10 +391,25 @@
  },
  "gearuptofit.com/shoe-finder/shoes/brooks-cascadia-20": {
   "url": "https://gearuptofit.com/shoe-finder/shoes/brooks-cascadia-20/",
-  "box": false,
-  "topic": "",
-  "why": "auto: the title, links and searches name no product",
-  "picks": [],
+  "box": true,
+  "topic": "brooks cascadia 20",
+  "why": "auto: from title",
+  "picks": [
+   {
+    "keywords": "Brooks Cascadia 20",
+    "index": "All",
+    "must": [
+     "brooks",
+     "cascadia 20"
+    ],
+    "avoid": [
+     "compatible",
+     "replacement",
+     "protector"
+    ],
+    "role": ""
+   }
+  ],
   "source": "auto",
   "critic": {
    "passed": true,
@@ -501,48 +554,6 @@
   "topic": "",
   "why": "auto: the title, links and searches name no product",
   "picks": [],
-  "source": "auto",
-  "critic": {
-   "passed": true,
-   "reasons": []
-  }
- },
- "micegoneguide.com/mouse-noises-in-walls-at-night": {
-  "url": "https://micegoneguide.com/mouse-noises-in-walls-at-night/",
-  "box": true,
-  "topic": "enclosed mouse traps",
-  "why": "auto: from page's Amazon searches, link text",
-  "picks": [
-   {
-    "keywords": "enclosed mouse traps",
-    "index": "ToolsAndHomeImprovement",
-    "must": [
-     "trap"
-    ],
-    "avoid": [
-     "bait refill"
-    ],
-    "role": ""
-   },
-   {
-    "keywords": "copper mesh rodent exclusion sealant",
-    "index": "ToolsAndHomeImprovement",
-    "must": [
-     "copper mesh"
-    ],
-    "avoid": [],
-    "role": ""
-   },
-   {
-    "keywords": "gloves",
-    "index": "All",
-    "must": [
-     "glove"
-    ],
-    "avoid": [],
-    "role": ""
-   }
-  ],
   "source": "auto",
   "critic": {
    "passed": true,

@@ -62,6 +62,17 @@ jobs:
         id: rank
         run: python -m ace rank
 
+      # Pages the reviewed plan does not cover (new posts) get a deterministic plan behind a critic
+      # (data/products/plan-auto.json). With the Creators API secrets, --verify checks that at
+      # least one real product passes each entry's checks.
+      - name: Plan product boxes for new pages
+        id: plan
+        continue-on-error: true
+        env:
+          AMAZON_CREATORS_CREDENTIAL_ID: ${{ secrets.AMAZON_CREATORS_CREDENTIAL_ID }}
+          AMAZON_CREATORS_CREDENTIAL_SECRET: ${{ secrets.AMAZON_CREATORS_CREDENTIAL_SECRET }}
+        run: python -m ace plan-new --verify
+
       # Makes only the fixes listed under auto_fix in sites.yaml, and only on sites whose
       # WP_AUTH_<DOMAIN> secret exists. With no such secret this step skips (and says so in the run
       # record). With the Creators API secrets, product boxes hold real Amazon products chosen per

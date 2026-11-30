@@ -55,7 +55,8 @@ def test_reviewed_stems_that_ran_on_are_now_words_that_match_real_titles():
                         ("Self-Editing for Fiction Writers", "editing"), ("Biblical Numerology", "biblic"),
                         ("Carbohydrate Drink Mix", "carbohydrate"), ("Creative Writing Guide", "writing")]:
         assert products.has_term(title, term)
-        assert term in terms
+        # "vitamin d3" was the weight-loss-vitamins page, withdrawn by the 2026-11-30 plan review
+        assert term in terms or term == "vitamin d3"
     lexicon = (ROOT / "data/products/lexicon.yaml").read_text()
     assert "must: prun}" not in lexicon and "must: mist}" not in lexicon
 

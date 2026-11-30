@@ -1131,17 +1131,20 @@
   "url": "https://efficientgptprompts.com/anxiety-and-stress-relief-journal-prompts/",
   "box": true,
   "why": "Journal prompts page; readers need a journal to write these entries",
-  "topic": "stress relief journaling",
+  "topic": "reflective journaling",
   "picks": [
    {
-    "keywords": "guided anxiety journal",
+    "keywords": "guided reflection journal",
     "index": "All",
     "must": [
      "journal"
     ],
     "role": "Guided pages for daily reflective writing",
     "avoid": [
-     "kids"
+     "kids",
+     "anxiety",
+     "therapy",
+     "therapist"
     ]
    }
   ]
@@ -4715,8 +4718,8 @@
  "frenchyfab.com/are-french-bulldogs-hypoallergenic": {
   "url": "https://frenchyfab.com/are-french-bulldogs-hypoallergenic/",
   "box": true,
-  "why": "Allergy-prone owners manage hair and dander at home",
-  "topic": "french bulldog allergies and shedding",
+  "why": "Owners manage hair and dander at home",
+  "topic": "french bulldog shedding and dander",
   "picks": [
    {
     "keywords": "pet grooming glove",
@@ -4733,7 +4736,7 @@
     "must": [
      "purifier"
     ],
-    "role": "Filters airborne pet hair and dander at home",
+    "role": "Filters airborne pet hair and dander indoors",
     "avoid": [
      "replacement"
     ]
@@ -5659,7 +5662,7 @@
  "frenchyfab.com/french-bulldog-digestive-problems": {
   "url": "https://frenchyfab.com/french-bulldog-digestive-problems/",
   "box": true,
-  "why": "Digestive care page; gentle food and probiotics",
+  "why": "Digestive care page; a gentle food fits",
   "topic": "french bulldog digestion",
   "picks": [
    {
@@ -5673,16 +5676,6 @@
     "avoid": [
      "cats"
     ]
-   },
-   {
-    "keywords": "probiotic chews for dogs",
-    "index": "PetSupplies",
-    "must": [
-     "probiotic",
-     "dog"
-    ],
-    "role": "Daily probiotic chew for dogs",
-    "avoid": []
    }
   ]
  },
@@ -5706,7 +5699,7 @@
      "ear",
      "clean"
     ],
-    "role": "Cleanser for routine ear cleaning at home",
+    "role": "Cleans the outer ear between vet visits",
     "avoid": [
      "for cats"
     ]
@@ -5958,7 +5951,7 @@
     "must": [
      "treat"
     ],
-    "role": "Light treats that are easy to fit in a daily calorie budget",
+    "role": "Low-calorie treats for training and rewards",
     "avoid": [
      "cats",
      "pouch"
@@ -6388,7 +6381,7 @@
   "url": "https://frenchyfab.com/french-bulldog-separation-anxiety/",
   "box": true,
   "why": "Alone-time training uses enrichment and a camera",
-  "topic": "french bulldog separation anxiety",
+  "topic": "french bulldog alone-time training",
   "picks": [
    {
     "keywords": "dog lick mat",
@@ -6412,14 +6405,17 @@
     "avoid": []
    },
    {
-    "keywords": "calming donut dog bed small",
+    "keywords": "donut dog bed small",
     "index": "PetSupplies",
     "must": [
-     "calming",
+     "donut",
      "bed"
     ],
     "role": "Soft raised-rim bed for a cozy resting spot",
-    "avoid": []
+    "avoid": [
+     "anxiety",
+     "for cats"
+    ]
    }
   ]
  },
@@ -6445,7 +6441,13 @@
     ],
     "role": "Wipes skin folds clean between baths",
     "avoid": [
-     "baby"
+     "baby",
+     "chlorhexidine",
+     "antiseptic",
+     "medicated",
+     "antifungal",
+     "antibacterial",
+     "infection"
     ]
    }
   ]
@@ -6536,9 +6538,15 @@
      "wipe",
      "dog"
     ],
-    "role": "Wipes skin folds clean between baths",
+    "role": "Wipes the tail pocket clean between baths",
     "avoid": [
-     "baby"
+     "baby",
+     "chlorhexidine",
+     "antiseptic",
+     "medicated",
+     "antifungal",
+     "antibacterial",
+     "infection"
     ]
    }
   ]
@@ -6700,7 +6708,7 @@
   "url": "https://frenchyfab.com/french-bulldog-weight-management-framework/",
   "box": true,
   "why": "Weight loss plan; weight food, slow feeder",
-  "topic": "french bulldog weight loss",
+  "topic": "french bulldog weight management",
   "picks": [
    {
     "keywords": "healthy weight small breed dog food",
@@ -6730,7 +6738,7 @@
     "must": [
      "treat"
     ],
-    "role": "Light treats that are easy to fit in a daily calorie budget",
+    "role": "Low-calorie treats for training and rewards",
     "avoid": [
      "cats",
      "pouch"
@@ -7096,22 +7104,9 @@
  "frenchyfab.com/noise-fear-in-french-bulldogs": {
   "url": "https://frenchyfab.com/noise-fear-in-french-bulldogs/",
   "box": true,
-  "why": "Noise fear aids: pressure jacket, white noise",
+  "why": "Noise fear page; white noise masks sudden sounds",
   "topic": "french bulldog noise fear",
   "picks": [
-   {
-    "keywords": "dog anxiety jacket",
-    "index": "PetSupplies",
-    "must": [
-     "anxiety"
-    ],
-    "role": "Wraps the torso with gentle, steady pressure",
-    "avoid": [
-     "supplement",
-     "chew",
-     "treat"
-    ]
-   },
    {
     "keywords": "white noise machine",
     "index": "All",
@@ -7418,8 +7413,8 @@
  "frenchyfab.com/recognizing-and-managing-arthritis-in-french-bulldogs": {
   "url": "https://frenchyfab.com/recognizing-and-managing-arthritis-in-french-bulldogs/",
   "box": true,
-  "why": "Comfort and mobility: bed, ramp, supplement",
-  "topic": "french bulldog arthritis",
+  "why": "Comfort and mobility at home: bed and ramp",
+  "topic": "french bulldog comfort and mobility",
   "picks": [
    {
     "keywords": "orthopedic dog bed small",
@@ -7428,7 +7423,7 @@
      "orthopedic",
      "bed"
     ],
-    "role": "Supportive foam bed that cushions joints",
+    "role": "Thick supportive foam bed for resting",
     "avoid": []
    },
    {
@@ -7437,17 +7432,7 @@
     "must": [
      "ramp"
     ],
-    "role": "Lets your dog get up and down without jumping",
-    "avoid": []
-   },
-   {
-    "keywords": "dog hip and joint supplement",
-    "index": "PetSupplies",
-    "must": [
-     "joint",
-     "dog"
-    ],
-    "role": "Daily glucosamine chew for adult and senior dogs",
+    "role": "Lets your dog get on and off furniture without jumping",
     "avoid": []
    }
   ]
@@ -7830,7 +7815,8 @@
     ],
     "role": "Gentle oatmeal shampoo for routine baths",
     "avoid": [
-     "for cats"
+     "for cats",
+     "medicated"
     ]
    },
    {
@@ -7842,7 +7828,13 @@
     ],
     "role": "Wipes skin folds clean between baths",
     "avoid": [
-     "baby"
+     "baby",
+     "chlorhexidine",
+     "antiseptic",
+     "medicated",
+     "antifungal",
+     "antibacterial",
+     "infection"
     ]
    }
   ]
@@ -8422,7 +8414,7 @@
   "url": "https://gearuptofit.com/fitness-and-health-calculators/calculate-macronutrients-for-weight-loss/",
   "box": true,
   "why": "Macro tracking: food scale, meal prep",
-  "topic": "macros for weight loss",
+  "topic": "macro tracking",
   "picks": [
    {
     "keywords": "digital kitchen food scale",
@@ -8650,7 +8642,7 @@
   "url": "https://gearuptofit.com/fitness-and-health-calculators/fat-burning-heart-rate-calculator/",
   "box": true,
   "why": "Fat-burning heart rate zones need a heart rate monitor",
-  "topic": "fat burning heart rate zones",
+  "topic": "heart rate training zones",
   "picks": [
    {
     "keywords": "heart rate monitor chest strap",
@@ -8682,7 +8674,7 @@
   "url": "https://gearuptofit.com/fitness-and-health-calculators/fat-loss-protein-calculator/",
   "box": true,
   "why": "Protein target calculator; protein powder and food scale help hit targets",
-  "topic": "protein for fat loss",
+  "topic": "daily protein targets",
   "picks": [
    {
     "keywords": "whey protein isolate powder",
@@ -8967,7 +8959,7 @@
   "url": "https://gearuptofit.com/fitness-and-health-calculators/sleep-efficiency-calculator/",
   "box": true,
   "why": "Sleep efficiency page; sleep mask and white noise aid sleep habits",
-  "topic": "better sleep",
+  "topic": "a darker, quieter bedroom",
   "picks": [
    {
     "keywords": "contoured sleep mask",
@@ -8976,7 +8968,7 @@
      "sleep mask"
     ],
     "avoid": [],
-    "role": "Blocks light for darker, more consistent sleep"
+    "role": "Contoured mask that blocks light while you sleep"
    },
    {
     "keywords": "white noise machine for sleep",
@@ -9633,7 +9625,7 @@
   "url": "https://gearuptofit.com/fitness/cardio-workout-for-fat-loss/",
   "box": true,
   "why": "Cardio and daily steps for fat loss; tracker counts steps",
-  "topic": "cardio for fat loss",
+  "topic": "cardio workouts",
   "picks": [
    {
     "keywords": "fitness tracker heart rate",
@@ -10862,8 +10854,8 @@
  "gearuptofit.com/fitness/setting-up-a-home-gym-on-a-budget": {
   "url": "https://gearuptofit.com/fitness/setting-up-a-home-gym-on-a-budget/",
   "box": true,
-  "why": "Budget home gym essentials; direct commercial intent",
-  "topic": "budget home gym",
+  "why": "Home gym essentials page; direct commercial intent",
+  "topic": "home gym essentials",
   "picks": [
    {
     "keywords": "adjustable dumbbells",
@@ -11384,7 +11376,7 @@
   "url": "https://gearuptofit.com/fitness/walking-to-reduce-belly-fat/",
   "box": true,
   "why": "Step-cadence walking protocol; tracker counts steps and pace",
-  "topic": "walking for fat loss",
+  "topic": "walking workouts",
   "picks": [
    {
     "keywords": "fitness tracker heart rate",
@@ -11673,20 +11665,11 @@
  },
  "gearuptofit.com/health/supplements/best-thermogenic-supplements-for-fat-loss": {
   "url": "https://gearuptofit.com/health/supplements/best-thermogenic-supplements-for-fat-loss/",
-  "box": true,
-  "why": "Thermogenic supplement ranking; commercial intent",
-  "topic": "thermogenic supplements",
-  "picks": [
-   {
-    "keywords": "thermogenic supplement",
-    "index": "HealthPersonalCare",
-    "must": [
-     "thermogenic"
-    ],
-    "avoid": [],
-    "role": "Caffeine-based thermogenic supplement"
-   }
-  ]
+  "box": false,
+  "why": "Thermogenic fat-loss supplements: a box would promote a fat-loss claim; box withdrawn",
+  "topic": "",
+  "picks": [],
+  "withdrawn": true
  },
  "gearuptofit.com/health/supplements/ranking-the-best-calcium-supplement-for-women": {
   "url": "https://gearuptofit.com/health/supplements/ranking-the-best-calcium-supplement-for-women/",
@@ -11857,41 +11840,18 @@
  },
  "gearuptofit.com/health/supplements/ranking-the-best-over-the-counter-weight-loss-pills": {
   "url": "https://gearuptofit.com/health/supplements/ranking-the-best-over-the-counter-weight-loss-pills/",
-  "box": true,
-  "why": "OTC weight loss aids ranking already links products",
-  "topic": "otc weight loss aids",
-  "picks": [
-   {
-    "keywords": "glucomannan capsules",
-    "index": "HealthPersonalCare",
-    "must": [
-     "glucomannan"
-    ],
-    "avoid": [],
-    "role": "Konjac fiber capsules taken with water before meals"
-   }
-  ]
+  "box": false,
+  "why": "Weight-loss pill ranking: any box would read as a weight-loss claim; skip box",
+  "topic": "",
+  "picks": []
  },
  "gearuptofit.com/health/supplements/ranking-the-best-pills-to-lose-belly-fat": {
   "url": "https://gearuptofit.com/health/supplements/ranking-the-best-pills-to-lose-belly-fat/",
-  "box": true,
-  "why": "Fat burner ranking already links products",
-  "topic": "fat loss supplements",
-  "picks": [
-   {
-    "keywords": "green tea extract capsules",
-    "index": "HealthPersonalCare",
-    "must": [
-     "green tea",
-     "extract"
-    ],
-    "avoid": [
-     "bags",
-     "matcha"
-    ],
-    "role": "Green tea extract capsule supplement"
-   }
-  ]
+  "box": false,
+  "why": "Belly-fat pill ranking: a box would promote a fat-loss claim; box withdrawn",
+  "topic": "",
+  "picks": [],
+  "withdrawn": true
  },
  "gearuptofit.com/health/supplements/ranking-the-best-protein-powder-for-weight-loss-female": {
   "url": "https://gearuptofit.com/health/supplements/ranking-the-best-protein-powder-for-weight-loss-female/",
@@ -13185,36 +13145,11 @@
  },
  "gearuptofit.com/nutrition/top-10-fat-burners-of-2025": {
   "url": "https://gearuptofit.com/nutrition/top-10-fat-burners-of-2025/",
-  "box": true,
-  "why": "Fat burner ranking; direct product intent",
-  "topic": "fat burner supplements",
-  "picks": [
-   {
-    "keywords": "thermogenic fat burner",
-    "index": "HealthPersonalCare",
-    "must": [
-     "fat burner"
-    ],
-    "role": "Caffeine-based thermogenic to pair with diet and training",
-    "avoid": [
-     "cream",
-     "gel",
-     "belt"
-    ]
-   },
-   {
-    "keywords": "green tea extract supplement",
-    "index": "HealthPersonalCare",
-    "must": [
-     "green tea"
-    ],
-    "role": "Green tea extract capsules with EGCG",
-    "avoid": [
-     "bag",
-     "loose"
-    ]
-   }
-  ]
+  "box": false,
+  "why": "Fat burner supplement ranking: a box would promote a fat-loss claim; box withdrawn",
+  "topic": "",
+  "picks": [],
+  "withdrawn": true
  },
  "gearuptofit.com/nutrition/trail-running-nutrition-guide": {
   "url": "https://gearuptofit.com/nutrition/trail-running-nutrition-guide/",
@@ -13327,7 +13262,7 @@
   "url": "https://gearuptofit.com/nutrition/vegetarian-meals-for-weight-loss/",
   "box": true,
   "why": "Meal recipe page; a vegetarian high-protein cookbook fits",
-  "topic": "vegetarian weight loss meals",
+  "topic": "vegetarian high-protein meals",
   "picks": [
    {
     "keywords": "vegetarian high protein cookbook",
@@ -13723,7 +13658,7 @@
      "amazfit",
      "band 7"
     ],
-    "role": "Budget fitness band with long battery life",
+    "role": "Slim fitness band with long battery life",
     "avoid": [
      "compatible",
      "protector",
@@ -14295,7 +14230,7 @@
   "url": "https://gearuptofit.com/review/best-budget-gps-running-watch-under-200/",
   "box": true,
   "why": "Budget running watch buying guide; direct product intent",
-  "topic": "budget gps running watches",
+  "topic": "gps running watches",
   "picks": [
    {
     "keywords": "garmin forerunner 55",
@@ -14303,7 +14238,7 @@
     "must": [
      "forerunner 55"
     ],
-    "role": "Budget GPS running watch with core training features",
+    "role": "GPS running watch with core training features",
     "avoid": [
      "compatible",
      "protector",
@@ -14329,7 +14264,7 @@
   "url": "https://gearuptofit.com/review/best-budget-smartwatches-for-fitness-tracking/",
   "box": true,
   "why": "Budget smartwatch roundup; direct product intent",
-  "topic": "budget fitness smartwatches",
+  "topic": "fitness smartwatches",
   "picks": [
    {
     "keywords": "amazfit smartwatch gps",
@@ -14337,7 +14272,7 @@
     "must": [
      "amazfit"
     ],
-    "role": "Affordable smartwatch with GPS and long battery",
+    "role": "Smartwatch with GPS and long battery life",
     "avoid": [
      "compatible",
      "protector",
@@ -14491,7 +14426,7 @@
   "url": "https://gearuptofit.com/review/best-fitness-trackers-for-weight-loss/",
   "box": true,
   "why": "Tracker buying guide; direct product intent",
-  "topic": "fitness trackers for weight loss",
+  "topic": "fitness trackers",
   "picks": [
    {
     "keywords": "fitness tracker",
@@ -14578,7 +14513,7 @@
     "must": [
      "massage gun"
     ],
-    "role": "Percussion massager for post-workout muscle relief",
+    "role": "Handheld percussion massager for use after workouts",
     "avoid": [
      "attachment",
      "head only",
@@ -14666,7 +14601,7 @@
   "url": "https://gearuptofit.com/review/best-running-shoes-for-ball-of-foot-pain/",
   "box": true,
   "why": "Shoe roundup for forefoot pain; direct product intent",
-  "topic": "shoes for forefoot pain",
+  "topic": "cushioned running shoes",
   "picks": [
    {
     "keywords": "cushioned running shoes forefoot",
@@ -14674,7 +14609,7 @@
     "must": [
      "running shoe"
     ],
-    "role": "Well-cushioned shoe for forefoot comfort",
+    "role": "Well-cushioned shoe with a soft forefoot",
     "avoid": [
      "kids",
      "insole"
@@ -14742,7 +14677,7 @@
   "url": "https://gearuptofit.com/review/best-running-shoes-for-plantar-fasciitis/",
   "box": true,
   "why": "Shoe roundup; shoes and insoles fit",
-  "topic": "running shoes for plantar fasciitis",
+  "topic": "supportive running shoes",
   "picks": [
    {
     "keywords": "cushioned supportive running shoes",
@@ -15148,7 +15083,7 @@
   "url": "https://gearuptofit.com/review/best-walking-pads-for-weight-loss/",
   "box": true,
   "why": "Walking pad roundup; direct product intent",
-  "topic": "walking pads for weight loss",
+  "topic": "walking pads",
   "picks": [
    {
     "keywords": "walking pad treadmill",
@@ -17903,7 +17838,7 @@
     "must": [
      "running shoe"
     ],
-    "role": "Neutral daily trainer for most runners",
+    "role": "Neutral daily trainer for everyday runs",
     "avoid": [
      "kids",
      "toddler"
@@ -18292,7 +18227,7 @@
   "url": "https://gearuptofit.com/running/running-for-weight-loss/",
   "box": true,
   "why": "Beginner weight-loss running plan; shoes are the core purchase",
-  "topic": "running for weight loss",
+  "topic": "running for beginners",
   "picks": [
    {
     "keywords": "running shoes",
@@ -20758,7 +20693,7 @@
   "url": "https://gearuptofit.com/weight-loss-guide/",
   "box": true,
   "why": "Runner fat-loss guide; protein targets and portion tracking",
-  "topic": "weight loss for runners",
+  "topic": "nutrition for runners",
   "picks": [
    {
     "keywords": "whey protein powder",
@@ -20792,7 +20727,7 @@
   "url": "https://gearuptofit.com/weight-loss/13-tasty-smoothies-to-lose-belly-fat-fast/",
   "box": true,
   "why": "Smoothie recipes; a blender is needed to make them",
-  "topic": "weight loss smoothies",
+  "topic": "smoothies",
   "picks": [
    {
     "keywords": "personal blender for smoothies",
@@ -20880,38 +20815,11 @@
  },
  "gearuptofit.com/weight-loss/5-of-the-most-important-vitamins-that-help-with-weight-loss": {
   "url": "https://gearuptofit.com/weight-loss/5-of-the-most-important-vitamins-that-help-with-weight-loss/",
-  "box": true,
-  "why": "Vitamins guide; readers look for the supplements discussed",
-  "topic": "vitamins and weight loss",
-  "picks": [
-   {
-    "keywords": "vitamin d3 supplement",
-    "index": "HealthPersonalCare",
-    "must": [
-     "vitamin d3"
-    ],
-    "avoid": [
-     "kids",
-     "dog",
-     "pet"
-    ],
-    "role": "Daily vitamin D3 for people low on sun exposure"
-   },
-   {
-    "keywords": "multivitamin for adults",
-    "index": "HealthPersonalCare",
-    "must": [
-     "multivitamin"
-    ],
-    "avoid": [
-     "kids",
-     "dog",
-     "pet",
-     "prenatal"
-    ],
-    "role": "Daily multivitamin to cover common nutrient gaps"
-   }
-  ]
+  "box": false,
+  "why": "Vitamins sold as weight-loss aids: a box would imply a weight-loss claim; box withdrawn",
+  "topic": "",
+  "picks": [],
+  "withdrawn": true
  },
  "gearuptofit.com/weight-loss/a-guide-to-calorie-cycling-for-weight-loss": {
   "url": "https://gearuptofit.com/weight-loss/a-guide-to-calorie-cycling-for-weight-loss/",
@@ -21101,7 +21009,7 @@
   "url": "https://gearuptofit.com/weight-loss/how-long-to-see-weight-loss-results/",
   "box": true,
   "why": "Weight loss timeline; scale and tape track real progress",
-  "topic": "tracking weight loss progress",
+  "topic": "tracking body progress",
   "picks": [
    {
     "keywords": "smart body composition scale",
@@ -21154,7 +21062,7 @@
   "url": "https://gearuptofit.com/weight-loss/how-to-get-rid-of-a-pooch-stomach/",
   "box": true,
   "why": "Fat-loss plan built on strength training at home",
-  "topic": "lower belly fat loss",
+  "topic": "home strength training",
   "picks": [
    {
     "keywords": "adjustable dumbbells",
@@ -21195,7 +21103,7 @@
   "url": "https://gearuptofit.com/weight-loss/how-to-lose-weight-in-2-weeks/",
   "box": true,
   "why": "Two-week fat loss plan; food scale and body scale track it",
-  "topic": "two-week weight loss plan",
+  "topic": "calorie tracking",
   "picks": [
    {
     "keywords": "digital kitchen food scale grams",
@@ -21272,7 +21180,7 @@
   "url": "https://gearuptofit.com/weight-loss/the-best-meal-plan-for-losing-belly-fat/",
   "box": true,
   "why": "Belly fat meal plan; food scale and prep containers apply",
-  "topic": "belly fat meal planning",
+  "topic": "meal planning",
   "picks": [
    {
     "keywords": "digital kitchen food scale grams",
@@ -21403,7 +21311,7 @@
   "url": "https://gearuptofit.com/weight-loss/what-is-the-best-time-to-eat-flaxseed-for-weight-loss/",
   "box": true,
   "why": "Flaxseed timing guide; readers buy ground flaxseed",
-  "topic": "flaxseed for weight loss",
+  "topic": "ground flaxseed",
   "picks": [
    {
     "keywords": "organic ground flaxseed",
@@ -21972,7 +21880,7 @@
   "url": "https://gearuptogrow.com/mental-wellness/burnout-symptoms/",
   "box": true,
   "why": "Page already links products; burnout book fits",
-  "topic": "burnout symptoms",
+  "topic": "understanding burnout",
   "picks": [
    {
     "keywords": "burnout book",
@@ -22169,10 +22077,10 @@
   "url": "https://gearuptogrow.com/mental-wellness/stress-relief/",
   "box": true,
   "why": "Hands-on stress relief tools fit the calm-now intent",
-  "topic": "stress relief",
+  "topic": "hands-on ways to unwind",
   "picks": [
    {
-    "keywords": "stress relief balls",
+    "keywords": "squeeze stress balls",
     "index": "All",
     "must": [
      "stress",
@@ -22933,7 +22841,7 @@
   "url": "https://gearuptogrow.com/productivity/time-blocking-for-adhd-adults/",
   "box": true,
   "why": "Page already links products; timer and planner fit",
-  "topic": "time blocking for adhd",
+  "topic": "time blocking",
   "picks": [
    {
     "keywords": "visual timer",
@@ -23235,8 +23143,8 @@
  "micegoneguide.com/diseases-from-mice": {
   "url": "https://micegoneguide.com/diseases-from-mice/",
   "box": true,
-  "why": "Trapping and safe cleanup gear fit prevention",
-  "topic": "mouse-borne disease prevention",
+  "why": "Trapping and safe cleanup gear fit the cleanup section",
+  "topic": "mouse control and cleanup",
   "picks": [
    {
     "keywords": "mouse snap traps",
@@ -23784,8 +23692,8 @@
  "micegoneguide.com/mice-allergy-risks": {
   "url": "https://micegoneguide.com/mice-allergy-risks/",
   "box": true,
-  "why": "Air filtration and gloves fit exposure reduction",
-  "topic": "mouse allergies",
+  "why": "Air filtration and gloves fit the cleanup precautions",
+  "topic": "mouse cleanup precautions",
   "picks": [
    {
     "keywords": "hepa air purifier",
@@ -23793,7 +23701,7 @@
     "must": [
      "purifier"
     ],
-    "role": "Filters airborne dust and allergens indoors",
+    "role": "HEPA air purifier that filters airborne dust indoors",
     "avoid": [
      "filter replacement",
      "replacement filter"
@@ -24336,13 +24244,15 @@
     ]
    },
    {
-    "keywords": "uv flashlight",
+    "keywords": "uv black light flashlight",
     "index": "ToolsAndHomeImprovement",
     "must": [
-     "uv",
-     "flashlight"
+     "uv flashlight"
     ],
-    "role": "Helps spot urine trails and activity paths"
+    "role": "Helps spot urine trails and activity paths",
+    "avoid": [
+     "edc"
+    ]
    }
   ]
  },
@@ -25177,7 +25087,8 @@
      "lamp",
      "necklace",
      "bracelet",
-     "tumbler"
+     "tumbler",
+     "healing"
     ]
    },
    {
@@ -25186,7 +25097,10 @@
     "must": [
      "crystal"
     ],
-    "role": "A reference on crystal types and lore"
+    "role": "A reference on crystal types and lore",
+    "avoid": [
+     "healing"
+    ]
    }
   ]
  },
@@ -31313,7 +31227,7 @@
      "box only",
      "sleeve"
     ],
-    "role": "Classic 78-card deck used in most tarot guides"
+    "role": "Classic 78-card deck that many tarot guides refer to"
    },
    {
     "keywords": "tarot book for beginners",
@@ -33500,14 +33414,15 @@
     "keywords": "live zz plant",
     "index": "GardenAndOutdoor",
     "must": [
-     "zz",
-     "plant"
+     "zz plant"
     ],
     "avoid": [
      "artificial",
      "fake",
      "faux",
-     "silk"
+     "silk",
+     "fertilizer",
+     "plant food"
     ],
     "role": "Tolerates lower light and infrequent watering"
    }
@@ -33687,15 +33602,16 @@
     "keywords": "live zz plant",
     "index": "GardenAndOutdoor",
     "must": [
-     "zz",
-     "plant"
+     "zz plant"
     ],
     "role": "Tolerates lower light and infrequent watering",
     "avoid": [
      "artificial",
      "fake",
      "faux",
-     "silk"
+     "silk",
+     "fertilizer",
+     "plant food"
     ]
    }
   ]
@@ -34328,7 +34244,7 @@
     "must": [
      "insecticidal"
     ],
-    "role": "Treats soft-bodied pests like mealybugs and aphids"
+    "role": "Soap spray used on soft-bodied pests like mealybugs and aphids"
    }
   ]
  },
@@ -34497,15 +34413,16 @@
     "keywords": "live zz plant",
     "index": "GardenAndOutdoor",
     "must": [
-     "zz",
-     "plant"
+     "zz plant"
     ],
     "role": "Tolerates lower light and infrequent watering",
     "avoid": [
      "artificial",
      "fake",
      "faux",
-     "silk"
+     "silk",
+     "fertilizer",
+     "plant food"
     ]
    },
    {
@@ -36028,7 +35945,7 @@
     "must": [
      "insecticidal"
     ],
-    "role": "Treats soft-bodied pests like mealybugs and aphids"
+    "role": "Soap spray used on soft-bodied pests like mealybugs and aphids"
    },
    {
     "keywords": "yellow sticky traps for fungus gnats",
@@ -37957,7 +37874,7 @@
     "must": [
      "insecticidal"
     ],
-    "role": "Treats soft-bodied pests like mealybugs and aphids"
+    "role": "Soap spray used on soft-bodied pests like mealybugs and aphids"
    }
   ]
  },

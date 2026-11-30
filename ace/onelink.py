@@ -1,0 +1,140 @@
+"""OneLink and Native Shopping Ads: detect and report, never change.
+
+OneLink sends a visitor from outside the US to their own Amazon store, where the owner's regional
+tracking ID earns the commission. It works only when the page loads Amazon's loader with the
+owner's ad instance id (`onejs?MarketPlace=US&adInstanceId=...`, see ace/page.py). The same loader
+without an ad instance id is the Native Shopping Ads widget, which is not OneLink.
+
+The scripts are added by the render-time snippets on each site, so this module only reports:
+
+- per page: `native_ads_foreign_tag` (a widget's amzn_assoc_tracking_id is not this site's, or is
+  empty) and `onelink_config_mismatch` (the page loads a different ad instance than sites.yaml says);
+- per site: `onelink_not_set_up` (info: no page loads OneLink), `onelink_not_recorded` (info: pages
+  load OneLink but sites.yaml has no `onelink:` entry) and `onelink_config_invalid` (warning: the
+  `onelink:` entry in sites.yaml is malformed, e.g. a regional tag that is not a tracking ID).
+
+sites.yaml, per site (all optional, filled in by the owner from Associates Central > Tools > OneLink):
+
+    onelink:
+      ad_instance_id: "1a2b3c4d-..."
+      regional_tags: {GB: papalex-21, DE: papalex0b-21, CA: papalex0c-20}
+      verified: "2026-12-01"
+"""
+from __future__ import annotations
+
+import re
+from collections.abc import Iterable
+
+from .config import Config, Site
+from .page import Page
+
+# Associates tracking IDs: letters, digits and hyphens, ending in the store suffix (-20 US/CA/MX/BR,
+# -21 UK/DE/FR/IT/ES/IN, -22 JP/AU and so on).
+TRACKING_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]*-2\d$")
+COUNTRY = re.compile(r"^[A-Za-z]{2}$")
+AD_INSTANCE = re.compile(r"^[A-Za-z0-9-]{8,64}$")
+DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def native_tag_ok(tag: str, site: Site, cfg: Config) -> bool:
+    """Same rule as link tags (ace/score.py): the account's prefix, and the site's own ID when
+    sites.yaml lists any."""
+    if not tag:
+        return False
+    prefix = cfg.account_tag_prefix
+    if prefix and not tag.startswith(prefix):
+        return False
+    return not site.tags or tag in site.tags
+
+
+def page_issues(page: Page, site: Site, cfg: Config) -> list[str]:
+    """Issue codes for one page (added to ace/score.py page_issues)."""
+    issues = []
+    if page.native_ads and any(not native_tag_ok(t, site, cfg) for t in page.native_ads_tags):
+        issues.append("native_ads_foreign_tag")
+    configured = str((site.onelink or {}).get("ad_instance_id") or "")
+    if page.onelink and configured and page.onelink_id and page.onelink_id != configured:
+        issues.append("onelink_config_mismatch")
+    return issues
+
+
+def validate_config(site: Site) -> list[str]:
+    """Problems with the site's `onelink:` entry in sites.yaml, in words. Empty when it is fine or absent."""
+    conf = site.onelink or {}
+    if not conf:
+        return []
+    if not isinstance(conf, dict):
+        return ["`onelink` must be a mapping with ad_instance_id, regional_tags and verified"]
+    problems = []
+    known = {"ad_instance_id", "regional_tags", "verified"}
+    for key in sorted(set(conf) - known):
+        problems.append(f"unknown key `{key}`")
+    ad = str(conf.get("ad_instance_id") or "")
+    if not ad:
+        problems.append("`ad_instance_id` is missing")
+    elif not AD_INSTANCE.match(ad):
+        problems.append("`ad_instance_id` is not an ad instance id (letters, digits and hyphens)")
+    tags = conf.get("regional_tags") or {}
+    if not isinstance(tags, dict):
+        problems.append("`regional_tags` must map a country code to a tracking ID")
+        tags = {}
+    for country, tag in tags.items():
+        if not COUNTRY.match(str(country)):
+            problems.append(f"regional tag key `{country}` is not a two-letter country code")
+        if not TRACKING_ID.match(str(tag or "")):
+            problems.append(f"regional tag for {country} (`{tag}`) is not a tracking ID ending in -20, -21, -22 ...")
+    verified = str(conf.get("verified") or "")
+    if verified and not DATE.match(verified):
+        problems.append("`verified` must be a date, YYYY-MM-DD")
+    return problems
+
+
+def _finding(code: str, severity: str, site: Site, short: str, body: str, urls: Iterable[str] = ()) -> dict:
+    return {"key": f"{code}:{site.domain}", "code": code, "severity": severity, "site": site.domain,
+            "title": f"{site.name}: {short}", "short": short, "body": body, "urls": sorted(urls)}
+
+
+def site_findings(cfg: Config, pages_by_site: dict[str, list[Page]]) -> list[dict]:
+    """Readiness findings per site. Each is shaped like a data/alerts.json alert (key, severity,
+    title, body, urls) plus `code` and `site`. Only public facts: URLs, counts, sites.yaml keys."""
+    found = []
+    for site in cfg.sites:
+        ok = [p for p in pages_by_site.get(site.domain, []) if p.status == 200]
+        conf = site.onelink or {}
+        configured = str(conf.get("ad_instance_id") or "") if isinstance(conf, dict) else ""
+        problems = validate_config(site)
+        if problems:
+            found.append(_finding("onelink_config_invalid", "warning", site, "OneLink entry in sites.yaml is malformed",
+                                  "; ".join(problems) + "."))
+        if not ok:
+            continue
+        loading = [p for p in ok if p.onelink]
+        native = [p for p in ok if p.native_ads]
+        if not loading and any(p.content_links for p in ok):
+            body = "No page loads the OneLink script (Amazon's onejs loader with an adInstanceId), so visitors from outside the US land on amazon.com."
+            if native:
+                body += f" {len(native)} pages load the Native Shopping Ads widget, which is not OneLink."
+            if configured:
+                verified = conf.get("verified") or "not yet"
+                body += f" sites.yaml records an ad instance (verified {verified}): add the script to the render-time snippet."
+            else:
+                body += (" Join the regional programs (Associates Central > Tools > OneLink), add the script to the"
+                         " render-time snippet and record the ad instance and regional tags under `onelink:` in sites.yaml.")
+            found.append(_finding("onelink_not_set_up", "info", site, "OneLink is not set up", body))
+        if loading and not configured:
+            ids = sorted({p.onelink_id for p in loading})
+            found.append(_finding("onelink_not_recorded", "info", site, "OneLink loads but is not recorded in sites.yaml",
+                                  f"{len(loading)} pages load OneLink (ad instance {', '.join(ids)}). Record it under `onelink:` in sites.yaml "
+                                  "with the regional tags and the date you checked them.", [p.url for p in loading]))
+        mismatched = [p for p in loading if configured and p.onelink_id != configured]
+        if mismatched:
+            ids = sorted({p.onelink_id for p in mismatched})
+            found.append(_finding("onelink_config_mismatch", "warning", site, "OneLink ad instance differs from sites.yaml",
+                                  f"{len(mismatched)} pages load ad instance {', '.join(ids)}, sites.yaml says {configured}. "
+                                  "Regional clicks may be credited to another account or not at all.", [p.url for p in mismatched]))
+    return found
+
+
+def summary_lines(findings: list[dict]) -> list[str]:
+    """Markdown bullets for one site's block in summary.md."""
+    return [f"- {f['short']}. {f['body']}" for f in findings]

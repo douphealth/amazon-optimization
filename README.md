@@ -76,7 +76,9 @@ password again.
 - `amzn.to` short links, and, once `ace resolve-short` has followed them, short links that lead to
   Amazon with no tracking ID (`short_link_untagged`) or with an ID that is not the site's (`short_link_foreign_tag`)
 - Pages that only use Amazon search links instead of product links
-- Missing `rel="sponsored"`, missing OneLink script, noindex, wrong canonical, missing meta description
+- Missing `rel="sponsored"`, noindex, wrong canonical, missing meta description
+- OneLink (the script with an `adInstanceId`) on no page of a site, or a different ad instance than
+  `sites.yaml` records; Native Shopping Ads widgets whose tracking ID is not the site's
 - With Search Console data: pages Google shows on page 1 that almost nobody clicks
 - With Google Analytics data: the pages that actually produce Amazon clicks, and whether each is
   indexable, in a sitemap and well linked
@@ -315,6 +317,34 @@ newer `checked`/`run` wins for the same page, `removed_by_editor` is never dropp
 git config merge.ace-registry.name "product-box registry merge by URL"
 git config merge.ace-registry.driver "python -m ace.registry_merge %O %A %B"
 ```
+
+## OneLink, cache purge and the Action Pack
+
+**OneLink** (`ace/onelink.py`) is detect-and-report only: the render-time snippets own the script.
+A page has OneLink when it loads `z-na.amazon-adsystem.com/widgets/onejs?MarketPlace=US&adInstanceId=...`.
+The same loader without `adInstanceId`, or `amzn_assoc_*` script variables, is the Native Shopping
+Ads widget (`native_ads`); its `amzn_assoc_tracking_id` values are audited like link tags. Each
+site's block in `summary.md` says when OneLink is not set up (info), and an optional `onelink:`
+entry in `sites.yaml` (ad instance, regional tags, date verified; see the end of that file) is
+checked for format and against what the pages load.
+
+**Cache purge** (`ace/cdn.py`): `python -m ace purge --url URL --expect 'data-asins="..."' --apply`
+purges the URL from Cloudflare, then fetches it as a visitor would (no cache-buster) until the
+expected text shows, with backoff. A page still stale is reported by layer: Cloudflare's edge, the
+site's own page cache (LiteSpeed and similar report a HIT) or the origin itself. Only with
+`purge_everything_ok: true` on the site does it purge the whole zone, once. Without `--apply` it
+only checks. Needs `CF_PURGE_TOKEN` (Zone > Cache Purge, plus Zone > Zone Read unless the site sets
+`cloudflare_zone`). `cdn.after_save()` is the hook for the fixer on sites with `purge: true`, and
+`cdn.stale_alerts()` gives records for `data/alerts.json`; neither is wired into a workflow yet.
+
+**Action Pack** (`ace/actionpack.py`): `python -m ace action-pack` reads the latest audit and
+writes `data/actionpacks/<domain>.md` plus `index.json`. For sites with `wordpress: false` it lists
+every open finding per page with the exact fix to paste (tagged link, `rel`, disclosure, where the
+box goes). Replacement links use the site's own tracking ID, or `default_tag` only when the site
+sets `default_tag_ok: true`. For every site it shows SEO titles and descriptions from
+`data/seo/copy.csv` (`url,new_title,new_meta_description,reviewed_by`), written and reviewed by a
+person, next to the current ones, the top queries and the site's SEO plugin. The engine never
+writes titles itself, and the pack holds no secrets and no Amazon product text.
 
 ## What has and hasn't been tested
 

@@ -361,17 +361,20 @@ Elfsight). `data/affiliates/programs.yaml` lists each one, reviewed by hand: its
 (as it already appears on the owner's live pages; never invent one), a case-sensitive regex of how
 articles name it, the sites it may be linked on (Affiliate Marketing for Success for all;
 Efficient GPT Prompts for the AI writing and content tools; never the plant, pet, fitness, pest or
-numerology sites), and its status (`active`, `dead`, `paused`). `ace/affiliates.py` loads and
-validates it: the link's host must be the program's domain, the link must carry the program's ID
-parameter and the brand regex must compile.
+numerology sites), and optionally `status: paused` (the owner's choice). Only the owner edits that
+file: whether each link still works (`active` or `dead`, and the day checked) is written by the
+weekly check to `data/affiliates/inventory.json` (`status`), which the engine reads; a pause in
+`programs.yaml` always wins. `ace/affiliates.py` loads and validates it: the link's host must be the
+program's domain, the link must carry the program's ID parameter and the brand regex must compile.
 
 | What | How |
 |---|---|
-| Audit | Every crawled page records its non-Amazon affiliate links (`{program, href, rel_ok}`; the owner's programs by domain and ID, and the networks by tracking host: Impact, ShareASale, Awin, CJ, Rakuten, ClickBank, Skimlinks, Sovrn, PartnerStack, AvantLink, FlexOffers, Refersion, Digistore24, eBay, Walmart, Target, Best Buy) and the programs whose mention the fixer would link. No article text. Findings: `affiliate_link_missing_sponsored`, `affiliate_mention_unlinked`. |
-| `affiliate_links` fix | For each active program allowed on the site that the post does not link yet, the first mention in paragraph, list-item or table-cell text becomes `<a href="LINK" rel="sponsored nofollow noopener" target="_blank">`. Never in headings, links, comments, scripts, styles, code, shortcode attributes, the engine's box or blocks another plugin owns; at most 3 of the site's programs per post; a second run adds nothing. A bare "Jasper" (also a crystal) never matches. When it links anything and the post has no visible affiliate statement, a general one goes at the top: "This article contains affiliate links. If you buy through them, {site} may earn a commission at no extra cost to you." Verified on the live page; ledger change `affiliate_link_added`, naming the programs. |
+| Audit | Every crawled page records its non-Amazon affiliate links (`{program, href, rel_ok}`; the owner's programs by domain and ID, and the networks by tracking host: Impact, ShareASale, Awin, CJ, Rakuten, ClickBank, Skimlinks, Sovrn, PartnerStack, AvantLink, FlexOffers, Refersion, Digistore24, eBay, Walmart, Target, Best Buy) and the programs whose mention the fixer would link. A link to one of the owner's programs carrying someone else's ID is recorded with `id_ok: false`, does not count as the owner's link and is never rewritten. No article text. Findings: `affiliate_link_missing_sponsored`, `affiliate_mention_unlinked`, `affiliate_foreign_id`. |
+| `affiliate_links` fix | For each active program allowed on the site that the post does not link yet, the first mention in paragraph, list-item or table-cell text becomes `<a href="LINK" rel="sponsored nofollow noopener" target="_blank">`. In a classic post without `<p>`, the blank-line-separated text runs count as paragraphs (as WordPress's wpautop renders them). Never in headings, links, comments, scripts, styles, code, shortcodes (an enclosing shortcode's whole content included), HTML character references, the engine's box or blocks another plugin owns; at most 3 of the site's programs per post; a second run adds nothing. A bare "Jasper" (also a crystal) never matches. When it links anything, a general statement goes at the top unless one already opens the post before the first new link ("contains affiliate links" / "may earn a commission" wording; Amazon-only wording and the product box do not count): "This article contains affiliate links. If you buy through them, {site} may earn a commission at no extra cost to you." Verified on the live page (a new link inside another link or a button is refused as `affiliate_link_inside_another_link_or_button`); ledger change `affiliate_link_added`, naming the programs. Only the weekly `ace fix` makes it: remove-box and rebuild-box change the box (and the Amazon disclosure) only. |
+| Opt-outs | A link the engine added that is gone from the post (an editor removed it, or `ace rollback` undid that save) is recorded in `data/affiliates/skip.json` as `{url, program}`; that program is never linked on that page again, and the audit stops reporting its mention there. |
 | `affiliate_rel` fix | Program and network links (ClickBank hoplinks included) without `sponsored` get `sponsored nofollow noopener` merged into their `rel`. Ledger change `affiliate_rel_added`. |
 | `ace affiliates --discover` | `data/affiliates/inventory.json` from the latest audit: per program and network, links, pages, sites, IDs seen, links missing `sponsored`, pages with a mention to link. |
-| `ace affiliates --check` | Opens each program's link: HTTP 200 on the program's domain is `active`, anything else `dead` (a bot wall, 401/403/429, leaves the status as it is; `paused` is never touched). Writes `programs.yaml` only when a status changes. A dead program gets no new links. |
+| `ace affiliates --check` | Opens each program's link: HTTP 200 on the program's domain is `active`, anything else `dead` (a bot wall, 401/403/429, leaves the status as it is; `paused` is never touched). Writes the result to `inventory.json`, never to `programs.yaml`. A dead program gets no new links. A failure of this weekly step is recorded in `data/health.json` (raising the run-failed alert), and a `programs.yaml` that does not load is written there as `affiliate_programs_error`. |
 
 ClickBank hoplinks (gearuptofit.com, mysticaldigits.com) are audited and get `rel` only; the engine
 never places new ones. The dashboard shows an "Affiliate programs" card under Overview and each
@@ -386,7 +389,7 @@ page's affiliate links in its detail panel.
    short-link hosts; stores only product ID, tracking ID and store).
 3. `ace affiliates --discover --check`: inventory the owner's other affiliate programs from the audit
    (`data/affiliates/inventory.json`) and open each program's link once; a link that no longer works
-   turns the program `dead` in `data/affiliates/programs.yaml` (see Other affiliate programs).
+   turns the program `dead` in the inventory's `status` (see Other affiliate programs).
 4. `ace pull`: Search Console, Bing and Analytics (each source is skipped while its secret is missing).
 5. `ace rank`: score pages and write the report.
 6. `ace lift`: clicks before and after each edit (see below).
@@ -459,6 +462,11 @@ newer `checked`/`run` wins for the same page, `removed_by_editor` is never dropp
 git config merge.ace-registry.name "product-box registry merge by URL"
 git config merge.ace-registry.driver "python -m ace.registry_merge %O %A %B"
 ```
+
+`data/affiliates/inventory.json` is rebuilt by every weekly run, so on a conflict this run's copy
+wins; the affiliate opt-outs in `data/affiliates/skip.json` are merged by page and program
+(`python -m ace.affiliates merge`). No run writes `data/affiliates/programs.yaml`, so the owner's
+edits to it never conflict with a run. The push-failed artifacts include `data/affiliates/`.
 
 ## OneLink, cache purge and the Action Pack
 

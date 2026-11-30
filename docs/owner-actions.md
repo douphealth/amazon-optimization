@@ -18,6 +18,7 @@ repository secret:
 | `INDEXNOW_KEY` | Submitting new and changed pages to Bing and the other IndexNow engines |
 | `WP_AUTH_<SITE>` (one per WordPress site) | The fixes switched on in `sites.yaml`, every Monday |
 | `AMAZON_CREATORS_CREDENTIAL_ID`, `AMAZON_CREATORS_CREDENTIAL_SECRET` | Real-product boxes: placed every Monday, checked and kept current every day |
+| `CF_PURGE_TOKEN` (optional; Cloudflare API token with Zone > Cache Purge and Zone > Zone Read) | `ace purge --apply`: purging changed pages from Cloudflare and checking them live |
 
 The exact values were prepared in a private file in the working session, with a one-command upload
 (`gh secret set -f ... -R douphealth/amazon-optimization`). This session's GitHub access cannot

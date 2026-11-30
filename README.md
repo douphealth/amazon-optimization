@@ -43,6 +43,22 @@ The dashboard is read-only. It cannot hold logins, so every action opens the rea
 GitHub; `repository` in `sites.yaml` tells it where that is. The run status is the one live call it
 makes, to GitHub's public API, and it only works while the repository is public.
 
+Optional signals appear once the engine writes their files, and the dashboard looks exactly as
+before while they are absent: open alerts (`data/alerts.json`: a banner on Overview, the full list
+under Findings), what the last run really did (`data/health.json`: steps that ran, were skipped or
+failed, the Amazon breaker, stale sources), clicks before and after each edit (`data/lift.json`: an
+"After the edit" column in Activity, a regressions card on Overview, and pages that lost clicks go
+back to the top of the Work queue), every live save including the daily box refresh
+(`data/edits.csv`), boxes an editor removed (never re-added), OneLink and Native Shopping Ads per
+site (information only) and action packs (`data/actionpacks/`). One card that cannot be drawn shows
+an inline error; the rest of the view still renders.
+
+Every build checks `data.json` first (`validate()` in `ace/dashdata.py`): required sections and
+types, a size budget (warning above 1.5 MB, failure above 5 MB) and no Amazon product content
+(no image URLs, no price next to a product ID, no product name stored beside an ASIN). A failed
+check stops the build before anything is written, so the host keeps the last good deployment.
+`.github/workflows/dashboard.yml` builds it and runs the browser smoke test on every push.
+
 `package.json` exists only so a static host such as Cloudflare Pages can build it: the build command
 is `npm run build`, and the site is written to `dist/` (copies go to `build/`, `public/`, `out/`,
 `_site/` and the project root, so the host's output-folder setting does not matter). The build reads

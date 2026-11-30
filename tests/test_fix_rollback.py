@@ -27,6 +27,62 @@ def _verify():
     return live({"visitor": lambda: WP.store[URL], "busted": None})
 
 
+# ---------- one backup per save, and the chain of saves ----------
+
+def test_a_repeated_run_keeps_its_own_backup_and_rollback_keeps_the_editors_edit(tmp_path):
+    raw, cfg, registry = _saved(tmp_path)
+    edited = WP.store[URL] + EDITOR  # an editor adds a section after the engine's save
+    action, _ = run_fix(tmp_path, edited, _verify())  # the same run name again (same day, default --out)
+    assert action.status == "fixed" and WP.store[URL] != edited
+    folder = tmp_path / "backups" / "example.com"
+    assert sorted(p.name for p in folder.iterdir()) == ["7-2026-11-30-2.html", "7-2026-11-30.html"]
+    assert "Editor words" in (folder / "7-2026-11-30-2.html").read_text()
+    assert "Editor words" not in (folder / "7-2026-11-30.html").read_text()  # the oldest copy is kept
+    record = saves.latest(tmp_path / "data" / "products" / "saved-fingerprints.json", URL)
+    assert record["saves"][-1]["backup"].endswith("7-2026-11-30-2.html")
+    assert record["saves"][-1]["before"] == saves.fingerprint(edited)
+
+    done = rollback.rollback(cfg, URL, apply=True, **_kw(tmp_path, registry))
+    assert done.status == "restored" and "Editor words" in WP.store[URL]  # only the second save is undone
+    assert done.backup.endswith("7-2026-11-30-2.html")
+
+
+def test_rollback_refuses_when_someone_edited_between_two_engine_saves(tmp_path):
+    raw, cfg, registry = _saved(tmp_path)
+    edited = WP.store[URL] + EDITOR
+    run_fix(tmp_path, edited, _verify(), run="2026-12-07")  # a later run saves over the editor's edit
+    kw = _kw(tmp_path, registry)
+    result = rollback.rollback(cfg, URL, run=RUN, apply=True, **kw)
+    assert result.status == "refused_edited_between_saves" and result.refused and "2026-12-07" in result.detail
+    assert "Editor words" in WP.store[URL] and WP.saves == [7]
+    # The same refusal for a repeated run name: undoing the run's first save would drop the edit.
+    raw, cfg, registry = _saved(tmp_path / "again")
+    run_fix(tmp_path / "again", WP.store[URL] + EDITOR, _verify())
+    result = rollback.rollback(cfg, URL, run=RUN, apply=True, **_kw(tmp_path / "again", registry))
+    assert result.status == "refused_edited_between_saves" and "Editor words" in WP.store[URL]
+
+
+def test_rollback_over_an_unbroken_chain_of_engine_saves_still_works(tmp_path):
+    raw, cfg, registry = _saved(tmp_path)
+    run_fix(tmp_path, WP.store[URL] + EDITOR, _verify(), run="2026-12-07")
+    record_path = tmp_path / "data" / "products" / "saved-fingerprints.json"
+    data = json.loads(record_path.read_text())
+    entry = data["example.com/soil-guide"]
+    entry["saves"][-1]["before"] = entry["saves"][0]["sha"]  # as if the engine saved over its own body
+    record_path.write_text(json.dumps(data))
+    result = rollback.rollback(cfg, URL, run=RUN, **_kw(tmp_path, registry))
+    assert result.status == "would_restore" and "2026-12-07" in result.detail
+    del entry["saves"][-1]["before"]  # a save recorded before `before` existed proves nothing
+    record_path.write_text(json.dumps(data))
+    assert rollback.rollback(cfg, URL, run=RUN, **_kw(tmp_path, registry)).status == "refused_edited_between_saves"
+
+
+def test_an_identical_repeat_backup_is_not_duplicated(tmp_path):
+    raw, cfg, registry = _saved(tmp_path)
+    run_fix(tmp_path, raw, _verify())  # the same run, the same body found again
+    assert [p.name for p in (tmp_path / "backups" / "example.com").iterdir()] == ["7-2026-11-30.html"]
+
+
 # ---------- the fingerprint file ----------
 
 def test_record_refuses_to_overwrite_an_unreadable_file(tmp_path):

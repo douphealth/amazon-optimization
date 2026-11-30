@@ -1,10 +1,12 @@
 """`ace rollback`: put a post back the way it was before one of the engine's saves.
 
 Safety: a dry run unless apply=True. Refuses when there is no record of an engine save for the
-URL, no backup for the chosen run, the post found in WordPress has another ID, or the post was
+URL, no backup for the chosen save, the post found in WordPress has another ID, the post was
 edited by someone else after the engine's last save (its body no longer matches the fingerprint
-recorded then, see ace/saves.py). Only the post body is written; WordPress keeps the current
-version as a revision.
+recorded then, see ace/saves.py), or someone else edited it between the chosen save and a later
+engine save (that save's `before` fingerprint is not the previous save's `sha`), since restoring
+would drop their edit too. Every save has its own backup file, recorded with the save. Only the
+post body is written; WordPress keeps the current version as a revision.
 
 Backups hold the engine's product box only as a marker (no Amazon names or images), so a
 rollback restores the article without that box and never re-renders one. When the backup had a
@@ -61,11 +63,23 @@ def rollback(
         runs = ", ".join(dict.fromkeys(s["run"] for s in history))
         return Result("refused_no_save_in_run", f"the engine did not save this post in run {run} (saves: {runs})", url, post_id)
     chosen = chosen[0]
-    backup = backups / site.domain / f"{post_id}-{chosen['run']}.html"
+    # Each save records its own backup; records from before that use the run's file.
+    name = Path(chosen["backup"]).name if chosen.get("backup") else f"{post_id}-{chosen['run']}.html"
+    backup = backups / site.domain / name
     result = Result("", "", url, post_id, chosen["run"], str(backup))
     if not backup.exists():
         result.status, result.detail = "refused_no_backup", f"{backup} does not exist"
         return result
+    later_saves = history[history.index(chosen) + 1:]
+    previous = chosen
+    for save in later_saves:  # the chain of engine saves after the chosen one must be unbroken
+        if save.get("before") != previous["sha"]:
+            result.status = "refused_edited_between_saves"
+            result.detail = (f"the post may have been edited by someone else between the engine's saves in runs {previous['run']} and "
+                             f"{save['run']}" + ("" if save.get("before") else " (that save did not record the body it replaced)")
+                             + ": restoring would drop that edit; restore it by hand from WordPress revisions")
+            return result
+        previous = save
     wp = wp_factory(site.domain, site.user_agent)
     post = wp.find(url)
     if post is None:
@@ -81,7 +95,7 @@ def rollback(
     text = backup.read_text()
     restored = transform.restore_body(text)
     boxes = transform.backup_box_asins(text)
-    later = list(dict.fromkeys(s["run"] for s in history[history.index(chosen) + 1:] if s["run"] != chosen["run"]))
+    later = list(dict.fromkeys(s["run"] for s in later_saves))
     notes = [f"{len(post['raw'])} -> {len(restored)} characters"]
     if later:
         notes.append(f"also undoes the engine's later saves ({', '.join(later)})")
@@ -99,7 +113,7 @@ def rollback(
         result.status = "save_had_no_effect"
         return result
     result.status = "restored"
-    saves.record(fingerprints, url, site.domain, post_id, f"rollback-{chosen['run']}", stored, today=today)
+    saves.record(fingerprints, url, site.domain, post_id, f"rollback-{chosen['run']}", stored, today=today, before=post["raw"])
     if boxes and registry is not None:
         _forget_box(registry, url)
     _ledger(ledger_path or backups.parent / LEDGER, site.domain, url, post_id, chosen["run"], boxes, result.detail, today)

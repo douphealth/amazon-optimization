@@ -43,7 +43,7 @@ REQUIRED = {"generated": str, "sites": list, "cols": list, "pages": list, "issue
 OPTIONAL = {"previous": str, "repository": str, "auto_fix": list, "trend": dict, "coverage_advice": dict,
             "last_run": dict, "pull_status": dict, "drafts": dict, "boxes": dict, "product_boxes": dict,
             "box_plan": dict, "alerts": dict, "health": dict, "lift": dict, "edits": list,
-            "removed_boxes": dict, "action_packs": list}
+            "removed_boxes": dict, "action_packs": list, "last_refresh": dict}
 
 
 class DataError(ValueError):
@@ -232,6 +232,17 @@ def load_lift(root: Path = Path("data")) -> dict | None:
     through = raw.get("data_through") if isinstance(raw.get("data_through"), dict) else {}
     return {"generated": _str(raw.get("generated")), "data_through": {k: _str(v) for k, v in through.items()},
             "edits": edits, "cohorts": cohorts}
+
+
+def load_last_refresh(path: Path = Path("data/last-refresh.json")) -> dict | None:
+    """When the daily product box check last finished, and how it went (data/last-refresh.json).
+    Only the fields the dashboard shows: the run's address, its trigger, when it finished and
+    whether it did any work."""
+    raw = _json(path)
+    if not isinstance(raw, dict) or not raw.get("finished"):
+        return None
+    return {"finished": _str(raw.get("finished")), "url": _str(raw.get("url")), "event": _str(raw.get("event")),
+            "result": _str(raw.get("refresh")), "did_work": bool(raw.get("did_work"))}
 
 
 def load_edits(path: Path = Path("data/edits.csv")) -> list[dict]:

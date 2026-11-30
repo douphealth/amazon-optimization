@@ -13,6 +13,9 @@ Conditions (each has a stable key; one open issue per key):
                             paths) lists pages that are meant to be noindex
     ga4-organic:<site>      Google Analytics records ~0 organic visits while Search Console and
                             Bing report 30 or more clicks (the tag or the property is wrong)
+    regression:<site>       edits after which the page did worse (data/lift.json, ace/lift.py): a
+                            significant fall, a page that turned noindex, left Google's index or
+                            lost its Amazon links, or a whole group of edits down 25% or more
     schedule:weekly|daily   the scheduled run did not happen (weekly: none in 8 days; daily: none
                             in 2 days) or started late (with the run list from GitHub)
 
@@ -51,6 +54,8 @@ WEEKLY_DAYS = 8
 DAILY_DAYS = 2
 LATE_HOURS = 3
 SEVERITY_ORDER = {"critical": 0, "warning": 1, "info": 2}
+LIFT_RULES = {"noindex": "turned noindex after the edit", "lost_index": "dropped out of Google's index after the edit",
+              "amazon_links_gone": "lost all Amazon links after the edit"}
 SECRETS_FOR = {
     "pull": "GSC_SERVICE_ACCOUNT_JSON, BING_API_KEY",
     "fix": "WP_AUTH_<DOMAIN> (one per WordPress site), AMAZON_CREATORS_CREDENTIAL_ID, AMAZON_CREATORS_CREDENTIAL_SECRET",
@@ -244,6 +249,54 @@ def ga4_alerts(domains: list[str], data_root: Path = Path("data")) -> list[Alert
     return out
 
 
+def _read_lift(path: Path) -> dict | None:
+    try:
+        raw = json.loads(path.read_text()) if path.exists() else None
+    except ValueError:
+        return None
+    return raw if isinstance(raw, dict) else None
+
+
+def regression_alerts(lift: dict) -> list[Alert]:
+    """One alert per site with edits that fell afterwards (data/lift.json). The body holds only the
+    pages' URLs and counts."""
+    by_site: dict[str, list[dict]] = {}
+    for e in lift.get("edits") or []:
+        if isinstance(e, dict) and e.get("status") == "regression" and e.get("site") and e.get("url"):
+            by_site.setdefault(e["site"], []).append(e)
+    groups: dict[str, list[dict]] = {}
+    for c in lift.get("cohorts") or []:
+        if isinstance(c, dict) and c.get("status") == "regression" and c.get("site"):
+            groups.setdefault(c["site"], []).append(c)
+    out = []
+    for site in sorted(set(by_site) | set(groups)):
+        edits, cohorts = by_site.get(site, []), groups.get(site, [])
+        urls = list(dict.fromkeys(e["url"] for e in sorted(edits, key=lambda e: (not e.get("hard_rules"), e.get("date", "")))))
+        hard = sorted({e["url"] for e in edits if e.get("hard_rules")})
+        rules: dict[str, int] = {}
+        for e in edits:
+            for r in e.get("hard_rules") or []:
+                rules[r] = rules.get(r, 0) + 1
+        lines = [f"{len(urls)} page(s) on {site} did worse after an engine edit ({len(edits)} edit(s)); "
+                 f"{len(hard)} by a rule that needs no statistics."]
+        if rules:
+            lines.append("")
+            lines += [f"- {LIFT_RULES.get(r, r)}: {n}" for r, n in sorted(rules.items())]
+        if cohorts:
+            lines += ["", f"{len(cohorts)} group(s) of edits of one kind fell by 25% or more together (pages per group: "
+                      + ", ".join(str(int(c.get("n") or 0)) for c in cohorts) + ")."]
+        if urls:
+            lines += ["", "Pages:", ""] + [f"- {u}" for u in urls[:25]]
+            if len(urls) > 25:
+                lines.append(f"- and {len(urls) - 25} more")
+        lines += ["", "Each page's before/after numbers are in data/lift.json and on the dashboard; `python -m ace rollback --url <page>` "
+                      "undoes an engine save."]
+        out.append(Alert(f"regression:{site}", "critical" if hard else "warning",
+                         f"{site}: {len(urls)} page(s) did worse after an edit" if urls else f"{site}: a group of edits did worse",
+                         "\n".join(lines), urls=urls[:25]))
+    return out
+
+
 def _parse_time(value) -> datetime | None:
     if not value:
         return None
@@ -338,6 +391,10 @@ def compute(cfg, h: dict | None = None, reports_root: Path = Path("reports"), da
         checked += ["link-loss", "noindex"]
     alerts += ga4_alerts([s.domain for s in cfg.sites], data_root)
     checked.append("ga4-organic")
+    lift = _read_lift(data_root / "lift.json")
+    if lift is not None:  # without lift.json nothing was checked, so no regression issue closes
+        alerts += regression_alerts(lift)
+        checked.append("regression")
     found, scope = schedule_alerts(last_run, last_refresh, now, runs, cron_of(workflows / "weekly-audit.yml"),
                                    cron_of(workflows / "daily-boxes.yml"))
     alerts += found

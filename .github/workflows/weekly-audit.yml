@@ -62,6 +62,15 @@ jobs:
         id: rank
         run: python -m ace rank
 
+      # Clicks before and after each ledger edit (7, 14 and 28 days) from the weekly series the pull
+      # step just refreshed, plus the hard rules (noindex, lost from the index, Amazon links gone)
+      # read from the report above: data/lift.json. The alerts step opens a `regression:<site>`
+      # issue for edits that did worse. Needs no secret; never fails the run.
+      - name: Measure lift after edits
+        id: lift
+        continue-on-error: true
+        run: python -m ace lift
+
       # Pages the reviewed plan does not cover (new posts) get a deterministic plan behind a critic
       # (data/products/plan-auto.json). With the Creators API secrets, --verify checks that at
       # least one real product passes each entry's checks.

@@ -195,6 +195,24 @@ def load_health(root: Path = Path("data")) -> dict | None:
             "creators_calls": int(raw.get("creators_calls") or 0)}
 
 
+def _lift_windows(windows) -> dict:
+    """An edit's windows as the dashboard shows them: empty values left out, and a window still
+    waiting for data with nothing measured dropped (a ledger of ~1,000 pending edits would otherwise
+    add half a megabyte to data.json)."""
+    if not isinstance(windows, dict):
+        return {}
+    out = {}
+    for days, w in windows.items():
+        if not isinstance(w, dict):
+            out[days] = w
+            continue
+        kept = {k: v for k, v in w.items() if v is not None and v != ""}
+        if kept.get("status") == "pending" and set(kept) <= {"status", "metric"}:
+            continue
+        out[days] = kept
+    return out
+
+
 def load_lift(root: Path = Path("data")) -> dict | None:
     raw = _json(root / "lift.json")
     if not isinstance(raw, dict):
@@ -205,7 +223,7 @@ def load_lift(root: Path = Path("data")) -> dict | None:
             edits.append({"url": _str(e["url"]), "site": _str(e.get("site")), "date": _str(e.get("date")),
                           "change": _str(e.get("change")),
                           "status": e.get("status") if e.get("status") in LIFT_STATUSES else "pending",
-                          "windows": e.get("windows") if isinstance(e.get("windows"), dict) else {}})
+                          "windows": _lift_windows(e.get("windows"))})
     cohorts = [{"site": _str(c.get("site")), "change": _str(c.get("change")), "n": int(c.get("n") or 0),
                 "status": c.get("status") if c.get("status") in LIFT_STATUSES else "pending", "detail": _str(c.get("detail"))}
                for c in raw.get("cohorts") or [] if isinstance(c, dict)]

@@ -8,8 +8,8 @@ reachable_clicks  per search engine (Google, Bing), the larger of the page's rea
                   its impressions would earn at a typical click-through rate for its position
                   (EXPECTED_CTR), summed; at least the visits analytics recorded.
 monetization_gap  how badly the page wastes those visitors (GAP_* below).
-value_weight      earnings per Amazon click for the site's tracking ID, relative to the
-                  portfolio average, when an Associates report is present. Otherwise 1.
+value_weight      earnings per Amazon click (EPC) for the site's tracking IDs, relative to the
+                  portfolio's, when Associates data is present (see `value_weights`). Otherwise 1.
 """
 from __future__ import annotations
 
@@ -39,6 +39,34 @@ OUTDATED_IF_INDEXABLE = {
     "Excluded by \u2018noindex\u2019 tag", "Not found (404)", "Soft 404", "Page with redirect", "Server error (5xx)",
     "Blocked by robots.txt", "Blocked due to access forbidden (403)", "Blocked due to other 4xx issue",
 }  # four weeks of Bing impressions that count as search demand on their own        # below this an article is unlikely to satisfy a search
+
+
+MIN_EPC_CLICKS = 50   # a tracking ID's earnings per click counts only from this many clicks
+
+
+def site_tags(site: Site, cfg: Config) -> list[str]:
+    """The tracking IDs a site earns through: its own, or the default tag product boxes use."""
+    return list(site.tags) or ([cfg.default_tag] if cfg.default_tag else [])
+
+
+def value_weights(cfg: Config, tag_stats: dict[str, TagStats]) -> dict[str, float]:
+    """{domain: site EPC / portfolio EPC}. Only tracking IDs named in sites.yaml (or default_tag) with
+    at least MIN_EPC_CLICKS clicks count; a tag that earned $0 counts as an EPC of 0. Both EPCs are
+    click-weighted (total earnings / total clicks). A site with no counted tag, or a portfolio with
+    no earnings at all, gets the neutral 1.0."""
+    known = {t for site in cfg.sites for t in site_tags(site, cfg)}
+    counted = {t: s for t, s in tag_stats.items() if t in known and s.clicks >= MIN_EPC_CLICKS}
+    clicks = sum(s.clicks for s in counted.values())
+    portfolio = sum(s.earnings for s in counted.values()) / clicks if clicks else 0.0
+    weights = {}
+    for site in cfg.sites:
+        mine = [counted[t] for t in dict.fromkeys(site_tags(site, cfg)) if t in counted]
+        site_clicks = sum(s.clicks for s in mine)
+        if not mine or portfolio <= 0 or not site_clicks:
+            weights[site.domain] = 1.0
+        else:
+            weights[site.domain] = (sum(s.earnings for s in mine) / site_clicks) / portfolio
+    return weights
 
 
 def expected_ctr(position: float) -> float:
@@ -156,12 +184,10 @@ def build_rows(
     index_by_site: dict[str, dict[str, dict]] | None = None,
     bing_errors_by_site: dict[str, dict[str, dict]] | None = None,
 ) -> list[Row]:
-    epcs = {t: s.epc for t, s in tag_stats.items() if s.epc}
-    avg_epc = sum(epcs.values()) / len(epcs) if epcs else None
+    weights = value_weights(cfg, tag_stats)
     rows: list[Row] = []
     for site in cfg.sites:
-        site_epcs = [epcs[t] for t in site.tags if t in epcs]
-        weight = (sum(site_epcs) / len(site_epcs)) / avg_epc if site_epcs and avg_epc else 1.0
+        weight = weights.get(site.domain, 1.0)
         gsc = gsc_by_site.get(site.domain, {})
         ga = (ga_by_site or {}).get(site.domain, {})
         bing = (bing_by_site or {}).get(site.domain, {})

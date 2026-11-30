@@ -13,7 +13,9 @@ Files written per site, under data/ga4/<domain>/:
   amazon_clicks.csv   page, amazon_clicks                outbound clicks to Amazon, by page
   sources.csv         source, medium, channel, sessions, engaged_sessions
   daily.csv           date, sessions, engaged_sessions, organic_sessions
-  meta.json           property, start, end, pulled, totals and notes
+  page_weekly.csv     page, week_start, amazon_clicks, sessions   page x ISO week, kept for lift (ace/weekly.py);
+                      sessions are organic-search sessions by landing page, as in sessions.csv
+  meta.json           property, start, end, pulled, totals, notes and page_weekly {start, end}
 
 Amazon clicks are GA4's `click` events (enhanced measurement, outbound links) whose link domain is
 an Amazon or amzn.to address.
@@ -28,7 +30,7 @@ from pathlib import Path
 
 import requests
 
-from . import gcp
+from . import gcp, weekly
 
 API = "https://analyticsdata.googleapis.com/v1beta/properties/{pid}:runReport"
 SCOPE = gcp.ANALYTICS
@@ -123,15 +125,57 @@ def _page(path: str) -> str:
     return path if path.endswith("/") or "." in path.rsplit("/", 1)[-1] else path + "/"
 
 
+WEEKLY_FIELDS = ["page", "week_start", "amazon_clicks", "sessions"]
+
+
+def _ga_date(value: str) -> date | None:
+    """GA4's "20261120" as a date; None for anything else."""
+    try:
+        return date(int(value[:4]), int(value[4:6]), int(value[6:8])) if len(value) == 8 and value.isdigit() else None
+    except ValueError:
+        return None
+
+
+def _amazon_click_filter(host: dict) -> dict:
+    """Outbound clicks to Amazon on the site: GA4 `click` events whose link domain is Amazon's."""
+    return _and(host, {"filter": {"fieldName": "eventName", "stringFilter": {"value": "click"}}},
+                {"filter": {"fieldName": "linkDomain", "stringFilter": {"matchType": "FULL_REGEXP", "value": AMAZON_LINK}}})
+
+
+def _organic() -> dict:
+    return {"filter": {"fieldName": "sessionDefaultChannelGroup", "stringFilter": {"value": "Organic Search"}}}
+
+
+def pull_page_weekly(session, pid: str, domain: str, start: date, end: date) -> list[dict]:
+    """[{page, week_start, amazon_clicks, sessions}] per page and ISO week, from two page x date
+    reports (the same Amazon click events and organic landing sessions as the 28-day files)."""
+    dr = [{"startDate": start.isoformat(), "endDate": end.isoformat()}]
+    host = _host_filter(domain)
+    clicks = _report(session, pid, {"dateRanges": dr, "dimensions": [{"name": "pagePath"}, {"name": "date"}],
+                                    "metrics": [{"name": "eventCount"}], "dimensionFilter": _amazon_click_filter(host)})
+    landing = _report(session, pid, {"dateRanges": dr, "dimensions": [{"name": "landingPage"}, {"name": "date"}],
+                                     "metrics": [{"name": "sessions"}], "dimensionFilter": _and(host, _organic())})
+
+    def num(v):
+        try:
+            return int(float(v))
+        except (TypeError, ValueError):
+            return 0
+
+    rows = [{"page": _page(r[0]), "day": _ga_date(r[1]), "amazon_clicks": num(r[2]), "sessions": 0} for r in clicks if len(r) >= 3]
+    rows += [{"page": _page(r[0]), "day": _ga_date(r[1]), "amazon_clicks": 0, "sessions": num(r[2])} for r in landing if len(r) >= 3]
+    return weekly.by_iso_week(rows, lambda r: r["day"], lambda r: r["page"],
+                              {"amazon_clicks": lambda r: r["amazon_clicks"], "sessions": lambda r: r["sessions"]}, start, end)
+
+
 def pull_property(session, pid: str, domain: str, start: date, end: date) -> dict:
     dr = [{"startDate": start.isoformat(), "endDate": end.isoformat()}]
     host = _host_filter(domain)
-    organic = {"filter": {"fieldName": "sessionDefaultChannelGroup", "stringFilter": {"value": "Organic Search"}}}
+    organic = _organic()
     landing = _report(session, pid, {"dateRanges": dr, "dimensions": [{"name": "landingPage"}],
                                      "metrics": [{"name": "sessions"}, {"name": "engagedSessions"}], "dimensionFilter": _and(host, organic)})
     clicks = _report(session, pid, {"dateRanges": dr, "dimensions": [{"name": "pagePath"}], "metrics": [{"name": "eventCount"}],
-                                    "dimensionFilter": _and(host, {"filter": {"fieldName": "eventName", "stringFilter": {"value": "click"}}},
-                                                            {"filter": {"fieldName": "linkDomain", "stringFilter": {"matchType": "FULL_REGEXP", "value": AMAZON_LINK}}})})
+                                    "dimensionFilter": _amazon_click_filter(host)})
     sources = _report(session, pid, {"dateRanges": dr, "dimensions": [{"name": "sessionSource"}, {"name": "sessionMedium"}, {"name": "sessionDefaultChannelGroup"}],
                                      "metrics": [{"name": "sessions"}, {"name": "engagedSessions"}], "dimensionFilter": host})
     daily = _report(session, pid, {"dateRanges": [{"startDate": (end - timedelta(days=89)).isoformat(), "endDate": end.isoformat()}],
@@ -237,6 +281,17 @@ def pull(sites, days: int = 28, root: str | Path = "data/ga4", session=None, tod
                 "amazon_clicks": sum(r["amazon_clicks"] for r in data["amazon_clicks"]), "notes": notes,
                 "note": "Google Analytics Data API. Totals are GA4's own; rows are estimates and may not add up to them. "
                         "Sessions by landing page are organic search only."}
+        week_start, week_end = weekly.complete_iso_weeks(end)
+        try:  # the weekly series is for lift; failing it must not cost the rest
+            rows = pull_page_weekly(session, chosen, site.domain, week_start, week_end)
+        except Exception as exc:
+            log(f"[{site.domain}] Analytics weekly page series failed: {exc}")
+            old = load_meta(site.domain, root) or {}
+            if old.get("page_weekly"):
+                meta["page_weekly"] = old["page_weekly"]
+        else:
+            weekly.merge(folder / weekly.FILE, WEEKLY_FIELDS, rows, week_start, week_end)
+            meta["page_weekly"] = weekly.coverage(folder / "meta.json", week_start, week_end)
         (folder / "meta.json").write_text(json.dumps(meta, indent=1))
         for stale in ("sessions.meta.txt", ".gitkeep"):
             (folder / stale).unlink(missing_ok=True)

@@ -30,7 +30,9 @@ MAX_BYTES = 5_000_000    # above this the build fails
 
 # data.json may name products by ASIN only. Anything else Amazon returns stays out of the repository.
 AMAZON_IMAGE = re.compile(r"(?:m\.media-amazon\.com|images-amazon\.com|ssl-images-amazon\.com)", re.I)
-ASIN = re.compile(r"\bB0[0-9A-Z]{8}\b")
+# B0... ASINs anywhere; book ASINs (ISBN-10) only where they name a product: in a product URL or as
+# a whole quoted value, so a 10-digit number elsewhere (a timestamp, an ID) is not taken for one.
+ASIN = re.compile(r"\bB0[0-9A-Z]{8}\b|(?:(?<=/dp/)|(?<=/product/)|(?<=/ASIN/)|(?<=\"))\d{9}[\dX]\b(?![^\"/?\s])")
 PRICE = re.compile(r"(?:\$|US\$|USD\s?)\s?\d")
 PRICE_WINDOW = 80  # characters either side of an ASIN in which a price is not allowed
 PRODUCT_KEYS = {"title", "name", "display_name", "product_title", "product_name", "image", "image_url", "images",

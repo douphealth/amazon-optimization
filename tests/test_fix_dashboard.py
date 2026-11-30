@@ -107,3 +107,53 @@ def test_onelink_flags_reach_the_dashboard_through_pages_csv(tmp_path):
     status = dashdata.onelink_status(csv_rows, {"ad_instance_id": AD_A})
     assert (status["checked"], status["pages"], status["native_ads"], status["native_ads_tags"]) == (True, 1, 1, ["someoneelse-20"])
     assert dashdata.onelink_status(csv_rows, {"ad_instance_id": "cccccccc-1111"})["pages"] == 0  # sites.yaml decides
+
+
+# ---------- links.json and queries.json pass the product-content check; link names carry no prices ----------
+
+LINKS_HEAD = ["site", "page", "href", "kind", "tag", "asin", "rel_ok", "in_site_chrome", "name"]
+
+
+def test_book_asin_beside_a_price_is_forbidden():
+    from ace import dashdata
+    row = ["https://www.amazon.com/dp/1607748894?tag=me-20", "product", "me-20", "1607748894", "$249"]
+    assert dashdata.forbidden_content({"https://example.com/a/": [row]}) == ["a price next to ASIN 1607748894"]
+    assert dashdata.forbidden_content({"note": "$5 on 1764460800"}) == []  # a bare 10-digit number is not an ASIN
+
+
+def test_links_json_names_lose_prices_and_long_titles(tmp_path, monkeypatch):
+    import json
+    from test_dashboard import _write_csv, make_repo
+    from ace import dashdata
+    monkeypatch.setattr(site, "repository_public", lambda slug: None)
+    monkeypatch.chdir(tmp_path)
+    kw = make_repo(tmp_path, optional=False)
+    long_name = "Example widget made up for this test " * 4
+    _write_csv(kw["reports"] / "2026-11-26" / "links.csv", LINKS_HEAD, [
+        ["example.com", "https://example.com/a/", "https://www.amazon.com/dp/B0TEST0001?tag=me-20", "product", "me-20", "B0TEST0001", 1, 0, "$249"],
+        ["example.com", "https://example.com/a/", "https://www.amazon.com/dp/1607748894?tag=me-20", "product", "me-20", "1607748894", 1, 0,
+         "Plant mister US$19.99 now"],
+        ["example.com", "https://example.com/a/", "https://www.amazon.com/dp/B0TEST0002?tag=me-20", "product", "me-20", "B0TEST0002", 1, 0, long_name],
+    ])
+    out = site.build(tmp_path / "dist", **kw)
+    links = json.loads((out / "links.json").read_text())
+    names = [r[4] for r in links["https://example.com/a/"]]
+    assert names[:2] == ["", "Plant mister now"]
+    assert len(names[2]) <= site.LINK_NAME_MAX and names[2].startswith("Example widget")
+    assert dashdata.forbidden_content(links) == []
+
+
+def test_queries_json_is_checked_before_anything_is_written(tmp_path, monkeypatch):
+    import pytest
+    from test_dashboard import _write_csv, make_repo
+    monkeypatch.setattr(site, "repository_public", lambda slug: None)
+    monkeypatch.chdir(tmp_path)
+    kw = make_repo(tmp_path, optional=False)
+    out = site.build(tmp_path / "dist", **kw)
+    good = (out / "data.json").read_text()
+    _write_csv(kw["gsc"] / "example.com" / "queries.csv", ["page", "query", "clicks", "impressions", "position"],
+               [["https://example.com/a/", "B0TEST0001 for $249", 1, 10, 3.0]])
+    with pytest.raises(SystemExit) as err:
+        site.build(out, **kw)
+    assert "queries.json: a price next to ASIN B0TEST0001" in str(err.value)
+    assert (out / "data.json").read_text() == good and (out / "index.html").exists()

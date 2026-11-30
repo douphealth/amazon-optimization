@@ -529,13 +529,23 @@ def _sources(domain: str, gsc: Path, ga4: Path, bing: Path) -> dict:
     }
 
 
+LINK_PRICE = re.compile(r"(?:US\$|C\$|A\$|\$|£|€|¥|\b(?:USD|CAD|GBP|EUR)\s?)\s?\d[\d,]*(?:\.\d+)?", re.I)
+LINK_NAME_MAX = 60  # a short label is enough to recognise a link; longer anchor text reads like a listing title
+
+
+def link_name(name: str) -> str:
+    """A link's anchor text fit to publish: prices removed, cut to LINK_NAME_MAX characters."""
+    name = " ".join(LINK_PRICE.sub(" ", name or "").split())
+    return name if len(name) <= LINK_NAME_MAX else name[:LINK_NAME_MAX - 1].rstrip() + "…"
+
+
 def links_by_page(report: Path) -> dict[str, list[list]]:
     """{page url: [[href, kind, tracking id, product id, name], ...]} for the page detail panel."""
     out: dict[str, list[list]] = {}
     for r in _csv(report / "links.csv"):
         if r.get("in_site_chrome") == "1":
             continue
-        out.setdefault(r["page"], []).append([r["href"], r.get("kind", ""), r.get("tag", ""), r.get("asin", ""), r.get("name", "")])
+        out.setdefault(r["page"], []).append([r["href"], r.get("kind", ""), r.get("tag", ""), r.get("asin", ""), link_name(r.get("name", ""))])
     return out
 
 
@@ -681,6 +691,14 @@ def build(out: Path, cfg=None, reports: Path = Path("reports"), docs: Path = Pat
             print(f"dashboard warning: {warning}")
     except DataError as exc:
         raise SystemExit("dashboard not built, data.json failed its checks:\n  " + "\n  ".join(exc.problems)) from None
+    report = report_dirs(reports)[-1]
+    domains = [s["domain"] for s in data["sites"]]
+    urls = [row[1] for row in data["pages"]]
+    extra = {"links.json": links_by_page(report), "queries.json": queries_by_page(domains, urls, gsc, bing)}
+    extra_raw = {name: json.dumps(value, separators=(",", ":")) for name, value in extra.items()}
+    bad = [f"{name}: {p}" for name, value in extra.items() for p in dashdata.forbidden_content(value, extra_raw[name])]
+    if bad:  # the page panel's files are published too, so they pass the same product-content check
+        raise SystemExit("dashboard not built, its data failed its checks:\n  " + "\n  ".join(bad))
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
@@ -688,11 +706,8 @@ def build(out: Path, cfg=None, reports: Path = Path("reports"), docs: Path = Pat
         if asset.is_file():
             shutil.copy(asset, out / asset.name)
     (out / "data.json").write_text(raw)
-    report = report_dirs(reports)[-1]
-    (out / "links.json").write_text(json.dumps(links_by_page(report), separators=(",", ":")))
-    domains = [s["domain"] for s in data["sites"]]
-    urls = [row[1] for row in data["pages"]]
-    (out / "queries.json").write_text(json.dumps(queries_by_page(domains, urls, gsc, bing), separators=(",", ":")))
+    for name, text in extra_raw.items():
+        (out / name).write_text(text)
     (out / "downloads").mkdir()
     for name in ("pages.csv", "links.csv", "fix-log.csv", "indexnow-log.csv", "summary.md"):
         if (report / name).exists():

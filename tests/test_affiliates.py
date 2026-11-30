@@ -736,3 +736,15 @@ def test_dashboard_shows_the_programs_card_and_the_pages_affiliate_links(tmp_pat
     assert "Other affiliate links" in got["drawer"] and "No rel=sponsored" in got["drawer"]
     assert got["hrefs"] == ["https://writesonic.com?via=alexios32"] * 2
 
+
+def test_the_committed_inventory_names_only_known_programs_and_networks():
+    inv = aff.load_inventory(ROOT / "data" / "affiliates" / "inventory.json")
+    assert inv is not None
+    assert [p["name"] for p in inv["programs"]] == [p.name for p in PROGRAMS]
+    assert {n["name"] for n in inv["networks"]} <= {name for name, _ in aff.NETWORKS}
+    for url, links in inv["pages"].items():
+        for name, href, ok in links:
+            hit = aff.classify(href, PROGRAMS)
+            assert hit is not None and hit.name == name and isinstance(ok, bool), (url, href)
+    assert set(inv) == {"generated", "source", "programs", "networks", "pages", "mentions", "check"}
+

@@ -1,6 +1,8 @@
 // Dashboard QA: filters, CSV export, detail drawer, Ctrl+K, Esc, work-queue ticks, phone layouts; fails on console errors or overflow.
+// Exits non-zero on any script error, sideways scrolling or a step that fails.
 // Usage: python -m ace site && python -m http.server -d dist 8770 &  then  node tools/dashboard-qa/interactions.cjs <screenshot dir> http://localhost:8770
 const { chromium } = require('playwright');
+const failures = [];
 (async () => {
   const [out, base, mode] = [process.argv[2], process.argv[3], process.argv[4] || 'mock'];
   const b = await chromium.launch();
@@ -24,6 +26,8 @@ const { chromium } = require('playwright');
     const overflow = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
     await p.screenshot({ path: `${out}/${name}.png`, fullPage: !!full });
     console.log(name, '| overflow:', overflow, '| errors:', p.errors.join(' ; ') || 'none');
+    if (overflow) failures.push(`${name}: the page scrolls sideways`);
+    p.errors.forEach(e => failures.push(`${name}: ${e}`));
     await p.close();
   };
   const D = { width: 1440, height: 900 }, M = { width: 390, height: 844 };
@@ -72,4 +76,7 @@ const { chromium } = require('playwright');
   p = await open(M, 'light', '#/findings'); await done(p, 'm-findings', false);
   p = await open(M, 'dark', '#/queue'); await done(p, 'm-queue', false);
   await b.close();
-})();
+})().catch(e => failures.push(`script stopped: ${e.message}`)).finally(() => {
+  if (failures.length) { console.error(`\n${failures.length} problem(s):\n` + failures.join('\n')); process.exit(1); }
+  console.log('\nno problems found'); process.exit(0);
+});

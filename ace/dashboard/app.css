@@ -363,3 +363,13 @@ table.q td:first-child{overflow-wrap:anywhere}
 
 .chips-row .chip{white-space:normal;max-width:100%;text-align:left}
 .dr-body p .sub{display:block;color:var(--ink-2);font-size:13px;margin-top:4px}
+
+/* Optional signals: alert banner, inline error cards, lift and alert links */
+.card.error{border-color:color-mix(in srgb,var(--warning) 55%,var(--line))}
+.banner{border-color:color-mix(in srgb,var(--warning) 60%,var(--line))}
+.banner.critical{border-color:color-mix(in srgb,var(--critical) 60%,var(--line))}
+.banner .hd2{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.attn .urls{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:4px;font-size:13px}
+.attn .urls a{overflow-wrap:anywhere}
+.ico{width:13px;height:13px;flex:none;vertical-align:-2px;margin-left:3px}
+.kv .st{white-space:normal}

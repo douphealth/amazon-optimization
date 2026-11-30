@@ -231,3 +231,72 @@ def test_the_fixer_drops_affiliate_links_when_the_raw_body_has_nothing_to_link(t
     assert [a.fixes for a in fixer.plan(cfg, rows, programs=PROGRAMS)] == [["affiliate_links"]]
     a = fixer.run(cfg, rows, tmp_path / "reports" / TODAY, apply=True, **_kw(tmp_path))[0]
     assert a.status == "no_linkable_mention_in_post_body" and FakeWP.saved == [] and a.fixes == []
+
+
+# ---------- the general disclosure for non-Amazon links ----------
+
+AMAZON_LINE = '<p class="ace-disclosure"><em>As an Amazon Associate, AMFS earns from qualifying purchases.</em></p>'
+GENERAL = "This article contains affiliate links."
+
+
+def _box() -> str:
+    from ace import products
+    return products.BOX.format(version="2", asins="B000000001", label="Quick picks", heading="Our picks", site="AMFS",
+                               items='<li><a href="https://www.amazon.com/dp/B000000001?tag=papalex-20">x</a></li>')
+
+
+def _transform(body: str, fixes: list[str]):
+    from ace.score import Row
+    cfg = Config("papalex", "www.amazon.com", [AMFS_SITE], auto_fix=fixes)
+    row = Row(site=AMFS_SITE, page=pagemod.Page(url=f"https://{AMFS}/x/", status=200), gsc=None)
+    action = fixer.Action(row=row, fixes=list(fixes), programs=PROGRAMS)
+    return fixer.transform_post(cfg, action, body, programs=PROGRAMS)
+
+
+def _linked(body: str):
+    out, added = aff.link_mentions(body, PROGRAMS, AMFS)
+    assert added
+    return out, "AMFS", aff.first_added(out, added)
+
+
+def test_an_amazon_only_line_and_the_product_box_do_not_stop_the_general_line():
+    body = AMAZON_LINE + _box() + "<p>Try Jasper AI for copywriting.</p>"
+    out, counts = _transform(body, ["affiliate_links"])
+    assert counts["affiliate_links_added"] == 1 and counts["disclosure_added"] == 1
+    assert out.startswith('<p class="ace-disclosure"') and GENERAL in out and out.index(GENERAL) < out.index("jasper.ai")
+    only_box = _box() + "<p>Try Jasper AI for copywriting.</p>"
+    assert _transform(only_box, ["affiliate_links"])[1]["disclosure_added"] == 1
+
+    # The Amazon disclosure added in the same run does not stand in for the general line either.
+    amazon = '<p><a href="https://www.amazon.com/dp/B000000001?tag=papalex-20" rel="sponsored nofollow">x</a> and Writesonic.</p>'
+    out, counts = _transform(amazon, ["disclosure", "affiliate_links"])
+    assert "As an Amazon Associate" in out and GENERAL in out and counts["disclosure_added"] == 2
+
+
+def test_editorial_commission_prose_or_a_notice_after_the_link_does_not_count():
+    editorial = ("<p>I drafted this with Writesonic.</p><p>The FTC says to state clearly above the first affiliate link that you "
+                 "may earn a commission.</p>")
+    assert _transform(editorial, ["affiliate_links"])[1]["disclosure_added"] == 1
+    out, n = transform.add_affiliate_disclosure(*_linked(editorial))
+    assert n == 1 and out.startswith('<p class="ace-disclosure"')
+    bottom = "<p>I drafted this with Writesonic.</p>" + "<p>Filler text.</p>" * 3 + "<p>This post contains affiliate links.</p>"
+    assert transform.add_affiliate_disclosure(*_linked(bottom))[1] == 1
+    late = "<p>Intro. " + "Long opening paragraph. " * 40 + "</p><p>This post contains affiliate links.</p><p>Writesonic.</p>"
+    assert transform.add_affiliate_disclosure(*_linked(late))[1] == 1  # past the opening part of the post
+
+
+def test_a_general_statement_at_the_top_is_enough_and_the_line_is_added_once():
+    for top in ("<p>Disclosure: this post contains affiliate links.</p>", "<p>We may earn a commission if you buy.</p>"):
+        body = top + "<p>I drafted this with Writesonic.</p>"
+        assert transform.add_affiliate_disclosure(*_linked(body))[1] == 0
+    out, n = transform.add_affiliate_disclosure(*_linked("<p>I drafted this with Writesonic.</p>"))
+    assert n == 1 and transform.add_affiliate_disclosure(out, "AMFS") == (out, 0)
+    assert transform.add_affiliate_disclosure(out, "AMFS", aff.first_added(out, [BY["Writesonic"]])) == (out, 0)
+    mixed = "<p>As an Amazon Associate we may earn a commission from qualifying purchases.</p><p>Writesonic.</p>"
+    assert transform.add_affiliate_disclosure(*_linked(mixed))[1] == 1  # Amazon wording never counts
+
+    block = "<!-- wp:paragraph --><p>I drafted this with Writesonic.</p><!-- /wp:paragraph -->"
+    out, counts = _transform(block, ["affiliate_links"])
+    assert out.startswith('<!-- wp:html -->\n<p class="ace-disclosure"') and counts["disclosure_added"] == 1
+    again, counts = _transform(out, ["affiliate_links"])
+    assert again == out and not counts

@@ -583,6 +583,17 @@ def would_link(html: str, programs: list[Program], site: str, max_programs: int 
     return [p for p, _, _ in sorted(_plan(html, programs, site, max_programs), key=lambda c: c[1])]
 
 
+def anchor_open(program: Program) -> str:
+    """The start tag link_mentions() writes for a program."""
+    return f'<a href="{htmllib.escape(program.link, quote=True)}" rel="{REL}" target="_blank">'
+
+
+def first_added(html: str, linked: list[Program]) -> int | None:
+    """Where the first link link_mentions() added for these programs starts, or None."""
+    found = [at for at in (html.find(anchor_open(p)) for p in linked) if at >= 0]
+    return min(found) if found else None
+
+
 def link_mentions(html: str, programs: list[Program], site: str, max_programs: int = MAX_PROGRAMS) -> tuple[str, list[Program]]:
     """Link the first unlinked mention of each allowed program, as
     <a href="LINK" rel="sponsored nofollow noopener" target="_blank">mention</a>.
@@ -593,7 +604,7 @@ def link_mentions(html: str, programs: list[Program], site: str, max_programs: i
         return html, []
     out = html
     for program, start, end in sorted(chosen, key=lambda c: c[1], reverse=True):
-        anchor = f'<a href="{htmllib.escape(program.link, quote=True)}" rel="{REL}" target="_blank">{html[start:end]}</a>'
+        anchor = f"{anchor_open(program)}{html[start:end]}</a>"
         out = out[:start] + anchor + out[end:]
     return out, [p for p, _, _ in sorted(chosen, key=lambda c: c[1])]
 

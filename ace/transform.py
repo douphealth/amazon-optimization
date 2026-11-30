@@ -184,13 +184,37 @@ def fix_affiliate_rel(html: str, programs: list | None = None, stats=None) -> tu
 
 AFFILIATE_LINE = ("This article contains affiliate links. If you buy through them, {site} may earn a commission at no "
                   "extra cost to you.")
+# A general affiliate statement: it covers every program, not only Amazon.
+GENERAL_NOTICE = re.compile(
+    r"may earn (?:a |an )?(?:small )?(?:affiliate )?commissions?"
+    r"|(?:are|contains?|includes?|may contain|uses?) (?:some )?affiliate links",
+    re.I,
+)
+# Amazon's own wording discloses the Amazon relationship only: never enough for another program.
+AMAZON_ONLY = re.compile(r"amazon associate|qualifying purchases", re.I)
+OPENING_CHARS = 600  # the opening part of a post, in visible characters, where a statement must sit
 
 
-def add_affiliate_disclosure(html: str, site_name: str) -> tuple[str, int]:
-    """Put a general affiliate statement at the top of a post that has no affiliate statement a
-    reader can see (the audit's AFFILIATE_NOTICE), in the style of add_disclosure. Classic posts
-    get the paragraph as is; posts the block editor wrote get it in an HTML block."""
-    if AFFILIATE_NOTICE.search(htmlscan.visible_text(html)):
+def has_general_statement(html: str, before: int | None = None) -> bool:
+    """True when a reader meets a general affiliate statement in the opening part of the post
+    (its first OPENING_CHARS visible characters), before position `before` (the first affiliate
+    link just added) and outside the engine's product box. A sentence with Amazon-only wording
+    ("As an Amazon Associate", "qualifying purchases") never counts, nor does the same phrase
+    further down the article (prose about disclosures is not a disclosure)."""
+    head = html if before is None else html[:before]
+    box = GENERATED_BOX.search(html)
+    if box and box.start() < len(head):
+        head = html[:box.start()] + html[box.end():len(head)] if box.end() <= len(head) else html[:box.start()]
+    text = htmlscan.visible_text(head)[:OPENING_CHARS]
+    return any(GENERAL_NOTICE.search(s) and not AMAZON_ONLY.search(s) for s in re.split(r"(?<=[.!?])\s+", text))
+
+
+def add_affiliate_disclosure(html: str, site_name: str, before: int | None = None) -> tuple[str, int]:
+    """Put a general affiliate statement at the top of a post that gained links to other affiliate
+    programs, unless one already opens it (has_general_statement: before `before`, the first link
+    just added). An Amazon-only statement, the engine's Amazon line or its product box does not
+    count. Classic posts get the paragraph as is; posts the block editor wrote get it in an HTML block."""
+    if has_general_statement(html, before):
         return html, 0
     line = (f'<p class="{DISCLOSURE_CLASS}" style="font-size:14px;color:#555;margin:0 0 16px"><em>'
             f"{AFFILIATE_LINE.format(site=htmllib.escape(site_name))}</em></p>")

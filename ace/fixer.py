@@ -189,8 +189,8 @@ def transform_post(cfg: Config, action: Action, raw: str, picker=None, programs=
     if "affiliate_links" in action.fixes:
         html, action.linked = affiliates.link_mentions(html, programs, site.domain)
         counts["affiliate_links_added"] = len(action.linked)
-        if action.linked:  # a post that now carries affiliate links says so, once
-            html, added = transform.add_affiliate_disclosure(html, site.name)
+        if action.linked:  # a post that now carries affiliate links says so, once, before the first of them
+            html, added = transform.add_affiliate_disclosure(html, site.name, before=affiliates.first_added(html, action.linked))
             counts["disclosure_added"] += added
     if "affiliate_rel" in action.fixes:
         html, counts["affiliate_rel_added"] = transform.fix_affiliate_rel(html, programs, stats=counts)

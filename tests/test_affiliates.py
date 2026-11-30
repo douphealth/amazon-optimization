@@ -387,13 +387,12 @@ def test_discover_refuses_an_audit_without_affiliate_fields_and_keeps_the_last_c
 from ace import transform  # noqa: E402
 
 
-def test_affiliate_disclosure_only_when_no_statement_is_visible():
+def test_affiliate_disclosure_only_when_no_general_statement_is_visible():
     out, n = transform.add_affiliate_disclosure("<p>Body</p>", "A & B")
     assert n == 1 and out.startswith('<p class="ace-disclosure"') and "A &amp; B may earn a commission at no extra cost to you." in out
     assert "This article contains affiliate links. If you buy through them," in out
     assert transform.add_affiliate_disclosure(out, "A & B") == (out, 0)
-    for has in ("<p>As an Amazon Associate, we earn from qualifying purchases.</p>", "<p>This post contains affiliate links.</p>",
-                "<p>We may earn a commission.</p>"):
+    for has in ("<p>This post contains affiliate links.</p>", "<p>We may earn a commission.</p>"):
         assert transform.add_affiliate_disclosure(has + "<p>x</p>", "S") == (has + "<p>x</p>", 0)
     hidden = "<!-- contains affiliate links --><p>x</p>"
     assert transform.add_affiliate_disclosure(hidden, "S")[1] == 1  # a comment is not a statement

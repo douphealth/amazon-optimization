@@ -166,3 +166,46 @@ def test_merge_driver_command_line(tmp_path):
                           capture_output=True, text=True)
     assert done.returncode == 0, done.stderr
     assert sorted(json.loads(ours.read_text())) == ["a.com/x", "b.com/y"]
+
+
+# ---------- the dashboard after a rollback ----------
+
+def _fix_log(folder: Path, url: str) -> None:
+    folder.mkdir(parents=True)
+    (folder / "fix-log.csv").write_text(f"site,url,status,changes\nexample.com,{url},fixed,box_added=1\n")
+
+
+def test_all_fixes_leaves_out_a_page_rolled_back_since(tmp_path):
+    _fix_log(tmp_path / "2026-11-30", URL)
+    _fix_log(tmp_path / "2026-11-23", "https://example.com/other/")
+    edits = [{"date": "2026-12-01", "url": "https://www.example.com/soil-guide", "change": "rollback"},
+             {"date": "2026-11-20", "url": "https://example.com/other/", "change": "rollback"}]
+    rows = site.all_fixes([tmp_path / "2026-11-23", tmp_path / "2026-11-30"], edits=edits)
+    assert [r["url"] for r in rows] == ["https://example.com/other/"]  # an older rollback does not hide a newer fix
+    assert len(site.all_fixes([tmp_path / "2026-11-23", tmp_path / "2026-11-30"])) == 2
+
+
+def _js_fixed(fixes, edits):
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node.js is not installed")
+    js = (site.ASSETS / "app.js").read_text()
+    parts = [re.search(r"^const FIX_CHANGES = .*$", js, re.M).group(0),
+             re.search(r"^const normUrl = .*$", js, re.M).group(0),
+             re.search(r"^function buildFixed\(.*?^}$", js, re.M | re.S).group(0)]
+    script = "\n".join(parts) + f"\nconsole.log(JSON.stringify([...buildFixed({json.dumps(fixes)}, {json.dumps(edits)}).keys()]));"
+    done = subprocess.run([node, "-e", script], capture_output=True, text=True, timeout=60)
+    assert done.returncode == 0, done.stderr
+    return json.loads(done.stdout)
+
+
+def test_dashboard_does_not_count_a_rolled_back_page_as_fixed():
+    fixes = [{"url": URL, "status": "fixed", "date": "2026-11-30"}]
+    rolled = {"date": "2026-11-30", "site": "example.com", "url": "https://example.com/soil-guide/", "change": "rollback", "asins": ""}
+    added = {"date": "2026-11-30", "site": "example.com", "url": URL, "change": "box_added", "asins": "B000000001"}
+    # D.edits is newest first; same-day rows keep the ledger's (append) order.
+    assert _js_fixed(fixes, [added, rolled]) == []
+    assert _js_fixed([], [added, rolled]) == []  # nor through an older ledger row
+    later = {**added, "date": "2026-12-07"}
+    assert _js_fixed([], [later, added, rolled]) == [URL]  # placed again after the rollback
+    assert _js_fixed(fixes, [{**rolled, "date": "2026-11-29"}]) == [URL]  # rolled back before the fix

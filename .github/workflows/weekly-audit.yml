@@ -38,6 +38,13 @@ jobs:
         id: audit
         run: python -m ace audit
 
+      # Where each amzn.to short link leads (product and tracking ID only), for the tag audit and the
+      # product box. Re-checks links after 30 days; stops quietly if Amazon rate-limits the runner.
+      - name: Resolve Amazon short links
+        id: shortlinks
+        continue-on-error: true
+        run: python -m ace resolve-short
+
       # Search Console (pages, queries, daily trend, Google's index verdict per page), Bing Webmaster
       # and Google Analytics, straight from their APIs. Each source is skipped while its secret is missing.
       - name: Pull Search Console, Bing and Analytics data

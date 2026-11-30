@@ -50,6 +50,6 @@ jobs:
         run: |
           git config user.name "commission-audit"
           git config user.email "actions@users.noreply.github.com"
-          git add data/products reports backups
+          git add data/products data/edits.csv reports backups
           git diff --cached --quiet || git commit -m "Product box refresh $(date -u +%F)"
           for i in 1 2 3 4; do git pull --rebase --autostash -q && git push && break; sleep $((i * 5)); done

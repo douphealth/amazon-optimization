@@ -1,0 +1,595 @@
+"""Non-Amazon affiliate programs: the owner's programs, where they are linked, and linking mentions.
+
+data/affiliates/programs.yaml lists the owner's own programs (link, brand regex, the sites each may be
+linked on, status). This module:
+
+  load()           reads and validates that file (link host on the program's domain, ID parameter
+                   present, brand regex compiles and never matches an empty string)
+  classify(href)   names the program (by domain and ID parameter) or the affiliate network a link
+                   belongs to, or None
+  audit_html()     the page's affiliate links [{program, href, rel_ok}] and the programs whose
+                   unlinked mentions link_mentions() would link: what the audit stores (no text)
+  link_mentions()  links the first plain-text mention of each allowed program a post does not link
+  check_links()    is each program's link still alive? (`ace affiliates --check`)
+  discover()       data/affiliates/inventory.json from a saved audit (`ace affiliates --discover`)
+
+Mentions are only linked in paragraph, list-item and table-cell text a reader sees: never in
+headings, existing links, comments, scripts, styles, code, shortcode attributes, the engine's own
+box or disclosure, site chrome, or blocks another plugin owns. Nothing here contacts WordPress.
+"""
+from __future__ import annotations
+
+import html as htmllib
+import json
+import re
+import time
+from collections import Counter, defaultdict
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+
+import yaml
+
+from . import htmlscan
+
+PROGRAMS = Path("data/affiliates/programs.yaml")
+INVENTORY = Path("data/affiliates/inventory.json")
+STATUSES = ("active", "dead", "paused")
+REL = "sponsored nofollow noopener"
+REL_TOKENS = tuple(REL.split())
+MAX_PROGRAMS = 3   # a post links at most this many of the programs allowed on its site
+DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+class ProgramError(ValueError):
+    """programs.yaml is not fit to use. `problems` lists every reason."""
+
+    def __init__(self, problems: list[str]):
+        super().__init__("; ".join(problems))
+        self.problems = problems
+
+
+@dataclass(eq=False)
+class Program:
+    name: str
+    domain: str
+    id_param: str
+    link: str
+    brand: str
+    sites: list[str] = field(default_factory=list)
+    status: str = "active"
+    checked: str = ""
+    pattern: re.Pattern = field(init=False, repr=False)
+
+    def __post_init__(self):
+        # Whole words only: not inside a longer word, a hostname, an email address or a hyphenated word.
+        self.pattern = re.compile(rf"(?<![\w./@-])(?:{self.brand})(?![\w@-]|\.\w)")
+
+    def owns(self, host: str) -> bool:
+        host = host.lower().split(":")[0]
+        return host == self.domain or host.endswith("." + self.domain)
+
+    def allowed_on(self, site: str) -> bool:
+        """True when the engine may add a link to this program on `site` today."""
+        return self.status == "active" and site in self.sites
+
+
+def today() -> str:
+    return datetime.now(timezone.utc).date().isoformat()
+
+
+def _host(url: str) -> str:
+    try:
+        return (urlsplit(url).hostname or "").lower()
+    except ValueError:
+        return ""
+
+
+def check_entry(entry, known_sites: set[str] | None = None) -> list[str]:
+    """Problems with one programs.yaml entry ([] when it is fit to use)."""
+    if not isinstance(entry, dict):
+        return ["an entry is not a mapping"]
+    name = str(entry.get("name") or "?")
+    problems = [f"{name}: missing {k}" for k in ("name", "domain", "id_param", "link", "brand", "sites", "status")
+                if not entry.get(k)]
+    if problems:
+        return problems
+    domain, link, param = str(entry["domain"]).lower(), str(entry["link"]), str(entry["id_param"])
+    parts = urlsplit(link)
+    host = (parts.hostname or "").lower()
+    if parts.scheme != "https":
+        problems.append(f"{name}: link must be https")
+    if not (host == domain or host.endswith("." + domain)):
+        problems.append(f"{name}: link host {host or '(none)'} is not {domain} or a subdomain of it")
+    if not (parse_qs(parts.query).get(param) or [""])[0]:
+        problems.append(f"{name}: link does not carry the program's ID parameter {param}=")
+    try:
+        brand = re.compile(str(entry["brand"]))
+        if brand.fullmatch("") or brand.search(""):
+            problems.append(f"{name}: brand matches an empty string")
+    except re.error as exc:
+        problems.append(f"{name}: brand is not a valid regex ({exc})")
+    if entry["status"] not in STATUSES:
+        problems.append(f"{name}: status must be one of {', '.join(STATUSES)}")
+    checked = str(entry.get("checked") or "")
+    if checked and not DATE.match(checked):
+        problems.append(f"{name}: checked must be a YYYY-MM-DD date")
+    sites = entry["sites"]
+    if not isinstance(sites, list) or not all(isinstance(s, str) for s in sites):
+        problems.append(f"{name}: sites must be a list of domains")
+    elif known_sites is not None:
+        problems += [f"{name}: site {s} is not in sites.yaml" for s in sites if s not in known_sites]
+    return problems
+
+
+def parse_programs(raw, known_sites: set[str] | None = None) -> list[Program]:
+    """Programs from the parsed YAML document. Raises ProgramError listing every problem."""
+    entries = (raw or {}).get("programs") if isinstance(raw, dict) else None
+    if not isinstance(entries, list):
+        raise ProgramError(["programs.yaml needs a `programs:` list"])
+    problems: list[str] = []
+    for entry in entries:
+        problems += check_entry(entry, known_sites)
+    names = Counter(str(e.get("name")) for e in entries if isinstance(e, dict))
+    domains = Counter(str(e.get("domain")).lower() for e in entries if isinstance(e, dict))
+    problems += [f"{n}: name used twice" for n, c in names.items() if c > 1]
+    problems += [f"{d}: domain used twice" for d, c in domains.items() if c > 1]
+    if problems:
+        raise ProgramError(problems)
+    return [Program(name=str(e["name"]), domain=str(e["domain"]).lower(), id_param=str(e["id_param"]), link=str(e["link"]),
+                    brand=str(e["brand"]), sites=list(e["sites"]), status=str(e["status"]), checked=str(e.get("checked") or ""))
+            for e in entries]
+
+
+def load(path: str | Path = PROGRAMS, known_sites: set[str] | None = None) -> list[Program]:
+    """The programs in programs.yaml ([] when the file does not exist)."""
+    path = Path(path)
+    if not path.exists():
+        return []
+    return parse_programs(yaml.safe_load(path.read_text()), known_sites)
+
+
+_CACHE: dict = {}
+
+
+def default_programs(path: str | Path = PROGRAMS) -> list[Program]:
+    """programs.yaml as it is now, read again only when the file changes."""
+    path = Path(path)
+    try:
+        key = (str(path.resolve()), path.stat().st_mtime_ns)
+    except OSError:
+        return []
+    if key not in _CACHE:
+        _CACHE.clear()
+        _CACHE[key] = load(path)
+    return _CACHE[key]
+
+
+# ---------- classify ----------
+
+# Tracking links of the affiliate networks, matched against "host/path?query". Each pattern names
+# the network's redirect host or link shape, never its homepage: an article that links awin.com or
+# impact.com to talk about the network is not an affiliate link.
+_SUB = r"^(?:[\w-]+\.)*"
+NETWORKS = [
+    ("impact", _SUB + r"(?:sjv\.io|pxf\.io|7eer\.net|ojrq\.net|evyy\.net|r9cb\.net|vxf\.io|ttcm\.net|hfme\.net|uqhv\.net)/"),
+    ("shareasale", r"^(?:www\.)?shareasale\.com/r\.cfm|" + _SUB + r"shrsl\.com/"),
+    ("awin", _SUB + r"(?:awin1\.com|zenaps\.com)/"),
+    ("cj", _SUB + r"(?:anrdoezrs|dpbolvw|jdoqocy|kqzyfj|tkqlhce|qksrv|emjcd|lduhtrp|afcyhf|ftjcfx|awltovhc|apmebf|tqlkg|yceml|vofzpwh|xkojdo)\.(?:net|com)/"),
+    ("rakuten", _SUB + r"linksynergy\.com/"),
+    ("clickbank", _SUB + r"hop\.clickbank\.net/"),
+    ("skimlinks", r"^go\.skimresources\.com/"),
+    ("sovrn", r"^(?:redirect\.)?viglink\.com/|" + _SUB + r"sovrn\.co/"),
+    ("partnerstack", _SUB + r"grsm\.io/|[?&]ps_partner_key="),
+    ("avantlink", r"^(?:www\.)?avantlink\.com/click\.php"),
+    ("flexoffers", _SUB + r"(?:flexlinkspro\.com|flexlinks\.com)/"),
+    ("refersion", _SUB + r"refersion\.com/l/|[?&]rfsn="),
+    ("digistore", r"^(?:www\.)?digistore24\.com/redir/"),
+    ("ebay", r"^rover\.ebay\.com/|^(?:www\.)?ebay\.(?:com|us)/.*[?&]campid="),
+    ("walmart", r"^goto\.walmart\.com/"),
+    ("target", r"^goto\.target\.com/"),
+    ("bestbuy", r"^bestbuy\.7tiv\.net/"),
+    ("impact", r"^[^/]+/c/\d+/\d+/\d+(?:[/?]|$)"),  # an Impact link on a brand's own tracking domain (checked last)
+]
+NETWORK_RES = [(name, re.compile(pattern, re.I)) for name, pattern in NETWORKS]
+ID_PARAMS = re.compile(r"^(?:tid|ref|ref_id|refid|aff|affid|aff_id|affiliate|affiliate_id|via|fpr|irclickid|partner|partner_id|"
+                       r"aid|a_aid|sscid|clickref|subid|u1|campid|ps_partner_key|rfsn)$", re.I)
+
+
+@dataclass
+class Hit:
+    kind: str                  # program | network
+    name: str                  # the program's name, or the network's
+    host: str
+    ids: dict[str, str] = field(default_factory=dict)
+
+
+def classify(href: str, programs: list[Program] | None = None) -> Hit | None:
+    """The owner's program (its domain and ID parameter) or the affiliate network an absolute link
+    belongs to; None for any other link. Amazon is handled by ace/page.py, not here."""
+    try:
+        parts = urlsplit((href or "").strip())
+        host = (parts.hostname or "").lower()
+    except ValueError:
+        return None
+    if parts.scheme.lower() not in ("http", "https", "") or not host:
+        return None
+    query = parse_qs(parts.query)
+    for program in default_programs() if programs is None else programs:
+        value = (query.get(program.id_param) or [""])[0]
+        if program.owns(host) and value:
+            return Hit("program", program.name, host, {program.id_param: value})
+    target = f"{host}{parts.path or '/'}" + (f"?{parts.query}" if parts.query else "")
+    for name, pattern in NETWORK_RES:
+        if pattern.search(target):
+            return Hit("network", name, host, {k: v[0] for k, v in query.items() if ID_PARAMS.match(k)})
+    return None
+
+
+def rel_ok(rel: str | None) -> bool:
+    return "sponsored" in (rel or "").lower().split()
+
+
+# ---------- where text may be linked ----------
+
+VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr", "param"}
+# Never link text inside these.
+EXCLUDE = {"h1", "h2", "h3", "h4", "h5", "h6", "a", "code", "pre", "kbd", "samp", "var", "button", "select", "label",
+           "svg", "math", "nav", "header", "footer", "aside", "form", "figcaption"}
+CHROME = {"nav", "header", "footer", "aside", "form"}
+EXCLUDE_CLASSES = {"ace-quick-picks", "ace-disclosure", "comments-area", "comment-list", "comment-content", "comment-body"}
+# The article inside a whole rendered page, in the markup WordPress themes use. A post body has none.
+CONTENT_CLASSES = {"entry-content", "post-content", "td-post-content", "article-content", "single-content", "the-content"}
+CONTAINERS = {"p", "li", "td"}
+P_CLOSERS = {"address", "article", "aside", "blockquote", "details", "div", "dl", "fieldset", "figcaption", "figure", "footer",
+             "form", "h1", "h2", "h3", "h4", "h5", "h6", "header", "hr", "main", "nav", "ol", "p", "pre", "section", "table", "ul"}
+P_PARENT_ENDS = {"div", "li", "td", "th", "blockquote", "section", "article", "body", "main", "figure", "details", "ul", "ol", "table"}
+_CLOSING_SHORTCODE = re.compile(r"\[/[a-zA-Z_][\w-]*\]")
+
+
+def _classes(tag: htmlscan.StartTag) -> set[str]:
+    attr = tag.attr("class")
+    return set((attr.value or "").split()) if attr is not None and attr.value else set()
+
+
+def _close(tokens: list, k: int, end: int) -> int:
+    """Where the element opened by tokens[k] ends (after its end tag), counting nested elements of
+    the same name. An element that never closes runs to `end`: excluded text stays excluded."""
+    name, depth = tokens[k].name, 1
+    for tok in tokens[k + 1:]:
+        if isinstance(tok, htmlscan.StartTag) and tok.name == name and not tok.self_closing:
+            if name == "a":   # anchors do not nest: a new <a> closes the open one
+                return tok.start
+            depth += 1
+        elif isinstance(tok, htmlscan.EndTag) and tok.name == name:
+            depth -= 1
+            if not depth:
+                return tok.end
+    return end
+
+
+def _container_end(tokens: list, k: int, end: int) -> int:
+    """Where a <p>, <li> or <td> ends, including the end tags HTML lets an author leave out."""
+    name = tokens[k].name
+    if name == "p":
+        for tok in tokens[k + 1:]:
+            if isinstance(tok, htmlscan.EndTag) and (tok.name == "p" or tok.name in P_PARENT_ENDS):
+                return tok.start
+            if isinstance(tok, htmlscan.StartTag) and tok.name in P_CLOSERS:
+                return tok.start
+        return end
+    lists, siblings = ({"ul", "ol"}, {"li"}) if name == "li" else ({"table"}, {"td", "th", "tr"})
+    depth = 0
+    for tok in tokens[k + 1:]:
+        if isinstance(tok, htmlscan.StartTag) and not tok.self_closing:
+            if tok.name in lists:
+                depth += 1
+            elif tok.name in siblings and not depth:
+                return tok.start
+        elif isinstance(tok, htmlscan.EndTag):
+            if tok.name in lists:
+                if not depth:
+                    return tok.start
+                depth -= 1
+            elif (tok.name == name or tok.name in siblings) and not depth:
+                return tok.end if tok.name == name else tok.start
+    return end
+
+
+def _inside(spans: list[tuple[int, int]], at: int) -> bool:
+    return any(s <= at < e for s, e in spans)
+
+
+@dataclass
+class _Doc:
+    tokens: list
+    segments: list[tuple[int, int]]   # text a mention may be linked in
+    anchors: list[tuple[str, str, bool]]  # (href, rel, in site chrome) of every anchor in the article
+
+
+def _read(html: str) -> _Doc:
+    tokens = list(htmlscan.scan(html))
+    n = len(html)
+    excluded, chrome, containers, root = [], [], [], None
+    for k, tok in enumerate(tokens):
+        if not isinstance(tok, htmlscan.StartTag) or tok.self_closing or tok.name in VOID:
+            continue
+        classes = _classes(tok)
+        ident = tok.attr("id")
+        if tok.name in EXCLUDE or classes & EXCLUDE_CLASSES or (ident is not None and ident.value == "comments"):
+            excluded.append((tok.start, _close(tokens, k, n)))
+        if tok.name in CHROME:
+            chrome.append((tok.start, _close(tokens, k, n)))
+        if tok.name in CONTAINERS:
+            containers.append((tok.start, _container_end(tokens, k, n)))
+        if root is None and classes & CONTENT_CLASSES:
+            root = (tok.start, _close(tokens, k, n))
+    in_root = (lambda at: root[0] <= at < root[1]) if root else (lambda at: True)
+
+    segments: list[tuple[int, int]] = []
+    blocks: list[str] = []
+    pos, raw = 0, False
+
+    def gap(start: int, end: int) -> None:
+        if (end <= start or raw or any(not htmlscan.core_block(b) for b in blocks) or not in_root(start)
+                or not _inside(containers, start) or _inside(excluded, start)):
+            return
+        segments.extend(_without_shortcodes(html, start, end))
+
+    for tok in tokens:
+        gap(pos, tok.start)
+        if isinstance(tok, htmlscan.Comment):
+            block = htmlscan.BLOCK.match(tok.text)
+            if block:
+                closing, name, self_closing = block.groups()
+                if closing and name in blocks:
+                    del blocks[len(blocks) - 1 - blocks[::-1].index(name):]
+                elif not closing and not self_closing:
+                    blocks.append(name)
+        raw = isinstance(tok, htmlscan.StartTag) and tok.name in htmlscan.RAW_TEXT and not tok.self_closing
+        pos = tok.end
+    gap(pos, n)
+
+    anchors = []
+    for tok in tokens:
+        if isinstance(tok, htmlscan.StartTag) and tok.name == "a" and in_root(tok.start):
+            href, rel = tok.attr("href"), tok.attr("rel")
+            anchors.append((htmllib.unescape(href.value or "") if href is not None else "",
+                            (rel.value or "") if rel is not None else "", _inside(chrome, tok.start)))
+    return _Doc(tokens, segments, anchors)
+
+
+def _without_shortcodes(html: str, start: int, end: int):
+    """The parts of html[start:end] outside shortcode tags ([name attr="..."] and [/name])."""
+    at = start
+    i = start
+    while i < end:
+        c = html.find("[", i, end)
+        if c < 0:
+            break
+        close = _CLOSING_SHORTCODE.match(html, c)
+        stop = close.end() if close else htmlscan._shortcode_end(html, c)
+        if stop > 0:
+            if c > at:
+                yield (at, c)
+            at = i = min(stop, end)
+        else:
+            i = c + 1
+    if end > at:
+        yield (at, end)
+
+
+def _linked(doc: _Doc, program: Program) -> bool:
+    return any(program.domain in href.lower() for href, _, _ in doc.anchors)
+
+
+def _plan(html: str, programs: list[Program], site: str, max_programs: int = MAX_PROGRAMS,
+          doc: _Doc | None = None) -> list[tuple[Program, int, int]]:
+    """(program, start, end) of each mention link_mentions() links: the first mention, in the text
+    a reader sees, of each active program allowed on `site` that the post does not link yet, earliest
+    first, while the post links fewer than `max_programs` of the programs allowed on the site."""
+    mine = [p for p in programs if site in p.sites]
+    if not mine:
+        return []
+    doc = doc or _read(html)
+    linked = {p.name for p in mine if _linked(doc, p)}
+    slots = max_programs - len(linked)
+    wanted = [p for p in mine if p.allowed_on(site) and p.name not in linked]
+    if slots <= 0 or not wanted:
+        return []
+    found = []
+    for program in wanted:
+        for start, end in doc.segments:
+            for m in program.pattern.finditer(html, start, end):
+                found.append((m.start(), m.end(), program))
+    chosen: list[tuple[Program, int, int]] = []
+    for start, end, program in sorted(found, key=lambda f: (f[0], -f[1])):
+        if len(chosen) == slots:
+            break
+        if any(p is program or (start < e and s < end) for p, s, e in chosen):
+            continue
+        chosen.append((program, start, end))
+    return chosen
+
+
+def link_mentions(html: str, programs: list[Program], site: str, max_programs: int = MAX_PROGRAMS) -> tuple[str, list[Program]]:
+    """Link the first unlinked mention of each allowed program, as
+    <a href="LINK" rel="sponsored nofollow noopener" target="_blank">mention</a>.
+    Returns (html, programs linked). The html is returned as it was when nothing is linked, and a
+    second run links nothing more (a linked program counts as linked, and toward max_programs)."""
+    chosen = _plan(html, programs, site, max_programs)
+    if not chosen:
+        return html, []
+    out = html
+    for program, start, end in sorted(chosen, key=lambda c: c[1], reverse=True):
+        anchor = f'<a href="{htmllib.escape(program.link, quote=True)}" rel="{REL}" target="_blank">{html[start:end]}</a>'
+        out = out[:start] + anchor + out[end:]
+    return out, [p for p, _, _ in sorted(chosen, key=lambda c: c[1])]
+
+
+def audit_html(html: str, programs: list[Program] | None, site: str, max_programs: int = MAX_PROGRAMS) -> tuple[list[dict], list[str]]:
+    """What the audit stores about a crawled page: its affiliate links outside site chrome
+    [{program, href, rel_ok}] (program is the network's name for network links), and the programs
+    link_mentions() would link on it. No article text."""
+    programs = default_programs() if programs is None else programs
+    doc = _read(html)
+    links = []
+    for href, rel, in_chrome in doc.anchors:
+        if in_chrome:
+            continue
+        hit = classify(href, programs)
+        if hit is not None:
+            links.append({"program": hit.name, "href": href, "rel_ok": rel_ok(rel)})
+    mentions = [p.name for p, _, _ in _plan(html, programs, site, max_programs, doc)]
+    return links, mentions
+
+
+# ---------- link checks ----------
+
+BLOCKED = {401, 403, 429}  # a bot wall, not proof the link is dead: the status is left as it is
+
+
+def check_links(programs: list[Program], get, tries: int = 2, pause: float = 1.0) -> dict[str, dict]:
+    """{program name: {result, code, final_host, status}} for each program that is not paused.
+
+    alive: HTTP 200 after redirects, ending on the program's domain -> status active
+    dead:  any other answer (an error page, a redirect off the program's domain, no answer) -> dead
+    blocked: 401/403/429 (a bot wall) -> status left as it is
+    `get(url)` returns a response with .status_code and .url (requests.get with redirects on)."""
+    out: dict[str, dict] = {}
+    for program in programs:
+        if program.status == "paused":
+            out[program.name] = {"result": "paused", "code": None, "final_host": "", "status": "paused"}
+            continue
+        code, final, error = None, "", ""
+        for attempt in range(tries):
+            try:
+                response = get(program.link)
+                code, final, error = response.status_code, _host(response.url or program.link), ""
+                if code == 200 or code in BLOCKED:
+                    break
+            except Exception as exc:  # no answer at all: try once more, then count it as dead
+                code, final, error = None, "", type(exc).__name__
+            if attempt < tries - 1 and pause:
+                time.sleep(pause)
+        if code in BLOCKED:
+            result, status = "blocked", program.status
+        elif code == 200 and program.owns(final):
+            result, status = "alive", "active"
+        else:
+            result, status = "dead", "dead"
+        out[program.name] = {"result": result, "code": code, "final_host": final, "status": status, **({"error": error} if error else {})}
+    return out
+
+
+def write_status(path: str | Path, results: dict[str, dict], day: str | None = None) -> list[str]:
+    """Write each program whose status changed back to programs.yaml (its `status` and `checked`
+    lines only; comments and layout stay). Returns the names changed; the file is untouched when
+    nothing changed."""
+    path, day = Path(path), day or today()
+    text = path.read_text()
+    current = {p.name: p for p in parse_programs(yaml.safe_load(text))}
+    changed = []
+    for name, result in results.items():
+        program = current.get(name)
+        if program is None or result.get("status") in (None, program.status):
+            continue
+        entry = re.search(rf"(?m)^(\s*)- name: {re.escape(name)}\s*$", text)
+        if not entry:
+            continue
+        nxt = re.compile(rf"(?m)^{entry.group(1)}- name:").search(text, entry.end())
+        stop = nxt.start() if nxt else len(text)
+        block = text[entry.start():stop]
+        block = re.sub(r"(?m)^(\s*status:\s*)\S+", lambda m: m.group(1) + result["status"], block, count=1)
+        if re.search(r"(?m)^\s*checked:", block):
+            block = re.sub(r"(?m)^(\s*checked:\s*).*$", lambda m: f'{m.group(1)}"{day}"', block, count=1)
+        text = text[:entry.start()] + block + text[stop:]
+        changed.append(name)
+    if changed:
+        parse_programs(yaml.safe_load(text))  # never write a file that no longer loads
+        path.write_text(text)
+    return changed
+
+
+# ---------- inventory ----------
+
+def build_inventory(rows, programs: list[Program], mentions: dict[str, list[str]] | None = None,
+                    check: dict | None = None, source: str = "", day: str | None = None) -> dict:
+    """The inventory from link rows {page, site, href, rel_ok}: per program and per network, how
+    many links, on which pages and sites, which IDs, and how many lack rel="sponsored". Hrefs,
+    URLs and counts only: no article text."""
+    by: dict[tuple[str, str], dict] = {}
+    pages: dict[str, list] = defaultdict(list)
+    for r in rows:
+        hit = classify(r["href"], programs)
+        if hit is None:
+            continue
+        b = by.setdefault((hit.kind, hit.name), {"links": 0, "pages": set(), "sites": set(), "ids": Counter(), "missing_sponsored": 0})
+        b["links"] += 1
+        b["pages"].add(r["page"])
+        b["sites"].add(r["site"])
+        for k, v in hit.ids.items():
+            b["ids"][f"{k}={v}"] += 1
+        b["missing_sponsored"] += not r["rel_ok"]
+        pages[r["page"]].append([hit.name, r["href"], bool(r["rel_ok"])])
+    mention_pages: Counter = Counter(name for names in (mentions or {}).values() for name in names)
+
+    def stats(kind: str, name: str) -> dict:
+        b = by.get((kind, name), {"links": 0, "pages": set(), "sites": set(), "ids": Counter(), "missing_sponsored": 0})
+        return {"links": b["links"], "pages": len(b["pages"]), "sites": sorted(b["sites"]),
+                "ids": dict(b["ids"].most_common(6)), "missing_sponsored": b["missing_sponsored"]}
+
+    return {
+        "generated": day or today(), "source": source,
+        "programs": [{"name": p.name, "domain": p.domain, "status": p.status, "checked": p.checked, "allowed_sites": list(p.sites),
+                      **stats("program", p.name), "mention_pages": mention_pages.get(p.name, 0)} for p in programs],
+        "networks": sorted(({"name": name, **stats(kind, name)} for kind, name in by if kind == "network"),
+                           key=lambda n: (-n["links"], n["name"])),
+        "pages": dict(sorted(pages.items())),
+        "mentions": {url: names for url, names in sorted((mentions or {}).items()) if names},
+        "check": check or {},
+    }
+
+
+def discover(cfg, report_dir: str | Path, programs: list[Program] | None = None, out: str | Path = INVENTORY,
+             sites: list[str] | None = None, check: dict | None = None) -> dict:
+    """Write data/affiliates/inventory.json from the audit saved in report_dir (audit.json). An
+    audit saved before the audit recorded affiliate links is refused, so it never empties a good
+    inventory. The last link check is kept unless `check` replaces it."""
+    report_dir, out = Path(report_dir), Path(out)
+    programs = default_programs() if programs is None else programs
+    payload = json.loads((report_dir / "audit.json").read_text())
+    domains = {s.domain for s in cfg.sites} if cfg is not None else None
+    rows, mentions, recorded = [], {}, False
+    for domain, pages in payload.get("pages", {}).items():
+        if (sites and domain not in sites) or (domains is not None and domain not in domains):
+            continue
+        for p in pages:
+            if "affiliate_links" not in p:
+                continue
+            recorded = True
+            if p.get("status") != 200:
+                continue
+            rows += [{"page": p["url"], "site": domain, "href": l["href"], "rel_ok": l["rel_ok"]} for l in p["affiliate_links"]]
+            if p.get("mentions"):
+                mentions[p["url"]] = list(p["mentions"])
+    if not recorded:
+        raise ValueError(f"{report_dir}/audit.json predates affiliate links in the audit: run `python -m ace audit` first")
+    if check is None and out.exists():
+        check = (json.loads(out.read_text()) or {}).get("check") or {}
+    inventory = build_inventory(rows, programs, mentions, check, source=f"{report_dir.as_posix()}/audit.json")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(inventory, indent=1) + "\n")
+    return inventory
+
+
+def load_inventory(path: str | Path = INVENTORY) -> dict | None:
+    path = Path(path)
+    if not path.exists():
+        return None
+    try:
+        data = json.loads(path.read_text())
+    except ValueError:
+        return None
+    return data if isinstance(data, dict) else None

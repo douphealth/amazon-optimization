@@ -1,0 +1,137 @@
+# Non-Amazon affiliate programs the engine may link (ace/affiliates.py). Reviewed by hand.
+#
+# Every `link` is the owner's own affiliate link exactly as it appears on the owner's live pages
+# (crawl of 2026-11-30). Never add a program or a link that is not already the owner's.
+#
+#   name      what the ledger and the dashboard call the program
+#   domain    the program's site; `link` must point at it (or a subdomain of it)
+#   id_param  the query parameter that carries the owner's ID; `link` must carry it
+#   link      the exact URL the engine links mentions to
+#   brand     case-sensitive regex of how articles name the program; only whole words match.
+#             Jasper needs "AI" or ".ai": a bare "Jasper" is also a crystal (mysticaldigits.com).
+#   sites     where the engine may add links to this program (sites.yaml domains). Only sites
+#             whose articles are about the program's subject: never mysticaldigits, plantastichaven,
+#             frenchyfab, micegoneguide, gearuptofit or gearuptogrow for these SaaS programs.
+#   status    active (links are added) | dead (the link no longer works) | paused (owner's choice).
+#             `python -m ace affiliates --check` sets active/dead; it never touches paused.
+#   checked   the day the status was last set (by hand, or by --check, which writes only on a change)
+#
+# ClickBank hoplinks on gearuptofit.com (tid=GEARUPTOFIT) and mysticaldigits.com are audited only
+# (inventory and rel="sponsored"); the engine never places new ones.
+programs:
+  - name: Originality.ai
+    domain: originality.ai
+    id_param: via
+    link: "https://originality.ai/ai-checker?via=alexios"
+    brand: 'Originality\.ai|Originality AI'
+    sites: [affiliatemarketingforsuccess.com, efficientgptprompts.com]
+    status: active
+    checked: "2026-11-30"
+
+  - name: Writesonic
+    domain: writesonic.com
+    id_param: via
+    link: "https://writesonic.com?via=alexios32"
+    brand: 'Writesonic'
+    sites: [affiliatemarketingforsuccess.com, efficientgptprompts.com]
+    status: active
+    checked: "2026-11-30"
+
+  - name: Frase
+    domain: frase.io
+    id_param: via
+    link: "https://www.frase.io/?via=alexios70"
+    brand: 'Frase(?:\.io)?'
+    sites: [affiliatemarketingforsuccess.com, efficientgptprompts.com]
+    status: active
+    checked: "2026-11-30"
+
+  - name: Copy.ai
+    domain: copy.ai
+    id_param: via
+    link: "https://www.copy.ai?via=alexios"
+    brand: 'Copy\.ai'
+    sites: [affiliatemarketingforsuccess.com, efficientgptprompts.com]
+    status: active
+    checked: "2026-11-30"
+
+  - name: MarketMuse
+    domain: marketmuse.com
+    id_param: via
+    link: "https://www.marketmuse.com/?via=alexios"
+    brand: 'MarketMuse'
+    sites: [affiliatemarketingforsuccess.com, efficientgptprompts.com]
+    status: active
+    checked: "2026-11-30"
+
+  - name: Pictory
+    domain: pictory.ai
+    id_param: ref
+    link: "https://pictory.ai?ref=i2l35"
+    brand: 'Pictory'
+    sites: [affiliatemarketingforsuccess.com, efficientgptprompts.com]
+    status: active
+    checked: "2026-11-30"
+
+  - name: SpreadSimple
+    domain: spreadsimple.com
+    id_param: via
+    link: "https://spreadsimple.com?via=alexios73"
+    brand: 'SpreadSimple'
+    sites: [affiliatemarketingforsuccess.com]
+    status: active
+    checked: "2026-11-30"
+
+  - name: Bramework
+    domain: bramework.com
+    id_param: fpr
+    link: "https://bramework.com/?fpr=alexios58"
+    brand: 'Bramework'
+    sites: [affiliatemarketingforsuccess.com, efficientgptprompts.com]
+    status: active
+    checked: "2026-11-30"
+
+  - name: WordPress.com
+    domain: wordpress.com
+    id_param: aff
+    link: "https://wordpress.com/create/?aff=16591"
+    brand: 'WordPress\.com'
+    sites: [affiliatemarketingforsuccess.com]
+    status: active
+    checked: "2026-11-30"
+
+  - name: Blogify
+    domain: blogify.ai
+    id_param: fpr
+    link: "https://blogify.ai?fpr=743wm"
+    brand: 'Blogify'
+    sites: [affiliatemarketingforsuccess.com, efficientgptprompts.com]
+    status: active
+    checked: "2026-11-30"
+
+  - name: WPX Hosting
+    domain: wpx.net
+    id_param: affid
+    link: "https://wpx.net/?affid=2050"
+    brand: 'WPX(?: Hosting)?'
+    sites: [affiliatemarketingforsuccess.com]
+    status: active
+    checked: "2026-11-30"
+
+  - name: Jasper
+    domain: jasper.ai
+    id_param: fpr
+    link: "https://jasper.ai?utm_source=partner&fpr=alexios81"
+    brand: 'Jasper(?: AI|\.ai)'
+    sites: [affiliatemarketingforsuccess.com, efficientgptprompts.com]
+    status: active
+    checked: "2026-11-30"
+
+  - name: Elfsight
+    domain: elfsight.com
+    id_param: ref
+    link: "https://elfsight.com/?ref=d9f362df-f1ad-40ff-8fa4-80c8b0088105"
+    brand: 'Elfsight'
+    sites: [affiliatemarketingforsuccess.com]
+    status: active
+    checked: "2026-11-30"

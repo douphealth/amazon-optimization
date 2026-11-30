@@ -29,8 +29,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from . import crawl, fixes, ledger, products, saves, shortlinks, transform, verification
+from . import crawl, fixes, htmlscan, ledger, products, saves, shortlinks, transform, verification
 from .config import Config
+from .page import AFFILIATE_NOTICE
 from .score import Row, page_issues
 from .wp import NoAccess, WordPress, auth_for
 
@@ -96,6 +97,12 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
     return actions
 
 
+def _needs_disclosure(html: str) -> bool:
+    """True when the post links Amazon and no affiliate statement a reader can see remains."""
+    links = any(transform._amazon_link(tag, allow_short=True) for tag in htmlscan.start_tags(html, "a"))
+    return links and not AFFILIATE_NOTICE.search(htmlscan.visible_text(html))
+
+
 def transform_post(cfg: Config, action: Action, raw: str, picker=None) -> tuple[str, Counter]:
     """Run the planned edits over a post body."""
     site, counts, html = action.row.site, Counter(), raw
@@ -142,6 +149,12 @@ def transform_post(cfg: Config, action: Action, raw: str, picker=None) -> tuple[
         else:
             box = fixes.box(action.row, cfg.blocked_asins) or ""
             html, counts["box_added"] = transform.insert_box(html, box)
+    if counts["box_removed_no_product"] and "disclosure" not in action.fixes and _needs_disclosure(html):
+        # The removed box carried the page's only Amazon disclosure, and the post still links Amazon.
+        if "disclosure" in cfg.auto_fix:
+            action.fixes.append("disclosure")
+        else:
+            counts["disclosure_needed"] = 1
     if "disclosure" in action.fixes:
         html, counts["disclosure_added"] = transform.add_disclosure(html, site.name)
     if "expand_short" in action.fixes:

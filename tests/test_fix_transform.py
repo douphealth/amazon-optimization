@@ -63,3 +63,52 @@ def test_place_after_directive_refuses_a_spot_inside_a_comment():
     assert transform.insert_box(post, "<!-- place-after: </p> -->\n" + BOX) == (post, 0)
 
 
+# ---------- disclosure after a dead box is removed ----------
+
+class NoProducts:
+    def get_items(self, asins, tag):
+        return {}
+
+    def search(self, keywords, tag, index="All", count=10):
+        return []
+
+
+def _gone_box():
+    item = Item(asin="B0GONE0001", title="Old Thing", url="https://www.amazon.com/dp/B0GONE0001?tag=t-20",
+                image="https://m.media-amazon.com/B0GONE0001.jpg", available=True)
+    return products.render([products.Product(item, "Old Thing", "", "page")], "", "Example")
+
+
+def _removal(auto_fix, own_link=True, notice=""):
+    site = Site(domain="example.com", name="Example", tags=["ex-20"])
+    cfg = Config(account_tag_prefix="ex", marketplace="www.amazon.com", sites=[site], auto_fix=auto_fix, default_tag="ex-20")
+    row = Row(site=site, page=Page(url="https://example.com/privacy/", status=200, has_box=True), gsc=None)
+    link = '<p><a href="https://www.amazon.com/dp/B000000002?tag=ex-20">our pick</a></p>' if own_link else ""
+    post = "<p>" + "w " * 40 + "</p>" + _gone_box() + "<h2>x</h2>" + link + notice
+    picker = products.Picker(NoProducts(), {}, image_check=lambda url: True, log=lambda *a: None)
+    action = fixer.Action(row=row, fixes=["box"])
+    new, counts = fixer.transform_post(cfg, action, post, picker)
+    assert counts["box_removed_no_product"] == 1 and "ace-quick-picks" not in new
+    return new, counts, action
+
+
+def test_removing_the_last_box_adds_the_disclosure_when_allowed():
+    new, counts, action = _removal(["box", "disclosure"])
+    assert counts["disclosure_added"] == 1 and 'class="ace-disclosure"' in new and "disclosure" in action.fixes
+    assert "B000000002" in new  # the article's own link stays
+
+
+def test_removing_the_last_box_only_counts_disclosure_needed_when_not_allowed():
+    new, counts, action = _removal(["box"])
+    assert counts["disclosure_needed"] == 1 and "ace-disclosure" not in new and "disclosure_added" not in counts
+    assert action.fixes == ["box"]
+
+
+def test_removing_the_last_box_adds_nothing_without_amazon_links_or_with_a_statement():
+    new, counts, _ = _removal(["box", "disclosure"], own_link=False)
+    assert "ace-disclosure" not in new and not counts["disclosure_added"] and not counts["disclosure_needed"]
+    notice = "<p>As an Amazon Associate, Example earns from qualifying purchases.</p>"
+    new, counts, _ = _removal(["box", "disclosure"], notice=notice)
+    assert "ace-disclosure" not in new and not counts["disclosure_added"] and not counts["disclosure_needed"]
+
+

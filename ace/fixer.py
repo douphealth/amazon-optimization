@@ -29,8 +29,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from . import crawl, fixes, ledger, products, saves, shortlinks, transform, verification
+from . import crawl, fixes, htmlscan, ledger, products, saves, shortlinks, transform, verification
 from .config import Config
+from .page import AFFILIATE_NOTICE
 from .score import Row, page_issues
 from .wp import NoAccess, WordPress, auth_for
 
@@ -96,6 +97,12 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
     return actions
 
 
+def _needs_disclosure(html: str) -> bool:
+    """True when the post links Amazon and no affiliate statement a reader can see remains."""
+    links = any(transform._amazon_link(tag, allow_short=True) for tag in htmlscan.start_tags(html, "a"))
+    return links and not AFFILIATE_NOTICE.search(htmlscan.visible_text(html))
+
+
 def transform_post(cfg: Config, action: Action, raw: str, picker=None) -> tuple[str, Counter]:
     """Run the planned edits over a post body."""
     site, counts, html = action.row.site, Counter(), raw
@@ -142,10 +149,16 @@ def transform_post(cfg: Config, action: Action, raw: str, picker=None) -> tuple[
         else:
             box = fixes.box(action.row, cfg.blocked_asins) or ""
             html, counts["box_added"] = transform.insert_box(html, box)
+    if counts["box_removed_no_product"] and "disclosure" not in action.fixes and _needs_disclosure(html):
+        # The removed box carried the page's only Amazon disclosure, and the post still links Amazon.
+        if "disclosure" in cfg.auto_fix:
+            action.fixes.append("disclosure")
+        else:
+            counts["disclosure_needed"] = 1
     if "disclosure" in action.fixes:
         html, counts["disclosure_added"] = transform.add_disclosure(html, site.name)
     if "expand_short" in action.fixes:
-        html, counts["short_links_expanded"], counts["short_links_left"] = shortlinks.expand(html, site.tags, cfg.marketplace)
+        html, counts["short_links_expanded"], counts["short_links_left"] = shortlinks.expand(html, site.tags, cfg.marketplace, stats=counts)
     return html, +counts
 
 
@@ -162,20 +175,20 @@ def run(
     if require_login:  # unattended runs: leave sites alone unless their login is configured
         actions = [a for a in actions if auth_for(a.row.site.domain)]
     actions = actions[: limit or None]
+    # A fragile server gets its edits spread over several runs. The cap counts real saves (or, in a
+    # dry run, would-be saves): pages that turn out to need nothing must not use it up every run.
     per_site: Counter = Counter()
-    for action in actions:  # a fragile server gets its edits spread over several runs
-        cap = action.row.site.max_fixes_per_run
-        per_site[action.row.site.domain] += 1
-        if cap and per_site[action.row.site.domain] > cap:
-            action.status = "left_for_next_run_site_limit"
-    actions_to_do = [a for a in actions if a.status == "planned"]
     clients: dict[str, WordPress] = {}
     locked_sites: set[str] = set()
     errors_in_a_row: Counter = Counter()
-    deadline = time.monotonic() + max_minutes * 60 if max_minutes else None
-    for action in actions_to_do:
+    # 0 (or less) minutes left means no time: start no page. None means no budget.
+    deadline = time.monotonic() + max_minutes * 60 if max_minutes is not None else None
+    for action in actions:
         site, url = action.row.site, action.row.page.url
-        if deadline and time.monotonic() > deadline:
+        if site.max_fixes_per_run and per_site[site.domain] >= site.max_fixes_per_run:
+            action.status = "left_for_next_run_site_limit"
+            continue
+        if deadline is not None and time.monotonic() >= deadline:
             action.status = "left_for_next_run_time_budget"  # stop cleanly so the run can still commit its work
             continue
         if site.domain in locked_sites:
@@ -202,12 +215,14 @@ def run(
                 continue
             if not apply:
                 action.status = "would_change"
+                per_site[site.domain] += 1
                 continue
             backup = _backup_file(backups / site.domain, post["id"], out.name, transform.backup_copy(post["raw"]))
             stored = wp.save(post["kind"], post["id"], new)
             if stored == post["raw"]:
                 action.status = "save_had_no_effect"
                 continue
+            per_site[site.domain] += 1
         except NoAccess as exc:
             locked_sites.add(site.domain)
             action.status, action.detail = "no_access", str(exc)

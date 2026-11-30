@@ -20,6 +20,7 @@ A blocked answer never replaces an earlier good entry.
 """
 from __future__ import annotations
 
+import html as htmllib
 import json
 import re
 import time
@@ -28,6 +29,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from urllib.parse import parse_qs, urljoin, urlsplit
 
+from . import htmlscan, transform
 from .page import AMAZON_HOST, SHORT_HOST
 
 CACHE = Path("data/products/shortlinks.json")
@@ -40,9 +42,6 @@ REDIRECT = {301, 302, 303, 307, 308}
 BLOCKED = {403, 407, 429, 503}
 PRODUCT = re.compile(r"/(?:dp|gp/product)/([A-Z0-9]{10})(?:[/?]|$)", re.I)
 SHORT_URL = re.compile(r"https?://(?:www\.)?(?:amzn\.to|amzn\.com|a\.co)/[^\"'\s<>]+", re.I)
-# A short link in an href attribute (not data-href, not text).
-SHORT_HREF = re.compile(r"""(?<![\w-])(href\s*=\s*)(["'])\s*(https?://(?:www\.)?(?:amzn\.to|amzn\.com|a\.co)/[^"'\s<>]+)\s*\2""", re.I)
-
 
 def key(url: str) -> str:
     """The cache key for a short link: https, lower-case host without www, path as written
@@ -219,26 +218,33 @@ def tag_issues(links, site_tags, prefix: str, cache: dict | None = None) -> list
     return (["short_link_untagged"] if untagged else []) + (["short_link_foreign_tag"] if foreign else [])
 
 
-def expand(html: str, site_tags, marketplace: str = "www.amazon.com", cache: dict | None = None) -> tuple[str, int, int]:
+def expand(html: str, site_tags, marketplace: str = "www.amazon.com", cache: dict | None = None,
+           stats=None) -> tuple[str, int, int]:
     """Replace each short link in an href with https://<marketplace>/dp/<ASIN>?tag=<the tag it carried>,
     only when the link resolved to a product on that marketplace and its tag is one of the site's own
-    (verified in sites.yaml). The tracking ID never changes. Returns (html, expanded, left as they were)."""
+    (verified in sites.yaml). The tracking ID never changes. Returns (html, expanded, left as they were).
+
+    Like the other link edits it works on htmlscan's anchors: links in comments, scripts and shortcode
+    attributes are not markup, and anchors in blocks another plugin owns are left alone (counted in
+    stats["skipped_dynamic_block"])."""
     cache = load() if cache is None else cache
     tags = set(site_tags or ())
-    expanded = left = 0
-
-    def swap(m: re.Match) -> str:
-        nonlocal expanded, left
-        entry = cache.get(key(m.group(3)))
+    edits, left = [], 0
+    for tag in htmlscan.start_tags(html, "a"):
+        href = tag.attr("href")
+        url = htmllib.unescape(href.value).strip() if href is not None and href.value else ""
+        if not SHORT_URL.fullmatch(url):
+            continue
+        entry = cache.get(key(url))
         ok = (entry and entry.get("status") == "resolved" and entry.get("asin") and entry.get("tag") in tags
               and entry.get("final_host", "").lower().removeprefix("www.") == marketplace.lower().removeprefix("www."))
         if not ok:
             left += 1
-            return m.group(0)
-        expanded += 1
-        return f'{m.group(1)}{m.group(2)}https://{marketplace}/dp/{entry["asin"]}?tag={entry["tag"]}{m.group(2)}'
-
-    return SHORT_HREF.sub(swap, html), expanded, left
+            continue
+        if transform._skip_dynamic(tag, stats):
+            continue
+        edits.append(transform._set_value(html, href, f'https://{marketplace}/dp/{entry["asin"]}?tag={entry["tag"]}'))
+    return transform._splice(html, edits), len(edits), left
 
 
 def short_hrefs_in_audit(pages_by_site: dict, sites=None) -> list[str]:

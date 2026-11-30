@@ -168,3 +168,46 @@ def test_expand_short_in_the_fixer_counts_skipped_dynamic_blocks(monkeypatch):
     assert new.startswith('<!-- wp:affiliate/button --><a href="https://amzn.to/x">')
 
 
+# ---------- per-site cap and time budget ----------
+
+class ScriptedWP:
+    """Posts by URL: None (not in WordPress) or a body. Saves are recorded and echoed."""
+    posts: dict = {}
+    saved: list = []
+
+    def __init__(self, domain, ua):
+        pass
+
+    def find(self, url, title=""):
+        body = self.posts[url]
+        return None if body is None else {"kind": "posts", "id": int(url.rstrip("/").rsplit("-", 1)[1]), "link": url, "raw": body}
+
+    def save(self, kind, post_id, content):
+        ScriptedWP.saved.append(post_id)
+        return content
+
+
+def _disclosure_rows(site, n):
+    return [Row(site=site, page=Page(url=f"https://{site.domain}/post-{i}/", status=200), gsc=None, issues=["no_disclosure"])
+            for i in range(n)]
+
+
+def _run(tmp_path, monkeypatch, site, rows, **kw):
+    monkeypatch.setattr(fixer.time, "sleep", lambda s: None)
+    cfg = Config(account_tag_prefix="ex", marketplace="www.amazon.com", sites=[site], auto_fix=["disclosure"])
+    return fixer.run(cfg, rows, tmp_path / "r", apply=True, backups=tmp_path / "bk", wp_factory=ScriptedWP,
+                     verify=lambda u, s: Page(url=u, status=200, affiliate_notice=True), log=lambda *a: None, **kw)
+
+
+def test_the_per_site_cap_counts_saves_not_planned_actions(tmp_path, monkeypatch):
+    site = Site(domain="example.com", name="Example", tags=["ex-20"], max_fixes_per_run=2)
+    rows = _disclosure_rows(site, 6)
+    needs = '<p><a href="https://www.amazon.com/dp/B000000002?tag=ex-20">x</a></p>'
+    has = "<p>As an Amazon Associate, Example earns from qualifying purchases.</p>" + needs
+    ScriptedWP.posts = {rows[0].page.url: None, rows[1].page.url: has, rows[2].page.url: needs,
+                        rows[3].page.url: needs, rows[4].page.url: needs, rows[5].page.url: needs}
+    ScriptedWP.saved = []
+    acts = _run(tmp_path, monkeypatch, site, rows)
+    assert [a.status for a in acts][:2] == ["not_in_wordpress", "nothing_to_change_in_post_body"]
+    assert ScriptedWP.saved == [2, 3]  # two real saves, the cap
+    assert [a.status for a in acts][4:] == ["left_for_next_run_site_limit"] * 2

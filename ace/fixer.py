@@ -175,19 +175,18 @@ def run(
     if require_login:  # unattended runs: leave sites alone unless their login is configured
         actions = [a for a in actions if auth_for(a.row.site.domain)]
     actions = actions[: limit or None]
+    # A fragile server gets its edits spread over several runs. The cap counts real saves (or, in a
+    # dry run, would-be saves): pages that turn out to need nothing must not use it up every run.
     per_site: Counter = Counter()
-    for action in actions:  # a fragile server gets its edits spread over several runs
-        cap = action.row.site.max_fixes_per_run
-        per_site[action.row.site.domain] += 1
-        if cap and per_site[action.row.site.domain] > cap:
-            action.status = "left_for_next_run_site_limit"
-    actions_to_do = [a for a in actions if a.status == "planned"]
     clients: dict[str, WordPress] = {}
     locked_sites: set[str] = set()
     errors_in_a_row: Counter = Counter()
     deadline = time.monotonic() + max_minutes * 60 if max_minutes else None
-    for action in actions_to_do:
+    for action in actions:
         site, url = action.row.site, action.row.page.url
+        if site.max_fixes_per_run and per_site[site.domain] >= site.max_fixes_per_run:
+            action.status = "left_for_next_run_site_limit"
+            continue
         if deadline and time.monotonic() > deadline:
             action.status = "left_for_next_run_time_budget"  # stop cleanly so the run can still commit its work
             continue
@@ -215,6 +214,7 @@ def run(
                 continue
             if not apply:
                 action.status = "would_change"
+                per_site[site.domain] += 1
                 continue
             backup = backups / site.domain / f"{post['id']}-{out.name}.html"
             backup.parent.mkdir(parents=True, exist_ok=True)
@@ -224,6 +224,7 @@ def run(
             if stored == post["raw"]:
                 action.status = "save_had_no_effect"
                 continue
+            per_site[site.domain] += 1
         except NoAccess as exc:
             locked_sites.add(site.domain)
             action.status, action.detail = "no_access", str(exc)

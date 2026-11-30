@@ -1073,6 +1073,19 @@
    }
   ]
  },
+ "mysticaldigits.com/12-august-zodiac": {
+  "site": "mysticaldigits.com",
+  "post_id": 6432,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "3075ad380532301643998f22fdf72bc1a3d655a2e607d8aa6f56316cdf433f12",
+    "before": "61eea3f10568345e2de663c9b8a2f2fe21d4b144613b7c0b835d18315e2b5b37",
+    "backup": "backups/mysticaldigits.com/6432-2026-11-28.html"
+   }
+  ]
+ },
  "mysticaldigits.com/2-22-numerology": {
   "site": "mysticaldigits.com",
   "post_id": 2478,
@@ -1083,6 +1096,19 @@
     "sha": "356b89d6ad19dd8d6298c40d78274c128885bcdddac43881b28ca12a8650a19c",
     "before": "239208f89709beb781f0f2994751951fa2dd3e8fdadbc8b41468bab523ee87cf",
     "backup": "backups/mysticaldigits.com/2478-2026-11-30.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/a-comprehensive-guide-to-understanding-numerology": {
+  "site": "mysticaldigits.com",
+  "post_id": 2378,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "e9c7456701120243f7795e19bb5b97180d34b7ddd5b3681199e08126e1ef46a5",
+    "before": "0ebc5f462a45970d3e31b0d5aab4cd7bd25b3344de60431067281d26787d1898",
+    "backup": "backups/mysticaldigits.com/2378-2026-11-28.html"
    }
   ]
  },
@@ -1112,6 +1138,19 @@
    }
   ]
  },
+ "mysticaldigits.com/astrology-and-crystal-healing": {
+  "site": "mysticaldigits.com",
+  "post_id": 5762,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "cdfa1c47fe4b93937f282ee4bff7c7cc37cee95a4661263b63d7823d694a61d9",
+    "before": "9373b27fae3c2699e840a961db2c00c973b336a6ced4da5a485f5e0cd27330d7",
+    "backup": "backups/mysticaldigits.com/5762-2026-11-28.html"
+   }
+  ]
+ },
  "mysticaldigits.com/astrology-and-life-purpose": {
   "site": "mysticaldigits.com",
   "post_id": 5948,
@@ -1122,6 +1161,19 @@
     "sha": "13f797ca45ee02a028b547368b25392492aecd3310c193b2c26620e474c1dc2d",
     "before": "ef36b5bb2d5cea0a0951b3e9e9e7f835e3ebc49ade5c029e69bb4e19fc8deea7",
     "backup": "backups/mysticaldigits.com/5948-2026-11-30.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/astrology-and-love-compatibility": {
+  "site": "mysticaldigits.com",
+  "post_id": 5509,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "ea98d4ad1161f4771645d265c79f5c99adaea4f1002ce88eea738e0856946c91",
+    "before": "391faeeaa6d77c5e885cf93708941fc59aee6c0e09ac1607dded0ff0b20bf924",
+    "backup": "backups/mysticaldigits.com/5509-2026-11-28.html"
    }
   ]
  },
@@ -1138,6 +1190,32 @@
    }
   ]
  },
+ "mysticaldigits.com/astrology-and-meditation-practices": {
+  "site": "mysticaldigits.com",
+  "post_id": 5703,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "586c550cf98d14f4b48681a26dc83b8e9012047ad6b27e36e97ffad0d0065d99",
+    "before": "9093df7c5936b8c78ca2769e4d11e7a493799aaae8fc66d6d3ea54e53beb6b26",
+    "backup": "backups/mysticaldigits.com/5703-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/astrology-and-numerology-compatibility": {
+  "site": "mysticaldigits.com",
+  "post_id": 5496,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "ac00cb9fb67d583544ee7cf9df57893b7f3e1423c3e2bef736eff6c6045d9757",
+    "before": "26fb12f3bd8d2f15282815bc11b563c6f91274b3f227c83b362f3bf5501973c6",
+    "backup": "backups/mysticaldigits.com/5496-2026-11-28.html"
+   }
+  ]
+ },
  "mysticaldigits.com/astrology-and-relationships-advice": {
   "site": "mysticaldigits.com",
   "post_id": 5899,
@@ -1148,6 +1226,19 @@
     "sha": "f9b43b931a83db9f8ea40f91463368021fe574949fa31b9187a3ccd6130d9a7b",
     "before": "b345eca6be6e87454bb03b08181cb25d02d3e3113593ca45c2b70a8f049f933c",
     "backup": "backups/mysticaldigits.com/5899-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/astrology-for-beginners-guide": {
+  "site": "mysticaldigits.com",
+  "post_id": 5967,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "ea417e0bd45fd357caf2ad1dac9f455e3ea936cc8a0ea7747bfd94e97dd49946",
+    "before": "2114450f36250aa0aeda9e6bc1b2d21af7bc97571321e2734ec2349df901bbb0",
+    "backup": "backups/mysticaldigits.com/5967-2026-11-28.html"
    }
   ]
  },
@@ -1164,6 +1255,32 @@
    }
   ]
  },
+ "mysticaldigits.com/astrology-numerology-and-life-path-numbers": {
+  "site": "mysticaldigits.com",
+  "post_id": 5992,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "f9fa14d7024d8dde8b3583924c7d0ce9ea1c649058e24e2dc338ddd34790f54d",
+    "before": "af24320525ca1d47f777e76fce4b0c2191374d3f08d72887a4c6acae8e4c3c18",
+    "backup": "backups/mysticaldigits.com/5992-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/astrology-who-will-i-marry": {
+  "site": "mysticaldigits.com",
+  "post_id": 7479,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "8a94a3eaf361c008545680776f3c7cd8bbf82ce66ccd8b0f847e71bf258748e7",
+    "before": "a5ae2ade3b8abc910238a8ccb0c6307b248e5c840942ab23c030250c3876ff61",
+    "backup": "backups/mysticaldigits.com/7479-2026-11-28.html"
+   }
+  ]
+ },
  "mysticaldigits.com/bible-meaning-of-888-angel-number": {
   "site": "mysticaldigits.com",
   "post_id": 4564,
@@ -1174,6 +1291,19 @@
     "sha": "48d074237dd9fed837a52534d5ff98cc2d707963a13748a8b4bc36082a4e7444",
     "before": "331cc0db72e74d73b82e6696aef092c78c031c03da33b9138e4e089398319433",
     "backup": "backups/mysticaldigits.com/4564-2026-11-30.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/birth-number-4-and-destiny-number-4-a-perfect-match": {
+  "site": "mysticaldigits.com",
+  "post_id": 2347,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "bd2bfcdbcec63efc49d9a0e77e818fdacad7f9e0df15dfe2697de9a53542b2c1",
+    "before": "a8bdba4fd9ca4cd1baeadf077f182b6030250fd00b03557ad6c4218029960890",
+    "backup": "backups/mysticaldigits.com/2347-2026-11-28.html"
    }
   ]
  },
@@ -1242,6 +1372,32 @@
    }
   ]
  },
+ "mysticaldigits.com/connection-between-the-bible-and-astrology": {
+  "site": "mysticaldigits.com",
+  "post_id": 5454,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "753158bb09059fe1bda79fb7d432a6900b0338528dcc0f8618f6d41b9402d7b7",
+    "before": "3197733877ad41c398f9d36e144d32473a6b174cd12e548cd406dec75415a427",
+    "backup": "backups/mysticaldigits.com/5454-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/cracking-the-code-unraveling-numerology-number-86": {
+  "site": "mysticaldigits.com",
+  "post_id": 2354,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "2b71c800f53e52c50b0754b3a83a580ba45c923d20fbcf7d9cdce9535fdba625",
+    "before": "0903b1668f6f0fc985c4b3688a107a28f92c308cad722f0d196511fe2a13a732",
+    "backup": "backups/mysticaldigits.com/2354-2026-11-28.html"
+   }
+  ]
+ },
  "mysticaldigits.com/cracking-the-code-unveiling-insights-into-numerology-number-28": {
   "site": "mysticaldigits.com",
   "post_id": 2311,
@@ -1265,6 +1421,19 @@
     "sha": "37563a6978b350cc52bf9adf868c5899133748b8386bb7f00712fda78d4b8532",
     "before": "40663df28d3219917b260ac56a69b7e5aa97c1ea1e9e962047621a96e2695ae1",
     "backup": "backups/mysticaldigits.com/5207-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/daily-numerology-insights": {
+  "site": "mysticaldigits.com",
+  "post_id": 7841,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "a97edfda633ee887c036796de57ce1d244382362bf9e2c548613de08b36bba74",
+    "before": "cbdb0d2d08df1222d323dd4c735c875dd5b64824e7d7b263b0ce8f727692dd8e",
+    "backup": "backups/mysticaldigits.com/7841-2026-11-28.html"
    }
   ]
  },
@@ -1294,6 +1463,19 @@
    }
   ]
  },
+ "mysticaldigits.com/decode-your-personality-birth-number-7": {
+  "site": "mysticaldigits.com",
+  "post_id": 2101,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "8fcd80f99a6a6be592161b7e6094c4c8c844f7893dda10ada30f549b196a0a28",
+    "before": "5d93701c5f6aa979f0722222805b1c10fbbf9d94392f363ac459980e75f5be51",
+    "backup": "backups/mysticaldigits.com/2101-2026-11-28.html"
+   }
+  ]
+ },
  "mysticaldigits.com/decoding-the-hidden-meanings-behind-shanvi-numerology": {
   "site": "mysticaldigits.com",
   "post_id": 2323,
@@ -1317,6 +1499,45 @@
     "sha": "748b0aac8184897ba98095472786702dee5546a1674095198ca8eee44a172983",
     "before": "06c1cdbf7303ea8a7f30142a1c0f214057ae76ee21286196605318ddcd4f5da7",
     "backup": "backups/mysticaldigits.com/1446-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/decoding-the-power-of-life-path-number-30": {
+  "site": "mysticaldigits.com",
+  "post_id": 2370,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "a32d3ec1e6de6838c5397ce44397271fb1067aeae28c44a83af9465e3a236a12",
+    "before": "d7ab9f08164896742aa669a8eb7b59fd553a9a1d61524c41ae2019e0a8114c82",
+    "backup": "backups/mysticaldigits.com/2370-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/decoding-the-significance-of-number-29-in-numerology": {
+  "site": "mysticaldigits.com",
+  "post_id": 2355,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "5d903475e20b5b5ead0a94ed23f077daf915a267ecbe732eab894e2ed543c065",
+    "before": "f71e1ea1bf8925d3141c6accbf99740d01de1b6c52aa2a724e74798c711adfc8",
+    "backup": "backups/mysticaldigits.com/2355-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/delve-into-the-meaning-of-26-through-number-numerology": {
+  "site": "mysticaldigits.com",
+  "post_id": 2394,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "0aadf50b35936eac55d8224983c78daa89c3d0f9c58c4248f07a0b4e7203da91",
+    "before": "e8fc88ca71717ce538d394f96df0983a0d7ee16706579148f9fa253e1501528f",
+    "backup": "backups/mysticaldigits.com/2394-2026-11-28.html"
    }
   ]
  },
@@ -1356,6 +1577,19 @@
     "sha": "37b57b87f711fcb3e767798a0db5428b8347970e2ecf96e717f70458685143bd",
     "before": "92b4b08900c00b07e584bd8a08f8eace2e9d51f23ecdcbec9b609edb964b4d75",
     "backup": "backups/mysticaldigits.com/2467-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/discover-your-life-path-with-mobile-numerology-calculator": {
+  "site": "mysticaldigits.com",
+  "post_id": 2407,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "6005c668c70584f3f6ddef99a0be361906ec27e2ed9317ac5863d79501eba9f2",
+    "before": "761b6d4abc49922cf0666cd7be2ec0515b30f7050b227abba2d839d3dddda042",
+    "backup": "backups/mysticaldigits.com/2407-2026-11-28.html"
    }
   ]
  },
@@ -1411,6 +1645,45 @@
    }
   ]
  },
+ "mysticaldigits.com/dive-into-your-inner-dream-number": {
+  "site": "mysticaldigits.com",
+  "post_id": 2439,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "a8991c175c14008fae86044291a1964c134c5b15636f8dab059096c129b694fc",
+    "before": "9c2ee46de744662327490ac8a7820b8ee88881fc3812ecea5444708893da7260",
+    "backup": "backups/mysticaldigits.com/2439-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/embrace-stability-with-path-number-four": {
+  "site": "mysticaldigits.com",
+  "post_id": 306,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "a81cf91c0974bf75783d971d5c5e31f2090e3b1405ec4427ef02c7e84b320b2f",
+    "before": "38771564ad862e60412bd1c2de7f4d802022f8eb82dccb08e15b98e667f4a237",
+    "backup": "backups/mysticaldigits.com/306-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/embrace-the-energy-unlocking-life-path-number-5": {
+  "site": "mysticaldigits.com",
+  "post_id": 273,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "57edb1bfff5fb174659e1d4a99488bf0bc19f875b1e00ff2719210c8294f1b8a",
+    "before": "2e614d9e84d59b48d23e230aa0cff06b0411ea67e80fa0ecfc2e899893b231f5",
+    "backup": "backups/mysticaldigits.com/273-2026-11-28.html"
+   }
+  ]
+ },
  "mysticaldigits.com/embrace-the-journey-life-path-number-fourteen": {
   "site": "mysticaldigits.com",
   "post_id": 308,
@@ -1421,6 +1694,32 @@
     "sha": "82161801754c73edb2cff57bfe33414a22af66f30c698b64afa6d6ac487a6157",
     "before": "3a14b6d5e6da95c2788ea360832bbad17677c8ef99f1d511834b8c2900eca7a3",
     "backup": "backups/mysticaldigits.com/308-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/embrace-transformation-personal-year-7-numerology": {
+  "site": "mysticaldigits.com",
+  "post_id": 2459,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "56ae200794af2c686e23ff409033acb874dc7bff7038409b1b68ad4029415a38",
+    "before": "c17d4027600a27e160150e7d0866a5411fed1d6426216e8481e41762836c37a3",
+    "backup": "backups/mysticaldigits.com/2459-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/embrace-your-life-number-exploring-number-nine": {
+  "site": "mysticaldigits.com",
+  "post_id": 294,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "fc1896d35e534aba71ae4bbfef1ec7d168fe90e68e131a1952c9cf49d3a0d04c",
+    "before": "c7604cc2e9343c2cc7f1453507e42020b801d4f4cdc747543ef9698699614174",
+    "backup": "backups/mysticaldigits.com/294-2026-11-28.html"
    }
   ]
  },
@@ -1450,6 +1749,32 @@
    }
   ]
  },
+ "mysticaldigits.com/exploring-sacred-numerology": {
+  "site": "mysticaldigits.com",
+  "post_id": 2475,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "4f125ce5349410b3579b8944ad10ebe98defb19516d9e16d0aa2da8c50cfc70b",
+    "before": "ce8b8031bdbe6487d9a148c7ab14f0b3de896512f37d3d1a076211218a1a2379",
+    "backup": "backups/mysticaldigits.com/2475-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/exploring-the-connection-between-numerology-and-astrology": {
+  "site": "mysticaldigits.com",
+  "post_id": 3024,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "a6f09128ee312430f3f9a6f3020fb6b09d4015fe4d8a3982100cc8547d03741a",
+    "before": "31e3a59878246b89e76e0798f50d373a57fa83bcd1be71de023d49b9d1aa4455",
+    "backup": "backups/mysticaldigits.com/3024-2026-11-28.html"
+   }
+  ]
+ },
  "mysticaldigits.com/exploring-the-meaning-of-angel-numbers-in-numerology": {
   "site": "mysticaldigits.com",
   "post_id": 3038,
@@ -1460,6 +1785,19 @@
     "sha": "c1e9be1bffc52c5d87b77ba3583d09703ab6870c5db390b95b5d63e8a8032f8c",
     "before": "c8b8d250a2cd380c203a598f8e2fa5efdfd445bac7370a9cd45eafdb9bb0d947",
     "backup": "backups/mysticaldigits.com/3038-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/exploring-the-mysterious-energy-of-666-numerology": {
+  "site": "mysticaldigits.com",
+  "post_id": 291,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "1612c506c25e76018ea9c3786467ee116b8c2aefd844329e73609702604e8bc2",
+    "before": "e6e00bdc0752e4988dafdbdb5a1f603a299815b0534ed3171fc39dc6f5faa554",
+    "backup": "backups/mysticaldigits.com/291-2026-11-28.html"
    }
   ]
  },
@@ -1502,6 +1840,19 @@
    }
   ]
  },
+ "mysticaldigits.com/finding-the-perfect-marriage-date-with-numerology": {
+  "site": "mysticaldigits.com",
+  "post_id": 2474,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "c89878295d7913c82e86680c40b0d62c5966011fda90330915462b5d728e0c2c",
+    "before": "a6565e68e51d35a603c86e912fc1e02680703dc6c0e062504dd9685c6e44602b",
+    "backup": "backups/mysticaldigits.com/2474-2026-11-28.html"
+   }
+  ]
+ },
  "mysticaldigits.com/free-personal-numerology-reading-calculator": {
   "site": "mysticaldigits.com",
   "post_id": 7675,
@@ -1528,6 +1879,19 @@
    }
   ]
  },
+ "mysticaldigits.com/how-is-number-13-in-numerology": {
+  "site": "mysticaldigits.com",
+  "post_id": 1208,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "b10c4308e62218a7a61e212443e2512eeae59c30c483f1d849ae9a4d23617203",
+    "before": "037b7a6e4ec21c2b498ea017f8daa5eeab9b8d6e29c45b97301d70637f7d0f5b",
+    "backup": "backups/mysticaldigits.com/1208-2026-11-28.html"
+   }
+  ]
+ },
  "mysticaldigits.com/how-is-number-3-in-numerology": {
   "site": "mysticaldigits.com",
   "post_id": 1217,
@@ -1538,6 +1902,32 @@
     "sha": "c1d0136c83c5048a2f54dfb7c4a19d5dd27a7c2d6a9d52359853629e69356fe9",
     "before": "edeecc63087c67e425cb3be614cfbdea68254c9dad0a7a46195e985103b83ebe",
     "backup": "backups/mysticaldigits.com/1217-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/how-to-calculate-your-gift-number-in-numerology": {
+  "site": "mysticaldigits.com",
+  "post_id": 1184,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "88c1b16012749c3f90ecaf6edc2a00b7ddec2bf8d93cd98288d7a9e7214ab8bf",
+    "before": "6848ae258c621e1d8eefe17dbca8ea70e63da2241f21cb28352afd3cb798e2d3",
+    "backup": "backups/mysticaldigits.com/1184-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/how-to-find-your-personal-year-number-in-numerology": {
+  "site": "mysticaldigits.com",
+  "post_id": 9270,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "b851a819865cd509154725b0f159f2d6c466ec4a6e5e8b1ccd1283bf10a57764",
+    "before": "841deef495c113a4e014c615cb557de9a2cb3beb2337e41d2d954c81572be26b",
+    "backup": "backups/mysticaldigits.com/9270-2026-11-28.html"
    }
   ]
  },
@@ -1590,6 +1980,19 @@
     "sha": "b833f044843c47428216000dc270d7df181b89e9eab1a55aec7c0f68307c0e81",
     "before": "d19519db1dfacf22f972b4abcc837e25d30497ccae67f730b941d487c8636333",
     "backup": "backups/mysticaldigits.com/6558-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/how-to-use-your-zodiac-sign-to-improve-your-life": {
+  "site": "mysticaldigits.com",
+  "post_id": 6823,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "3367ca34d91d87d4efa327e7f538f41d29780a85bc353fb6fd78544c82fe59bb",
+    "before": "6151a8b10c63abaccb543c23253ad5985bd78d7787def1e9e7420b243ce4f2db",
+    "backup": "backups/mysticaldigits.com/6823-2026-11-28.html"
    }
   ]
  },
@@ -1671,6 +2074,19 @@
    }
   ]
  },
+ "mysticaldigits.com/life-path-interpretation": {
+  "site": "mysticaldigits.com",
+  "post_id": 8038,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "4d37291fbfb2ee9bbd4889244cef2fe2dce817bca57c20e01cd2456316904bc9",
+    "before": "50f495c0b2ee730ed35a787a0b76f56f277eae1b73699be3ceb3c56b6e68efa8",
+    "backup": "backups/mysticaldigits.com/8038-2026-11-28.html"
+   }
+  ]
+ },
  "mysticaldigits.com/lilith-in-astrology": {
   "site": "mysticaldigits.com",
   "post_id": 5385,
@@ -1681,6 +2097,19 @@
     "sha": "b2c22d3800c1fe1cf8b8e717185a4a3abef1f270e773d0bfc75b30b7e43e787b",
     "before": "3b41c381bc053db10b051d1b1edc4cbd5a9e1d235783865a4a55e8aec9cba8ad",
     "backup": "backups/mysticaldigits.com/5385-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/love-and-harmony-numerology-number-9-marriage": {
+  "site": "mysticaldigits.com",
+  "post_id": 2097,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "977579db644cc2f6c31c14a64a521a4e8bd6ca7f26d7ce83d6ca9559fbb0d4c1",
+    "before": "009e7e33ed519db8d407d37ac70daaac92cf909df062d02af3c907b159c9d05a",
+    "backup": "backups/mysticaldigits.com/2097-2026-11-28.html"
    }
   ]
  },
@@ -1736,6 +2165,19 @@
    }
   ]
  },
+ "mysticaldigits.com/numerological-analysis-of-historical-events": {
+  "site": "mysticaldigits.com",
+  "post_id": 8256,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "1d352eec811964e96132e19de34289e4912e8f8ce1a8b1e9c8fed3ac6dbd7edc",
+    "before": "443c4ad01cee3239d3a44362b94899b47fdd2a9ebc699e100c2e48853eb3cb55",
+    "backup": "backups/mysticaldigits.com/8256-2026-11-28.html"
+   }
+  ]
+ },
  "mysticaldigits.com/numerological-compatibility": {
   "site": "mysticaldigits.com",
   "post_id": 7998,
@@ -1746,6 +2188,32 @@
     "sha": "44512797bea50e51cb6b25a4559d7c4fa3acf23880f04137c5e61b1ec0cf81fc",
     "before": "b2a57455ab9297036bee81d9f00f52b892c641036b3cddc215db1f78bf5e9502",
     "backup": "backups/mysticaldigits.com/7998-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/numerology-911-what-does-it-mean-and-how-to-interpret-it": {
+  "site": "mysticaldigits.com",
+  "post_id": 256,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "79e523a7ef4dcff36d24aeb86602e5e76865a6a79765792368e37cc4a2a5ab22",
+    "before": "6d09469032123399e9320013bd6beda7aded204a75993a8029029a46b3895eb6",
+    "backup": "backups/mysticaldigits.com/256-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/numerology-and-anniversary-date-selection": {
+  "site": "mysticaldigits.com",
+  "post_id": 8479,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "7d007a03b8dbc19bb2b195d439156429f5b700ad0ed97114aad9656ab632e250",
+    "before": "16683a5db21455f01f9c382d470ec61c029c9f46c1e879188de41ca0255e6e21",
+    "backup": "backups/mysticaldigits.com/8479-2026-11-28.html"
    }
   ]
  },
@@ -1788,6 +2256,32 @@
    }
   ]
  },
+ "mysticaldigits.com/numerology-and-the-fibonacci-sequence": {
+  "site": "mysticaldigits.com",
+  "post_id": 8244,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "6af0d3db887cccf2d5139262b5b273b2ff4bbb695259c2b93d239f7e7f867d6a",
+    "before": "9a7abc38c85d32bb8146edfdc1bbdef0756fba9b53707cfef9110a3679c30a0d",
+    "backup": "backups/mysticaldigits.com/8244-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/numerology-and-the-zodiac": {
+  "site": "mysticaldigits.com",
+  "post_id": 8277,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "329b0cd5f5b9a0a9101eafb0f4deb61eda22d21626971a22e3fedbb374276030",
+    "before": "cbbf3aec45be050098b05c8b1e561328860bc4a3620af04eb92cdbba651d0663",
+    "backup": "backups/mysticaldigits.com/8277-2026-11-28.html"
+   }
+  ]
+ },
  "mysticaldigits.com/numerology-business-name-calculator-boost-your-success": {
   "site": "mysticaldigits.com",
   "post_id": 257,
@@ -1798,6 +2292,19 @@
     "sha": "c30fdad27f58125d7384490cf3e134a32902dd0c3a886c26162a7aeac35b04cf",
     "before": "7b5d2ba93e35af4a1292d82cdf2a5cf349da61bc2b06d2f2cfa7c15ef88329e4",
     "backup": "backups/mysticaldigits.com/257-2026-11-30.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/numerology-business-names-for-success": {
+  "site": "mysticaldigits.com",
+  "post_id": 4952,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "d5bbf8c8f4d74381924f5ebc17f178ba3d43cfc0b07d7cf133332e98846ca940",
+    "before": "2636c961b89d5f034ab2c1eca152a06e9890cc5d4038891ac0695f6005c19767",
+    "backup": "backups/mysticaldigits.com/4952-2026-11-28.html"
    }
   ]
  },
@@ -1866,6 +2373,19 @@
    }
   ]
  },
+ "mysticaldigits.com/numerology-in-business-choosing-successful-names": {
+  "site": "mysticaldigits.com",
+  "post_id": 8263,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "f83499dc89be36b9e9aef7bd337bf415a5aff4617338724376aeffdfabc2fc91",
+    "before": "2663b4bf8ef54a0373fbded192e101062727cfdbd2e19ae68a9ac8fcd3ee4dcb",
+    "backup": "backups/mysticaldigits.com/8263-2026-11-28.html"
+   }
+  ]
+ },
  "mysticaldigits.com/numerology-in-friendship-and-social-connections": {
   "site": "mysticaldigits.com",
   "post_id": 8387,
@@ -1876,6 +2396,32 @@
     "sha": "e495b1a50afb75fdb0a9f1ec51dbe1808f20d1a7be566f86cf4a015125bef941",
     "before": "43dbb6ff2335c2ef4514717658fbd76b427996144b27d71ead1fe91b3a6d2695",
     "backup": "backups/mysticaldigits.com/8387-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/numerology-in-literature": {
+  "site": "mysticaldigits.com",
+  "post_id": 5248,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "00849c5bfdf5e817d1cb50d3a2e746c623b9364cbaf66571137836bddfce192d",
+    "before": "37350319bb215f5b260f3ca9db228e5671ed811ccfff41038f402afb61b4ce89",
+    "backup": "backups/mysticaldigits.com/5248-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/numerology-in-relationship-counseling": {
+  "site": "mysticaldigits.com",
+  "post_id": 8469,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "e357ecddb78a161bf139a6b2599d38a1196021f1e4cf3f28d55ebd85b2e0d898",
+    "before": "8543ddc99bdaac305e38e49a64d7d9264a465cb66170644e6232d00ecf55f519",
+    "backup": "backups/mysticaldigits.com/8469-2026-11-28.html"
    }
   ]
  },
@@ -1970,6 +2516,19 @@
    }
   ]
  },
+ "mysticaldigits.com/numerology-predictions-how-to-use-numerology-to-forecast-your-future": {
+  "site": "mysticaldigits.com",
+  "post_id": 3129,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "6e06b49c4f452b9940942203cbd413954d60decf893597252ce2a14e4a1b4973",
+    "before": "d88b9c14ed6cf5d0b9a909b0ddf9e7c1b3f518df01845218b135b73628654f02",
+    "backup": "backups/mysticaldigits.com/3129-2026-11-28.html"
+   }
+  ]
+ },
  "mysticaldigits.com/numerology-revealed-the-secrets-of-number-7": {
   "site": "mysticaldigits.com",
   "post_id": 234,
@@ -1983,6 +2542,19 @@
    }
   ]
  },
+ "mysticaldigits.com/numerology-self-improvement": {
+  "site": "mysticaldigits.com",
+  "post_id": 7792,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "025cccb52ab0106e3fe0f98857e907d8f82c2e10893054801de636d5c2891ab7",
+    "before": "241fc2ee26fb21945530a54779989544defcacbbceacc41fdc703af65e06f737",
+    "backup": "backups/mysticaldigits.com/7792-2026-11-28.html"
+   }
+  ]
+ },
  "mysticaldigits.com/numerology-stress-management": {
   "site": "mysticaldigits.com",
   "post_id": 7915,
@@ -1993,6 +2565,32 @@
     "sha": "86577cb104b6029251db52bdbf07a21d0ac94be66b7f16e449a35f2d0228f724",
     "before": "0fa3ab6844de98d35e8a08a409dcac647c971fc604c7b18be863b71bd7e620ca",
     "backup": "backups/mysticaldigits.com/7915-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/overcoming-relationship-challenges-with-numerology": {
+  "site": "mysticaldigits.com",
+  "post_id": 8474,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "91dd659ccde5891cad10366b80fee0907c0a54a0104ef62954b2d727112e7a14",
+    "before": "fa8abac5f0b23c243b889deae9f294403036b8456a41edd73fe8a16f3ab4bdaa",
+    "backup": "backups/mysticaldigits.com/8474-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/path-number-1": {
+  "site": "mysticaldigits.com",
+  "post_id": 2079,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "b7c934c4a8f819a44b608098c3ee4dd5ec0c350ed6bc999a45425e34c5b0674e",
+    "before": "86b0a6f48991fe54c30069f5f0f9510826ce546caca3044a105e3c299fa7665a",
+    "backup": "backups/mysticaldigits.com/2079-2026-11-28.html"
    }
   ]
  },
@@ -2061,6 +2659,19 @@
    }
   ]
  },
+ "mysticaldigits.com/revealing-birth-number-6-personality": {
+  "site": "mysticaldigits.com",
+  "post_id": 2427,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "067d4ac9e23fd36f0d71936f40ec57656b8d0d3e1afb447ff5efa0d8c4a86384",
+    "before": "7e451726fad0e1c0a685f73cdd9215fc24fbf237f0f7ff8607d19f63bc4731df",
+    "backup": "backups/mysticaldigits.com/2427-2026-11-28.html"
+   }
+  ]
+ },
  "mysticaldigits.com/revealing-insights-into-16-numerology": {
   "site": "mysticaldigits.com",
   "post_id": 1483,
@@ -2071,6 +2682,45 @@
     "sha": "fdad785d9ef99e08d66554b0bc41ea27e0796454ead97cb1ba11f668ae532717",
     "before": "140f463915d5fe6a2de2b3f5352e95bd03c3b999c1b0996cdbb17eaa5848fdf9",
     "backup": "backups/mysticaldigits.com/1483-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/revealing-insights-into-your-journey-with-life-path-number-31": {
+  "site": "mysticaldigits.com",
+  "post_id": 2330,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "43ff758bc95d3b340694b5fcd6e5de6d2eb723d459bc7e0972ede21d35289eb0",
+    "before": "0be0d03e74e40421ed73ff0971235bf8c9b35f893315ec9e9dc32ef07dd3decc",
+    "backup": "backups/mysticaldigits.com/2330-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/revealing-the-enigmatic-nature-of-numerology-number-35": {
+  "site": "mysticaldigits.com",
+  "post_id": 2315,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "0c63636b1ea2634da12c8b9fd92b5ba1d087a8ee01ef5a525bdbc5d3ab75069e",
+    "before": "50c952261d020dffd145203ad299b3f987869b5907bb9c7634536e8002aa5b7d",
+    "backup": "backups/mysticaldigits.com/2315-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/revealing-the-mysteries-of-19-numerology": {
+  "site": "mysticaldigits.com",
+  "post_id": 1482,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "22644f9298441e468f9e9b57a6beaa8cf5ff90f25d34d8e740db2fb2282a6a63",
+    "before": "efd0bd5f5812cc47d8b97b1a9f0626642583524dbb383b0e8720ea8b1bd7a1ba",
+    "backup": "backups/mysticaldigits.com/1482-2026-11-28.html"
    }
   ]
  },
@@ -2113,6 +2763,32 @@
    }
   ]
  },
+ "mysticaldigits.com/soul-destiny-number": {
+  "site": "mysticaldigits.com",
+  "post_id": 2080,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "92be7cf22ca11d600bf132fa34c8a985cc12a7abf196e6889bf60c57b5e88a04",
+    "before": "fc987e88bfdbf4a583187e0d8833574f8b1a49883b15a529164246f44706c86c",
+    "backup": "backups/mysticaldigits.com/2080-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/soul-urge-personal-profiles": {
+  "site": "mysticaldigits.com",
+  "post_id": 7876,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "c75d6b44a8a0772f17d50f256f0c5ed207f751c57facbb9a8826aeb0b9a86689",
+    "before": "0ee974d725b0b9dc5b379315e1b8fdd3dac6ffbcb436987b163ee03463bc35be",
+    "backup": "backups/mysticaldigits.com/7876-2026-11-28.html"
+   }
+  ]
+ },
  "mysticaldigits.com/street-address-residence-number-compatibility-calculator": {
   "site": "mysticaldigits.com",
   "post_id": 7667,
@@ -2136,6 +2812,19 @@
     "sha": "65eeb5166efe7084b925972c51a487b81638b1af4a3d8ce4782b6baf9b00354b",
     "before": "bd4f610ea6970016ca158018955bb5528394c0eaa9e14ba7bf77cacf827fe39a",
     "backup": "backups/mysticaldigits.com/5348-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/the-enigmatic-power-of-26-numerology": {
+  "site": "mysticaldigits.com",
+  "post_id": 1459,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "6d0c372e2c1df7b9bd9db153879567e39fbdb42d19ae6908f644c614aca40d74",
+    "before": "61d281ceddbf7497f548dc42faa188da5fd27db6285844866f0fa1b68c9ae1fe",
+    "backup": "backups/mysticaldigits.com/1459-2026-11-28.html"
    }
   ]
  },
@@ -2178,6 +2867,19 @@
    }
   ]
  },
+ "mysticaldigits.com/the-intriguing-secrets-behind-1212-numerology": {
+  "site": "mysticaldigits.com",
+  "post_id": 293,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "fe724359c9c2370cdeb2d9b6ee5ea23a96be368bd327d81a4eb1fc753a41c9dd",
+    "before": "4be39998cff4f6835ab0912d91eddf646c7b9014b6afb8a214c05a08f257913f",
+    "backup": "backups/mysticaldigits.com/293-2026-11-28.html"
+   }
+  ]
+ },
  "mysticaldigits.com/the-magic-behind-28-numerology": {
   "site": "mysticaldigits.com",
   "post_id": 1471,
@@ -2188,6 +2890,19 @@
     "sha": "4f9fc095362748677c853d7c982b7124d5dd61390fcb8134af44dbdc89d7fc64",
     "before": "eb26479a3410e92b4b9f04dec6e9debd1da12e76f7cba454a399a8eaadc45fbd",
     "backup": "backups/mysticaldigits.com/1471-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/the-mysteries-revealed-delving-into-life-path-number-3": {
+  "site": "mysticaldigits.com",
+  "post_id": 274,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "f2cb378634e90679b57fffba54899fd536c5456d4ab79cab2004c9e83f44b423",
+    "before": "f8a48e954dbad3a2212a9dca213e31120f2b65ce8a89d017f33cfd33ec697116",
+    "backup": "backups/mysticaldigits.com/274-2026-11-28.html"
    }
   ]
  },
@@ -2230,6 +2945,32 @@
    }
   ]
  },
+ "mysticaldigits.com/the-myths-and-legends-of-the-zodiac-signs": {
+  "site": "mysticaldigits.com",
+  "post_id": 6820,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "a11f98d0811f6734d80722f425347b096bc48a9c5a39290c1e0e5f2a19c2df00",
+    "before": "3d2f7b1dc32071702af37cd4278fe98d8aff95767bd2336c6c9802b2566ed800",
+    "backup": "backups/mysticaldigits.com/6820-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/the-numerology-of-coincidences-how-can-we-understand-the-meaning-of-the-numbers-we-see-in-our-lives": {
+  "site": "mysticaldigits.com",
+  "post_id": 6518,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "967ac04350548aa05511019b53fc9308307d6f99d850297232e4dc4f841cf6ec",
+    "before": "935c81623e9157d8b73a62e2f8d556227704bf143770112445af6e41738cea36",
+    "backup": "backups/mysticaldigits.com/6518-2026-11-28.html"
+   }
+  ]
+ },
  "mysticaldigits.com/the-numerology-of-colors-how-can-colors-enhance-our-lives": {
   "site": "mysticaldigits.com",
   "post_id": 6513,
@@ -2243,6 +2984,19 @@
    }
   ]
  },
+ "mysticaldigits.com/the-numerology-of-colors-how-to-use-colors-to-enhance-your-life": {
+  "site": "mysticaldigits.com",
+  "post_id": 6479,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "1a8ea80525121b429f0960656e012e6820b61697540873435de99b570086a054",
+    "before": "5376de54bcbc5ffd82828a49f7b5ae73dd1fd648047414c1499d193e985a096e",
+    "backup": "backups/mysticaldigits.com/6479-2026-11-28.html"
+   }
+  ]
+ },
  "mysticaldigits.com/the-numerology-of-crystals-how-can-crystals-help-us-manifest-our-goals": {
   "site": "mysticaldigits.com",
   "post_id": 6526,
@@ -2253,6 +3007,19 @@
     "sha": "38e8061eddbf98f856914776c4a3e4ed14759582286930b4d0352fc5a41abba6",
     "before": "cc45d19f809a5058024836015cdeec6e4ff215d9ff57f410361d520ce28fe88c",
     "backup": "backups/mysticaldigits.com/6526-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/the-numerology-of-dreams-how-can-we-interpret-our-dreams": {
+  "site": "mysticaldigits.com",
+  "post_id": 6517,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "80e7058c7cfcc4463b53c876b56a4c871a885c31e2e3191e09ffad5137091b91",
+    "before": "1248669a06e253c16055912b606da2627805f6647120c35f5b990bd480ac1293",
+    "backup": "backups/mysticaldigits.com/6517-2026-11-28.html"
    }
   ]
  },
@@ -2308,6 +3075,71 @@
    }
   ]
  },
+ "mysticaldigits.com/the-numerology-of-your-past-lives-what-can-you-learn-from-your-past": {
+  "site": "mysticaldigits.com",
+  "post_id": 6545,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "655b8f55aaab82efc21b895c1cd5492f9917ebb2e76189a4760ed5c7282c4b3f",
+    "before": "e799cea168c0605756e7a9c24d09f46508b423f05a7fcffe0acfae324b0ba97c",
+    "backup": "backups/mysticaldigits.com/6545-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/the-numerology-of-your-spiritual-path-how-to-connect-with-your-higher-self": {
+  "site": "mysticaldigits.com",
+  "post_id": 6546,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "623ef902e83d2363a88e31f37273ffaddf33b95d298b8fae1519e7f2ddf9ea0f",
+    "before": "0543aceb71ceeef1a9c5a32422ad33125129fe31c74928fa0fb82bb25c6ea24d",
+    "backup": "backups/mysticaldigits.com/6546-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/the-power-of-number-9-in-numerology-revealed": {
+  "site": "mysticaldigits.com",
+  "post_id": 2346,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "ff2fd7cf03ba4c922373dcd0bcfaa2bb098c73e204b3b683c489944a54024751",
+    "before": "6cc097d10592158c8e595624bc2f5c1e363820ae077fba70ac6a57f7ed65b816",
+    "backup": "backups/mysticaldigits.com/2346-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/the-role-of-mundane-astrology": {
+  "site": "mysticaldigits.com",
+  "post_id": 5342,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "9c0e4592417a5b3c197e516b9abb7f9e600ba7c7710de6c34960b4176dc3a771",
+    "before": "a5564bdf59d5ff7e90c3641cc794780833ba05d55e1a5eac32d0927b41915fa2",
+    "backup": "backups/mysticaldigits.com/5342-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/the-role-of-numerology-in-health-and-well-being": {
+  "site": "mysticaldigits.com",
+  "post_id": 3029,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "b824f7738049425065d215c03466f0b8e9ad5e11760c65008c832bf5f2e74a48",
+    "before": "ebc44d7b5887ff50fdc34d22bf0f1d0e5e6b0c4ceb94cb13596f9ef062eb9ca2",
+    "backup": "backups/mysticaldigits.com/3029-2026-11-28.html"
+   }
+  ]
+ },
  "mysticaldigits.com/the-secret-meaning-of-your-birthday-number": {
   "site": "mysticaldigits.com",
   "post_id": 6565,
@@ -2321,6 +3153,45 @@
    }
   ]
  },
+ "mysticaldigits.com/the-significance-of-life-path-numbers-and-how-to-calculate-yours": {
+  "site": "mysticaldigits.com",
+  "post_id": 3117,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "237d1df09cf133bca019aacf4fe4ebdd6f20dea33d3e8a03fb71613e152d020b",
+    "before": "0833b5467f078be1d75c32c50c4239e08484f81b7a17678576056e07143aeb8d",
+    "backup": "backups/mysticaldigits.com/3117-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/the-wisdom-of-chinese-numerology": {
+  "site": "mysticaldigits.com",
+  "post_id": 1495,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "2fdb37d4fa0acd24e6889614e0bbd84fc766d1d7899d187f9216ab698eb23929",
+    "before": "6c13ad96e429a6e5057a83565492630dd589faaade627e347a62de7713f845d4",
+    "backup": "backups/mysticaldigits.com/1495-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/the-zodiac-signs-and-their-careers": {
+  "site": "mysticaldigits.com",
+  "post_id": 6852,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "2ac47b1768d72d9333ee59741977ecfed650c131b0771506e6f5a5cfd81e2dc5",
+    "before": "9a55403465b6bff67c0976c3e1b4ae35c0f7448d38c14c4aaceb1236487d7039",
+    "backup": "backups/mysticaldigits.com/6852-2026-11-28.html"
+   }
+  ]
+ },
  "mysticaldigits.com/the-zodiac-signs-and-their-coincidences": {
   "site": "mysticaldigits.com",
   "post_id": 6831,
@@ -2331,6 +3202,19 @@
     "sha": "6b640d0016b31367b8a5cbc4f91e5d571b92fab414016d2eac9984e5731394d1",
     "before": "cf663703b8ad3cc27054349f6cf07bb052ebaec6cb9698716075711f58cebd35",
     "backup": "backups/mysticaldigits.com/6831-2026-11-30.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/the-zodiac-signs-and-their-dreams": {
+  "site": "mysticaldigits.com",
+  "post_id": 6832,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "8b7908c5eb47ff86e79d930405bad6759da49809b427bef83ac5bbd629b8661b",
+    "before": "383c43503895b94dbbefb355d79fdf908a51df0e183176ab47e81f07317a1446",
+    "backup": "backups/mysticaldigits.com/6832-2026-11-28.html"
    }
   ]
  },
@@ -2370,6 +3254,19 @@
     "sha": "fe50b099952d56acf5b5e58a179c43f26aecfef9f615b7ccc3c6d703997c0c67",
     "before": "b76a10ba41336816e203500d2fa1512aac735b6624ed7cbce429394f22afef05",
     "backup": "backups/mysticaldigits.com/6827-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/the-zodiac-signs-and-their-past-lives": {
+  "site": "mysticaldigits.com",
+  "post_id": 6828,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "200549fdabc99f3c7b778e323a88f1f80d520dfce11fca66231f41336bea723f",
+    "before": "6f775849a43f35717d55b6b7d3be7fbb23977dd83145aadfece0570fb065ea7f",
+    "backup": "backups/mysticaldigits.com/6828-2026-11-28.html"
    }
   ]
  },
@@ -2451,6 +3348,19 @@
    }
   ]
  },
+ "mysticaldigits.com/uncover-the-power-of-number-8-in-numerology": {
+  "site": "mysticaldigits.com",
+  "post_id": 235,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "38a4a04983d80e66c3e7941d9d6ed5b4ea63f00302c5298125a636e02cf66233",
+    "before": "c43c58d7a171e2f4c456defea640cb2efa4d926dd041a0db618239f7d6536ada",
+    "backup": "backups/mysticaldigits.com/235-2026-11-28.html"
+   }
+  ]
+ },
  "mysticaldigits.com/understanding-birth-number-4-personality": {
   "site": "mysticaldigits.com",
   "post_id": 2430,
@@ -2477,6 +3387,19 @@
    }
   ]
  },
+ "mysticaldigits.com/understanding-the-essence-decoding-numerology-6": {
+  "site": "mysticaldigits.com",
+  "post_id": 278,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "6de5e4dfcbaa8b4427a3ad1223d7696aa653fef252e894beba4547895855b820",
+    "before": "0fcb469e16fc6d48a349285a732457555a9400133a57cc7964c35f1c0636938e",
+    "backup": "backups/mysticaldigits.com/278-2026-11-28.html"
+   }
+  ]
+ },
  "mysticaldigits.com/understanding-the-influence-of-number-4-in-numerology": {
   "site": "mysticaldigits.com",
   "post_id": 238,
@@ -2487,6 +3410,58 @@
     "sha": "40fc346f8f16f20fa56c05d6286efa39e38b305a52d300bd9e62a6886346e1e8",
     "before": "c2f696f18ac1403fe710cfe41e05900fca38c07b9c9b00211a282c96a1f1f1e2",
     "backup": "backups/mysticaldigits.com/238-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/understanding-the-numerological-significance-of-birthdays": {
+  "site": "mysticaldigits.com",
+  "post_id": 3023,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "2516ec9498ab98da102cdf17a1b025d3bd013b6a076054e7d164546f4240d97b",
+    "before": "a91439abecaa7cf77cc498502f0b59d522fa41aee7fae5d6c8945d694388f046",
+    "backup": "backups/mysticaldigits.com/3023-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/unleashing-the-potential-of-life-path-number-22-4": {
+  "site": "mysticaldigits.com",
+  "post_id": 2410,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "8baea11193edea4c49569750baf53b9ae50fd01b0589368bf6d967549a4931a5",
+    "before": "eb90621a5ede80fec699e45d9634336f236a5f63b5d08295d11881a2d8adfa10",
+    "backup": "backups/mysticaldigits.com/2410-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/unleashing-your-potential-with-life-path-number-34-and-7": {
+  "site": "mysticaldigits.com",
+  "post_id": 2351,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "a4b92f3d779e47ac83e9e6beb9c18434cf491972db7e769f8e44a553818db474",
+    "before": "81f0d22b888adf1654a851a557a614fa65a8950a7480350c4f2397c6aa3135c2",
+    "backup": "backups/mysticaldigits.com/2351-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/unlocking-compatibility-between-life-paths-1-and-11": {
+  "site": "mysticaldigits.com",
+  "post_id": 2371,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "831075963bb4edf50204bd6aa883156e9c2b3a0700d53a755945fb26dc3ae995",
+    "before": "243b8fe6a442869d39e72d24195df7703f9e4173bc2e19cc5ef40de642df1a12",
+    "backup": "backups/mysticaldigits.com/2371-2026-11-28.html"
    }
   ]
  },
@@ -2529,6 +3504,19 @@
    }
   ]
  },
+ "mysticaldigits.com/unraveling-the-secrets-behind-life-path-16": {
+  "site": "mysticaldigits.com",
+  "post_id": 2398,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "cbb014dc68ee3533c2d4c1dfcccb2df4346a415a05536398246469f096396f34",
+    "before": "26fedd89b4512727cb0f37bdd801d7d78462d36de9547b586e249d3c6e4f0929",
+    "backup": "backups/mysticaldigits.com/2398-2026-11-28.html"
+   }
+  ]
+ },
  "mysticaldigits.com/unveiling-the-personality-of-numerology": {
   "site": "mysticaldigits.com",
   "post_id": 2446,
@@ -2539,6 +3527,19 @@
     "sha": "8b15437c4225ed85032e2f4aa085708d64fa9fa42a4c3077a6876484265ae381",
     "before": "aa719f0af51ee142f3b403510a8d77abedf02d3bdf87b8576c64d9d0d9f9c9d4",
     "backup": "backups/mysticaldigits.com/2446-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/unveiling-the-secrets-of-master-numbers-11-22-and-33": {
+  "site": "mysticaldigits.com",
+  "post_id": 2366,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "44b282ca306ccf25165d71458dc08939e2643fcf4111c6d94dd91103ae695941",
+    "before": "f28be8e3b1e2f2ca0dd334f4d4228ed642b8e4e57ac715b6ca9b6bf3a56276a0",
+    "backup": "backups/mysticaldigits.com/2366-2026-11-28.html"
    }
   ]
  },
@@ -2594,6 +3595,19 @@
    }
   ]
  },
+ "mysticaldigits.com/what-is-my-master-number-in-numerology": {
+  "site": "mysticaldigits.com",
+  "post_id": 7500,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "82373af1fa08fab582dce82946e62804b51c1d241f439918b044124cea82026e",
+    "before": "71566b317120433d0f6e212b46d28f06b322b7f7c953602fca1a900d3ea8d728",
+    "backup": "backups/mysticaldigits.com/7500-2026-11-28.html"
+   }
+  ]
+ },
  "mysticaldigits.com/what-zodiac-are-water-signs": {
   "site": "mysticaldigits.com",
   "post_id": 7470,
@@ -2617,6 +3631,32 @@
     "sha": "cc354dda9dbd936a64526ec63df845b3e290697e0155189c79c2efb193884ec5",
     "before": "235dd97e85b3b2d4f358b1063737b7013367edeae8e39fac6b22ec7252f82a7c",
     "backup": "backups/mysticaldigits.com/1454-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/zero-in-numerology-the-gateway-to-infinite-possibilities": {
+  "site": "mysticaldigits.com",
+  "post_id": 2338,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "7507f3ba19f5ee2d1d0479efc1279a50777cf1ef5e4ed8c1296c2481a05a80c5",
+    "before": "d52f3608e81fb0fdc5e0e33534a6564439a49de1fd2ac5ee39f8352b6c026a23",
+    "backup": "backups/mysticaldigits.com/2338-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/zodiac-12-september-sign": {
+  "site": "mysticaldigits.com",
+  "post_id": 6419,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "b197fbb49337db7420e2f0262fb5ca987a23e7a4894af519de9f56b3da840dd6",
+    "before": "79ab40ff3a3fb53f46a1e2d979f98e11cb811fdd0766643a8b0d965096016ffa",
+    "backup": "backups/mysticaldigits.com/6419-2026-11-28.html"
    }
   ]
  },

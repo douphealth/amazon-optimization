@@ -444,7 +444,10 @@ class Picker:
                 return []
             for asin in wanted:
                 item = found.get(asin)
-                if item and item.available and item.image and item.url and self.image_ok(item.image):
+                # The plan's excluded words apply to the article's own products too: the box is the
+                # engine's content (e.g. a medicated product the article links stays out of the box).
+                excluded = any(has_term(item.title, a) for p in picks for a in p.avoid) if item else False
+                if item and not excluded and item.available and item.image and item.url and self.image_ok(item.image):
                     own.append(Product(item, display_name(item), role_for(item, picks), "page"))
         fits_ = lambda p, pick: fits(p.item.title, pick)
         chosen: list[Product] = []

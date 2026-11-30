@@ -218,7 +218,11 @@ def run(
                 if apply and action.products and registry is not None and transform.find_box(new):
                     record_box(registry, action, out.name)  # a box that is already current
                 continue
-            if len(new) < 0.9 * len(post["raw"]):
+            # The guard protects the article: the engine's own box (added, replaced or taken down)
+            # is left out of both sides, so withdrawing a box from a short post is not a "shrink".
+            article_before = transform.remove_box(post["raw"])[0]
+            article_after = transform.remove_box(new)[0]
+            if len(article_after) < 0.9 * len(article_before):
                 action.status = "aborted_would_shrink_post"
                 continue
             if not apply:

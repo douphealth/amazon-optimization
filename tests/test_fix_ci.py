@@ -470,3 +470,21 @@ def test_weekly_watchdog_starts_an_overdue_run_only():
     assert wf["permissions"]["actions"] == "write"
     step = next(s for s in wf["jobs"]["refresh"]["steps"] if s.get("name", "").startswith("Start the weekly run"))
     assert step.get("continue-on-error") and "watchdog" in step["run"] and "in_progress queued" in step["run"]
+
+
+def test_a_removed_box_is_verified_absent_not_present():
+    from ace import cdn
+
+    class R:
+        def __init__(self, text):
+            self.status_code, self.headers, self.text = 200, {"cf-cache-status": "MISS"}, text
+
+    class Sess:
+        def __init__(self, text):
+            self.text = text
+
+        def get(self, url, headers=None, timeout=None):
+            return R(self.text)
+    assert cdn.check("https://x/", "!data-ace-box", session=Sess("<p>no box</p>")).layer == "fresh"
+    assert cdn.check("https://x/", "!data-ace-box", session=Sess('<div data-ace-box="2">')).layer == "origin"
+    assert cdn.check("https://x/", "data-ace-box", session=Sess('<div data-ace-box="2">')).layer == "fresh"

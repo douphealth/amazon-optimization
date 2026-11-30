@@ -566,3 +566,33 @@ def test_a_withdrawn_plan_entry_takes_the_engines_box_down_and_keeps_it_down(tmp
     ours = {url: {"asins": ["B0X"], "checked": "2026-11-29", "withdrawn_by_plan": "2026-11-30"}}
     theirs = {url: {"asins": ["B0X"], "checked": "2026-11-30"}}
     assert registry_merge.merge(base, ours, theirs)[url]["withdrawn_by_plan"] == "2026-11-30"
+
+
+def test_withdrawing_a_box_from_a_short_post_is_not_a_shrink(tmp_path):
+    site = Site(domain="example.com", name="Example", tags=["ex-20"])
+    cfg = Config(account_tag_prefix="ex", marketplace="www.amazon.com", sites=[site], auto_fix=["box"], default_tag="papalex-20")
+    url = "https://example.com/fat-burners/"
+    pk = products.Picker(FakeAPI(), {"example.com/fat-burners": products.PlanEntry(url=url, box=False, withdrawn=True)},
+                         image_check=lambda u: True, log=lambda *a: None)
+    pk.known = pk.registered = {url}
+    box = products.render(chosen_products(), "x", "Example")
+    raw = "<p>Short article.</p>" + box + "<h2>x</h2><p>More.</p>"  # the box is most of this post
+
+    class WP(FakeWP):
+        def find(self, u, title=""):
+            return {"kind": "posts", "id": 7, "link": u, "modified": "", "raw": raw}
+    acts = fixer.run(cfg, [Row(site=site, page=Page(url=url, status=200, has_box=True), gsc=None)], tmp_path / "r", apply=True,
+                     picker=pk, registry=tmp_path / "boxes.json", backups=tmp_path / "bk", wp_factory=WP,
+                     verify=lambda u, s: Page(url=u, status=200), log=lambda *a: None)
+    assert acts[0].status != "aborted_would_shrink_post" and "box_withdrawn_by_plan" in acts[0].detail
+
+
+def test_excluded_words_keep_the_articles_own_medicated_product_out_of_the_box():
+    plan = {"example.com/skin-folds": products.PlanEntry(url="https://example.com/skin-folds/", box=True, topic="skin folds",
+            picks=(products.Pick("dog wrinkle wipes", "PetSupplies", ("wipe",), ("chlorhexidine", "medicated"), "Cleans skin folds"),))}
+    api = FakeAPI(items={"B0MEDS0001": item("B0MEDS0001", "Douxo Pads Chlorhexidine for Skin Infections"),
+                         "B0WIPE0001": item("B0WIPE0001", "Dog Wrinkle Wipes")},
+                  searches={("dog wrinkle wipes", "PetSupplies"): [item("B0WIPE0002", "Dog Wrinkle Wipes Unscented")]})
+    pk = products.Picker(api, plan, image_check=lambda u: True, log=lambda *a: None)
+    got = [p.item.asin for p in pk.choose("https://example.com/skin-folds/", ["B0MEDS0001", "B0WIPE0001"], "t")]
+    assert "B0MEDS0001" not in got and got[0] == "B0WIPE0001"

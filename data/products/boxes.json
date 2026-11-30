@@ -62,22 +62,22 @@
  "https://efficientgptprompts.com/anxiety-and-stress-relief-journal-prompts/": {
   "site": "efficientgptprompts.com",
   "post_id": 1465,
-  "run": "2026-11-28",
+  "run": "2026-11-30",
+  "placed": "2026-11-28",
+  "checked": "2026-11-30",
   "title": "Anxiety Journal Prompts: 30 Stress Relief Writing Exercises (2026)",
   "asins": [
-   "1792339496"
+   "B0C5P9PJL3"
   ],
   "sources": [
    "search"
   ],
   "name_fp": [
-   "b0281a576e76"
+   "b811df2a9b21"
   ],
   "image_fp": [
-   "431813bad418"
-  ],
-  "placed": "2026-11-28",
-  "checked": "2026-11-30"
+   "122fcb4c9e95"
+  ]
  },
  "https://efficientgptprompts.com/art-and-inspiration-journal-prompts/": {
   "site": "efficientgptprompts.com",
@@ -814,11 +814,13 @@
  "https://frenchyfab.com/are-french-bulldogs-hypoallergenic/": {
   "site": "frenchyfab.com",
   "post_id": 16548,
-  "run": "2026-11-28",
+  "run": "2026-11-30",
+  "placed": "2026-11-26",
+  "checked": "2026-11-30",
   "title": "Are French Bulldogs Hypoallergenic? The Honest Answer",
   "asins": [
    "B0DCYW46WS",
-   "B0H99592JV"
+   "B07VVK39F7"
   ],
   "sources": [
    "search",
@@ -826,14 +828,12 @@
   ],
   "name_fp": [
    "ce2675ee7001",
-   "aec74e9cf591"
+   "4ef044739ae4"
   ],
   "image_fp": [
    "c9f019af3483",
-   "7bc6ef2bf535"
-  ],
-  "placed": "2026-11-26",
-  "checked": "2026-11-30"
+   "53b20a44e296"
+  ]
  },
  "https://frenchyfab.com/baby-proofing-your-home-for-a-french-bulldog-puppy/": {
   "site": "frenchyfab.com",
@@ -1486,31 +1486,29 @@
  "https://frenchyfab.com/french-bulldog-digestive-problems/": {
   "site": "frenchyfab.com",
   "post_id": 12750,
-  "run": "2026-11-28",
+  "run": "2026-11-30",
+  "placed": "2026-11-28",
+  "checked": "2026-11-30",
   "title": "French Bulldog Digestive Problems: Diarrhea, Vomiting, Gas & Vet Red Flags",
   "asins": [
-   "B0CPRD2NTN",
-   "B0GV88GQPX"
+   "B0CPRD2NTN"
   ],
   "sources": [
-   "search",
    "search"
   ],
   "name_fp": [
-   "05560279db3c",
-   "b9b0b2880fe9"
+   "05560279db3c"
   ],
   "image_fp": [
-   "8512f3d95b81",
-   "2a71a8eec455"
-  ],
-  "placed": "2026-11-28",
-  "checked": "2026-11-30"
+   "8512f3d95b81"
+  ]
  },
  "https://frenchyfab.com/french-bulldog-ear-infection-blueprint/": {
   "site": "frenchyfab.com",
   "post_id": 1601,
-  "run": "2026-11-28",
+  "run": "2026-11-30",
+  "placed": "2026-11-28",
+  "checked": "2026-11-30",
   "title": "French Bulldog Ear Infection Guide: Symptoms, Causes, Cleaning Safety, and Vet Treatment Questions",
   "asins": [
    "B0056EAKUA"
@@ -1523,9 +1521,7 @@
   ],
   "image_fp": [
    "b4a5902872d9"
-  ],
-  "placed": "2026-11-28",
-  "checked": "2026-11-30"
+  ]
  },
  "https://frenchyfab.com/french-bulldog-exercise-needs-and-activities/": {
   "site": "frenchyfab.com",
@@ -1714,7 +1710,9 @@
  "https://frenchyfab.com/french-bulldog-healthy-treats-guide/": {
   "site": "frenchyfab.com",
   "post_id": 193,
-  "run": "2026-11-28",
+  "run": "2026-11-30",
+  "placed": "2026-11-28",
+  "checked": "2026-11-30",
   "title": "Healthy Treats for French Bulldogs: Calories and Safe Picks",
   "asins": [
    "B08W74QDW5"
@@ -1727,9 +1725,7 @@
   ],
   "image_fp": [
    "c639c8735173"
-  ],
-  "placed": "2026-11-28",
-  "checked": "2026-11-30"
+  ]
  },
  "https://frenchyfab.com/french-bulldog-heat-cycle-guide/": {
   "site": "frenchyfab.com",
@@ -1986,14 +1982,14 @@
  "https://frenchyfab.com/french-bulldog-separation-anxiety/": {
   "site": "frenchyfab.com",
   "post_id": 13560,
-  "run": "refresh-2026-11-30",
+  "run": "2026-11-30",
   "placed": "2026-11-26",
   "checked": "2026-11-30",
   "title": "French Bulldog Separation Anxiety: Signs, Training Plan, and What Not to Do",
   "asins": [
    "B09FPTDBRZ",
    "B09GDQZLD1",
-   "B08CXQY47M"
+   "B0DBYVR7LH"
   ],
   "sources": [
    "search",
@@ -2003,41 +1999,37 @@
   "name_fp": [
    "ed11cb1e2183",
    "e07158b41cab",
-   "6961e3e78b94"
+   "754f8a8cc254"
   ],
   "image_fp": [
    "a1636cb1dc69",
    "092389ec787d",
-   "68ec36dc0de7"
+   "b9d293ef80f0"
   ]
  },
  "https://frenchyfab.com/french-bulldog-skin-fold-yeast-infection/": {
   "site": "frenchyfab.com",
   "post_id": 13556,
-  "run": "2026-11-28",
+  "run": "2026-11-30",
+  "placed": "2026-11-26",
+  "checked": "2026-11-30",
   "title": "French Bulldog Skin Fold Yeast Infection: Signs, Smell, Cleaning, and Prevention",
   "asins": [
    "B073HFC82B",
-   "B09479CVXY",
    "B0180A1J38"
   ],
   "sources": [
-   "page",
    "page",
    "page"
   ],
   "name_fp": [
    "006d69445b6b",
-   "5373f8ed216c",
    "d1f1693167ce"
   ],
   "image_fp": [
    "9fcfd997756b",
-   "a0bfa096bb00",
    "20fc9bbd8fc1"
-  ],
-  "placed": "2026-11-26",
-  "checked": "2026-11-30"
+  ]
  },
  "https://frenchyfab.com/french-bulldog-socialization-guide/": {
   "site": "frenchyfab.com",
@@ -2098,7 +2090,9 @@
  "https://frenchyfab.com/french-bulldog-tail-pocket-infections-guide/": {
   "site": "frenchyfab.com",
   "post_id": 3551,
-  "run": "2026-11-28",
+  "run": "2026-11-30",
+  "placed": "2026-11-28",
+  "checked": "2026-11-30",
   "title": "French Bulldog Tail Pocket: Cleaning, Infection Signs & Vet Red Flags",
   "asins": [
    "B073HFC82B"
@@ -2111,9 +2105,7 @@
   ],
   "image_fp": [
    "9fcfd997756b"
-  ],
-  "placed": "2026-11-28",
-  "checked": "2026-11-30"
+  ]
  },
  "https://frenchyfab.com/french-bulldog-training-essentials/": {
   "site": "frenchyfab.com",
@@ -2194,7 +2186,9 @@
  "https://frenchyfab.com/french-bulldog-weight-management-framework/": {
   "site": "frenchyfab.com",
   "post_id": 4341,
-  "run": "2026-11-28",
+  "run": "2026-11-30",
+  "placed": "2026-11-28",
+  "checked": "2026-11-30",
   "title": "Fat French Bulldog? How to Help an Overweight Frenchie Lose Weight Safely",
   "asins": [
    "B09K93SFMM",
@@ -2215,9 +2209,7 @@
    "6c37839f44b2",
    "b11d3535d6e4",
    "c639c8735173"
-  ],
-  "placed": "2026-11-28",
-  "checked": "2026-11-30"
+  ]
  },
  "https://frenchyfab.com/french-bulldog-winter-care-bible/": {
   "site": "frenchyfab.com",
@@ -2478,24 +2470,20 @@
  "https://frenchyfab.com/noise-fear-in-french-bulldogs/": {
   "site": "frenchyfab.com",
   "post_id": 5228,
-  "run": "refresh-2026-11-30",
+  "run": "2026-11-30",
   "placed": "2026-11-28",
   "checked": "2026-11-30",
   "title": "Noise Fear in French Bulldogs: What Helps, What to Avoid, and When to Get Extra Support",
   "asins": [
-   "B0029PYC3K",
    "B07RWRJ4XW"
   ],
   "sources": [
-   "search",
    "search"
   ],
   "name_fp": [
-   "c731b65616e4",
    "fe7ecc60dcbd"
   ],
   "image_fp": [
-   "a44f4276574e",
    "5c0be3a8a427"
   ]
  },
@@ -2750,30 +2738,26 @@
  "https://frenchyfab.com/recognizing-and-managing-arthritis-in-french-bulldogs/": {
   "site": "frenchyfab.com",
   "post_id": 123,
-  "run": "2026-11-28",
+  "run": "2026-11-30",
+  "placed": "2026-11-28",
+  "checked": "2026-11-30",
   "title": "French Bulldog Arthritis Symptoms: Signs, Comfort, Mobility, and Vet Care",
   "asins": [
    "B0DHVFWSRW",
-   "B0HS7LW32D",
-   "B01AMTU1ZM"
+   "B0F2DRNKDK"
   ],
   "sources": [
-   "search",
    "search",
    "search"
   ],
   "name_fp": [
    "07f796afd240",
-   "4d13370ae0a9",
-   "b553c86975e2"
+   "c9fb42fbaddc"
   ],
   "image_fp": [
    "f21cf513a53d",
-   "f201d310b78d",
-   "c750eb0eaa6c"
-  ],
-  "placed": "2026-11-28",
-  "checked": "2026-11-30"
+   "6f41c26d01f4"
+  ]
  },
  "https://frenchyfab.com/senior-french-bulldog-care-guide/": {
   "site": "frenchyfab.com",
@@ -2998,7 +2982,9 @@
  "https://frenchyfab.com/understanding-skin-allergies-in-french-bulldogs/": {
   "site": "frenchyfab.com",
   "post_id": 135,
-  "run": "2026-11-28",
+  "run": "2026-11-30",
+  "placed": "2026-11-28",
+  "checked": "2026-11-30",
   "title": "French Bulldog Skin Allergies: Relief Tips",
   "asins": [
    "B005CUTWDE",
@@ -3015,9 +3001,7 @@
   "image_fp": [
    "5f04593c29bd",
    "9fcfd997756b"
-  ],
-  "placed": "2026-11-28",
-  "checked": "2026-11-30"
+  ]
  },
  "https://frenchyfab.com/why-french-bulldogs-fart-so-much/": {
   "site": "frenchyfab.com",
@@ -3334,7 +3318,9 @@
  "https://gearuptofit.com/fitness-and-health-calculators/calculate-macronutrients-for-weight-loss/": {
   "site": "gearuptofit.com",
   "post_id": 39534,
-  "run": "2026-11-28",
+  "run": "2026-11-30",
+  "placed": "2026-11-28",
+  "checked": "2026-11-30",
   "title": "Macro Calculator for Weight Loss: 2026 Ratios & Guide",
   "asins": [
    "B0113UZJE2"
@@ -3347,9 +3333,7 @@
   ],
   "image_fp": [
    "05e064e51c4d"
-  ],
-  "placed": "2026-11-28",
-  "checked": "2026-11-30"
+  ]
  },
  "https://gearuptofit.com/fitness-and-health-calculators/calculate-your-calorie-burn-today/": {
   "site": "gearuptofit.com",
@@ -3482,31 +3466,33 @@
  "https://gearuptofit.com/fitness-and-health-calculators/fat-burning-heart-rate-calculator/": {
   "site": "gearuptofit.com",
   "post_id": 73412,
-  "run": "2026-11-28",
+  "run": "2026-11-30",
+  "placed": "2026-11-28",
+  "checked": "2026-11-30",
   "title": "Fat Burning Heart Rate Calculator | Zone 2 Fat Loss Guide",
   "asins": [
-   "B08411DQ96",
-   "B0H9DFXQZB"
+   "B0F7ZGDDCX",
+   "B0HPJXWTCL"
   ],
   "sources": [
    "search",
    "search"
   ],
   "name_fp": [
-   "463acba7a9f9",
-   "401476271c3a"
+   "785bb8d9aca2",
+   "504a588ace7a"
   ],
   "image_fp": [
-   "71baf39101a9",
-   "4a0aa78042e9"
-  ],
-  "placed": "2026-11-28",
-  "checked": "2026-11-30"
+   "ac8528b45c0b",
+   "44c0ddba7b04"
+  ]
  },
  "https://gearuptofit.com/fitness-and-health-calculators/fat-loss-protein-calculator/": {
   "site": "gearuptofit.com",
   "post_id": 87177,
-  "run": "2026-11-28",
+  "run": "2026-11-30",
+  "placed": "2026-11-28",
+  "checked": "2026-11-30",
   "title": "Fat Loss Protein Calculator: Daily Intake for Cutting",
   "asins": [
    "B000GISU1M",
@@ -3523,9 +3509,7 @@
   "image_fp": [
    "c0f44be4d51a",
    "05e064e51c4d"
-  ],
-  "placed": "2026-11-28",
-  "checked": "2026-11-30"
+  ]
  },
  "https://gearuptofit.com/fitness-and-health-calculators/find-your-ideal-weight/": {
   "site": "gearuptofit.com",
@@ -3714,7 +3698,9 @@
  "https://gearuptofit.com/fitness-and-health-calculators/sleep-efficiency-calculator/": {
   "site": "gearuptofit.com",
   "post_id": 73389,
-  "run": "2026-11-28",
+  "run": "2026-11-30",
+  "placed": "2026-11-28",
+  "checked": "2026-11-30",
   "title": "Sleep Efficiency Calculator | Measure Sleep Quality (2026)",
   "asins": [
    "B07KC5DWCC",
@@ -3731,9 +3717,7 @@
   "image_fp": [
    "b466836bfb81",
    "5c0be3a8a427"
-  ],
-  "placed": "2026-11-28",
-  "checked": "2026-11-30"
+  ]
  },
  "https://gearuptofit.com/fitness-and-health-calculators/the-best-tdee-calculator/": {
   "site": "gearuptofit.com",
@@ -4130,26 +4114,30 @@
  "https://gearuptofit.com/fitness/cardio-workout-for-fat-loss/": {
   "site": "gearuptofit.com",
   "post_id": 79391,
-  "run": "2026-11-28",
+  "run": "2026-11-30",
+  "placed": "2026-11-28",
+  "checked": "2026-11-30",
   "title": "7 Best Cardio Workouts for Fat Loss (2026 Expert Guide)",
   "asins": [
-   "B0H9DFXQZB",
-   "B0892XB8MD"
+   "B0HPJXWTCL",
+   "B0892XB8MD",
+   "0804137846"
   ],
   "sources": [
    "search",
-   "search"
+   "search",
+   "page"
   ],
   "name_fp": [
-   "401476271c3a",
-   "6a058095b45a"
+   "504a588ace7a",
+   "6a058095b45a",
+   "dfe206b46732"
   ],
   "image_fp": [
-   "4a0aa78042e9",
-   "63b6e63d77af"
-  ],
-  "placed": "2026-11-28",
-  "checked": "2026-11-30"
+   "44c0ddba7b04",
+   "63b6e63d77af",
+   "91cbff2b57fa"
+  ]
  },
  "https://gearuptofit.com/fitness/crossfit-for-endurance/": {
   "site": "gearuptofit.com",
@@ -5170,22 +5158,22 @@
  "https://gearuptofit.com/fitness/walking-to-reduce-belly-fat/": {
   "site": "gearuptofit.com",
   "post_id": 53249,
-  "run": "2026-11-28",
+  "run": "2026-11-30",
+  "placed": "2026-11-28",
+  "checked": "2026-11-30",
   "title": "Walking to Reduce Belly Fat: 118 SPM Protocol & 2026 Guide",
   "asins": [
-   "B0H9DFXQZB"
+   "B0HPJXWTCL"
   ],
   "sources": [
    "search"
   ],
   "name_fp": [
-   "401476271c3a"
+   "504a588ace7a"
   ],
   "image_fp": [
-   "4a0aa78042e9"
-  ],
-  "placed": "2026-11-28",
-  "checked": "2026-11-30"
+   "44c0ddba7b04"
+  ]
  },
  "https://gearuptofit.com/fitness/what-are-resistance-bands-good-for/": {
   "site": "gearuptofit.com",
@@ -5389,7 +5377,8 @@
    "98bc534ea13e"
   ],
   "placed": "2026-11-28",
-  "checked": "2026-11-30"
+  "checked": "2026-11-30",
+  "withdrawn_by_plan": "2026-11-30"
  },
  "https://gearuptofit.com/health/supplements/ranking-the-best-calcium-supplement-for-women/": {
   "site": "gearuptofit.com",
@@ -5581,7 +5570,8 @@
    "435fc1eb3e94"
   ],
   "placed": "2026-11-28",
-  "checked": "2026-11-30"
+  "checked": "2026-11-30",
+  "withdrawn_by_plan": "2026-11-30"
  },
  "https://gearuptofit.com/health/supplements/ranking-the-best-protein-powder-for-weight-loss-female/": {
   "site": "gearuptofit.com",
@@ -6505,7 +6495,8 @@
    "3b3e6a1b35c1"
   ],
   "placed": "2026-11-28",
-  "checked": "2026-11-30"
+  "checked": "2026-11-30",
+  "withdrawn_by_plan": "2026-11-30"
  },
  "https://gearuptofit.com/nutrition/trail-running-nutrition-guide/": {
   "site": "gearuptofit.com",
@@ -6590,7 +6581,9 @@
  "https://gearuptofit.com/nutrition/vegetarian-meals-for-weight-loss/": {
   "site": "gearuptofit.com",
   "post_id": 68774,
-  "run": "2026-11-28",
+  "run": "2026-11-30",
+  "placed": "2026-11-28",
+  "checked": "2026-11-30",
   "title": "7 Vegetarian Meals for Weight Loss: High-Protein Recipes",
   "asins": [
    "B0G42X9T5B",
@@ -6607,9 +6600,7 @@
   "image_fp": [
    "9c48a06aab20",
    "05e064e51c4d"
-  ],
-  "placed": "2026-11-28",
-  "checked": "2026-11-30"
+  ]
  },
  "https://gearuptofit.com/nutrition/what-to-eat-before-a-half-marathon/": {
   "site": "gearuptofit.com",
@@ -7350,7 +7341,9 @@
  "https://gearuptofit.com/review/best-budget-gps-running-watch-under-200/": {
   "site": "gearuptofit.com",
   "post_id": 91493,
-  "run": "2026-11-28",
+  "run": "2026-11-30",
+  "placed": "2026-11-28",
+  "checked": "2026-11-30",
   "title": "Best Budget GPS Running Watch Under $200: What to Buy and What to Skip",
   "asins": [
    "B0953X73TP",
@@ -7367,14 +7360,14 @@
   "image_fp": [
    "76c15b7468cd",
    "71baf39101a9"
-  ],
-  "placed": "2026-11-28",
-  "checked": "2026-11-30"
+  ]
  },
  "https://gearuptofit.com/review/best-budget-smartwatches-for-fitness-tracking/": {
   "site": "gearuptofit.com",
   "post_id": 65029,
-  "run": "2026-11-28",
+  "run": "2026-11-30",
+  "placed": "2026-11-28",
+  "checked": "2026-11-30",
   "title": "Best Budget Smartwatches for Fitness Tracking (2026 Guide)",
   "asins": [
    "B0G4F6ZCSV",
@@ -7395,9 +7388,7 @@
    "33790431959c",
    "4acf140fb313",
    "3c002e85b09d"
-  ],
-  "placed": "2026-11-28",
-  "checked": "2026-11-30"
+  ]
  },
  "https://gearuptofit.com/review/best-compression-boots/": {
   "site": "gearuptofit.com",
@@ -7702,11 +7693,13 @@
  "https://gearuptofit.com/review/best-running-shoes-for-ball-of-foot-pain/": {
   "site": "gearuptofit.com",
   "post_id": 91983,
-  "run": "2026-11-28",
+  "run": "2026-11-30",
+  "placed": "2026-11-28",
+  "checked": "2026-11-30",
   "title": "7 Best Running Shoes for Ball of Foot Pain (2026 Reviews)",
   "asins": [
    "B0D482NK8J",
-   "B0DKVB1GHF"
+   "B07DYW41L3"
   ],
   "sources": [
    "page",
@@ -7714,14 +7707,12 @@
   ],
   "name_fp": [
    "348c6eb1e91e",
-   "7b8bc5a25e1e"
+   "a1f76c03c571"
   ],
   "image_fp": [
    "dd811ec188e8",
-   "121c07ba43a5"
-  ],
-  "placed": "2026-11-28",
-  "checked": "2026-11-30"
+   "aa55b5c913e5"
+  ]
  },
  "https://gearuptofit.com/review/best-running-shoes-for-heavy-runners/": {
   "site": "gearuptofit.com",
@@ -7774,7 +7765,9 @@
  "https://gearuptofit.com/review/best-running-shoes-for-plantar-fasciitis/": {
   "site": "gearuptofit.com",
   "post_id": 63794,
-  "run": "2026-11-28",
+  "run": "2026-11-30",
+  "placed": "2026-11-28",
+  "checked": "2026-11-30",
   "title": "7 Best Running Shoes for Plantar Fasciitis (2026 Reviews)",
   "asins": [
    "B087BWTWN3",
@@ -7795,9 +7788,7 @@
    "229333e9f83d",
    "bca84cc9c493",
    "b1a6bae32670"
-  ],
-  "placed": "2026-11-28",
-  "checked": "2026-11-30"
+  ]
  },
  "https://gearuptofit.com/review/best-running-shoes-for-shin-splints/": {
   "site": "gearuptofit.com",
@@ -8162,7 +8153,9 @@
  "https://gearuptofit.com/review/best-walking-pads-for-weight-loss/": {
   "site": "gearuptofit.com",
   "post_id": 90630,
-  "run": "2026-11-28",
+  "run": "2026-11-30",
+  "placed": "2026-11-28",
+  "checked": "2026-11-30",
   "title": "9 Best Walking Pads for Weight Loss: 2026 Expert Reviews",
   "asins": [
    "B0HPT47WQ3",
@@ -8179,9 +8172,7 @@
   "image_fp": [
    "f84fa512a503",
    "c5e43db6d3e7"
-  ],
-  "placed": "2026-11-28",
-  "checked": "2026-11-30"
+  ]
  },
  "https://gearuptofit.com/review/best-walking-shoes/": {
   "site": "gearuptofit.com",
@@ -10286,7 +10277,9 @@
  "https://gearuptofit.com/running/how-to-choose-the-right-running-shoes/": {
   "site": "gearuptofit.com",
   "post_id": 40708,
-  "run": "2026-11-28",
+  "run": "2026-11-30",
+  "placed": "2026-11-28",
+  "checked": "2026-11-30",
   "title": "How to Choose Running Shoes: 2026 Guide to Fit & Gait",
   "asins": [
    "B0DPHTLDYK",
@@ -10303,9 +10296,7 @@
   "image_fp": [
    "fa4bb47c3fcd",
    "a4111e1a72c8"
-  ],
-  "placed": "2026-11-28",
-  "checked": "2026-11-30"
+  ]
  },
  "https://gearuptofit.com/running/how-to-start-running-from-scratch-the-smart-guide/": {
   "site": "gearuptofit.com",
@@ -10518,7 +10509,9 @@
  "https://gearuptofit.com/running/running-for-weight-loss/": {
   "site": "gearuptofit.com",
   "post_id": 65047,
-  "run": "2026-11-28",
+  "run": "2026-11-30",
+  "placed": "2026-11-26",
+  "checked": "2026-11-30",
   "title": "Running for Weight Loss: 2026 Guide & Beginner Schedule",
   "asins": [
    "B0DPHTLDYK"
@@ -10531,9 +10524,7 @@
   ],
   "image_fp": [
    "fa4bb47c3fcd"
-  ],
-  "placed": "2026-11-26",
-  "checked": "2026-11-30"
+  ]
  },
  "https://gearuptofit.com/running/running-outside-for-beginners/": {
   "site": "gearuptofit.com",
@@ -10758,7 +10749,9 @@
  "https://gearuptofit.com/weight-loss/13-tasty-smoothies-to-lose-belly-fat-fast/": {
   "site": "gearuptofit.com",
   "post_id": 48466,
-  "run": "2026-11-28",
+  "run": "2026-11-30",
+  "placed": "2026-11-28",
+  "checked": "2026-11-30",
   "title": "13 Best Smoothies to Lose Belly Fat Fast (2026 Guide)",
   "asins": [
    "B01FHOWYA2",
@@ -10775,9 +10768,7 @@
   "image_fp": [
    "3d3d3cf4decb",
    "a71f78808f11"
-  ],
-  "placed": "2026-11-28",
-  "checked": "2026-11-30"
+  ]
  },
  "https://gearuptofit.com/weight-loss/24-hour-fast/": {
   "site": "gearuptofit.com",
@@ -10845,7 +10836,8 @@
    "e8c96d02f1dd"
   ],
   "placed": "2026-11-28",
-  "checked": "2026-11-30"
+  "checked": "2026-11-30",
+  "withdrawn_by_plan": "2026-11-30"
  },
  "https://gearuptofit.com/weight-loss/a-guide-to-calorie-cycling-for-weight-loss/": {
   "site": "gearuptofit.com",
@@ -10926,10 +10918,12 @@
  "https://gearuptofit.com/weight-loss/how-long-to-see-weight-loss-results/": {
   "site": "gearuptofit.com",
   "post_id": 74058,
-  "run": "2026-11-28",
+  "run": "2026-11-30",
+  "placed": "2026-11-28",
+  "checked": "2026-11-30",
   "title": "How Long to See Weight Loss Results? 2026 Timeline Guide",
   "asins": [
-   "B0GDCMLPSY",
+   "B095YJW56C",
    "B00DEGIVVW"
   ],
   "sources": [
@@ -10937,15 +10931,13 @@
    "search"
   ],
   "name_fp": [
-   "bd70abf284ac",
+   "f73a554bf204",
    "3b960d035c96"
   ],
   "image_fp": [
-   "c7d9b9c92117",
+   "dce1bdecc0e3",
    "739a1587d933"
-  ],
-  "placed": "2026-11-28",
-  "checked": "2026-11-30"
+  ]
  },
  "https://gearuptofit.com/weight-loss/how-many-hours-of-fasting-should-i-do/": {
   "site": "gearuptofit.com",
@@ -10970,7 +10962,9 @@
  "https://gearuptofit.com/weight-loss/how-to-get-rid-of-a-pooch-stomach/": {
   "site": "gearuptofit.com",
   "post_id": 87031,
-  "run": "2026-11-28",
+  "run": "2026-11-30",
+  "placed": "2026-11-28",
+  "checked": "2026-11-30",
   "title": "How to Get Rid of a Pooch Stomach: 2026 Fat Loss Guide",
   "asins": [
    "B0FRNG2N5H",
@@ -10987,14 +10981,14 @@
   "image_fp": [
    "16590c94499e",
    "f4ffe6ebe975"
-  ],
-  "placed": "2026-11-28",
-  "checked": "2026-11-30"
+  ]
  },
  "https://gearuptofit.com/weight-loss/how-to-lose-weight-in-2-weeks/": {
   "site": "gearuptofit.com",
   "post_id": 51435,
-  "run": "2026-11-28",
+  "run": "2026-11-30",
+  "placed": "2026-11-28",
+  "checked": "2026-11-30",
   "title": "How to Lose Weight in 2 Weeks: 14-Day Safe Fat Loss Plan",
   "asins": [
    "B0113UZJE2"
@@ -11007,9 +11001,7 @@
   ],
   "image_fp": [
    "05e064e51c4d"
-  ],
-  "placed": "2026-11-28",
-  "checked": "2026-11-30"
+  ]
  },
  "https://gearuptofit.com/weight-loss/lose-20-pounds-in-a-month-diet-plan-free/": {
   "site": "gearuptofit.com",
@@ -11034,11 +11026,13 @@
  "https://gearuptofit.com/weight-loss/the-best-meal-plan-for-losing-belly-fat/": {
   "site": "gearuptofit.com",
   "post_id": 48278,
-  "run": "2026-11-28",
+  "run": "2026-11-30",
+  "placed": "2026-11-28",
+  "checked": "2026-11-30",
   "title": "Meal Plan to Lose Belly Fat: 2026 Science-Backed Guide",
   "asins": [
    "B0113UZJE2",
-   "B0GCSDLL3B"
+   "B08X4615SC"
   ],
   "sources": [
    "search",
@@ -11046,14 +11040,12 @@
   ],
   "name_fp": [
    "6ba3bda7c169",
-   "088f6208337d"
+   "6c3c9d220c8c"
   ],
   "image_fp": [
    "05e064e51c4d",
-   "11462aa5b71a"
-  ],
-  "placed": "2026-11-28",
-  "checked": "2026-11-30"
+   "c6ae7330c1a1"
+  ]
  },
  "https://gearuptofit.com/weight-loss/the-physician-weight-loss-diet-plan/": {
   "site": "gearuptofit.com",
@@ -11082,30 +11074,26 @@
  "https://gearuptofit.com/weight-loss/what-is-the-best-time-to-eat-flaxseed-for-weight-loss/": {
   "site": "gearuptofit.com",
   "post_id": 51006,
-  "run": "2026-11-28",
+  "run": "2026-11-30",
+  "placed": "2026-11-28",
+  "checked": "2026-11-30",
   "title": "Best Time to Eat Flaxseed for Weight Loss: Expert Guide",
   "asins": [
    "B007S9YVTM",
-   "B0CDDYCDKR",
    "B0FFH1DW9W"
   ],
   "sources": [
-   "page",
    "page",
    "page"
   ],
   "name_fp": [
    "e5ead470b99c",
-   "45feb8b4fdf7",
    "df778774ca3a"
   ],
   "image_fp": [
    "6aac74a2ada7",
-   "95a9f37c048e",
    "0e2b6ab0f301"
-  ],
-  "placed": "2026-11-28",
-  "checked": "2026-11-30"
+  ]
  },
  "https://gearuptofit.com/weight-loss/what-to-wear-in-a-sauna-to-lose-weight/": {
   "site": "gearuptofit.com",
@@ -11450,7 +11438,9 @@
  "https://gearuptogrow.com/mental-wellness/burnout-symptoms/": {
   "site": "gearuptogrow.com",
   "post_id": 1133,
-  "run": "2026-11-28",
+  "run": "2026-11-30",
+  "placed": "2026-11-26",
+  "checked": "2026-11-30",
   "title": "Burnout Symptoms: Signs, Support, and Next Steps",
   "asins": [
    "B0BP2T74VQ",
@@ -11471,9 +11461,7 @@
    "79ab82c4b15b",
    "aa77abf384c1",
    "7b342aa5cb42"
-  ],
-  "placed": "2026-11-26",
-  "checked": "2026-11-30"
+  ]
  },
  "https://gearuptogrow.com/mental-wellness/burnout-vs-stress/": {
   "site": "gearuptogrow.com",
@@ -11618,7 +11606,9 @@
  "https://gearuptogrow.com/mental-wellness/stress-relief/": {
   "site": "gearuptogrow.com",
   "post_id": 1009,
-  "run": "2026-11-28",
+  "run": "2026-11-30",
+  "placed": "2026-11-28",
+  "checked": "2026-11-30",
   "title": "Stress Relief Ideas for When You Need Calm Now",
   "asins": [
    "B0DSGCY8MB",
@@ -11635,9 +11625,7 @@
   "image_fp": [
    "a80a096df4fa",
    "f6790ea226ac"
-  ],
-  "placed": "2026-11-28",
-  "checked": "2026-11-30"
+  ]
  },
  "https://gearuptogrow.com/personal-development/break-habits/": {
   "site": "gearuptogrow.com",
@@ -12106,30 +12094,30 @@
  "https://gearuptogrow.com/productivity/time-blocking-for-adhd-adults/": {
   "site": "gearuptogrow.com",
   "post_id": 17952,
-  "run": "2026-11-28",
+  "run": "2026-11-30",
+  "placed": "2026-11-28",
+  "checked": "2026-11-30",
   "title": "Time Blocking for Adults With ADHD: A Flexible Planning Guide",
   "asins": [
-   "B08FBJCRMD",
+   "B0HCGT3SH1",
    "B0BR61LSDR",
    "B07TCV2ZTN"
   ],
   "sources": [
-   "page",
+   "search",
    "search",
    "page"
   ],
   "name_fp": [
-   "023d906057a2",
+   "dd344380d0f2",
    "02217860742d",
    "c039ac753ea8"
   ],
   "image_fp": [
-   "993258104f1e",
+   "f95f3750be77",
    "d2a1fe576df8",
    "3e4c4c8d147c"
-  ],
-  "placed": "2026-11-28",
-  "checked": "2026-11-30"
+  ]
  },
  "https://gearuptogrow.com/productivity/time-blocking-guide/": {
   "site": "gearuptogrow.com",
@@ -12278,7 +12266,9 @@
  "https://micegoneguide.com/diseases-from-mice/": {
   "site": "micegoneguide.com",
   "post_id": 37,
-  "run": "2026-11-28",
+  "run": "2026-11-30",
+  "placed": "2026-11-28",
+  "checked": "2026-11-30",
   "title": "Diseases from Mice: Real Risks, Cleanup Safety, and When to Call a Doctor",
   "asins": [
    "B01MZ19B3O",
@@ -12295,9 +12285,7 @@
   "image_fp": [
    "a6d394975ce0",
    "19c40f5d22ce"
-  ],
-  "placed": "2026-11-28",
-  "checked": "2026-11-30"
+  ]
  },
  "https://micegoneguide.com/diy-mouse-traps/": {
   "site": "micegoneguide.com",
@@ -12586,7 +12574,9 @@
  "https://micegoneguide.com/mice-allergy-risks/": {
   "site": "micegoneguide.com",
   "post_id": 1147,
-  "run": "2026-11-28",
+  "run": "2026-11-30",
+  "placed": "2026-11-28",
+  "checked": "2026-11-30",
   "title": "Mouse Allergy Risks: Symptoms, Cleanup Precautions, and When to Get Help",
   "asins": [
    "B07VVK39F7",
@@ -12603,9 +12593,7 @@
   "image_fp": [
    "53b20a44e296",
    "19c40f5d22ce"
-  ],
-  "placed": "2026-11-28",
-  "checked": "2026-11-30"
+  ]
  },
  "https://micegoneguide.com/mouse-cleanup-safety/": {
   "site": "micegoneguide.com",
@@ -12894,11 +12882,13 @@
  "https://micegoneguide.com/signs-of-mice-infestation/": {
   "site": "micegoneguide.com",
   "post_id": 96,
-  "run": "2026-11-28",
+  "run": "2026-11-30",
+  "placed": "2026-11-26",
+  "checked": "2026-11-30",
   "title": "Signs of Mice Infestation: Physical Evidence & Next-Step Checklist",
   "asins": [
    "B01MZ19B3O",
-   "B0GHR5DXFC"
+   "B09HH64G4G"
   ],
   "sources": [
    "search",
@@ -12906,14 +12896,12 @@
   ],
   "name_fp": [
    "a0c0c9de127c",
-   "632a0db166fc"
+   "011584a858d0"
   ],
   "image_fp": [
    "a6d394975ce0",
-   "652d478be86f"
-  ],
-  "placed": "2026-11-26",
-  "checked": "2026-11-30"
+   "6b230ffd1cad"
+  ]
  },
  "https://micegoneguide.com/snap-traps-for-mice/": {
   "site": "micegoneguide.com",
@@ -13070,6 +13058,26 @@
   "placed": "2026-11-30",
   "checked": "2026-11-30",
   "title": "2-22 Numerology: The Master Builder Code",
+  "asins": [
+   "140190727X"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "676427fc9ad1"
+  ],
+  "image_fp": [
+   "c3556f48fac2"
+  ]
+ },
+ "https://mysticaldigits.com/advanced-techniques-in-business-numerology/": {
+  "site": "mysticaldigits.com",
+  "post_id": 8330,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Advanced Business Numerology Techniques That Actually Drive Profit |…",
   "asins": [
    "140190727X"
   ],
@@ -13423,6 +13431,26 @@
   "placed": "2026-11-28",
   "checked": "2026-11-30"
  },
+ "https://mysticaldigits.com/astrological-number-a-guide-to-understanding-its-significance/": {
+  "site": "mysticaldigits.com",
+  "post_id": 253,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Astrological Numbers 2026: Cosmic Digits & Your Life Path",
+  "asins": [
+   "140190727X"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "676427fc9ad1"
+  ],
+  "image_fp": [
+   "c3556f48fac2"
+  ]
+ },
  "https://mysticaldigits.com/astrology-and-aromatherapy/": {
   "site": "mysticaldigits.com",
   "post_id": 5718,
@@ -13527,6 +13555,26 @@
    "cdd68ccf75e1"
   ]
  },
+ "https://mysticaldigits.com/astrology-and-relationships-advice/": {
+  "site": "mysticaldigits.com",
+  "post_id": 5899,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Astrology Relationship Advice: 2026 Zodiac Compatibility Guide |…",
+  "asins": [
+   "1465464131"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "a1e146b4022f"
+  ],
+  "image_fp": [
+   "62fe44905e9f"
+  ]
+ },
  "https://mysticaldigits.com/astrology-and-yoga-benefits/": {
   "site": "mysticaldigits.com",
   "post_id": 5721,
@@ -13546,6 +13594,26 @@
   ],
   "placed": "2026-11-28",
   "checked": "2026-11-30"
+ },
+ "https://mysticaldigits.com/astrology-houses/": {
+  "site": "mysticaldigits.com",
+  "post_id": 5455,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Astrology Houses: Meanings | Mystical Digits",
+  "asins": [
+   "1465464131"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "a1e146b4022f"
+  ],
+  "image_fp": [
+   "62fe44905e9f"
+  ]
  },
  "https://mysticaldigits.com/astrology-what-are-my-houses/": {
   "site": "mysticaldigits.com",
@@ -13727,6 +13795,26 @@
   "placed": "2026-11-28",
   "checked": "2026-11-30"
  },
+ "https://mysticaldigits.com/calculate-your-psychic-number-with-our-calculator/": {
+  "site": "mysticaldigits.com",
+  "post_id": 2431,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Psychic Number Calculator: Find Your Core Number in 2026",
+  "asins": [
+   "1646110749"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "32f800142435"
+  ],
+  "image_fp": [
+   "4aa9a0951383"
+  ]
+ },
  "https://mysticaldigits.com/career-best-suited-for-life-path-5/": {
   "site": "mysticaldigits.com",
   "post_id": 4568,
@@ -13787,6 +13875,26 @@
   "placed": "2026-11-28",
   "checked": "2026-11-30"
  },
+ "https://mysticaldigits.com/compatibility-between-life-path-5-and-8/": {
+  "site": "mysticaldigits.com",
+  "post_id": 4601,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Life Path 5 & 8 Compatibility 2026: 73% Success Guide",
+  "asins": [
+   "B0HR6CVNL2"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "0d65d602e14e"
+  ],
+  "image_fp": [
+   "68a09f64ced3"
+  ]
+ },
  "https://mysticaldigits.com/compatibility-guide-life-path-number-5-marriage/": {
   "site": "mysticaldigits.com",
   "post_id": 2471,
@@ -13806,6 +13914,46 @@
   ],
   "placed": "2026-11-28",
   "checked": "2026-11-30"
+ },
+ "https://mysticaldigits.com/compatibility-revealed-life-path-number-10/": {
+  "site": "mysticaldigits.com",
+  "post_id": 2462,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Life Path Number 10: 2026 Compatibility Guide & Traits",
+  "asins": [
+   "B09RLY9G3R"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "bb57437f052c"
+  ],
+  "image_fp": [
+   "3f45a13ce287"
+  ]
+ },
+ "https://mysticaldigits.com/cracking-the-code-unveiling-insights-into-numerology-number-28/": {
+  "site": "mysticaldigits.com",
+  "post_id": 2311,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Numerology Number 28 Meaning: Insights from Mystical Digits",
+  "asins": [
+   "1646110749"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "32f800142435"
+  ],
+  "image_fp": [
+   "4aa9a0951383"
+  ]
  },
  "https://mysticaldigits.com/cultural-numerology/": {
   "site": "mysticaldigits.com",
@@ -13867,6 +14015,26 @@
    "4aa9a0951383"
   ]
  },
+ "https://mysticaldigits.com/decode-the-secrets-of-24-number-numerology/": {
+  "site": "mysticaldigits.com",
+  "post_id": 2450,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Numerology Number 24 Meaning: Meanings & Symbolism | Mystical Digits",
+  "asins": [
+   "1646110749"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "32f800142435"
+  ],
+  "image_fp": [
+   "4aa9a0951383"
+  ]
+ },
  "https://mysticaldigits.com/decoding-numerology-symbols/": {
   "site": "mysticaldigits.com",
   "post_id": 5291,
@@ -13907,6 +14075,26 @@
   "placed": "2026-11-28",
   "checked": "2026-11-30"
  },
+ "https://mysticaldigits.com/decoding-the-hidden-meanings-behind-shanvi-numerology/": {
+  "site": "mysticaldigits.com",
+  "post_id": 2323,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Shanvi Numerology: Decoding Hidden Meanings & Insights",
+  "asins": [
+   "1646110749"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "32f800142435"
+  ],
+  "image_fp": [
+   "4aa9a0951383"
+  ]
+ },
  "https://mysticaldigits.com/decoding-the-meaning-behind-numerology-number-21/": {
   "site": "mysticaldigits.com",
   "post_id": 2458,
@@ -13926,6 +14114,26 @@
   ],
   "placed": "2026-11-28",
   "checked": "2026-11-30"
+ },
+ "https://mysticaldigits.com/decoding-the-mystery-of-31-numerology/": {
+  "site": "mysticaldigits.com",
+  "post_id": 1446,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Numerology Number 31: Meanings of Leadership & Creativity",
+  "asins": [
+   "1646110749"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "32f800142435"
+  ],
+  "image_fp": [
+   "4aa9a0951383"
+  ]
  },
  "https://mysticaldigits.com/decoding-the-symbolism-behind-number-3-in-numerology/": {
   "site": "mysticaldigits.com",
@@ -13965,6 +14173,30 @@
   ],
   "image_fp": [
    "4aa9a0951383"
+  ]
+ },
+ "https://mysticaldigits.com/demystifying-natal-astrology-understanding-your-birth-chart/": {
+  "site": "mysticaldigits.com",
+  "post_id": 5701,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Understanding Natal Astrology in 2026: How to Read Your Birth Chart Like…",
+  "asins": [
+   "1578638461",
+   "B08288ZZNR"
+  ],
+  "sources": [
+   "page",
+   "page"
+  ],
+  "name_fp": [
+   "0e7767a694c1",
+   "0f3319cc3402"
+  ],
+  "image_fp": [
+   "ece76be450a0",
+   "bc0bc359173b"
   ]
  },
  "https://mysticaldigits.com/demystifying-numerology-delving-into-life-path-number-35/": {
@@ -14167,6 +14399,26 @@
    "4aa9a0951383"
   ]
  },
+ "https://mysticaldigits.com/dive-into-the-enigma-of-21-numerology/": {
+  "site": "mysticaldigits.com",
+  "post_id": 1474,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Numerology 21: Meaning, Origins & Insights [2026 Guide]",
+  "asins": [
+   "1646110749"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "32f800142435"
+  ],
+  "image_fp": [
+   "4aa9a0951383"
+  ]
+ },
  "https://mysticaldigits.com/dive-into-the-enigmatic-life-pattern-number/": {
   "site": "mysticaldigits.com",
   "post_id": 2390,
@@ -14287,6 +14539,26 @@
   "placed": "2026-11-28",
   "checked": "2026-11-30"
  },
+ "https://mysticaldigits.com/embrace-the-journey-life-path-number-fourteen/": {
+  "site": "mysticaldigits.com",
+  "post_id": 308,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Life Path Number 14: 2026 Deep Dive into the Karmic Force of 14/5",
+  "asins": [
+   "B09RLY9G3R"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "bb57437f052c"
+  ],
+  "image_fp": [
+   "3f45a13ce287"
+  ]
+ },
  "https://mysticaldigits.com/essence-of-number-five-exploration/": {
   "site": "mysticaldigits.com",
   "post_id": 12179,
@@ -14347,6 +14619,26 @@
    "4aa9a0951383"
   ]
  },
+ "https://mysticaldigits.com/explore-the-power-of-numerology-through-birth-date/": {
+  "site": "mysticaldigits.com",
+  "post_id": 2374,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Explore the Power of Numerology Through Birth Date",
+  "asins": [
+   "1646110749"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "32f800142435"
+  ],
+  "image_fp": [
+   "4aa9a0951383"
+  ]
+ },
  "https://mysticaldigits.com/exploring-compatibility-with-life-path-number-33/": {
   "site": "mysticaldigits.com",
   "post_id": 2382,
@@ -14386,6 +14678,26 @@
   ],
   "placed": "2026-11-28",
   "checked": "2026-11-30"
+ },
+ "https://mysticaldigits.com/exploring-the-meaning-of-angel-numbers-in-numerology/": {
+  "site": "mysticaldigits.com",
+  "post_id": 3038,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Ultimate Angel Numbers 2026: Complete Guide & Meanings",
+  "asins": [
+   "1788173473"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "e0bb325ed6b4"
+  ],
+  "image_fp": [
+   "7096236f162e"
+  ]
  },
  "https://mysticaldigits.com/exploring-your-life-path-through-natal-astrology/": {
   "site": "mysticaldigits.com",
@@ -14547,6 +14859,26 @@
    "4aa9a0951383"
   ]
  },
+ "https://mysticaldigits.com/get-your-free-personalized-report-on-numerological-insights/": {
+  "site": "mysticaldigits.com",
+  "post_id": 248,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Free Numerology Report 2026: How to Get a Personalized, Accurate Reading…",
+  "asins": [
+   "1646110749"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "32f800142435"
+  ],
+  "image_fp": [
+   "4aa9a0951383"
+  ]
+ },
  "https://mysticaldigits.com/house-numerology-calculator-guide/": {
   "site": "mysticaldigits.com",
   "post_id": 12149,
@@ -14606,6 +14938,26 @@
   ],
   "placed": "2026-11-28",
   "checked": "2026-11-30"
+ },
+ "https://mysticaldigits.com/how-is-number-3-in-numerology/": {
+  "site": "mysticaldigits.com",
+  "post_id": 1217,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Numerology Number 3: Complete 2026-26 Guide to Meaning, Love & Career…",
+  "asins": [
+   "1646110749"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "32f800142435"
+  ],
+  "image_fp": [
+   "4aa9a0951383"
+  ]
  },
  "https://mysticaldigits.com/how-is-number-8-in-numerology/": {
   "site": "mysticaldigits.com",
@@ -14835,6 +15187,26 @@
   "placed": "2026-11-28",
   "checked": "2026-11-30"
  },
+ "https://mysticaldigits.com/how-to-use-numerology-to-improve-your-relationships/": {
+  "site": "mysticaldigits.com",
+  "post_id": 6558,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Numerology for Relationships: 7 Keys to Deeper Bonds [2026]",
+  "asins": [
+   "B0HR6CVNL2"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "0d65d602e14e"
+  ],
+  "image_fp": [
+   "68a09f64ced3"
+  ]
+ },
  "https://mysticaldigits.com/how-to-use-numerology-to-manifest-your-goals/": {
   "site": "mysticaldigits.com",
   "post_id": 6537,
@@ -14979,6 +15351,26 @@
    "68a09f64ced3"
   ]
  },
+ "https://mysticaldigits.com/launching-your-business-successfully-with-electional-astrology/": {
+  "site": "mysticaldigits.com",
+  "post_id": 5371,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Electional Astrology Business Launch: 2026 Guide | Mystical Digit",
+  "asins": [
+   "1934976067"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "eb0f92060bff"
+  ],
+  "image_fp": [
+   "d48944fff236"
+  ]
+ },
  "https://mysticaldigits.com/life-path-3-8-compatibility-guide/": {
   "site": "mysticaldigits.com",
   "post_id": 12183,
@@ -15099,6 +15491,26 @@
   "placed": "2026-11-28",
   "checked": "2026-11-30"
  },
+ "https://mysticaldigits.com/lilith-in-astrology/": {
+  "site": "mysticaldigits.com",
+  "post_id": 5385,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Lilith in Astrology: A Guide to the Dark Moon (2026 Update)",
+  "asins": [
+   "1401970664"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "b1da5fcb4857"
+  ],
+  "image_fp": [
+   "16c37f0cd315"
+  ]
+ },
  "https://mysticaldigits.com/love-compatibility-life-path-five-and-six-guide/": {
   "site": "mysticaldigits.com",
   "post_id": 12181,
@@ -15126,6 +15538,26 @@
   "placed": "2026-11-30",
   "checked": "2026-11-30",
   "title": "Life Path 1 & 7 Compatibility: Can Opposite Spirits Ignite Passion in 2026?",
+  "asins": [
+   "B0HR6CVNL2"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "0d65d602e14e"
+  ],
+  "image_fp": [
+   "68a09f64ced3"
+  ]
+ },
+ "https://mysticaldigits.com/marriage-compatibility-life-path-number-seven/": {
+  "site": "mysticaldigits.com",
+  "post_id": 301,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Life Path 7 Marriage Compatibility & Challenges (2026 Guide)",
   "asins": [
    "B0HR6CVNL2"
   ],
@@ -15259,6 +15691,26 @@
   "placed": "2026-11-28",
   "checked": "2026-11-30"
  },
+ "https://mysticaldigits.com/number-30-in-numerology-discover-its-hidden-meaning/": {
+  "site": "mysticaldigits.com",
+  "post_id": 2358,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Number 30 in Numerology: The 2026 Guide to Creative Power, Love & Career…",
+  "asins": [
+   "1646110749"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "32f800142435"
+  ],
+  "image_fp": [
+   "4aa9a0951383"
+  ]
+ },
  "https://mysticaldigits.com/number-7-meaning-in-bible-numerology/": {
   "site": "mysticaldigits.com",
   "post_id": 4951,
@@ -15318,6 +15770,26 @@
   ],
   "placed": "2026-11-28",
   "checked": "2026-11-30"
+ },
+ "https://mysticaldigits.com/numerological-compatibility/": {
+  "site": "mysticaldigits.com",
+  "post_id": 7998,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Numerology Compatibility 2026: Soulmate Numbers",
+  "asins": [
+   "B0HR6CVNL2"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "0d65d602e14e"
+  ],
+  "image_fp": [
+   "68a09f64ced3"
+  ]
  },
  "https://mysticaldigits.com/numerology-and-engagement-timing/": {
   "site": "mysticaldigits.com",
@@ -15527,6 +15999,26 @@
   "placed": "2026-11-28",
   "checked": "2026-11-30"
  },
+ "https://mysticaldigits.com/numerology-compatibility-how-to-find-your-soulmate-using-numerology/": {
+  "site": "mysticaldigits.com",
+  "post_id": 3128,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Soulmate Numerology: 7 Key Numbers for Love & Compatibility",
+  "asins": [
+   "B0HR6CVNL2"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "0d65d602e14e"
+  ],
+  "image_fp": [
+   "68a09f64ced3"
+  ]
+ },
  "https://mysticaldigits.com/numerology-conflict-resolution/": {
   "site": "mysticaldigits.com",
   "post_id": 9760,
@@ -15675,6 +16167,26 @@
   "placed": "2026-11-28",
   "checked": "2026-11-30"
  },
+ "https://mysticaldigits.com/numerology-guidance-for-overcoming-challenges/": {
+  "site": "mysticaldigits.com",
+  "post_id": 5293,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Numerology Personal Growth: Overcoming Challenges [2026]",
+  "asins": [
+   "140190727X"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "676427fc9ad1"
+  ],
+  "image_fp": [
+   "c3556f48fac2"
+  ]
+ },
  "https://mysticaldigits.com/numerology-house-number-1-meaning/": {
   "site": "mysticaldigits.com",
   "post_id": 9255,
@@ -15737,6 +16249,26 @@
   ],
   "image_fp": [
    "c3556f48fac2"
+  ]
+ },
+ "https://mysticaldigits.com/numerology-in-friendship-and-social-connections/": {
+  "site": "mysticaldigits.com",
+  "post_id": 8387,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "2026 Numerology Guide: Life Path Numbers for Friendship",
+  "asins": [
+   "B0HR6CVNL2"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "0d65d602e14e"
+  ],
+  "image_fp": [
+   "68a09f64ced3"
   ]
  },
  "https://mysticaldigits.com/numerology-life-change-age/": {
@@ -15859,6 +16391,26 @@
    "4aa9a0951383"
   ]
  },
+ "https://mysticaldigits.com/numerology-name-numbers-reading-calculator/": {
+  "site": "mysticaldigits.com",
+  "post_id": 7658,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Name Numerology Calculator",
+  "asins": [
+   "1646110749"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "32f800142435"
+  ],
+  "image_fp": [
+   "4aa9a0951383"
+  ]
+ },
  "https://mysticaldigits.com/numerology-number-meanings-1-9/": {
   "site": "mysticaldigits.com",
   "post_id": 9298,
@@ -15898,6 +16450,26 @@
   ],
   "placed": "2026-11-28",
   "checked": "2026-11-30"
+ },
+ "https://mysticaldigits.com/numerology-revealed-the-secrets-of-number-7/": {
+  "site": "mysticaldigits.com",
+  "post_id": 234,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Numerology Number 7 in 2026: The Complete Guide to Its Meaning, Meanings…",
+  "asins": [
+   "140190727X"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "676427fc9ad1"
+  ],
+  "image_fp": [
+   "c3556f48fac2"
+  ]
  },
  "https://mysticaldigits.com/numerology-self-expression/": {
   "site": "mysticaldigits.com",
@@ -16163,6 +16735,66 @@
   "placed": "2026-11-28",
   "checked": "2026-11-30"
  },
+ "https://mysticaldigits.com/perfect-match-with-life-path-compatibility/": {
+  "site": "mysticaldigits.com",
+  "post_id": 1498,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Life Path Compatibility: Find Your Perfect Match in 2026",
+  "asins": [
+   "B0HR6CVNL2"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "0d65d602e14e"
+  ],
+  "image_fp": [
+   "68a09f64ced3"
+  ]
+ },
+ "https://mysticaldigits.com/personal-year-forecast/": {
+  "site": "mysticaldigits.com",
+  "post_id": 8033,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "2026 Personal Year Number Forecast: Guide",
+  "asins": [
+   "B0DJFCPDD7"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "b5029cfd13eb"
+  ],
+  "image_fp": [
+   "e67fb96cef3a"
+  ]
+ },
+ "https://mysticaldigits.com/personal-year-numbers-and-relationship-planning/": {
+  "site": "mysticaldigits.com",
+  "post_id": 8455,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Personal Year Numbers and Relationships: Meaning, Calculation & Safe Use",
+  "asins": [
+   "B0DJFCPDD7"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "b5029cfd13eb"
+  ],
+  "image_fp": [
+   "e67fb96cef3a"
+  ]
+ },
  "https://mysticaldigits.com/personal-year-numerology/": {
   "site": "mysticaldigits.com",
   "post_id": 7817,
@@ -16267,6 +16899,26 @@
   "placed": "2026-11-28",
   "checked": "2026-11-30"
  },
+ "https://mysticaldigits.com/relationship-growth-and-numerology-life-cycles/": {
+  "site": "mysticaldigits.com",
+  "post_id": 8460,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Navigating Relationship Growth & Numerology Life Cycles in 2026 – A…",
+  "asins": [
+   "B0HR6CVNL2"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "0d65d602e14e"
+  ],
+  "image_fp": [
+   "68a09f64ced3"
+  ]
+ },
  "https://mysticaldigits.com/revealing-insights-into-16-numerology/": {
   "site": "mysticaldigits.com",
   "post_id": 1483,
@@ -16327,6 +16979,26 @@
    "c3556f48fac2"
   ]
  },
+ "https://mysticaldigits.com/sathvik-name-numerology-unlock-its-secrets/": {
+  "site": "mysticaldigits.com",
+  "post_id": 2379,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Sathvik Name Numerology: Hidden Meanings & Traits (2026)",
+  "asins": [
+   "1646110749"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "32f800142435"
+  ],
+  "image_fp": [
+   "4aa9a0951383"
+  ]
+ },
  "https://mysticaldigits.com/scorpio-and-aquarius-compatibility/": {
   "site": "mysticaldigits.com",
   "post_id": 7473,
@@ -16367,6 +17039,46 @@
   "placed": "2026-11-28",
   "checked": "2026-11-30"
  },
+ "https://mysticaldigits.com/street-address-residence-number-compatibility-calculator/": {
+  "site": "mysticaldigits.com",
+  "post_id": 7667,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Street Address Compatibility Calculators: How House Number Numerology Is…",
+  "asins": [
+   "B0HP2KL62N"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "ced57bf15aeb"
+  ],
+  "image_fp": [
+   "4390be9f13d4"
+  ]
+ },
+ "https://mysticaldigits.com/the-art-of-electional-astrology/": {
+  "site": "mysticaldigits.com",
+  "post_id": 5348,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "The Ultimate 2026 Guide to Electional Astrology: Choosing the Perfect…",
+  "asins": [
+   "1934976067"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "eb0f92060bff"
+  ],
+  "image_fp": [
+   "d48944fff236"
+  ]
+ },
  "https://mysticaldigits.com/the-enigmatic-life-path-17-8/": {
   "site": "mysticaldigits.com",
   "post_id": 2463,
@@ -16405,6 +17117,46 @@
   ],
   "image_fp": [
    "c3556f48fac2"
+  ]
+ },
+ "https://mysticaldigits.com/the-essence-of-24-numerology/": {
+  "site": "mysticaldigits.com",
+  "post_id": 1470,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Number 24 Meaning in Numerology: Harmony, Service, and Responsibility",
+  "asins": [
+   "140190727X"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "676427fc9ad1"
+  ],
+  "image_fp": [
+   "c3556f48fac2"
+  ]
+ },
+ "https://mysticaldigits.com/the-essence-of-life-path-number-eighteen/": {
+  "site": "mysticaldigits.com",
+  "post_id": 310,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Life Path Number 18: The Definitive 2026 Guide to Meaning, Purpose &…",
+  "asins": [
+   "B09RLY9G3R"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "bb57437f052c"
+  ],
+  "image_fp": [
+   "3f45a13ce287"
   ]
  },
  "https://mysticaldigits.com/the-geometry-of-numbers-in-numerology/": {
@@ -16475,6 +17227,26 @@
   "placed": "2026-11-28",
   "checked": "2026-11-30"
  },
+ "https://mysticaldigits.com/the-magic-behind-28-numerology/": {
+  "site": "mysticaldigits.com",
+  "post_id": 1471,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Numerology Number 28: Meanings of Abundance & Balance | Mystical Digits",
+  "asins": [
+   "140190727X"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "676427fc9ad1"
+  ],
+  "image_fp": [
+   "c3556f48fac2"
+  ]
+ },
  "https://mysticaldigits.com/the-meaning-and-significance-of-master-numbers-in-numerology/": {
   "site": "mysticaldigits.com",
   "post_id": 4613,
@@ -16513,6 +17285,26 @@
   ],
   "image_fp": [
    "1bc473f99989"
+  ]
+ },
+ "https://mysticaldigits.com/the-mystical-meaning-of-number-9-in-numerology/": {
+  "site": "mysticaldigits.com",
+  "post_id": 237,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Numerology Number 9: 2026 Guide to Spiritual Mastery, Love & Career Success",
+  "asins": [
+   "140190727X"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "676427fc9ad1"
+  ],
+  "image_fp": [
+   "c3556f48fac2"
   ]
  },
  "https://mysticaldigits.com/the-mystical-world-of-numerology-dive-into-96/": {
@@ -16575,6 +17367,30 @@
    "c3556f48fac2"
   ]
  },
+ "https://mysticaldigits.com/the-numerology-of-crystals-how-can-crystals-help-us-manifest-our-goals/": {
+  "site": "mysticaldigits.com",
+  "post_id": 6526,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Crystal Numerology Manifestation: 2026 Guide | Mystical Digits",
+  "asins": [
+   "B08Z5JK1KZ",
+   "140190727X"
+  ],
+  "sources": [
+   "search",
+   "search"
+  ],
+  "name_fp": [
+   "65adf1627a7c",
+   "676427fc9ad1"
+  ],
+  "image_fp": [
+   "165dcf1db238",
+   "c3556f48fac2"
+  ]
+ },
  "https://mysticaldigits.com/the-numerology-of-nature-how-can-we-connect-with-the-energy-of-numbers/": {
   "site": "mysticaldigits.com",
   "post_id": 6529,
@@ -16593,6 +17409,50 @@
   ],
   "image_fp": [
    "c3556f48fac2"
+  ]
+ },
+ "https://mysticaldigits.com/the-numerology-of-world-religions/": {
+  "site": "mysticaldigits.com",
+  "post_id": 8351,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Numerology in World Religions: 2026 Insights That Transform Spiritual…",
+  "asins": [
+   "140190727X"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "676427fc9ad1"
+  ],
+  "image_fp": [
+   "c3556f48fac2"
+  ]
+ },
+ "https://mysticaldigits.com/the-numerology-of-your-home-how-to-create-a-more-harmonious-space/": {
+  "site": "mysticaldigits.com",
+  "post_id": 6557,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Home Numerology: 5 Steps to a Harmonious Space (2026 Guide)",
+  "asins": [
+   "B0HP2KL62N",
+   "1526639998"
+  ],
+  "sources": [
+   "search",
+   "search"
+  ],
+  "name_fp": [
+   "ced57bf15aeb",
+   "60729283dc0c"
+  ],
+  "image_fp": [
+   "4390be9f13d4",
+   "30515e6323f4"
   ]
  },
  "https://mysticaldigits.com/the-numerology-of-your-lucky-numbers/": {
@@ -16754,6 +17614,26 @@
   ],
   "placed": "2026-11-28",
   "checked": "2026-11-30"
+ },
+ "https://mysticaldigits.com/the-secret-meaning-of-your-birthday-number/": {
+  "site": "mysticaldigits.com",
+  "post_id": 6565,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Birthday Number Meaning: Reflection Prompts for Your Birth Date",
+  "asins": [
+   "0345418190"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "884d7b2a828e"
+  ],
+  "image_fp": [
+   "47ed3f57cd4f"
+  ]
  },
  "https://mysticaldigits.com/the-secret-meaning-of-your-zodiac-signs-symbol/": {
   "site": "mysticaldigits.com",
@@ -16979,6 +17859,46 @@
   "placed": "2026-11-28",
   "checked": "2026-11-30"
  },
+ "https://mysticaldigits.com/the-zodiac-signs-and-their-spiritual-journey/": {
+  "site": "mysticaldigits.com",
+  "post_id": 6848,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Zodiac Signs and Spiritual Journey: A 2026 Guide",
+  "asins": [
+   "1465464131"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "a1e146b4022f"
+  ],
+  "image_fp": [
+   "62fe44905e9f"
+  ]
+ },
+ "https://mysticaldigits.com/the-zodiac-signs-in-astrology/": {
+  "site": "mysticaldigits.com",
+  "post_id": 6811,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Zodiac Sign Personality Guide 2026 | Mystical Digits",
+  "asins": [
+   "1465464131"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "a1e146b4022f"
+  ],
+  "image_fp": [
+   "62fe44905e9f"
+  ]
+ },
  "https://mysticaldigits.com/the-zodiac-signs-in-feng-shui/": {
   "site": "mysticaldigits.com",
   "post_id": 6808,
@@ -17063,6 +17983,26 @@
    "4390be9f13d4"
   ]
  },
+ "https://mysticaldigits.com/uncover-the-hidden-messages-in-todays-date/": {
+  "site": "mysticaldigits.com",
+  "post_id": 2466,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Numerology of Today’s Date: Decode Hidden Messages (2026 Update)",
+  "asins": [
+   "140190727X"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "676427fc9ad1"
+  ],
+  "image_fp": [
+   "c3556f48fac2"
+  ]
+ },
  "https://mysticaldigits.com/understanding-birth-number-4-personality/": {
   "site": "mysticaldigits.com",
   "post_id": 2430,
@@ -17122,6 +18062,26 @@
   ],
   "placed": "2026-11-28",
   "checked": "2026-11-30"
+ },
+ "https://mysticaldigits.com/understanding-the-influence-of-number-4-in-numerology/": {
+  "site": "mysticaldigits.com",
+  "post_id": 238,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Numerology Number 4: 2026 Blueprint for Stability, Love & High-Profit…",
+  "asins": [
+   "140190727X"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "676427fc9ad1"
+  ],
+  "image_fp": [
+   "c3556f48fac2"
+  ]
  },
  "https://mysticaldigits.com/unlocking-hidden-meanings-the-power-of-numerology-2/": {
   "site": "mysticaldigits.com",
@@ -17183,6 +18143,26 @@
   "placed": "2026-11-28",
   "checked": "2026-11-30"
  },
+ "https://mysticaldigits.com/unlocking-the-secrets-behind-your-birthday-numerology-26/": {
+  "site": "mysticaldigits.com",
+  "post_id": 2331,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Birthday Numerology 26: Uncover Your Hidden Traits & Destiny (2026)",
+  "asins": [
+   "0345418190"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "884d7b2a828e"
+  ],
+  "image_fp": [
+   "47ed3f57cd4f"
+  ]
+ },
  "https://mysticaldigits.com/unlocking-the-transformational-energy-of-year-six/": {
   "site": "mysticaldigits.com",
   "post_id": 266,
@@ -17203,6 +18183,26 @@
   "placed": "2026-11-28",
   "checked": "2026-11-30"
  },
+ "https://mysticaldigits.com/unraveling-the-hidden-meanings-of-numerology-letters/": {
+  "site": "mysticaldigits.com",
+  "post_id": 2098,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Numerology Alphabet Meanings: Decode Your Destiny [2026]",
+  "asins": [
+   "1646110749"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "32f800142435"
+  ],
+  "image_fp": [
+   "4aa9a0951383"
+  ]
+ },
  "https://mysticaldigits.com/unraveling-the-insights-the-meaning-of-number-twenty-five/": {
   "site": "mysticaldigits.com",
   "post_id": 298,
@@ -17222,6 +18222,26 @@
   ],
   "placed": "2026-11-28",
   "checked": "2026-11-30"
+ },
+ "https://mysticaldigits.com/unveiling-the-personality-of-numerology/": {
+  "site": "mysticaldigits.com",
+  "post_id": 2446,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Numerology Personality 2026: Life Path & Expression Number",
+  "asins": [
+   "0345418190"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "884d7b2a828e"
+  ],
+  "image_fp": [
+   "47ed3f57cd4f"
+  ]
  },
  "https://mysticaldigits.com/unveiling-the-power-of-numerology-number-10-in-marriage-life/": {
   "site": "mysticaldigits.com",
@@ -17383,6 +18403,26 @@
    "594f729f6e44"
   ]
  },
+ "https://mysticaldigits.com/what-zodiac-are-water-signs/": {
+  "site": "mysticaldigits.com",
+  "post_id": 7470,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Water Zodiac Signs Exposed: Cancer, Scorpio & Pisces in 2026",
+  "asins": [
+   "1465464131"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "a1e146b4022f"
+  ],
+  "image_fp": [
+   "62fe44905e9f"
+  ]
+ },
  "https://mysticaldigits.com/where-does-numerology-come-from/": {
   "site": "mysticaldigits.com",
   "post_id": 7527,
@@ -17403,10 +18443,52 @@
   "placed": "2026-11-28",
   "checked": "2026-11-30"
  },
+ "https://mysticaldigits.com/wisdom-and-guidance-from-29-numerology/": {
+  "site": "mysticaldigits.com",
+  "post_id": 1454,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Numerology Number 29: Spiritual Insights & Life Path Guide (2026)",
+  "asins": [
+   "1646110749"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "32f800142435"
+  ],
+  "image_fp": [
+   "4aa9a0951383"
+  ]
+ },
+ "https://mysticaldigits.com/zodiac-compatibility-a-comprehensive-guide-to-love-and-relationships/": {
+  "site": "mysticaldigits.com",
+  "post_id": 5610,
+  "run": "2026-11-28",
+  "placed": "2026-11-30",
+  "checked": "2026-11-30",
+  "title": "Zodiac Compatibility: Ultimate 2026 Guide to Love & Relationships",
+  "asins": [
+   "1465464131"
+  ],
+  "sources": [
+   "search"
+  ],
+  "name_fp": [
+   "a1e146b4022f"
+  ],
+  "image_fp": [
+   "62fe44905e9f"
+  ]
+ },
  "https://plantastichaven.com/african-house-plants/": {
   "site": "plantastichaven.com",
   "post_id": 3315,
-  "run": "2026-11-28",
+  "run": "2026-11-30",
+  "placed": "2026-11-28",
+  "checked": "2026-11-30",
   "title": "African House Plants: Beautiful Indoor Plants Native to Africa and How to Care for Them",
   "asins": [
    "B0D8RC536Q",
@@ -17423,9 +18505,7 @@
   "image_fp": [
    "7fca861c781b",
    "8fb8ab4443d2"
-  ],
-  "placed": "2026-11-28",
-  "checked": "2026-11-30"
+  ]
  },
  "https://plantastichaven.com/air-purifying-houseplants/": {
   "site": "plantastichaven.com",
@@ -17510,7 +18590,9 @@
  "https://plantastichaven.com/best-indoor-plants/": {
   "site": "plantastichaven.com",
   "post_id": 7045,
-  "run": "2026-11-28",
+  "run": "2026-11-30",
+  "placed": "2026-11-28",
+  "checked": "2026-11-30",
   "title": "Best Indoor Plants for Your Light, Space and Pet Household",
   "asins": [
    "B09XWWKRQW",
@@ -17531,9 +18613,7 @@
    "15710cf93346",
    "7fca861c781b",
    "8fb8ab4443d2"
-  ],
-  "placed": "2026-11-28",
-  "checked": "2026-11-30"
+  ]
  },
  "https://plantastichaven.com/bonnie-spider-plant/": {
   "site": "plantastichaven.com",
@@ -17930,7 +19010,9 @@
  "https://plantastichaven.com/houseplant-pest-control/": {
   "site": "plantastichaven.com",
   "post_id": 7044,
-  "run": "2026-11-28",
+  "run": "2026-11-30",
+  "placed": "2026-11-26",
+  "checked": "2026-11-30",
   "title": "Houseplant Pest Control: Identify the Pest Before Choosing Treatment",
   "asins": [
    "B078N34WZR",
@@ -17951,9 +19033,7 @@
    "2149712b882d",
    "0f2da1babfb2",
    "14abfcb90b00"
-  ],
-  "placed": "2026-11-26",
-  "checked": "2026-11-30"
+  ]
  },
  "https://plantastichaven.com/houseplant-styling-tips/": {
   "site": "plantastichaven.com",
@@ -18066,7 +19146,9 @@
  "https://plantastichaven.com/houseplants-for-low-light/": {
   "site": "plantastichaven.com",
   "post_id": 3431,
-  "run": "2026-11-28",
+  "run": "2026-11-30",
+  "placed": "2026-11-26",
+  "checked": "2026-11-30",
   "title": "Houseplants for Low Light: What Survives, What Grows, and When to Add Light",
   "asins": [
    "B0C36WZBWC",
@@ -18087,9 +19169,7 @@
    "2876da2b28a9",
    "8fb8ab4443d2",
    "7fca861c781b"
-  ],
-  "placed": "2026-11-26",
-  "checked": "2026-11-30"
+  ]
  },
  "https://plantastichaven.com/houseplants-for-mental-health/": {
   "site": "plantastichaven.com",
@@ -19234,7 +20314,9 @@
  "https://plantastichaven.com/philodendron-plants-pests-and-diseases/": {
   "site": "plantastichaven.com",
   "post_id": 3416,
-  "run": "2026-11-28",
+  "run": "2026-11-30",
+  "placed": "2026-11-28",
+  "checked": "2026-11-30",
   "title": "Philodendron Pests: Definitive Expert-Backed Guide to Eliminating Every Invader",
   "asins": [
    "B00364PEFS",
@@ -19255,9 +20337,7 @@
    "0ac1309037cf",
    "d35ef97d05f0",
    "6f582fa81aab"
-  ],
-  "placed": "2026-11-28",
-  "checked": "2026-11-30"
+  ]
  },
  "https://plantastichaven.com/philodendron-propagation-methods-guide/": {
   "site": "plantastichaven.com",

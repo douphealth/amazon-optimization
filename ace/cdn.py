@@ -155,7 +155,8 @@ def check(url: str, marker: str | None, session=None, user_agent: str = USER_AGE
     if not marker:
         c.layer = "fresh"
         return c
-    c.has_marker = marker in (r.text or "")
+    # A marker starting with "!" must be ABSENT (a box that was taken down), otherwise present.
+    c.has_marker = (marker[1:] not in (r.text or "")) if marker.startswith("!") else (marker in (r.text or ""))
     if c.has_marker:
         c.layer = "fresh"
     elif c.cf_cache_status in EDGE_HIT:

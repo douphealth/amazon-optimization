@@ -484,8 +484,12 @@ def cmd_purge(cfg, args) -> None:
         import csv
         if args.from_log.exists():
             with args.from_log.open() as f:
-                stale = [r["url"] for r in csv.DictReader(f) if r.get("status") == "live_stale_cache"]
-            args.url = list(dict.fromkeys((args.url or []) + stale))
+                stale_rows = [r for r in csv.DictReader(f) if r.get("status") == "live_stale_cache"]
+            args.url = list(dict.fromkeys((args.url or []) + [r["url"] for r in stale_rows]))
+            if args.expect:  # a box taken down must be gone for visitors, not present
+                removed = ("box_withdrawn_by_plan", "box_removed")
+                args.expect = {**{u: args.expect for u in args.url},
+                               **{r["url"]: "!" + args.expect for r in stale_rows if any(k in r.get("changes", "") for k in removed)}}
         if not args.url:
             print(f"purge: nothing stale in {args.from_log}")
             return
@@ -503,7 +507,7 @@ def cmd_purge(cfg, args) -> None:
     for site_cfg, urls in by_site.values():
         if not args.apply:
             for url in urls:
-                c = cdn.check(url, args.expect)
+                c = cdn.check(url, args.expect.get(url) if isinstance(args.expect, dict) else args.expect)
                 state = "shows the change" if c.layer == "fresh" and args.expect else c.layer
                 print(f"{url}: HTTP {c.status}, cf-cache-status {c.cf_cache_status or '-'}, "
                       f"origin cache {c.origin_cache or '-'}: {state} (dry run: not purged; add --apply)")

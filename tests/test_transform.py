@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from ace import fixer, htmlscan, products, saves, score
+from ace import fixer, htmlscan, products, rollback, saves, score
 from ace import transform as t
 from ace.amazon import Item
 from ace.config import Config, Site
@@ -318,3 +318,67 @@ def test_verify_without_html_checks_the_box_asins_are_linked():
     linked = parse(URL, PAGE.format(boxed_post(engine_box(("B0CCCC0001",)))))
     assert v.box_problems(linked, None, want, gone) == []
     assert v.box_problems(parse(URL, PAGE.format(boxed_post())), None, want, gone) == ["box_not_live"]
+
+
+# ---------- rollback ----------
+
+def _saved(tmp_path):
+    """A post the engine edited (rel added) in run 2026-11-30, with its box registered."""
+    raw = boxed_post()
+    run_fix(tmp_path, raw, live({"visitor": lambda: WP.store[URL], "busted": None}))
+    registry = tmp_path / "data" / "products" / "boxes.json"
+    products.save_registry({URL: {"site": "example.com", "asins": ["B0AAAA0001", "B0BBBB0001"]}}, registry)
+    return raw, Config("papalex", "www.amazon.com", [SITE]), registry
+
+
+def test_rollback_is_a_dry_run_by_default_then_restores_the_article(tmp_path):
+    raw, cfg, registry = _saved(tmp_path)
+    edited = WP.store[URL]
+    kw = dict(backups=tmp_path / "backups", registry=registry, wp_factory=WP, today="2026-11-30")
+    dry = rollback.rollback(cfg, URL, **kw)
+    assert dry.status == "would_restore" and WP.store[URL] == edited and WP.saves == [7]
+    assert dry.run == "2026-11-30" and "not restored" in dry.detail
+    done = rollback.rollback(cfg, URL, run="2026-11-30", apply=True, **kw)
+    assert done.status == "restored" and WP.store[URL] == t.remove_box(raw)[0] and WP.saves == [7, 7]
+    assert FAKE_NAME not in WP.store[URL] and "ace-box" not in WP.store[URL]  # no marker left in the post
+    assert products.load_registry(registry) == {}  # the engine will place a fresh box
+    record = saves.latest(tmp_path / "data" / "products" / "saved-fingerprints.json", URL)
+    assert record["saves"][-1]["run"] == "rollback-2026-11-30" and record["saves"][-1]["sha"] == saves.fingerprint(WP.store[URL])
+    assert rollback.rollback(cfg, URL, run="2026-11-30", **kw).status == "nothing_to_restore"
+
+
+def test_rollback_refuses_when_it_cannot_be_sure(tmp_path):
+    raw, cfg, registry = _saved(tmp_path)
+    kw = dict(backups=tmp_path / "backups", registry=registry, wp_factory=WP)
+    assert rollback.rollback(cfg, "https://example.com/other/", **kw).status == "refused_no_record"
+    assert rollback.rollback(cfg, URL, run="2026-01-01", **kw).status == "refused_no_save_in_run"
+
+    WP.ids[URL] = 8  # another post now lives at this URL
+    assert rollback.rollback(cfg, URL, apply=True, **kw).status == "refused_post_id_mismatch"
+    WP.ids[URL] = 7
+
+    saved = WP.store[URL]
+    WP.store[URL] = saved.replace("Intro words", "Intro words, edited by hand,", 1)  # someone edited after the engine
+    result = rollback.rollback(cfg, URL, apply=True, **kw)
+    assert result.status == "refused_edited_since_save" and result.refused and WP.saves == [7]
+    WP.store[URL] = saved.replace("<p>", "\n<p>", 1)  # whitespace alone is not an edit
+    assert rollback.rollback(cfg, URL, **kw).status == "would_restore"
+
+    (tmp_path / "backups" / "example.com" / "7-2026-11-30.html").unlink()
+    assert rollback.rollback(cfg, URL, apply=True, **kw).status == "refused_no_backup"
+    assert WP.saves == [7] and products.load_registry(registry) != {}
+
+
+def test_rollback_command(tmp_path, monkeypatch, capsys):
+    from ace import cli
+    _saved(tmp_path)
+    (tmp_path / "sites.yaml").write_text("account_tag_prefix: papalex\nsites:\n  - domain: example.com\n    name: Example\n    tags: [papalex-ex-20]\n")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(rollback, "WordPress", WP)
+    edited = WP.store[URL]
+    cli.main(["rollback", "--url", URL])
+    assert "would_restore" in capsys.readouterr().out and WP.store[URL] == edited
+    cli.main(["rollback", "--url", URL, "--run", "2026-11-30", "--apply"])
+    assert "restored" in capsys.readouterr().out and WP.store[URL] != edited
+    with pytest.raises(SystemExit):
+        cli.main(["rollback", "--url", "https://example.com/other/"])

@@ -1,0 +1,131 @@
+"""`ace rollback`: put a post back the way it was before one of the engine's saves.
+
+Safety: a dry run unless apply=True. Refuses when there is no record of an engine save for the
+URL, no backup for the chosen run, the post found in WordPress has another ID, or the post was
+edited by someone else after the engine's last save (its body no longer matches the fingerprint
+recorded then, see ace/saves.py). Only the post body is written; WordPress keeps the current
+version as a revision.
+
+Backups hold the engine's product box only as a marker (no Amazon names or images), so a
+rollback restores the article without that box and never re-renders one. When the backup had a
+box, the URL leaves the box registry: the engine places a fresh box on its next run.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+
+from . import products, saves, transform
+from .config import Config, norm_url
+from .wp import WordPress
+
+try:  # the edit ledger (data/edits.csv) is optional: recorded when the module is present
+    from . import ledger
+except ImportError:  # pragma: no cover - depends on which modules are installed
+    ledger = None
+
+LEDGER = Path("data/edits.csv")
+
+
+@dataclass
+class Result:
+    status: str  # would_restore | restored | nothing_to_restore | save_had_no_effect | refused_*
+    detail: str = ""
+    url: str = ""
+    post_id: int | None = None
+    run: str = ""
+    backup: str = ""
+
+    @property
+    def refused(self) -> bool:
+        return self.status.startswith("refused_")
+
+
+def rollback(
+    cfg: Config, url: str, run: str | None = None, apply: bool = False, backups: Path = Path("backups"),
+    fingerprints: Path | None = None, registry: Path | None = None, wp_factory=WordPress,
+    ledger_path: Path | None = None, today: str | None = None,
+) -> Result:
+    fingerprints = fingerprints or backups.parent / saves.SAVED
+    record = saves.latest(fingerprints, url)
+    if not record or not record.get("saves"):
+        return Result("refused_no_record", f"no engine save is recorded for this URL in {fingerprints}", url)
+    try:
+        site = cfg.site(record["site"])
+    except KeyError:
+        return Result("refused_unknown_site", f"{record['site']} is not in sites.yaml", url)
+    post_id, history = record["post_id"], record["saves"]
+    chosen = [s for s in history if s["run"] == run] if run else history[-1:]
+    if not chosen:
+        runs = ", ".join(dict.fromkeys(s["run"] for s in history))
+        return Result("refused_no_save_in_run", f"the engine did not save this post in run {run} (saves: {runs})", url, post_id)
+    chosen = chosen[0]
+    backup = backups / site.domain / f"{post_id}-{chosen['run']}.html"
+    result = Result("", "", url, post_id, chosen["run"], str(backup))
+    if not backup.exists():
+        result.status, result.detail = "refused_no_backup", f"{backup} does not exist"
+        return result
+    wp = wp_factory(site.domain, site.user_agent)
+    post = wp.find(url)
+    if post is None:
+        result.status, result.detail = "refused_not_in_wordpress", "no published post or page at this URL"
+        return result
+    if post["id"] != post_id:
+        result.status, result.detail = "refused_post_id_mismatch", f"WordPress has post {post['id']} at this URL, the backup is of post {post_id}"
+        return result
+    if saves.fingerprint(post["raw"]) != history[-1]["sha"]:
+        result.status = "refused_edited_since_save"
+        result.detail = f"the post changed after the engine's last save (run {history[-1]['run']}): restore it by hand from WordPress revisions"
+        return result
+    text = backup.read_text()
+    restored = transform.restore_body(text)
+    boxes = transform.backup_box_asins(text)
+    later = list(dict.fromkeys(s["run"] for s in history[history.index(chosen) + 1:] if s["run"] != chosen["run"]))
+    notes = [f"{len(post['raw'])} -> {len(restored)} characters"]
+    if later:
+        notes.append(f"also undoes the engine's later saves ({', '.join(later)})")
+    if boxes:
+        notes.append(f"the product box ({' '.join(','.join(b) for b in boxes)}) is not restored; the engine re-places it")
+    result.detail = "; ".join(notes)
+    if saves.fingerprint(restored) == saves.fingerprint(post["raw"]):
+        result.status = "nothing_to_restore"
+        return result
+    if not apply:
+        result.status = "would_restore"
+        return result
+    stored = wp.save(post["kind"], post["id"], restored)
+    if saves.fingerprint(stored) == saves.fingerprint(post["raw"]):
+        result.status = "save_had_no_effect"
+        return result
+    result.status = "restored"
+    saves.record(fingerprints, url, site.domain, post_id, f"rollback-{chosen['run']}", stored, today=today)
+    if boxes and registry is not None:
+        _forget_box(registry, url)
+    _ledger(ledger_path or backups.parent / LEDGER, site.domain, url, post_id, chosen["run"], boxes, result.detail, today)
+    return result
+
+
+def _forget_box(registry: Path, url: str) -> None:
+    """Take the URL out of the box registry, so the engine treats the page as one to box afresh
+    instead of as a box an editor removed."""
+    from .fixer import locked
+    with locked(registry):
+        reg = products.load_registry(registry)
+        keys = [k for k in reg if norm_url(k) == norm_url(url)]
+        for k in keys:
+            del reg[k]
+        if keys:
+            products.save_registry(reg, registry)
+
+
+def _ledger(path: Path, site: str, url: str, post_id: int, run: str, boxes, detail: str, today: str | None) -> None:
+    if ledger is None:
+        return
+    row = {"date": today or datetime.now(timezone.utc).date().isoformat(), "site": site, "url": url,
+           "post_id": post_id, "change": "rollback", "asins": " ".join(a for b in boxes for a in b),
+           "run": run, "detail": detail}
+    try:
+        ledger.record(path, [row])
+    except Exception as exc:  # the restore is done; a ledger problem must not hide that
+        print(f"rollback saved, but the edit ledger could not be written: {exc}")

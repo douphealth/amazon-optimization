@@ -256,6 +256,22 @@ def cmd_pull(cfg, args) -> None:
         raise SystemExit(f"pull finished with problems in: {', '.join(problems)}")
 
 
+def cmd_rollback(cfg, args) -> None:
+    """Put a post back as it was before an engine save, from backups/ (dry run unless --apply)."""
+    from . import rollback
+    if not args.url:
+        raise SystemExit("rollback needs --url")
+    result = rollback.rollback(cfg, args.url, run=args.run, apply=args.apply, registry=products.REGISTRY,
+                               wp_factory=rollback.WordPress)
+    print(f"{result.status}: {result.url} (post {result.post_id or '?'}, run {result.run or '?'}) {result.detail}".rstrip())
+    if result.backup:
+        print(f"backup: {result.backup}")
+    if result.refused:
+        raise SystemExit(1)
+    if result.status == "would_restore":
+        print("(dry run: nothing was changed; add --apply)")
+
+
 def main(argv=None) -> None:
     parser = argparse.ArgumentParser(prog="ace", description=__doc__)
     parser.add_argument("--config", default="sites.yaml")
@@ -270,6 +286,7 @@ def main(argv=None) -> None:
         ("refresh-boxes", cmd_refresh_boxes, "rebuild product boxes whose products went out of stock or changed (dry run unless --apply)"),
         ("submit", cmd_submit, "send new and changed pages to search engines via IndexNow (dry run unless --apply)"),
         ("site", cmd_site, "build the static dashboard from the latest report"),
+        ("rollback", cmd_rollback, "restore a post from its backup, undoing an engine save (dry run unless --apply)"),
     ]:
         p = sub.add_parser(name, help=help_text)
         p.set_defaults(fn=fn)
@@ -286,6 +303,9 @@ def main(argv=None) -> None:
         p.add_argument("--max-minutes", type=float, help="fix/refresh-boxes: stop taking new pages after this long, so the run can still commit")
         p.add_argument("--rebuild-boxes", action="store_true", help="fix: also rebuild product boxes that are already live")
         p.add_argument("--sources", help="pull: comma-separated subset of gsc,bing,ga4,inspect (default: all)")
+    rollback_parser = sub.choices["rollback"]
+    rollback_parser.add_argument("--url", help="rollback: the post's public URL")
+    rollback_parser.add_argument("--run", help="rollback: the run (report folder name) whose save to undo; default: the latest")
     args = parser.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(line_buffering=True)  # progress shows up live in CI logs

@@ -340,6 +340,20 @@ def _ci_alert_flags(choices) -> None:
     a.add_argument("--runs", help="alerts: JSON of recent workflow runs from `gh api` (optional, for the schedule check)")
     a.add_argument("--health-in", type=Path, default=Path("data/health.json"))
     a.add_argument("--alerts-out", type=Path, default=Path("data/alerts.json"))
+def cmd_rollback(cfg, args) -> None:
+    """Put a post back as it was before an engine save, from backups/ (dry run unless --apply)."""
+    from . import rollback
+    if not args.url:
+        raise SystemExit("rollback needs --url")
+    result = rollback.rollback(cfg, args.url, run=args.run, apply=args.apply, registry=products.REGISTRY,
+                               wp_factory=rollback.WordPress)
+    print(f"{result.status}: {result.url} (post {result.post_id or '?'}, run {result.run or '?'}) {result.detail}".rstrip())
+    if result.backup:
+        print(f"backup: {result.backup}")
+    if result.refused:
+        raise SystemExit(1)
+    if result.status == "would_restore":
+        print("(dry run: nothing was changed; add --apply)")
 
 
 def main(argv=None) -> None:
@@ -358,6 +372,7 @@ def main(argv=None) -> None:
         ("site", cmd_site, "build the static dashboard from the latest report"),
         ("health", cmd_health, "record what this workflow run really did (data/health.json)"),
         ("alerts", cmd_alerts, "compute alerts (data/alerts.json); --publish mirrors them as GitHub Issues"),
+        ("rollback", cmd_rollback, "restore a post from its backup, undoing an engine save (dry run unless --apply)"),
     ]:
         p = sub.add_parser(name, help=help_text)
         p.set_defaults(fn=fn)
@@ -375,6 +390,9 @@ def main(argv=None) -> None:
         p.add_argument("--rebuild-boxes", action="store_true", help="fix: also rebuild product boxes that are already live")
         p.add_argument("--sources", help="pull: comma-separated subset of gsc,bing,ga4,inspect (default: all)")
     _ci_alert_flags(sub.choices)
+    rollback_parser = sub.choices["rollback"]
+    rollback_parser.add_argument("--url", help="rollback: the post's public URL")
+    rollback_parser.add_argument("--run", help="rollback: the run (report folder name) whose save to undo; default: the latest")
     args = parser.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(line_buffering=True)  # progress shows up live in CI logs

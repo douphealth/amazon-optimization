@@ -115,6 +115,17 @@ page and `webmarketingbooks.com` now shows an unrelated business.
 
 - It edits only the post body, keeps a copy in `backups/<site>/<post id>-<date>.html` (committed, by the weekly run too), relies on WordPress
   revisions for rollback, and re-audits the live page after every save.
+- Anchors are read with a tolerant tag scanner (`ace/htmlscan.py`): quoted `>`, `data-href`, unquoted or
+  duplicate `rel`, self-closing anchors, comments, scripts and shortcode attributes are handled, and blocks
+  other plugins own (`wp:vendor/name`) are left alone (`skipped_dynamic_block`).
+- A backup never holds the engine's product box (Amazon names and images): it is replaced by
+  `<!-- ace-box asins="A,B" removed-from-backup -->`. What each save stored is fingerprinted in
+  `data/products/saved-fingerprints.json`.
+- Verification checks the page visitors get (for a box: its `data-asins`), then a cache-busted copy:
+  `live_stale_cache` means only the busted copy shows the change, `live_unverified` that the page did not load.
+- `python -m ace rollback --url URL [--run DATE] [--apply]` restores the backup (without the box; the engine
+  places a fresh one). Dry run by default; it refuses when the backup is missing, the post ID differs, or the
+  post was edited after the engine's save.
 - `auto_fix` in `sites.yaml` lists the fixes it may make. Today that is `rel`, `blocked` and `box`.
   `tags` and `disclosure` are off: by decision on 2026-11-26 the render-time snippets above own
   tracking IDs and disclosures, and this engine owns boxes, link attributes and blocked products.

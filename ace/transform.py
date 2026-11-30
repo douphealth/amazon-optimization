@@ -9,12 +9,9 @@ import html as htmllib
 import re
 from urllib.parse import quote_plus
 
-from .page import DISCLOSURE, GENERIC_ANCHOR, classify
+from . import htmlscan
+from .page import AFFILIATE_NOTICE, GENERIC_ANCHOR, classify
 
-A_OPEN = re.compile(r"<a\b[^>]*>", re.I | re.S)
-ANCHOR = re.compile(r"(<a\b[^>]*>)(.*?)(</a>)", re.I | re.S)
-HREF = re.compile(r"""(\bhref\s*=\s*)(["'])(.*?)\2""", re.I | re.S)
-REL = re.compile(r"""(\s+rel\s*=\s*)(["'])(.*?)\2""", re.I | re.S)
 TAG_PARAM = re.compile(r"((?:[?&]|&amp;)tag=)[^&#\s\"']*", re.I)
 FIRST_H2 = re.compile(r"<h2\b", re.I)
 FIRST_P_END = re.compile(r"</p\s*>", re.I)
@@ -34,89 +31,131 @@ def set_tag(href: str, tag: str) -> str:
     return f"{base}{joiner}tag={tag}{hash_sep}{fragment}"
 
 
-def _amazon_link(open_tag: str, allow_short: bool = False):
-    """Return (href match, Link) if the <a ...> tag points at Amazon, else None.
-    amzn.to short links only count when allow_short is set: their tag cannot be read or edited."""
-    m = HREF.search(open_tag)
-    if not m:
+def _amazon_link(tag: htmlscan.StartTag, allow_short: bool = False):
+    """Return (href attribute, Link) if the <a ...> tag points at Amazon, else None.
+    amzn.to short links only count when allow_short is set: their tag cannot be read or edited.
+    Only the real `href` counts (not `data-href`), and only the first one, as in a browser."""
+    href = tag.attr("href")
+    if href is None or href.value is None:
         return None
-    link = classify(htmllib.unescape(m.group(3)))
+    link = classify(htmllib.unescape(href.value))
     if link is None or (link.kind == "short" and not allow_short):
         return None
-    return m, link
+    return href, link
 
 
-def fix_tags(html: str, site_tag: str, allowed: list[str], prefix: str) -> tuple[str, int]:
+def _set_value(html: str, attr: htmlscan.Attr, value: str) -> tuple[int, int, str]:
+    """An edit that gives `attr` a new value, keeping its quotes. An unquoted (or bare) attribute
+    is rewritten with double quotes, since the new value may hold characters it cannot."""
+    if attr.quote and attr.quote not in value:
+        return attr.vstart, attr.vend, value
+    name = html[attr.start:attr.start + len(attr.name)]
+    return attr.start, attr.end, f'{name}="{value.replace(chr(34), "&quot;")}"'
+
+
+def _splice(html: str, edits: list[tuple[int, int, str]]) -> str:
+    """Apply non-overlapping (start, end, text) edits. Bytes outside them are kept as they are."""
+    for start, end, text in sorted(edits, reverse=True):
+        html = html[:start] + text + html[end:]
+    return html
+
+
+def _skip_dynamic(tag: htmlscan.StartTag, stats) -> bool:
+    """True (and counted) when the tag sits in a block another plugin owns: leave it alone."""
+    if not tag.in_foreign_block:
+        return False
+    if stats is not None:
+        stats["skipped_dynamic_block"] += 1
+    return True
+
+
+def fix_tags(html: str, site_tag: str, allowed: list[str], prefix: str, stats=None) -> tuple[str, int]:
     """Add the site's tracking ID to untagged Amazon links, and replace other IDs from the same
     Associates account. Tags that do not start with `prefix` belong to someone else: left alone."""
-    changes = 0
-
-    def repl(match: re.Match) -> str:
-        nonlocal changes
-        tag = match.group(0)
+    edits = []
+    for tag in htmlscan.start_tags(html, "a"):
         found = _amazon_link(tag)
         if not found:
-            return tag
-        m, link = found
+            continue
+        href, link = found
         wrong = link.tag and link.tag.startswith(prefix) and link.tag not in allowed
-        if link.tag and not wrong:
-            return tag
-        changes += 1
-        return tag[: m.start(3)] + set_tag(m.group(3), site_tag) + tag[m.end(3):]
-
-    return A_OPEN.sub(repl, html), changes
+        if (link.tag and not wrong) or _skip_dynamic(tag, stats):
+            continue
+        edits.append(_set_value(html, href, set_tag(href.value, site_tag)))
+    return _splice(html, edits), len(edits)
 
 
-def fix_rel(html: str) -> tuple[str, int]:
+REL_WANTED = ("sponsored", "nofollow")
+NEW_REL = ' rel="sponsored nofollow noopener"'
+
+
+def _rel_edits(html: str, tag: htmlscan.StartTag) -> list[tuple[int, int, str]]:
+    """The edits that give one Amazon anchor rel="sponsored nofollow", or [] when it has one.
+
+    An existing rel keeps its tokens and gains the missing ones. When an anchor carries several
+    rel attributes and the first (the one a browser reads) lacks both, they are merged into the
+    first and the others removed, so the anchor never ends up with a duplicate."""
+    rels = tag.all("rel")
+    first = (rels[0].value or "").split() if rels else []
+    if {v.lower() for v in first} & set(REL_WANTED):
+        return []
+    if not rels:
+        if tag.self_closing:  # <a href="..." />: the new attribute goes before the slash
+            at = len(html[:tag.close_at].rstrip())
+            return [(at, tag.close_at, NEW_REL + html[at:tag.close_at])]
+        at = len(html[:tag.end - 1].rstrip())
+        return [(at, tag.end - 1, NEW_REL)]
+    tokens: list[str] = []
+    for attr in rels:
+        for token in (attr.value or "").split():
+            if token.lower() not in {t.lower() for t in tokens}:
+                tokens.append(token)
+    if not {t.lower() for t in tokens} & set(REL_WANTED):
+        tokens += list(REL_WANTED)
+    edits = [_set_value(html, rels[0], " ".join(tokens))]
+    for attr in rels[1:]:
+        at = len(html[:attr.start].rstrip())
+        edits.append((at, attr.end, ""))
+    return edits
+
+
+def fix_rel(html: str, stats=None) -> tuple[str, int]:
     """Give Amazon links rel="sponsored nofollow" when they have neither."""
-    changes = 0
-
-    def repl(match: re.Match) -> str:
-        nonlocal changes
-        tag = match.group(0)
+    edits, changed = [], 0
+    for tag in htmlscan.start_tags(html, "a"):
         if not _amazon_link(tag, allow_short=True):
-            return tag
-        rel = REL.search(tag)
-        values = rel.group(3).split() if rel else []
-        if {"sponsored", "nofollow"} & {v.lower() for v in values}:
-            return tag
-        changes += 1
-        if rel:
-            merged = " ".join(values + ["sponsored", "nofollow"])
-            return tag[: rel.start(3)] + merged + tag[rel.end(3):]
-        return tag[:-1].rstrip() + ' rel="sponsored nofollow noopener">'
-
-    return A_OPEN.sub(repl, html), changes
+            continue
+        tag_edits = _rel_edits(html, tag)
+        if not tag_edits or _skip_dynamic(tag, stats):
+            continue
+        edits += tag_edits
+        changed += 1
+    return _splice(html, edits), changed
 
 
 def replace_blocked(
-    html: str, blocked: dict[str, str | None], marketplace: str, site_tag: str,
+    html: str, blocked: dict[str, str | None], marketplace: str, site_tag: str, stats=None,
 ) -> tuple[str, int, int]:
     """Point links to blocked products at an Amazon search instead.
 
     The search phrase is the link's own text when that is descriptive (so the search matches what
     the reader was promised), else the fallback phrase configured for the product. Image links and
     generic "Shop on Amazon" buttons use the fallback. Returns (html, replaced, left_for_manual_review)."""
-    replaced = manual = 0
-
-    def repl(match: re.Match) -> str:
-        nonlocal replaced, manual
-        open_tag, inner, close = match.groups()
-        found = _amazon_link(open_tag)
-        if not found or found[1].asin not in blocked:
-            return match.group(0)
-        m, link = found
-        text = " ".join(htmllib.unescape(re.sub(r"<[^>]+>", " ", inner)).split())
+    edits, manual = [], 0
+    for tag, inner_start, inner_end, _ in htmlscan.anchors(html):
+        found = _amazon_link(tag)
+        if not found or found[1].asin not in blocked or _skip_dynamic(tag, stats):
+            continue
+        href, link = found
+        text = htmlscan.visible_text(html[inner_start:inner_end])
         descriptive = len(text.split()) >= 2 and len(text) <= 80 and not GENERIC_ANCHOR.match(text)
         query = text if descriptive else blocked[link.asin]
         if not query:
             manual += 1
-            return match.group(0)
-        replaced += 1
+            continue
         url = f"https://{marketplace}/s?k={quote_plus(query)}&amp;tag={link.tag or site_tag}"
-        return open_tag[: m.start(3)] + url + open_tag[m.end(3):] + inner + close
-
-    return ANCHOR.sub(repl, html), replaced, manual
+        edits.append(_set_value(html, href, url))
+    return _splice(html, edits), len(edits), manual
 
 
 BLOCK_COMMENT = re.compile(r"<!--\s*(/?)wp:([a-z0-9/-]+)[^>]*?(/?)-->", re.I)
@@ -154,7 +193,7 @@ def _place(html: str, fragment: str, at: int) -> str | None:
         inside = _open_block(html, at)
         if inside not in (None, "html"):
             return None
-    if inside is None and "<!-- wp:" in html:
+    if inside is None and htmlscan.is_block_post(html):
         fragment = f"<!-- wp:html -->\n{fragment}\n<!-- /wp:html -->"
     return f"{html[:at].rstrip()}\n\n{fragment}\n\n{html[at:].lstrip()}"
 
@@ -186,14 +225,18 @@ def _in_chrome(html: str, at: int) -> bool:
 
 
 def add_disclosure(html: str, site_name: str) -> tuple[str, int]:
-    """Put the Associates disclosure at the top of a post that has none."""
-    if DISCLOSURE.search(html):
+    """Put the Associates disclosure at the top of a post that has none.
+
+    Any plain-language affiliate statement a reader can see counts (the audit's AFFILIATE_NOTICE),
+    so a post never gets a second one; text in comments, scripts or styles does not count. The line
+    goes in as an HTML block only when the block editor really wrote the post."""
+    if AFFILIATE_NOTICE.search(htmlscan.visible_text(html)):
         return html, 0
     line = (
         f'<p class="{DISCLOSURE_CLASS}" style="font-size:14px;color:#555;margin:0 0 16px"><em>As an Amazon '
         f"Associate, {htmllib.escape(site_name)} earns from qualifying purchases.</em></p>"
     )
-    if "<!-- wp:" in html:
+    if htmlscan.is_block_post(html):
         line = f"<!-- wp:html -->\n{line}\n<!-- /wp:html -->"
     return f"{line}\n\n{html}", 1
 
@@ -267,3 +310,39 @@ def insert_box(html: str, box: str) -> tuple[str, int]:
         return html, 0
     placed = _place(html, box.strip(), at)
     return (placed, 1) if placed is not None else (html, 0)
+
+
+# ---------- backups ----------
+
+# The engine's product box holds Amazon's display names and image URLs, which the repository must
+# never store. A backup keeps only a marker with the box's ASINs in its place.
+# The box never nests a <div> (products.render), so the first </div> closes it.
+PRODUCT_BOX = re.compile(r"<div\b[^>]*?\sdata-ace-box=[^>]*>.*?</div>", re.S | re.I)
+BOX_ASINS = re.compile(r'\sdata-asins="([A-Z0-9,]*)"')
+MARKER = r'<!-- ace-box asins="([A-Z0-9,]*)" removed-from-backup -->'
+BOX_MARKER = re.compile(rf"<!-- wp:html -->\s*{MARKER}\s*<!-- /wp:html -->|{MARKER}")
+
+
+def backup_copy(html: str) -> str:
+    """The post body as it may be written to backups/: every engine product box replaced by
+    <!-- ace-box asins="A,B" removed-from-backup -->. Everything else is kept as it was."""
+    def marker(m: re.Match) -> str:
+        asins = BOX_ASINS.search(m.group(0)[: m.group(0).index(">")])
+        return f'<!-- ace-box asins="{asins.group(1) if asins else ""}" removed-from-backup -->'
+    return PRODUCT_BOX.sub(marker, html)
+
+
+def backup_box_asins(backup: str) -> list[list[str]]:
+    """The ASINs of each product box a backup's markers stand for."""
+    found = [m.group(1) if m.group(1) is not None else m.group(2) for m in BOX_MARKER.finditer(backup)]
+    return [[a for a in asins.split(",") if a] for asins in found]
+
+
+def restore_body(backup: str) -> str:
+    """The article from a backup, without the box markers (and the HTML blocks that held only a
+    marker). A rollback never re-renders a box: putting one back is the engine's job."""
+    out = backup
+    while m := BOX_MARKER.search(out):
+        before, after = out[: m.start()].rstrip(), out[m.end():].lstrip()
+        out = f"{before}\n\n{after}" if before and after else before + after
+    return out

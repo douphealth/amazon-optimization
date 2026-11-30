@@ -9,7 +9,7 @@ import html as htmllib
 import re
 from urllib.parse import quote_plus
 
-from . import htmlscan
+from . import affiliates, htmlscan
 from .page import AFFILIATE_NOTICE, GENERIC_ANCHOR, classify
 
 # A query separator as WordPress may store it: &, &amp;, or a numeric reference (&#038;, &#38;, &#x26;).
@@ -134,6 +134,69 @@ def fix_rel(html: str, stats=None) -> tuple[str, int]:
         edits += tag_edits
         changed += 1
     return _splice(html, edits), changed
+
+
+AFFILIATE_REL = affiliates.REL_TOKENS  # sponsored nofollow noopener
+
+
+def _affiliate_rel_edits(html: str, tag: htmlscan.StartTag) -> list[tuple[int, int, str]]:
+    """The edits that merge rel="sponsored nofollow noopener" into one affiliate anchor whose rel
+    (the first one, which a browser reads) lacks "sponsored"; [] when it has it. Existing tokens are
+    kept, missing ones appended, and duplicate rel attributes folded into the first."""
+    rels = tag.all("rel")
+    if affiliates.rel_ok(rels[0].value if rels else ""):
+        return []
+    if not rels:
+        if tag.self_closing:
+            at = len(html[:tag.close_at].rstrip())
+            return [(at, tag.close_at, NEW_REL + html[at:tag.close_at])]
+        at = len(html[:tag.end - 1].rstrip())
+        return [(at, tag.end - 1, NEW_REL)]
+    tokens: list[str] = []
+    for attr in rels:
+        for token in (attr.value or "").split():
+            if token.lower() not in {t.lower() for t in tokens}:
+                tokens.append(token)
+    tokens += [t for t in AFFILIATE_REL if t not in {x.lower() for x in tokens}]
+    edits = [_set_value(html, rels[0], " ".join(tokens))]
+    for attr in rels[1:]:
+        at = len(html[:attr.start].rstrip())
+        edits.append((at, attr.end, ""))
+    return edits
+
+
+def fix_affiliate_rel(html: str, programs: list | None = None, stats=None) -> tuple[str, int]:
+    """Give links to the owner's affiliate programs and to affiliate networks (ClickBank hoplinks
+    included) rel="sponsored nofollow noopener" when they lack "sponsored". Same safety rules as
+    fix_rel: real href only, blocks another plugin owns are left alone."""
+    edits, changed = [], 0
+    for tag in htmlscan.start_tags(html, "a"):
+        href = tag.attr("href")
+        if href is None or not href.value or affiliates.classify(htmllib.unescape(href.value), programs) is None:
+            continue
+        tag_edits = _affiliate_rel_edits(html, tag)
+        if not tag_edits or _skip_dynamic(tag, stats):
+            continue
+        edits += tag_edits
+        changed += 1
+    return _splice(html, edits), changed
+
+
+AFFILIATE_LINE = ("This article contains affiliate links. If you buy through them, {site} may earn a commission at no "
+                  "extra cost to you.")
+
+
+def add_affiliate_disclosure(html: str, site_name: str) -> tuple[str, int]:
+    """Put a general affiliate statement at the top of a post that has no affiliate statement a
+    reader can see (the audit's AFFILIATE_NOTICE), in the style of add_disclosure. Classic posts
+    get the paragraph as is; posts the block editor wrote get it in an HTML block."""
+    if AFFILIATE_NOTICE.search(htmlscan.visible_text(html)):
+        return html, 0
+    line = (f'<p class="{DISCLOSURE_CLASS}" style="font-size:14px;color:#555;margin:0 0 16px"><em>'
+            f"{AFFILIATE_LINE.format(site=htmllib.escape(site_name))}</em></p>")
+    if htmlscan.is_block_post(html):
+        line = f"<!-- wp:html -->\n{line}\n<!-- /wp:html -->"
+    return f"{line}\n\n{html}", 1
 
 
 def replace_blocked(

@@ -359,3 +359,53 @@ def test_discover_refuses_an_audit_without_affiliate_fields_and_keeps_the_last_c
     (old / "audit.json").write_text(json.dumps({"pages": {AMFS: [{"url": f"https://{AMFS}/a/", "status": 200, "affiliate_links": []}]}}))
     inv = aff.discover(cfg, old, PROGRAMS, out=out)
     assert inv["check"]["date"] == "2026-12-01" and inv["pages"] == {}
+
+
+# ---------- disclosure and rel ----------
+
+from ace import transform  # noqa: E402
+
+
+def test_affiliate_disclosure_only_when_no_statement_is_visible():
+    out, n = transform.add_affiliate_disclosure("<p>Body</p>", "A & B")
+    assert n == 1 and out.startswith('<p class="ace-disclosure"') and "A &amp; B may earn a commission at no extra cost to you." in out
+    assert "This article contains affiliate links. If you buy through them," in out
+    assert transform.add_affiliate_disclosure(out, "A & B") == (out, 0)
+    for has in ("<p>As an Amazon Associate, we earn from qualifying purchases.</p>", "<p>This post contains affiliate links.</p>",
+                "<p>We may earn a commission.</p>"):
+        assert transform.add_affiliate_disclosure(has + "<p>x</p>", "S") == (has + "<p>x</p>", 0)
+    hidden = "<!-- contains affiliate links --><p>x</p>"
+    assert transform.add_affiliate_disclosure(hidden, "S")[1] == 1  # a comment is not a statement
+
+
+def test_affiliate_disclosure_is_block_editor_aware():
+    block = "<!-- wp:paragraph --><p>x</p><!-- /wp:paragraph -->"
+    out, n = transform.add_affiliate_disclosure(block, "S")
+    assert n == 1 and out.startswith("<!-- wp:html -->\n<p class=\"ace-disclosure\"") and out.endswith(block)
+    classic, _ = transform.add_affiliate_disclosure("<p>x</p>", "S")
+    assert "wp:html" not in classic
+
+
+@pytest.mark.parametrize("before, after", [
+    ('<a href="https://writesonic.com?via=alexios32">w</a>', '<a href="https://writesonic.com?via=alexios32" rel="sponsored nofollow noopener">w</a>'),
+    ('<a href="https://x.hop.clickbank.net/?tid=GEARUPTOFIT" rel="noopener">b</a>', '<a href="https://x.hop.clickbank.net/?tid=GEARUPTOFIT" rel="noopener sponsored nofollow">b</a>'),
+    ("<a href=https://x.hop.clickbank.net/ rel=nofollow>b</a>", '<a href=https://x.hop.clickbank.net/ rel="nofollow sponsored noopener">b</a>'),
+    ('<a rel="NoFollow" href="https://www.copy.ai?via=alexios" rel="external">c</a>', '<a rel="NoFollow external sponsored noopener" href="https://www.copy.ai?via=alexios">c</a>'),
+    ('<a href="https://jasper.ai?utm_source=partner&amp;fpr=alexios81"/>', '<a href="https://jasper.ai?utm_source=partner&amp;fpr=alexios81" rel="sponsored nofollow noopener"/>'),
+])
+def test_affiliate_rel_is_merged(before, after):
+    out, n = transform.fix_affiliate_rel(before, PROGRAMS)
+    assert (out, n) == (after, 1)
+    assert transform.fix_affiliate_rel(out, PROGRAMS) == (out, 0)
+
+
+@pytest.mark.parametrize("post", [
+    '<a href="https://www.copy.ai?via=alexios" rel="sponsored">c</a>',
+    '<a href="https://impact.com/">network homepage</a>', '<a href="https://www.amazon.com/dp/B000000001?tag=x-20">amazon</a>',
+    '<a data-href="https://writesonic.com?via=alexios32">no real href</a>',
+    '<!-- <a href="https://writesonic.com?via=alexios32">old</a> -->',
+    '[btn url="<a href=\'https://writesonic.com?via=alexios32\'>x</a>"]',
+    '<!-- wp:acme/cta --><a href="https://writesonic.com?via=alexios32">x</a><!-- /wp:acme/cta -->',
+])
+def test_affiliate_rel_leaves_other_links_comments_shortcodes_and_plugin_blocks_alone(post):
+    assert transform.fix_affiliate_rel(post, PROGRAMS) == (post, 0)

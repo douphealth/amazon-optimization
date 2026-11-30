@@ -30,7 +30,7 @@ ISSUE_TEXT = {
     "cloaked_links": "redirect-style links (/go/, /recommends/)",
     "blocked_product": "links to a product listed as wrong or gone in sites.yaml",
     "native_ads_foreign_tag": "Native Shopping Ads widget with a tracking ID that is not this site's (or none)",
-    "onelink_config_mismatch": "loads OneLink with a different ad instance than sites.yaml records",
+    "onelink_config_mismatch": "loads onejs ad instances, none of them the OneLink ad instance sites.yaml records",
     "earning_page_noindexed": "produces Amazon clicks but is set to noindex, so search engines will drop it",
     "low_serp_ctr": "Google shows it but few people click (title/description)",
     "low_bing_ctr": "Bing shows it but few people click (title/description)",
@@ -154,7 +154,7 @@ def _site_block(cfg: Config, rows: list[Row], sitemaps: dict[str, dict[str, list
             block.append(f"- {dupes} URLs are listed in more than one sitemap")
         if with_links and not any(r.page.disclosure for r in ok):
             block.append("- The exact statement \"As an Amazon Associate I earn from qualifying purchases\" was not found on any page. Amazon requires it somewhere on the site")
-        # page.onelink is real OneLink (an adInstanceId), not the Native Shopping Ads loader
+        # OneLink is the ad instance sites.yaml records; other ad instances may be Native Shopping Ads units
         block += onelink.summary_lines(onelink.site_findings(cfg, {site.domain: [r.page for r in rs]}))
         if len(block) > 1:
             details.extend(block + [""])

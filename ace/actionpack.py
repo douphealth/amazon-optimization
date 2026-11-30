@@ -69,7 +69,7 @@ GUIDANCE = {
     "google_verdict_outdated": "Request indexing in Search Console so Google sees the page as it is now.",
     "google_canonical_mismatch": "Make the page's canonical, internal links and sitemap agree on one URL.",
     "bing_crawl_error": "Check the URL loads for Bing (Bing Webmaster Tools > URL Inspection).",
-    "onelink_config_mismatch": "The OneLink script on the page uses a different ad instance than sites.yaml: check which is right in Associates Central.",
+    "onelink_config_mismatch": "The page loads onejs ad instances, none of them the OneLink ad instance in sites.yaml: check in Associates Central which is right, then fix the script or sites.yaml.",
 }
 
 

@@ -34,3 +34,54 @@ def test_native_ads_foreign_tag_is_critical_and_counts_as_to_fix():
     assert site.SEVERITY["onelink_config_mismatch"] == "warning"
     assert {"native_ads_foreign_tag", "onelink_config_mismatch"} <= site.TO_FIX
     assert site.site_stats([{"issues": "native_ads_foreign_tag"}])["to_fix"] == 1
+
+
+# ---------- OneLink vs Native Shopping Ads: all ad instances, real <script> elements only ----------
+
+FILLER = "<p>" + "word " * 120 + "</p>"
+ARTICLE = (f'<article><h1>Best misters</h1>{FILLER}<a href="https://www.amazon.com/dp/B000000001?tag=papalex-ex-20" '
+           f'rel="sponsored">a mister</a>{FILLER}</article>')
+
+
+def _onejs(ad: str) -> str:
+    return (f'<div id="amzn-assoc-ad-{ad}"></div><script async src="//z-na.amazon-adsystem.com/widgets/onejs'
+            f'?MarketPlace=US&amp;adInstanceId={ad}"></script>')
+
+
+def _parsed(body: str):
+    from ace.page import parse
+    page = parse("https://example.com/best-misters/", f"<html><head><title>Best misters</title></head><body>{body}</body></html>")
+    page.status = 200
+    return page
+
+
+def test_ad_unit_before_onelink_is_not_a_config_mismatch():
+    page = _parsed(ARTICLE + _onejs(AD_B) + _onejs(AD_A))  # a Native Shopping Ads unit, then OneLink
+    assert page.onelink_ids == [AD_B, AD_A]
+    assert "onelink_config_mismatch" not in onelink.page_issues(page, SITE, CFG)
+    assert onelink.site_findings(CFG, {"example.com": [page]}) == []
+
+
+def test_ad_unit_only_is_not_reported_as_onelink():
+    page = _parsed(ARTICLE + _onejs(AD_B))
+    open_site = Site(domain="example.com", name="Example", tags=["papalex-ex-20"])
+    found = onelink.site_findings(Config("papalex", "www.amazon.com", [open_site]), {"example.com": [page]})
+    assert [f["code"] for f in found] == ["onelink_not_recorded"]
+    assert "onejs ad instance" in found[0]["short"] and "Native Shopping Ads" in found[0]["body"]
+    assert "OneLink loads" not in found[0]["short"]
+    # with sites.yaml naming the OneLink instance, a page carrying only another instance is flagged
+    assert "onelink_config_mismatch" in onelink.page_issues(page, SITE, CFG)
+
+
+def test_escaped_code_sample_is_not_a_native_ads_widget():
+    sample = ('<pre class="wp-block-code"><code>amzn_assoc_tracking_id = "yourtag-20";\n'
+              '&lt;script src="//z-na.amazon-adsystem.com/widgets/onejs?MarketPlace=US&amp;adInstanceId=x1234567"&gt;'
+              '&lt;/script&gt;</code></pre>')
+    commented = f"<!-- {_onejs(AD_B)} -->"
+    visible = "<p>Load //z-na.amazon-adsystem.com/widgets/onejs?MarketPlace=US then set amzn_assoc_ad_mode = manual.</p>"
+    page = _parsed(ARTICLE + sample + commented + visible)
+    assert not page.native_ads and page.native_ads_tags == []
+    assert not page.onelink and page.onelink_ids == []
+    assert "native_ads_foreign_tag" not in onelink.page_issues(page, SITE, CFG)
+    real = _parsed(ARTICLE + '<script>amzn_assoc_tracking_id = "yourtag-20";</script>')
+    assert real.native_ads and real.native_ads_tags == ["yourtag-20"]

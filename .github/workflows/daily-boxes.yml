@@ -13,7 +13,7 @@ on:
 permissions:
   contents: write   # commit the box registry, the backups and the run record
   issues: write     # open, update and close the ace-alert issues
-  actions: read     # read the weekly audit's recent runs, to notice a missed schedule
+  actions: write    # read the weekly audit's runs, and start it when its schedule was missed
 
 concurrency:
   group: wordpress-writes   # never at the same time as another run that edits posts
@@ -127,3 +127,21 @@ jobs:
           ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
           ARTIFACT: unpushed-work-${{ github.run_id }}
         run: python -m ace alerts --publish --push-failed "$ARTIFACT" --runs "$RUNNER_TEMP/runs.json"
+
+      # GitHub does not guarantee scheduled runs: the Monday schedule has been skipped. When the weekly
+      # run has not finished in 8 days and none is running or queued, start it (it queues behind this job).
+      - name: Start the weekly run if its schedule was missed
+        if: ${{ always() }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(python -m ace watchdog)" != "overdue" ]; then echo "weekly run is on time"; exit 0; fi
+          busy=0
+          for state in in_progress queued; do
+            n=$(gh api "repos/${{ github.repository }}/actions/workflows/weekly-audit.yml/runs?status=$state" --jq '.total_count')
+            busy=$((busy + n))
+          done
+          if [ "$busy" -gt 0 ]; then echo "weekly run overdue, but one is already running or queued"; exit 0; fi
+          gh api -X POST "repos/${{ github.repository }}/actions/workflows/weekly-audit.yml/dispatches" -f ref=main
+          echo "weekly run was overdue: started it"

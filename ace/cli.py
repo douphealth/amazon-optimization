@@ -70,7 +70,7 @@ def _picker(cfg):
     picker = products.Picker(client, products.load_plan(), blocked=set(cfg.blocked_asins), auto_plan=products.load_auto_plan())
     registry = products.load_registry()
     picker.known = set(registry)
-    picker.left_out = {u for u, r in registry.items() if r.get("removed_by_editor")}
+    picker.left_out = {u for u, r in registry.items() if r.get("removed_by_editor") or r.get("withdrawn_by_plan")}
     picker.registered = picker.known - picker.left_out
     return picker
 
@@ -106,7 +106,7 @@ def cmd_refresh_boxes(cfg, args) -> None:
     if picker is None:
         raise SystemExit("refresh-boxes needs Creators API credentials")
     registry = products.load_registry()
-    live_boxes = {u: r for u, r in registry.items() if not r.get("removed_by_editor")}
+    live_boxes = {u: r for u, r in registry.items() if not r.get("removed_by_editor") and not r.get("withdrawn_by_plan")}
     tag_of = lambda rec: (cfg.site(rec["site"]).tags or [cfg.default_tag])[0]
     by_tag: dict[str, set[str]] = {}
     for rec in live_boxes.values():  # ten ASINs per call across all pages, then per page from the cache
@@ -470,6 +470,12 @@ def cmd_plan_new(cfg, args) -> None:
             print(f"  rejected {e['url']}: {'; '.join(e['critic']['reasons'])}")
 
 
+def cmd_watchdog(cfg, args) -> None:
+    """Print "overdue" when the weekly run has not finished in 8 days (the daily job then starts it)."""
+    from . import health
+    print("overdue" if health.weekly_overdue(health._read_json(Path("data/last-run.json"))) else "ok")
+
+
 def cmd_purge(cfg, args) -> None:
     """Purge changed URLs from Cloudflare and verify them on the live page (ace/cdn.py). Without
     --apply it only checks what visitors get now; nothing is purged."""
@@ -561,6 +567,7 @@ def main(argv=None) -> None:
         ("lift", cmd_lift,"measure clicks before and after each ledger edit at 7, 14 and 28 days (data/lift.json)"),
         ("resolve-short", cmd_resolve_short, "resolve amzn.to short links to their product and tracking ID (data/products/shortlinks.json)"),
         ("plan-new", cmd_plan_new, "plan product boxes for pages the reviewed plan does not cover (writes data/products/plan-auto.json)"),
+        ("watchdog", cmd_watchdog, "say whether the weekly run is overdue (the daily job starts it when it is)"),
         ("purge", cmd_purge, "purge changed URLs from Cloudflare and verify the live page (dry run unless --apply)"),
         ("action-pack", cmd_action_pack, "write copy-paste fixes for non-WordPress sites and reviewed SEO copy to data/actionpacks/"),
     ]:

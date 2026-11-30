@@ -51,6 +51,7 @@ class PlanEntry:
     topic: str = ""
     why: str = ""
     picks: tuple[Pick, ...] = ()
+    withdrawn: bool = False  # the reviewed plan took this page's box back: the engine removes its own box
 
 
 @dataclass
@@ -65,7 +66,8 @@ def entry_from_dict(key: str, e: dict) -> PlanEntry:
     picks = tuple(Pick(keywords=p["keywords"], index=p.get("index") or "All",
                        must=tuple(m.lower() for m in p.get("must") or ()), avoid=tuple(a.lower() for a in p.get("avoid") or ()),
                        role=p.get("role") or "") for p in e.get("picks") or [])
-    return PlanEntry(url=e.get("url", key), box=bool(e.get("box")), topic=e.get("topic") or "", why=e.get("why") or "", picks=picks)
+    return PlanEntry(url=e.get("url", key), box=bool(e.get("box")), topic=e.get("topic") or "", why=e.get("why") or "", picks=picks,
+                     withdrawn=bool(e.get("withdrawn")) and not e.get("box"))
 
 
 def load_plan(path: Path = PLAN) -> dict[str, PlanEntry]:
@@ -410,6 +412,11 @@ class Picker:
             if hit:
                 self.plan[key] = hit
         return hit
+
+    def withdrawn(self, url: str) -> bool:
+        """The reviewed plan withdrew this page's box (e.g. a medical topic): take the engine's box down."""
+        e = self.plan.get(norm_url(url))
+        return bool(e and e.withdrawn)
 
     def wants_box(self, url: str, title: str = "") -> bool:
         e = self.entry(url, title)

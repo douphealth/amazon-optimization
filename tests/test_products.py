@@ -539,3 +539,30 @@ def test_a_fragile_site_gets_a_few_edits_per_run(tmp_path, monkeypatch):
     acts = fixer.run(cfg, _rows(site, 5), tmp_path / "r", apply=True, picker=picker(api), registry=tmp_path / "boxes.json",
                      backups=tmp_path / "bk", wp_factory=FakeWP, verify=lambda u, s: Page(url=u, status=200), log=lambda *a: None)
     assert [a.status for a in acts][2:] == ["left_for_next_run_site_limit"] * 3 and slept == [8, 8]
+
+
+def test_a_withdrawn_plan_entry_takes_the_engines_box_down_and_keeps_it_down(tmp_path):
+    from ace import registry_merge
+    site = Site(domain="example.com", name="Example", tags=["ex-20"])
+    cfg = Config(account_tag_prefix="ex", marketplace="www.amazon.com", sites=[site], auto_fix=["box"], default_tag="papalex-20")
+    url = "https://example.com/belly-fat-pills/"
+    plan = {"example.com/belly-fat-pills": products.PlanEntry(url=url, box=False, why="medical topic", withdrawn=True)}
+    api = FakeAPI()
+    pk = products.Picker(api, plan, image_check=lambda u: True, log=lambda *a: None)
+    pk.known = pk.registered = {url}
+    row = Row(site=site, page=Page(url=url, status=200, has_box=True), gsc=None)
+    acts = fixer.plan(cfg, [row], picker=pk)
+    assert [a.fixes for a in acts] == [["box"]]  # registered, yet planned: to take the box down
+    box = products.render(chosen_products(), "x", "Example")
+    post = "<p>" + "w " * 40 + "</p>" + box + "<h2>x</h2>"
+    new, counts = fixer.transform_post(cfg, acts[0], post, pk)
+    assert "ace-quick-picks" not in new and counts["box_withdrawn_by_plan"] == 1 and api.asked == []
+    hand = ('<div class="ace-quick-picks" style="border:1px solid #d6e4d6;border-left:4px solid #2f7d32;background:#f6faf6">'
+            '<p>Hand-written</p></div>')
+    kept, counts = fixer.transform_post(cfg, fixer.Action(row=row, fixes=["box"]), "<p>" + "w " * 40 + "</p>" + hand, pk)
+    assert hand in kept and not counts.get("box_withdrawn_by_plan")  # a hand-written box is never touched
+    # a withdrawal survives a registry merge against a side that only re-checked the box
+    base = {url: {"asins": ["B0X"], "checked": "2026-11-29"}}
+    ours = {url: {"asins": ["B0X"], "checked": "2026-11-29", "withdrawn_by_plan": "2026-11-30"}}
+    theirs = {url: {"asins": ["B0X"], "checked": "2026-11-30"}}
+    assert registry_merge.merge(base, ours, theirs)[url]["withdrawn_by_plan"] == "2026-11-30"

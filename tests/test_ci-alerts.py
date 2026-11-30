@@ -503,7 +503,9 @@ def test_workflows_pin_every_action_by_full_sha():
 
 def test_workflows_permissions():
     for name in WRITERS:
-        assert _wf(name)["permissions"] == {"contents": "write", "issues": "write", "actions": "read"}, name
+        # the daily job may start an overdue weekly run (actions: write); the weekly job only reads runs
+        actions = "write" if name == "daily-boxes.yml" else "read"
+        assert _wf(name)["permissions"] == {"contents": "write", "issues": "write", "actions": actions}, name
     assert _wf("tests.yml")["permissions"] == {"contents": "read"}
 
 

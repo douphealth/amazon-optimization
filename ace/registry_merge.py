@@ -31,6 +31,7 @@ from pathlib import Path
 
 DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 KEEP = "removed_by_editor"
+KEEP_FLAGS = ("removed_by_editor", "withdrawn_by_plan")  # decisions to take a box down are never lost
 BOOKKEEPING = ("checked",)  # written by the daily check (ledger.mark_checked); `run` changes only on a save
 
 
@@ -56,10 +57,11 @@ def _pick(base: dict | None, a: dict, b: dict) -> dict:
         chosen = a  # only a changed it
     else:
         chosen = a if _newest_date(a) > _newest_date(b) else b
-    if not chosen.get(KEEP):
-        flag = a.get(KEEP) or b.get(KEEP)
-        if flag:
-            chosen = {**chosen, KEEP: flag}
+    for key in KEEP_FLAGS:
+        if not chosen.get(key):
+            flag = a.get(key) or b.get(key)
+            if flag:
+                chosen = {**chosen, key: flag}
     return chosen
 
 
@@ -72,7 +74,7 @@ def merge(base: dict, ours: dict, theirs: dict) -> dict:
             out[url] = _pick(was, a, b)
             continue
         present = a if a is not None else b
-        if was is not None and _substance(present) == _substance(was) and not present.get(KEEP):
+        if was is not None and _substance(present) == _substance(was) and not any(present.get(k) for k in KEEP_FLAGS):
             continue  # one side removed it and the other only re-checked it (or did not touch it): a real removal
         out[url] = present  # new on one side, changed on one side, or carries removed_by_editor
     # A URL both sides dropped stays dropped: nothing left to disagree about.

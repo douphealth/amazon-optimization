@@ -221,3 +221,18 @@ def summarize(health: dict) -> str:
     if health["stale_sources"]:
         lines.append(f"stale data: {', '.join(health['stale_sources'])}")
     return "\n".join(lines)
+
+
+def weekly_overdue(record: dict | None, now: datetime | None = None, days: int = 8) -> bool:
+    """True when the weekly run's record (data/last-run.json) is older than `days`, or missing.
+    GitHub does not guarantee scheduled runs (the Monday schedule has been skipped), so the daily
+    job starts the weekly run itself when it is overdue."""
+    now = now or _now()
+    finished = (record or {}).get("finished") or ""
+    try:
+        when = datetime.fromisoformat(finished.replace("Z", "+00:00"))
+    except ValueError:
+        return True
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=timezone.utc)
+    return (now - when).total_seconds() > days * 86400

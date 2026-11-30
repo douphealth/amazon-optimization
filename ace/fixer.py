@@ -87,7 +87,9 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
         elif picker is not None:
             own = any(l.kind == "product" for l in row.page.content_links)
             fresh = row.page.url not in picker.known  # registered boxes are kept current by refresh-boxes
-            if fresh and (picker.wants_box(row.page.url, row.page.h1 or row.page.title) or row.page.has_box or (late and own and clicks >= cfg.box_min_clicks)):
+            if picker.withdrawn(row.page.url) and row.page.url in picker.registered:
+                wanted.append("box")  # the plan took this box back: the box step removes the engine's box
+            elif fresh and (picker.wants_box(row.page.url, row.page.h1 or row.page.title) or row.page.has_box or (late and own and clicks >= cfg.box_min_clicks)):
                 wanted.append("box")
         elif late and clicks >= cfg.box_min_clicks and fixes.box(row, cfg.blocked_asins):
             wanted.append("box")
@@ -124,10 +126,16 @@ def transform_post(cfg: Config, action: Action, raw: str, picker=None) -> tuple[
             # The article's own products, not the ones the engine's box already shows (those are re-picked).
             url, title = action.row.page.url, action.row.page.h1 or action.row.page.title
             current = transform.find_box(html)
+            withdrawn = picker.withdrawn(url)
             editor_removed = url in picker.left_out or (url in picker.registered and not transform.find_box(html, any_box=True))
-            box, chosen = ("", []) if editor_removed else picker.box(
+            box, chosen = ("", []) if editor_removed or withdrawn else picker.box(
                 url, products.own_asins(transform.remove_box(html)[0]), site_tag or cfg.default_tag, site.name, title)
-            if editor_removed:
+            if withdrawn:
+                if current and 'data-ace-box="' in current:  # only ever the engine's own product box
+                    html, _ = transform.remove_box(html)
+                    counts["box_withdrawn_by_plan"] = 1
+                chosen, box = [], ""
+            elif editor_removed:
                 counts["box_removed_by_editor_left_out"] = 1  # someone took the box out: respect that
                 chosen, box = [], ""
                 picker.left_out.add(url)
@@ -149,7 +157,7 @@ def transform_post(cfg: Config, action: Action, raw: str, picker=None) -> tuple[
         else:
             box = fixes.box(action.row, cfg.blocked_asins) or ""
             html, counts["box_added"] = transform.insert_box(html, box)
-    if counts["box_removed_no_product"] and "disclosure" not in action.fixes and _needs_disclosure(html):
+    if (counts["box_removed_no_product"] or counts["box_withdrawn_by_plan"]) and "disclosure" not in action.fixes and _needs_disclosure(html):
         # The removed box carried the page's only Amazon disclosure, and the post still links Amazon.
         if "disclosure" in cfg.auto_fix:
             action.fixes.append("disclosure")
@@ -260,6 +268,12 @@ def run(
                 reg = products.load_registry(registry)
                 if url in reg and not reg[url].get("removed_by_editor"):
                     reg[url]["removed_by_editor"] = out.name
+                    products.save_registry(reg, registry)
+        elif registry is not None and "box_withdrawn_by_plan" in action.detail:
+            with locked(registry):
+                reg = products.load_registry(registry)
+                if url in reg:
+                    reg[url]["withdrawn_by_plan"] = out.name  # kept as a record; refresh and placement skip it
                     products.save_registry(reg, registry)
         elif registry is not None and "box_removed_no_product" in action.detail:
             with locked(registry):

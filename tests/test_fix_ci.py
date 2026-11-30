@@ -455,3 +455,18 @@ def test_purge_from_log_takes_only_pages_visitors_did_not_see(tmp_path, monkeypa
     empty = tmp_path / "none.csv"
     empty.write_text("site,url,post_id,fixes,status,changes,still_failing_on_live_page\n")
     cli.main(["purge", "--from-log", str(empty)])  # nothing stale: returns quietly
+
+
+def test_weekly_watchdog_starts_an_overdue_run_only():
+    from datetime import datetime, timezone
+    from pathlib import Path
+    import yaml
+    from ace import health
+    now = datetime(2026, 12, 10, 4, 0, tzinfo=timezone.utc)
+    assert health.weekly_overdue({"finished": "2026-11-30T14:09:49Z"}, now)        # 9+ days ago
+    assert not health.weekly_overdue({"finished": "2026-12-07T05:40:00Z"}, now)    # 3 days ago
+    assert health.weekly_overdue(None, now) and health.weekly_overdue({"finished": "garbage"}, now)
+    wf = yaml.safe_load((Path(__file__).resolve().parents[1] / ".github/workflows/daily-boxes.yml").read_text())
+    assert wf["permissions"]["actions"] == "write"
+    step = next(s for s in wf["jobs"]["refresh"]["steps"] if s.get("name", "").startswith("Start the weekly run"))
+    assert step.get("continue-on-error") and "watchdog" in step["run"] and "in_progress queued" in step["run"]

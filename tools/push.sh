@@ -7,8 +7,10 @@
 #   1. stages the paths that exist and commits them (nothing to commit: still pushes earlier commits);
 #   2. fetches the remote branch and rebases onto it. data/products/boxes.json is merged by page URL
 #      (ace/registry_merge.py, registered here as the "ace-registry" merge driver; .gitattributes
-#      routes the file to it). Files every run regenerates (run records, health, alerts, pull status)
-#      keep this run's version. Any other conflict stops the attempt;
+#      routes the file to it), data/products/saved-fingerprints.json by URL too ("ace-fingerprints",
+#      `python -m ace.saves merge`), and the append-only data/edits.csv keeps both sides' rows
+#      (git's built-in union merge). Files every run regenerates (run records, health, alerts, pull
+#      status) keep this run's version. Any other conflict stops the attempt;
 #   3. pushes; on failure waits (5 s, 10 s, 20 s, ...) and tries again from step 2;
 #   4. exits non-zero if it could not push, so the job fails and the workflow can upload the
 #      backups and the registry as an artifact instead of losing them.
@@ -34,6 +36,15 @@ regenerated="data/last-run.json data/last-refresh.json data/health.json data/ale
 
 git config merge.ace-registry.name "product-box registry merge by URL"
 git config merge.ace-registry.driver "$python_bin -m ace.registry_merge %O %A %B"
+# saved-fingerprints.json is merged by URL by ace.saves. Registered only when that module has the
+# merge: a driver that does nothing and exits 0 would silently keep one side and lose the other's
+# saves, while without a driver git falls back to its text merge and a conflict stops the push.
+if "$python_bin" -c 'import sys, ace.saves as s; sys.exit(0 if callable(getattr(s, "merge_files", None)) else 1)' >/dev/null 2>&1; then
+  git config merge.ace-fingerprints.name "saved-fingerprints merge by URL"
+  git config merge.ace-fingerprints.driver "$python_bin -m ace.saves merge %O %A %B"
+else
+  git config --unset-all merge.ace-fingerprints.driver >/dev/null 2>&1 || true
+fi
 
 paths=()
 for p in "$@"; do

@@ -226,6 +226,138 @@ def test_fix_step_passes_the_remaining_budget(tmp_path):
     assert args.split()[-2:] == ["--max-minutes", "115"] and "skip=" not in output
 
 
+# ---------- push.sh: edits.csv and saved-fingerprints.json ----------
+
+FAKE_SAVES = '''"""Stand-in for ace.saves with the merge interface `python -m ace.saves merge BASE OURS THEIRS`."""
+import json, sys
+from pathlib import Path
+
+
+def _load(p):
+    text = Path(p).read_text() if Path(p).exists() else ""
+    return json.loads(text) if text.strip() else {}
+
+
+def merge_files(base, ours, theirs):
+    a, b = _load(ours), _load(theirs)
+    out = {**a, **b}
+    for url in set(a) & set(b):
+        out[url] = {**a[url], "saves": a[url]["saves"] + [s for s in b[url]["saves"] if s not in a[url]["saves"]]}
+    Path(ours).write_text(json.dumps(dict(sorted(out.items())), indent=1) + "\\n")
+    return 0
+
+
+if __name__ == "__main__":
+    if sys.argv[1:2] != ["merge"] or len(sys.argv) != 5:
+        sys.exit(2)
+    sys.exit(merge_files(*sys.argv[2:5]))
+'''
+
+
+def _fake_ace(tmp_path, saves_source):
+    """An `ace` package whose `saves` is the stand-in and whose other modules are the real ones."""
+    pkg = tmp_path / "fake" / "ace"
+    pkg.mkdir(parents=True)
+    (pkg / "__init__.py").write_text(f"__path__.append({str(ROOT / 'ace')!r})\n")
+    (pkg / "saves.py").write_text(saves_source)
+    return tmp_path / "fake"
+
+
+def _git(cwd, *args):
+    import os
+    import subprocess
+    env = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.com", "GIT_COMMITTER_NAME": "t",
+           "GIT_COMMITTER_EMAIL": "t@example.com", "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+    return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, check=True, env=env)
+
+
+def _push(cwd, pythonpath, *paths):
+    import os
+    import shutil
+    import subprocess
+    env = {**os.environ, "PUSH_ATTEMPTS": "2", "PUSH_WAIT": "0", "PYTHON": shutil.which("python") or "python",
+           "PYTHONPATH": str(pythonpath), "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.com",
+           "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.com", "GIT_CONFIG_GLOBAL": os.devnull,
+           "GIT_CONFIG_NOSYSTEM": "1"}
+    return subprocess.run(["bash", str(ROOT / "tools" / "push.sh"), "test run", *paths], cwd=cwd, capture_output=True,
+                          text=True, env=env, timeout=120)
+
+
+def _fingerprints(entries):
+    return json.dumps(dict(sorted(entries.items())), indent=1) + "\n"
+
+
+def _save(run):
+    return {"site": "example.com", "post_id": 1, "saves": [{"run": run, "date": "2026-11-30", "sha": "0" * 8, "backup": ""}]}
+
+
+def _remote_and_clones(tmp_path):
+    import shutil
+    import pytest
+    if not shutil.which("git"):
+        pytest.skip("git is not installed")
+    remote = tmp_path / "remote.git"
+    _git(tmp_path, "init", "-q", "--bare", "-b", "main", str(remote))
+    seed = tmp_path / "seed"
+    _git(tmp_path, "clone", "-q", str(remote), str(seed))
+    _git(seed, "checkout", "-q", "-b", "main")
+    (seed / "data" / "products").mkdir(parents=True)
+    shutil.copy(ROOT / ".gitattributes", seed / ".gitattributes")
+    (seed / "data" / "edits.csv").write_text("date,site,url,run\n2026-11-23,example.com,https://example.com/a/,2026-11-23\n")
+    (seed / "data" / "products" / "saved-fingerprints.json").write_text(_fingerprints({"https://example.com/a/": _save("2026-11-23")}))
+    _git(seed, "add", "-A")
+    _git(seed, "commit", "-q", "-m", "seed")
+    _git(seed, "push", "-q", "origin", "main")
+    clones = []
+    for name in ("one", "two"):
+        _git(tmp_path, "clone", "-q", str(remote), str(tmp_path / name))
+        clones.append(tmp_path / name)
+    return remote, clones
+
+
+def test_push_helper_merges_concurrent_ledger_rows_and_fingerprints(tmp_path):
+    remote, (one, two) = _remote_and_clones(tmp_path)
+    fake = _fake_ace(tmp_path, FAKE_SAVES)
+    for clone, url in ((one, "https://example.com/b/"), (two, "https://example.com/c/")):
+        with (clone / "data" / "edits.csv").open("a") as f:  # ledger.py appends at the end
+            f.write(f"2026-11-30,example.com,{url},{clone.name}\n")
+        path = clone / "data" / "products" / "saved-fingerprints.json"
+        path.write_text(_fingerprints({**json.loads(path.read_text()), url: _save(clone.name)}))
+    assert _push(one, fake, "data").returncode == 0
+    second = _push(two, fake, "data")  # a working session pushed first: adjacent appends, neighbouring keys
+    assert second.returncode == 0, second.stderr
+    check = tmp_path / "check"
+    _git(tmp_path, "clone", "-q", str(remote), str(check))
+    rows = (check / "data" / "edits.csv").read_text().splitlines()
+    assert rows[0] == "date,site,url,run" and len(rows) == 4
+    assert {r.split(",")[2] for r in rows[1:]} == {"https://example.com/a/", "https://example.com/b/", "https://example.com/c/"}
+    saved = json.loads((check / "data" / "products" / "saved-fingerprints.json").read_text())
+    assert set(saved) == {"https://example.com/a/", "https://example.com/b/", "https://example.com/c/"}
+
+
+def test_push_helper_never_registers_a_fingerprints_driver_that_cannot_merge(tmp_path):
+    remote, (one, two) = _remote_and_clones(tmp_path)
+    fake = _fake_ace(tmp_path, '"""ace.saves without a merge: `python -m ace.saves merge ...` would exit 0 and do nothing."""\n')
+    _git(two, "config", "merge.ace-fingerprints.driver", "python -m ace.saves merge %O %A %B")  # as a workflow does
+    for clone, url in ((one, "https://example.com/b/"), (two, "https://example.com/c/")):
+        path = clone / "data" / "products" / "saved-fingerprints.json"
+        path.write_text(_fingerprints({**json.loads(path.read_text()), url: _save(clone.name)}))
+    assert _push(one, fake, "data").returncode == 0
+    second = _push(two, fake, "data")
+    assert second.returncode != 0 and "cannot merge data/products/saved-fingerprints.json" in second.stderr
+
+
+def test_write_workflows_register_the_fingerprints_driver():
+    import yaml
+    for name in ("weekly-audit.yml", "daily-boxes.yml"):
+        steps = yaml.safe_load((ROOT / ".github" / "workflows" / name).read_text())["jobs"]
+        runs = "\n".join(s.get("run", "") for job in steps.values() for s in job["steps"])
+        assert 'merge.ace-fingerprints.driver "python -m ace.saves merge %O %A %B"' in runs, name
+    attributes = (ROOT / ".gitattributes").read_text().splitlines()
+    assert "data/edits.csv merge=union" in attributes
+    assert "data/products/saved-fingerprints.json merge=ace-fingerprints" in attributes
+
+
 def test_record_creators_starts_afresh_for_another_run_and_counts_a_command_once(tmp_path, monkeypatch):
     path = tmp_path / "amazon-breaker.json"
     monkeypatch.setenv("GITHUB_RUN_ID", "1")

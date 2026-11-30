@@ -6,3 +6,9 @@
 #   git config merge.ace-registry.driver "python -m ace.registry_merge %O %A %B"
 # Without the registration git falls back to its normal text merge.
 data/products/boxes.json merge=ace-registry
+# Engine saves to the same post, recorded by URL (ace/saves.py), merged the same way:
+#   git config merge.ace-fingerprints.name "saved-fingerprints merge by URL"
+#   git config merge.ace-fingerprints.driver "python -m ace.saves merge %O %A %B"
+data/products/saved-fingerprints.json merge=ace-fingerprints
+# The edit ledger only ever gets rows appended: two writers' new rows are both kept.
+data/edits.csv merge=union

@@ -175,6 +175,8 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           git config merge.ace-registry.name "product-box registry merge by URL"
           git config merge.ace-registry.driver "python -m ace.registry_merge %O %A %B"
+          git config merge.ace-fingerprints.name "saved-fingerprints merge by URL"
+          git config merge.ace-fingerprints.driver "python -m ace.saves merge %O %A %B"
           tools/push.sh "Weekly commission audit $(date -u +%F)" reports data backups
 
       - name: Keep the backups and the box registry (push failed)

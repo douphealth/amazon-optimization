@@ -31,6 +31,8 @@ reports/*/audit.json
 /_headers
 /robots.txt
 node_modules/
+# Associates per-item exports name products: only data/associates/summary.json is committed
+data/associates/raw/
 # Amazon product data: cached for a day at most, never published
 data/amazon/
 *.lock

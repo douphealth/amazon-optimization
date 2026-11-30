@@ -501,3 +501,160 @@ def test_weekly_workflow_measures_lift_after_the_pull_and_before_alerts():
     assert lift_step["run"].strip() == "python -m ace lift" and lift_step["continue-on-error"] is True
     assert ids.index("pull") < ids.index("lift") < ids.index("Publish alerts")
     assert "env" not in lift_step  # no secret needed
+
+
+# ---------- Associates ingestion ----------
+
+PRODUCT_TITLES = ["SUPER SECRET WIDGET DELUXE 3000", "Hyper Garden Hose Reel Pro", "Mystery Yoga Mat Ultra"]
+
+SUMMARY_EXPORT = ("﻿Fee-Tracking ID Summary Report from 2026-11-01 to 2026-11-30\n\n"
+                  "Tracking ID,Clicks,Items Ordered,Items Shipped,Revenue($),Total Earnings($)\n"
+                  'papalex-ph-20,"1,200",10,9,"$1,050.00",$45.50\n'
+                  "papalex-gutf-20,100,4,4,$60.00,$0.00\n"
+                  'Total,"1,300",14,13,"$1,110.00",$45.50\n')
+
+EARNINGS_TSV = ("Fee-Earnings report from 11/01/2026 to 11/30/2026\n"
+                "Category\tName\tASIN\tSeller\tTracking ID\tDate Shipped\tPrice($)\tItems Shipped\tReturns\tRevenue($)\tAd Fees($)\tDevice Type Group\n"
+                f"Home\t{PRODUCT_TITLES[0]}\tB0TESTAAAA\tAmazon\tpapalex-mdg-20\t11/05/2026\t$25.00\t1\t0\t$25.00\t$1.00\tDESKTOP\n"
+                f"Garden\t{PRODUCT_TITLES[1]}\tB0TESTBBBB\tAmazon\tpapalex-mdg-20\t11/05/2026\t$1,200.00\t2\t0\t$2,400.00\t$72.00\tPHONE\n"
+                f"Sports\t{PRODUCT_TITLES[2]}\tB0TESTCCCC\tAmazon\t\t11/06/2026\t$30.00\t1\t0\t$30.00\t$0.90\tPHONE\n"
+                f"Sports\t{PRODUCT_TITLES[2]}\tB0TESTCCCC\tAmazon\tpapalex-mdg-20\tnot a date\t$30.00\t1\t0\t$30.00\t$0.90\tPHONE\n"
+                "Total\t\t\t\t\t\t\t3\t0\t$2,425.00\t$73.00\t\n")
+
+ORDERS_CSV = ("Fee-Orders report 2026-11-01 - 2026-11-30\n"
+              "Category,Name,ASIN,Date,Qty,Price($),Link Type,Tag,Indirect Sales,Device Type Group\n"
+              f"Home,{PRODUCT_TITLES[0]},B0TESTAAAA,2026-11-03,2,$25.00,Text,papalex-mdg-20,No,DESKTOP\n"
+              f'Garden,"{PRODUCT_TITLES[1]}, 50ft",B0TESTBBBB,2026-11-04,1,"$1,200.00",Image,papalex-mdg-20,No,PHONE\n')
+
+DAILY_CSV = ("Fee-DailyTrends report for papalex-ph-20 from 2026-11-01 to 2026-11-03\n"
+             "Date,Clicks,Items Ordered (Amazon),Items Ordered (3rd Party),Total Items Ordered,Conversion\n"
+             "2026-11-01,10,1,0,1,10%\n2026-11-02,20,0,1,1,5%\n2026-11-03,30,2,0,2,6.7%\n")
+DAILY_OVERLAP = ("Fee-DailyTrends report for papalex-ph-20 from 2026-11-03 to 2026-11-04\n"
+                 "Date,Clicks,Items Ordered (Amazon),Items Ordered (3rd Party),Total Items Ordered,Conversion\n"
+                 "2026-11-03,30,2,0,2,6.7%\n2026-11-04,5,0,0,0,0%\n")
+
+
+def test_associates_tracking_summary_bom_thousands_currency_and_total_row(tmp_path):
+    from ace import associates
+    (tmp_path / "tracking.csv").write_text(SUMMARY_EXPORT, encoding="utf-8")
+    summary = associates.ingest(tmp_path, now=datetime(2026, 12, 1, tzinfo=timezone.utc))
+    ph = summary["tags"]["papalex-ph-20"]
+    assert (ph["clicks"], ph["items_shipped"], ph["earnings"], ph["revenue"]) == (1200, 9, 45.5, 1050)
+    assert (ph["period_start"], ph["period_end"]) == ("2026-11-01", "2026-11-30")
+    assert "Total" not in summary["tags"] and summary["validation"]["rows_skipped"] == {"total row": 1}
+    [f] = summary["validation"]["files"]
+    assert f["report_type"] == "tracking_summary" and f["rows_read"] == 3 and f["rows_used"] == 2
+    assert (tmp_path / "tracking.csv").exists()  # an aggregate export may stay where it is
+    assert json.loads((tmp_path / "summary.json").read_text())["tags"]["papalex-gutf-20"]["earnings"] == 0
+
+
+def test_associates_duplicate_exports_count_once(tmp_path):
+    from ace import associates
+    (tmp_path / "tracking.csv").write_text(SUMMARY_EXPORT)
+    (tmp_path / "tracking (1).csv").write_text(SUMMARY_EXPORT)  # the same download twice
+    (tmp_path / "daily-a.csv").write_text(DAILY_CSV)
+    (tmp_path / "daily-b.csv").write_text(DAILY_OVERLAP)  # 2026-11-03 is in both
+    summary = associates.ingest(tmp_path)
+    assert summary["tags"]["papalex-ph-20"]["clicks"] == 1200  # the summary is preferred and counted once
+    daily = [r for r in summary["records"] if r["report_type"] == "daily_trends"]
+    assert [(r["period_start"], r["period_end"], r["clicks"], r["items_ordered"]) for r in daily] == [("2026-11-01", "2026-11-04", 65, 4)]
+    v = summary["validation"]
+    assert v["duplicate_days_dropped"] == 1 and v["overlapping_records_dropped"] == 2  # the second copy, for each of its two tags
+
+
+def test_associates_overlapping_periods_are_not_double_counted(tmp_path):
+    from ace import associates
+    oct_ = SUMMARY_EXPORT.replace("2026-11-01 to 2026-11-30", "2026-10-01 to 2026-10-31")
+    part = SUMMARY_EXPORT.replace("2026-11-01 to 2026-11-30", "2026-10-15 to 2026-11-15")
+    (tmp_path / "oct.csv").write_text(oct_)
+    (tmp_path / "nov.csv").write_text(SUMMARY_EXPORT)
+    (tmp_path / "part.csv").write_text(part)
+    summary = associates.ingest(tmp_path)
+    periods = sorted((r["period_start"], r["period_end"]) for r in summary["records"] if r["tag"] == "papalex-ph-20")
+    assert periods == [("2026-10-01", "2026-10-31"), ("2026-11-01", "2026-11-30")]
+    assert summary["tags"]["papalex-ph-20"]["clicks"] == 2400
+    assert any("overlaps" in n for n in summary["validation"]["notes"])
+
+
+def test_associates_per_item_exports_never_land_in_committed_files(tmp_path):
+    from ace import associates
+    (tmp_path / "Fee-Earnings.tsv").write_text(EARNINGS_TSV)
+    (tmp_path / "orders.csv").write_text(ORDERS_CSV)
+    summary = associates.ingest(tmp_path)
+    mdg = summary["tags"]["papalex-mdg-20"]
+    assert (mdg["earnings"], mdg["items_shipped"], mdg["revenue"], mdg["items_ordered"]) == (73.0, 3, 2425.0, 3)
+    files = {f["file"]: f for f in summary["validation"]["files"]}
+    assert files["Fee-Earnings.tsv"]["report_type"] == "earnings" and files["orders.csv"]["report_type"] == "orders"
+    assert files["Fee-Earnings.tsv"]["rows_skipped"] == {"no tracking ID": 1, "unreadable date": 1, "total row": 1}
+    assert files["Fee-Earnings.tsv"]["moved_to"] == "raw/" and (tmp_path / "raw" / "Fee-Earnings.tsv").exists()
+    # nothing outside raw/ names a product, an ASIN or a price
+    for path in tmp_path.rglob("*"):
+        if path.is_file() and "raw" not in path.relative_to(tmp_path).parts:
+            text = path.read_text()
+            assert not any(t.lower() in text.lower() for t in PRODUCT_TITLES), path
+            assert "B0TEST" not in text and "1,200.00" not in text and '"price"' not in text
+    # a second run reads raw/ and the summary again: same numbers, nothing new outside raw/
+    again = associates.ingest(tmp_path)
+    assert again["tags"]["papalex-mdg-20"] == mdg and sorted(p.name for p in tmp_path.iterdir()) == ["raw", "summary.json"]
+    # summary.json is the durable store: without the exports (raw/ is not committed) the numbers stay
+    import shutil
+    shutil.rmtree(tmp_path / "raw")
+    assert associates.ingest(tmp_path)["tags"]["papalex-mdg-20"] == mdg
+
+
+def test_associates_raw_folder_is_git_ignored():
+    root = Path(__file__).resolve().parent.parent
+    assert "data/associates/raw/" in (root / ".gitignore").read_text().splitlines()
+    committed = [p for p in (root / "data" / "associates").rglob("*") if p.is_file() and "raw" not in p.parts]
+    for path in committed:  # whatever is committed there holds no product-level column
+        text = path.read_text(errors="replace").lower()
+        assert "asin" not in text and "product title" not in text and "\tname\t" not in text
+
+
+def test_associates_header_detection_tsv_utf16_and_unknown_layouts(tmp_path):
+    from ace import associates
+    preamble = "".join(f"note line {i}\n" for i in range(8))
+    (tmp_path / "late-header.csv").write_text(preamble + "Tracking Id,Clicks,Ad Fees\npapalex-ph-20,50,$2.50\n")
+    (tmp_path / "too-late.csv").write_text(preamble + "x\ny\nTracking Id,Clicks,Ad Fees\npapalex-gutf-20,50,$2.50\n")
+    (tmp_path / "utf16.tsv").write_bytes(("Tracking ID\tClicks\tTotal Earnings\npapalex-mg-20\t70\t$7.00\n").encode("utf-16"))
+    (tmp_path / "notes.txt").write_text("just some notes\n")
+    summary = associates.ingest(tmp_path)
+    assert summary["tags"]["papalex-ph-20"]["earnings"] == 2.5 and summary["tags"]["papalex-mg-20"]["clicks"] == 70
+    assert "papalex-gutf-20" not in summary["tags"]
+    files = {f["file"]: f for f in summary["validation"]["files"]}
+    assert files["too-late.csv"]["report_type"] is None and "first 10 lines" in files["too-late.csv"]["note"]
+    assert files["notes.txt"]["report_type"] is None
+    report = associates.validation_report(summary)
+    assert "too-late.csv: not read" in report and "late-header.csv: tracking_summary" in report
+
+
+def test_associates_number_and_date_formats():
+    from ace import associates
+    assert [associates.number(v) for v in ("$1,234.56", "(1.20)", "1.234,56", "-", "", "€ 9,99", "1,234")] == [1234.56, -1.2, 1234.56, 0, 0, 9.99, 1234]
+    assert associates.parse_date("11/30/2026") == date(2026, 11, 30) == associates.parse_date("Nov 30, 2026")
+    assert associates.parse_date("2026-11-30T10:00:00") == date(2026, 11, 30) and associates.parse_date("soon") is None
+    assert associates.dates_in("report from 11-01-2026 to 11-30-2026 (generated 2026-12-01)") == [date(2026, 11, 1), date(2026, 11, 30)]
+
+
+def test_load_associates_returns_tag_stats_from_the_summary(tmp_path):
+    from ace import data
+    (tmp_path / "tracking.csv").write_text(SUMMARY_EXPORT)
+    stats = data.load_associates(tmp_path)
+    assert stats["papalex-ph-20"].clicks == 1200 and stats["papalex-ph-20"].items == 9 and stats["papalex-gutf-20"].epc == 0
+    (tmp_path / "tracking.csv").unlink()
+    assert data.load_associates(tmp_path)["papalex-ph-20"].earnings == 45.5
+
+
+def test_associates_cli_prints_the_validation_report(tmp_path, monkeypatch, capsys):
+    from ace import cli
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "sites.yaml").write_text("account_tag_prefix: papalex\ndefault_tag: papalex-20\nsites:\n"
+                                         "  - domain: example.com\n    tags: [papalex-ph-20]\n")
+    (tmp_path / "data" / "associates").mkdir(parents=True)
+    (tmp_path / "data" / "associates" / "tracking.csv").write_text(SUMMARY_EXPORT)
+    cli.main(["associates"])
+    out = capsys.readouterr().out
+    assert "tracking.csv: tracking_summary 2026-11-01..2026-11-30, 2 of 3 rows used (skipped: 1 total row)" in out
+    assert "not in sites.yaml (left out of earnings per click): papalex-gutf-20" in out
+    assert (tmp_path / "data" / "associates" / "summary.json").exists()
+

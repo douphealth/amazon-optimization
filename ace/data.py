@@ -3,7 +3,7 @@ Associates reports. `ace pull` writes the first three; any of them may also be d
 
 Both readers accept the files as exported by the vendor UI, so no API access is required:
   data/gsc/<domain>/pages.csv         Search Console > Performance > Export > Pages.csv
-  data/associates/*.csv               Associates Central > Reports > Tracking ID summary > Download
+  data/associates/*.csv|tsv           Associates Central > Reports > any report > Download (ace/associates.py)
 """
 from __future__ import annotations
 
@@ -128,35 +128,12 @@ class TagStats:
         return self.earnings / self.clicks if self.clicks else None
 
 
-def load_associates(root: str | Path = "data/associates") -> dict[str, TagStats]:
-    """Sum clicks, items and earnings per tracking ID across every CSV in the folder.
-
-    Column names differ between Associates report types, so columns are matched by keyword
-    and the header row is located by searching for one that mentions both tracking and clicks.
-    """
-    stats: dict[str, TagStats] = {}
-    for path in sorted(Path(root).glob("*.csv")):
-        rows = list(csv.reader(io.StringIO(path.read_text(encoding="utf-8-sig"))))
-        start = next(
-            (i for i, r in enumerate(rows) if _find(r, "tracking") is not None and _find(r, "clicks") is not None),
-            None,
-        )
-        if start is None:
-            continue
-        header = rows[start]
-        c_tag, c_clicks = _find(header, "tracking"), _find(header, "clicks")
-        c_items = _find(header, "items shipped", "shipped items", "ordered items", "items ordered")
-        c_earn = _find(header, "total earnings", "earnings", "ad fees", "commission")
-        for row in rows[start + 1:]:
-            if len(row) <= c_tag or not row[c_tag].strip():
-                continue
-            s = stats.setdefault(row[c_tag].strip(), TagStats())
-            s.clicks += _num(row[c_clicks]) if len(row) > c_clicks else 0
-            if c_items is not None and len(row) > c_items:
-                s.items += _num(row[c_items])
-            if c_earn is not None and len(row) > c_earn:
-                s.earnings += _num(row[c_earn])
-    return stats
+def load_associates(root: str | Path = "data/associates", write: bool = True) -> dict[str, TagStats]:
+    """Clicks, items and earnings per tracking ID from the Associates exports in the folder and
+    data/associates/summary.json (see ace/associates.py: layout detection, Total rows, duplicate
+    exports, and per-item exports moved out of the repository)."""
+    from . import associates
+    return associates.load_tag_stats(Path(root), write=write)
 
 
 def ensure_folders(domains: list[str], root: str | Path = "data") -> None:

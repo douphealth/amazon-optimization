@@ -390,6 +390,18 @@ def cmd_ledger(cfg, args) -> None:
     print(ledger.summary(ledger.load(ledger.EDITS)))
 
 
+def cmd_associates(cfg, args) -> None:
+    """Read the Associates exports in data/associates/ into summary.json and print the validation
+    report. Per-item exports (product titles) are moved into data/associates/raw/ (not committed)."""
+    from . import associates
+    summary = associates.ingest(associates.ROOT)
+    print(associates.validation_report(summary))
+    known = {t for s in cfg.sites for t in s.tags} | ({cfg.default_tag} if cfg.default_tag else set())
+    other = sorted(set(summary.get("tags") or {}) - known - {"(all)"})
+    if other:
+        print(f"not in sites.yaml (left out of earnings per click): {', '.join(other)}")
+
+
 def cmd_lift(cfg, args) -> None:
     """Measure every ledger edit against the per-page weekly series: data/lift.json."""
     from . import lift
@@ -521,7 +533,8 @@ def main(argv=None) -> None:
         ("alerts", cmd_alerts, "compute alerts (data/alerts.json); --publish mirrors them as GitHub Issues"),
         ("rollback", cmd_rollback, "restore a post from its backup, undoing an engine save (dry run unless --apply)"),
         ("ledger", cmd_ledger, "show the edit ledger (data/edits.csv); --backfill adds edits from fix logs and backups"),
-        ("lift", cmd_lift, "measure clicks before and after each ledger edit at 7, 14 and 28 days (data/lift.json)"),
+        ("associates", cmd_associates, "read Associates exports into data/associates/summary.json (aggregates only) and validate them"),
+        ("lift", cmd_lift,"measure clicks before and after each ledger edit at 7, 14 and 28 days (data/lift.json)"),
         ("resolve-short", cmd_resolve_short, "resolve amzn.to short links to their product and tracking ID (data/products/shortlinks.json)"),
         ("plan-new", cmd_plan_new, "plan product boxes for pages the reviewed plan does not cover (writes data/products/plan-auto.json)"),
         ("purge", cmd_purge, "purge changed URLs from Cloudflare and verify the live page (dry run unless --apply)"),

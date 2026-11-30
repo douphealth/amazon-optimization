@@ -112,3 +112,27 @@ def test_removing_the_last_box_adds_nothing_without_amazon_links_or_with_a_state
     assert "ace-disclosure" not in new and not counts["disclosure_added"] and not counts["disclosure_needed"]
 
 
+# ---------- set_tag and &#038; ----------
+
+@pytest.mark.parametrize("href, want", [
+    ("https://www.amazon.com/dp/B0ABCDEFGH?th=1&#038;tag=papalex-other-20",
+     "https://www.amazon.com/dp/B0ABCDEFGH?th=1&#038;tag=papalex-gutf-20"),
+    ("https://www.amazon.com/dp/B0ABCDEFGH?th=1&#038;psc=1",
+     "https://www.amazon.com/dp/B0ABCDEFGH?th=1&#038;psc=1&#038;tag=papalex-gutf-20"),
+    ("https://www.amazon.com/dp/B0ABCDEFGH?th=1&#38;psc=1#reviews",
+     "https://www.amazon.com/dp/B0ABCDEFGH?th=1&#38;psc=1&#38;tag=papalex-gutf-20#reviews"),
+    ("https://www.amazon.com/dp/B0ABCDEFGH?th=1&#x26;tag=old-20&#x26;psc=1",
+     "https://www.amazon.com/dp/B0ABCDEFGH?th=1&#x26;tag=papalex-gutf-20&#x26;psc=1"),
+])
+def test_set_tag_reads_an_encoded_ampersand_as_a_separator_not_a_fragment(href, want):
+    assert transform.set_tag(href, "papalex-gutf-20") == want
+    assert transform.set_tag(want, "papalex-gutf-20") == want
+
+
+def test_fix_tags_keeps_parameters_after_an_encoded_ampersand():
+    html = '<p><a href="https://www.amazon.com/dp/B0ABCDEFGH?th=1&#038;psc=1">x</a></p>'
+    out, n = transform.fix_tags(html, "papalex-gutf-20", ["papalex-gutf-20"], "papalex")
+    assert n == 1 and "?th=1&#038;psc=1&#038;tag=papalex-gutf-20\"" in out and "#038;psc" not in out.split("psc=1")[1]
+    assert transform.fix_tags(out, "papalex-gutf-20", ["papalex-gutf-20"], "papalex") == (out, 0)
+
+

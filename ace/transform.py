@@ -12,7 +12,10 @@ from urllib.parse import quote_plus
 from . import htmlscan
 from .page import AFFILIATE_NOTICE, GENERIC_ANCHOR, classify
 
-TAG_PARAM = re.compile(r"((?:[?&]|&amp;)tag=)[^&#\s\"']*", re.I)
+# A query separator as WordPress may store it: &, &amp;, or a numeric reference (&#038;, &#38;, &#x26;).
+AMP_ENTITY = r"&(?:amp|#0*38|#x0*26);"
+TAG_PARAM = re.compile(rf"((?:[?&]|{AMP_ENTITY})tag=)[^&#\s\"']*", re.I)
+FRAGMENT = re.compile(r"(?<!&)#|(?<=&)#(?![0-9]+;|x[0-9a-f]+;)", re.I)  # a '#' that is not in a character reference
 
 # Insertions are marked with a class name, not an HTML comment: WordPress wraps stand-alone
 # comments in empty paragraphs. The class makes each insertion findable and removable.
@@ -20,13 +23,15 @@ BOX_CLASS, DISCLOSURE_CLASS = "ace-quick-picks", "ace-disclosure"
 
 
 def set_tag(href: str, tag: str) -> str:
-    """Set the tracking tag on a raw href attribute value, keeping its & / &amp; style."""
+    """Set the tracking tag on a raw href attribute value, keeping its & / &amp; / &#038; style."""
     if TAG_PARAM.search(href):
         return TAG_PARAM.sub(lambda m: m.group(1) + tag, href, count=1)
-    base, hash_sep, fragment = href.partition("#")
-    amp = "&" if re.search(r"&(?!amp;)", base) else "&amp;"
-    joiner = "" if base.endswith(("?", "&", "&amp;")) else (amp if "?" in base else "?")
-    return f"{base}{joiner}tag={tag}{hash_sep}{fragment}"
+    cut = FRAGMENT.search(href)
+    base, fragment = (href[:cut.start()], href[cut.start():]) if cut else (href, "")
+    entity = re.search(AMP_ENTITY, base, re.I)
+    amp = "&" if re.search(rf"&(?!{AMP_ENTITY[1:]})", base, re.I) else (entity.group(0) if entity else "&amp;")
+    joiner = "" if re.search(rf"(?:[?&]|{AMP_ENTITY})\Z", base, re.I) else (amp if "?" in base else "?")
+    return f"{base}{joiner}tag={tag}{fragment}"
 
 
 def _amazon_link(tag: htmlscan.StartTag, allow_short: bool = False):

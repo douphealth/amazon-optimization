@@ -1,4 +1,17 @@
 {
+ "affiliatemarketingforsuccess.com/affiliate-marketing/affiliate-marketing-tips-for-beginners": {
+  "site": "affiliatemarketingforsuccess.com",
+  "post_id": 173,
+  "saves": [
+   {
+    "run": "refresh-content-2026-11-30",
+    "date": "2026-11-30",
+    "sha": "63bff5b6e9863fadf5ca2480a46e829aaa1e16d487aff30710da4e3a2cf2745b",
+    "before": "002c48b83305c08b1a088d5f6d6f84b3eb8e9145a1483022aef070363c34dbc5",
+    "backup": "173-refresh-content-2026-11-30.html"
+   }
+  ]
+ },
  "efficientgptprompts.com/anxiety-and-stress-relief-journal-prompts": {
   "site": "efficientgptprompts.com",
   "post_id": 1465,
@@ -87,6 +100,19 @@
     "sha": "6050f4b7ceedc81bbc8d625a8e4886c52fe926d3f3860fdea2426d6d752c3c3a",
     "before": "6bae544d9983ebb32a1b36754cbd03c927dc016a16b13e53fffaa840ccec947e",
     "backup": "backups/frenchyfab.com/193-2026-11-30.html"
+   }
+  ]
+ },
+ "frenchyfab.com/french-bulldog-heat-cycle-guide": {
+  "site": "frenchyfab.com",
+  "post_id": 3544,
+  "saves": [
+   {
+    "run": "refresh-content-2026-11-30",
+    "date": "2026-11-30",
+    "sha": "17011239310a5349b1f1a12d7f50aa0307fd51021fb6d25ca3cd97ebc49886f0",
+    "before": "32e97412dce37e7a22e09d273d71873630988714f5a56e4e45a03a5bf4169061",
+    "backup": "3544-refresh-content-2026-11-30.html"
    }
   ]
  },

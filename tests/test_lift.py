@@ -443,3 +443,61 @@ def test_lift_cli_writes_data_lift_json(tmp_path, monkeypatch):
     cli.main(["lift"])
     out = json.loads((tmp_path / "data" / "lift.json").read_text())
     assert out["edits"][0]["url"] == "https://example.com/a/" and out["edits"][0]["status"] == "pending"
+
+
+# ---------- regression alerts ----------
+
+def _lift_doc():
+    w = {"metric": "search_clicks", "before": 20, "after": 4, "ratio": 0.2, "p": 0.001, "status": "regression"}
+    return {"generated": "2026-12-01T06:00:00+00:00", "data_through": {"gsc": "2026-11-29"}, "edits": [
+        {"url": "https://example.com/a/", "site": "example.com", "date": "2026-11-04", "change": "box_added", "status": "regression",
+         "windows": {"7": w}},
+        {"url": "https://example.com/b/", "site": "example.com", "date": "2026-11-04", "change": "rel_added", "status": "regression",
+         "windows": {"7": w}, "hard_rules": ["noindex"]},
+        {"url": "https://example.com/c/", "site": "example.com", "date": "2026-11-04", "change": "box_added", "status": "no_change",
+         "windows": {}},
+        {"url": "https://other.com/x/", "site": "other.com", "date": "2026-11-04", "change": "box_added", "status": "improved", "windows": {}},
+    ], "cohorts": [{"site": "other.com", "change": "box_added", "n": 12, "status": "regression", "detail": "28 days: 300 -> 150"}]}
+
+
+def test_alerts_raise_one_regression_alert_per_site_with_urls_and_counts_only(tmp_path):
+    from ace import alerts
+    data_root = tmp_path / "data"
+    data_root.mkdir()
+    (data_root / "lift.json").write_text(json.dumps(_lift_doc()))
+    cfg_ = Config("papalex", "www.amazon.com", [Site(domain="example.com", name="E"), Site(domain="other.com", name="O")])
+    now = datetime(2026, 12, 1, 6, 0, tzinfo=timezone.utc)
+    found, checked = alerts.compute(cfg_, reports_root=tmp_path / "reports", data_root=data_root, now=now, workflows=tmp_path)
+    reg = {a.key: a for a in found if a.key.startswith("regression:")}
+    assert set(reg) == {"regression:example.com", "regression:other.com"} and "regression" in checked
+    ex = reg["regression:example.com"]
+    assert ex.severity == "critical" and ex.urls == ["https://example.com/b/", "https://example.com/a/"]  # hard rule first
+    assert "2 page(s)" in ex.body and "turned noindex after the edit: 1" in ex.body and "/c/" not in ex.body
+    assert "box_added" not in ex.body and "rel_added" not in ex.body  # URLs and counts only
+    other = reg["regression:other.com"]
+    assert other.severity == "warning" and other.urls == [] and "12" in other.body and "300" not in other.body
+    safe = alerts.safe_alert(ex, alerts.hosts_for(cfg_))
+    assert safe.body == ex.body and safe.urls == ex.urls  # nothing the public-safety filter has to remove
+
+
+def test_alerts_without_lift_json_leave_regression_issues_alone(tmp_path):
+    from ace import alerts
+    cfg_ = Config("papalex", "www.amazon.com", [Site(domain="example.com", name="E")])
+    now = datetime(2026, 12, 1, 6, 0, tzinfo=timezone.utc)
+    found, checked = alerts.compute(cfg_, reports_root=tmp_path, data_root=tmp_path / "data", now=now, workflows=tmp_path)
+    assert "regression" not in checked and not alerts.in_scope("regression:example.com", checked)
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "lift.json").write_text(json.dumps({**_lift_doc(), "edits": [], "cohorts": []}))
+    found, checked = alerts.compute(cfg_, reports_root=tmp_path, data_root=tmp_path / "data", now=now, workflows=tmp_path)
+    assert alerts.in_scope("regression:example.com", checked) and not [a for a in found if a.key.startswith("regression")]  # clears
+
+
+def test_weekly_workflow_measures_lift_after_the_pull_and_before_alerts():
+    import yaml
+    wf = yaml.safe_load((Path(__file__).resolve().parent.parent / ".github" / "workflows" / "weekly-audit.yml").read_text())
+    steps = [s for job in wf["jobs"].values() for s in job["steps"]]
+    ids = [s.get("id") or s.get("name") for s in steps]
+    lift_step = next(s for s in steps if s.get("id") == "lift")
+    assert lift_step["run"].strip() == "python -m ace lift" and lift_step["continue-on-error"] is True
+    assert ids.index("pull") < ids.index("lift") < ids.index("Publish alerts")
+    assert "env" not in lift_step  # no secret needed

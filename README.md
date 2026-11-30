@@ -73,7 +73,8 @@ password again.
 
 - No Amazon link at all, or the first link sits in the bottom half of the article
 - Links with no tracking tag (earn nothing), with a foreign tag, or with a tracking ID that isn't the site's
-- `amzn.to` short links (the tag can't be audited)
+- `amzn.to` short links, and, once `ace resolve-short` has followed them, short links that lead to
+  Amazon with no tracking ID (`short_link_untagged`) or with an ID that is not the site's (`short_link_foreign_tag`)
 - Pages that only use Amazon search links instead of product links
 - Missing `rel="sponsored"`, missing OneLink script, noindex, wrong canonical, missing meta description
 - With Search Console data: pages Google shows on page 1 that almost nobody clicks
@@ -123,6 +124,13 @@ page and `webmarketingbooks.com` now shows an unrelated business.
   `<!-- place-after: </nav> -->`; the engine never replaces or removes a hand-written box.
 - Logins are WordPress Application Passwords in environment variables named `WP_AUTH_<DOMAIN>`
   (for example `WP_AUTH_PLANTASTICHAVEN_COM="user:xxxx xxxx xxxx xxxx xxxx xxxx"`). Never commit them.
+- Every save is appended to the edit ledger `data/edits.csv` (`date,site,url,post_id,change,asins,run,detail`,
+  one row per kind of change, never rewritten), the dated history lift is measured against.
+  `python -m ace ledger --backfill` adds the edits made before the ledger existed, from every
+  `reports/*/fix-log.csv` and the `backups/` file names, skipping rows already there.
+- `expand_short` (not in `auto_fix`; add it to switch it on) replaces a resolved `amzn.to` link with
+  `https://www.amazon.com/dp/<ASIN>?tag=<the same tag>`, only when that tag is one of the site's own
+  `tags`. Any other short link is left as it is; a tracking ID is never changed.
 
 Changes made to live sites so far (`reports/2026-11-26/fix-log.csv`):
 
@@ -173,7 +181,15 @@ day: a box whose product went out of stock, lost or changed its image, changed i
 blocked is rebuilt by the same rules, or removed if nothing qualifies. A box an editor deleted is
 never put back. During an Amazon outage posts are left exactly as they are, and after three failed
 calls the run stops calling Amazon. `ace fix --rebuild-boxes` re-renders every live box (for a
-design change).
+design change). Each entry records `placed` (the day the live box first went up, kept when it is
+rebuilt) and `checked` (the last day the engine confirmed or rebuilt it).
+
+**Short links.** `python -m ace resolve-short` (weekly, after the crawl) follows each `amzn.to`,
+`amzn.com` and `a.co` link's redirects by hand (at most 6 hops, 10 s each) up to the first Amazon
+address, without loading Amazon's page, and keeps only its ASIN, tag, final host and check date in
+`data/products/shortlinks.json`. Links are checked again after 30 days. If Amazon refuses the
+runner (403, 429, 503) the run stops and keeps the earlier answers. The product behind a short link
+counts as the article's own product when its box is built.
 
 Secrets: `AMAZON_CREATORS_CREDENTIAL_ID` and `AMAZON_CREATORS_CREDENTIAL_SECRET` (Associates
 Central > Tools > Creators API; credential version 3.1 for amazon.com). Amazon allows the API
@@ -188,6 +204,8 @@ python -m ace run --site plantastichaven.com
 python -m ace rank --out reports/2026-11-26   # re-score a saved crawl after adding data (2 seconds)
 python -m ace fix --apply             # save the safe fixes to WordPress
 python -m ace submit --apply          # tell Bing and other engines about new and changed pages
+python -m ace resolve-short           # where each amzn.to link leads (product and tracking ID)
+python -m ace ledger --backfill       # add past edits to data/edits.csv from fix logs and backups
 python -m ace site                    # build the dashboard into dist/
 python -m pytest -q
 ```

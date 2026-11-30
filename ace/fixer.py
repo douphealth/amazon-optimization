@@ -158,7 +158,7 @@ def transform_post(cfg: Config, action: Action, raw: str, picker=None) -> tuple[
     if "disclosure" in action.fixes:
         html, counts["disclosure_added"] = transform.add_disclosure(html, site.name)
     if "expand_short" in action.fixes:
-        html, counts["short_links_expanded"], counts["short_links_left"] = shortlinks.expand(html, site.tags, cfg.marketplace)
+        html, counts["short_links_expanded"], counts["short_links_left"] = shortlinks.expand(html, site.tags, cfg.marketplace, stats=counts)
     return html, +counts
 
 

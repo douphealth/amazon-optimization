@@ -136,3 +136,35 @@ def test_fix_tags_keeps_parameters_after_an_encoded_ampersand():
     assert transform.fix_tags(out, "papalex-gutf-20", ["papalex-gutf-20"], "papalex") == (out, 0)
 
 
+# ---------- short-link expansion respects htmlscan ----------
+
+CACHE = {"https://amzn.to/x": {"status": "resolved", "asin": "B000000001", "tag": "site-20", "final_host": "www.amazon.com"}}
+LONG = "https://www.amazon.com/dp/B000000001?tag=site-20"
+
+
+def test_expand_leaves_foreign_blocks_comments_and_scripts_alone():
+    foreign = '<!-- wp:hermes/box {"x":1} --><div><a href="https://amzn.to/x">Buy</a></div><!-- /wp:hermes/box -->'
+    kadence = ('<!-- wp:kadence/advancedbtn {"btns":[{"link":"https://amzn.to/x"}]} --><a href="https://amzn.to/x">Go</a>'
+               '<!-- /wp:kadence/advancedbtn -->')
+    comment = '<!-- <a href="https://amzn.to/x">old</a> -->'
+    script = '<script>el.href = "https://amzn.to/x"; var a = \'<a href="https://amzn.to/x">\';</script>'
+    ok = '<!-- wp:paragraph --><p><a href="https://amzn.to/x">ok</a></p><!-- /wp:paragraph -->'
+    html = foreign + kadence + comment + script + ok
+    stats = {"skipped_dynamic_block": 0}
+    out, expanded, left = shortlinks.expand(html, ["site-20"], "www.amazon.com", CACHE, stats=stats)
+    assert expanded == 1 and out.count(LONG) == 1
+    assert out == html.replace(ok, ok.replace("https://amzn.to/x", LONG))
+    assert stats["skipped_dynamic_block"] == 2
+
+
+def test_expand_short_in_the_fixer_counts_skipped_dynamic_blocks(monkeypatch):
+    monkeypatch.setattr(shortlinks, "load", lambda path=None: CACHE)
+    site = Site(domain="example.com", name="Example", tags=["site-20"])
+    cfg = Config(account_tag_prefix="site", marketplace="www.amazon.com", sites=[site], auto_fix=["expand_short"])
+    row = Row(site=site, page=Page(url="https://example.com/p/", status=200), gsc=None)
+    html = '<!-- wp:affiliate/button --><a href="https://amzn.to/x">Buy</a><!-- /wp:affiliate/button --><p><a href="https://amzn.to/x">ok</a></p>'
+    new, counts = fixer.transform_post(cfg, fixer.Action(row=row, fixes=["expand_short"]), html)
+    assert counts["short_links_expanded"] == 1 and counts["skipped_dynamic_block"] == 1
+    assert new.startswith('<!-- wp:affiliate/button --><a href="https://amzn.to/x">')
+
+

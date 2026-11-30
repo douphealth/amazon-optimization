@@ -179,7 +179,7 @@ def cmd_fix(cfg, args) -> None:
     actions = fixer.run(cfg, rows, args.out, apply=args.apply, sites=args.site, limit=args.limit,
                         require_login=args.only_with_login, picker=picker,
                         registry=products.REGISTRY if picker else None, max_minutes=args.max_minutes, pause=args.pause,
-                        edits=ledger.EDITS)
+                        edits=ledger.EDITS, only=fixer.BOX_FIXES if urls else None)  # one page (rebuild-box): its box only
     _record_creators(picker.client if picker else None, "fix", args.out)  # for data/health.json
     if picker:
         print(f"Creators API calls: {picker.client.calls}")
@@ -286,7 +286,7 @@ def cmd_withdraw(cfg, args) -> None:
         picker.registered.add(url)  # take down an engine box even when the registry does not list it
         print(f"{url}: plan entry {'set' if args.apply else 'would be set'} to box:false, withdrawn ({entry['why']})")
     actions = fixer.run(cfg, _rows_for_urls(cfg, urls), args.out, apply=args.apply, picker=picker,
-                        registry=products.REGISTRY, pause=args.pause, edits=ledger.EDITS)
+                        registry=products.REGISTRY, pause=args.pause, edits=ledger.EDITS, only=fixer.BOX_FIXES)
     actions = [a for a in actions if "box" in a.fixes]
     print(fixer.summarize(actions))
     _fail_single(actions, urls, "withdraw")

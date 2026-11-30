@@ -368,3 +368,42 @@ def test_skip_files_merge_by_page_and_program(tmp_path):
     assert aff.merge_files(None, a, b) == 0
     merged = json.loads(a.read_text())
     assert [(e["program"], e["date"]) for e in merged] == [("Frase", "2026-12-07"), ("Jasper", "2026-12-09")]
+
+
+# ---------- single-page dashboard actions touch the box only ----------
+
+def test_plan_and_run_take_an_allow_list_of_fixes(tmp_path):
+    url = f"https://{AMFS}/one/"
+    body = "<p>I write with Writesonic every day.</p>"
+    cfg = Config("papalex", "www.amazon.com", [AMFS_SITE], auto_fix=["rel", "box", "disclosure", "affiliate_links", "affiliate_rel"])
+    rows = _rows(cfg, {url: body})
+    assert [a.fixes for a in fixer.plan(cfg, rows, programs=PROGRAMS)] == [["affiliate_links"]]
+    assert fixer.plan(cfg, rows, programs=PROGRAMS, only=fixer.BOX_FIXES) == []
+    FakeWP.store, FakeWP.saved = {url: body}, []
+    assert fixer.run(cfg, rows, tmp_path / "r", apply=True, only=fixer.BOX_FIXES, **_kw(tmp_path)) == [] and FakeWP.saved == []
+    assert fixer.BOX_FIXES == {"box", "disclosure"}
+
+
+@pytest.mark.parametrize("argv", [["withdraw", "--apply", "--url", "https://x.example/p/"], ["fix", "--apply", "--url", "https://x.example/p/"]])
+def test_remove_box_and_rebuild_box_pass_only_the_box_fixes(tmp_path, monkeypatch, argv):
+    from ace import cli, products
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "sites.yaml").write_text((ROOT / "sites.yaml").read_text())
+    seen = {}
+
+    class Picker:
+        plan, registered, known, client = {}, set(), set(), None
+
+    monkeypatch.setattr(cli, "_single_urls", lambda cfg, urls: list(urls or []))
+    monkeypatch.setattr(cli, "_picker", lambda cfg, need_client=True: Picker() if argv[0] == "withdraw" else None)
+    monkeypatch.setattr(cli, "_rows_for_urls", lambda cfg, urls: [])
+    monkeypatch.setattr(cli, "withdraw_in_plan", lambda url, who: {"url": url, "box": False, "withdrawn": True, "why": "w", "picks": [], "topic": ""})
+    monkeypatch.setattr(products, "PLAN", tmp_path / "plan.json")
+    monkeypatch.setattr(cli.fixer, "run", lambda *a, **kw: seen.update(kw) or [])
+    cli.main(argv + ["--out", str(tmp_path / "reports" / "control-1")])
+    assert seen["only"] == fixer.BOX_FIXES
+    seen.clear()
+    if argv[0] == "fix":  # the weekly run (no --url) still plans every auto_fix entry
+        monkeypatch.setattr(cli, "_scored", lambda cfg, args: [])
+        cli.main(["fix", "--out", str(tmp_path / "reports" / "weekly")])
+        assert seen["only"] is None

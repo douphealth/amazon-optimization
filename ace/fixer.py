@@ -41,6 +41,9 @@ from .score import Row, page_issues
 from .wp import NoAccess, WordPress, auth_for
 
 FIXES = ("tags", "rel", "disclosure", "blocked", "box", "affiliate_links", "affiliate_rel")
+# What a single-page dashboard action (remove-box: ace withdraw; rebuild-box: ace fix --url) may
+# change: the box and the Amazon disclosure it may leave behind. Affiliate edits stay in the weekly run.
+BOX_FIXES = frozenset({"box", "disclosure"})
 # The audit issues each fix is expected to clear on the live page.
 CLEARS = {
     "tags": {"untagged_link", "other_site_tag"},
@@ -69,7 +72,8 @@ class Action:
     skip: set = field(default_factory=set)        # programs never to link again on this page (opt-outs)
 
 
-def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=None, programs=None) -> list[Action]:
+def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=None, programs=None,
+         only=None) -> list[Action]:
     """Decide which fixes each audited page needs. Reads only the audit (and the product plan),
     not WordPress or Amazon.
 
@@ -78,7 +82,9 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
 
     With a product picker (Creators API credentials set), a page gets a product box when its
     product plan says so, when it links Amazon products late in the article, or when it already
-    carries a generated box (kept current: dead products replaced, old text boxes upgraded)."""
+    carries a generated box (kept current: dead products replaced, old text boxes upgraded).
+
+    `only`: when given, only these fixes are planned (an allow-list on top of cfg.auto_fix)."""
     programs = affiliates.usable_programs() if programs is None else programs
     actions = []
     for row in rows:
@@ -111,7 +117,7 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
                 wanted.append("box")
         elif late and clicks >= cfg.box_min_clicks and fixes.box(row, cfg.blocked_asins):
             wanted.append("box")
-        wanted = [f for f in wanted if f in cfg.auto_fix]
+        wanted = [f for f in wanted if f in cfg.auto_fix and (only is None or f in only)]
         if wanted:
             actions.append(Action(row=row, fixes=wanted, programs=programs))
     return actions
@@ -204,17 +210,18 @@ def run(
     require_login: bool = False,
     wp_factory=WordPress, verify=verification.live_page, log=print, picker=None, registry: Path | None = None,
     max_minutes: float | None = None, fingerprints: Path | None = None, edits: Path | None = None,
-    programs=None, skip: Path | None = None,
+    programs=None, skip: Path | None = None, only=None,
 ) -> list[Action]:
     """Plan, apply and verify the fixes. With `edits` (the ledger, data/edits.csv), every save is
     appended to it, one row per kind of change. `programs`: the affiliate programs (default:
     data/affiliates/programs.yaml). `skip`: the affiliate opt-outs (default: affiliates/skip.json
     beside the ledger). A program link the ledger says the engine added and the post no longer has
-    (an editor took it out, or a rollback undid it) is recorded there and never linked again."""
+    (an editor took it out, or a rollback undid it) is recorded there and never linked again.
+    `only`: an allow-list of fixes (single-page actions pass BOX_FIXES)."""
     programs = affiliates.usable_programs() if programs is None else programs
     skip = skip or (edits.parent / "affiliates" / "skip.json" if edits is not None else None)
     history: list | None = None  # the ledger's rows, read once, when a page needs them
-    actions = plan(cfg, rows, sites, picker, programs)
+    actions = plan(cfg, rows, sites, picker, programs, only=only)
     if require_login:  # unattended runs: leave sites alone unless their login is configured
         actions = [a for a in actions if auth_for(a.row.site.domain)]
     actions = actions[: limit or None]

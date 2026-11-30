@@ -10,8 +10,11 @@
 #      routes the file to it), data/products/saved-fingerprints.json by URL too ("ace-fingerprints",
 #      `python -m ace.saves merge`), and the append-only data/edits.csv keeps both sides' rows
 #      (git's built-in union merge), data/purge-queue.json by URL ("ace-purge-queue",
-#      `python -m ace.purgequeue merge`). Files every run regenerates (run records, health, alerts, pull
-#      status) keep this run's version. Any other conflict stops the attempt;
+#      `python -m ace.purgequeue merge`), data/affiliates/skip.json (affiliate opt-outs) by page and
+#      program (`python -m ace.affiliates merge`). Files every run regenerates (run records, health,
+#      alerts, pull status, data/affiliates/inventory.json) keep this run's version.
+#      data/affiliates/programs.yaml is only edited by hand (runs never write it). Any other conflict
+#      stops the attempt;
 #   3. pushes; on failure waits (5 s, 10 s, 20 s, ...) and tries again from step 2;
 #   4. exits non-zero if it could not push, so the job fails and the workflow can upload the
 #      backups and the registry as an artifact instead of losing them.
@@ -33,7 +36,7 @@ attempts=${PUSH_ATTEMPTS:-5}
 wait_s=${PUSH_WAIT:-5}
 python_bin=${PYTHON:-python}
 # Files the run writes from scratch every time: on a conflict this run's copy is the truth.
-regenerated="data/last-run.json data/last-refresh.json data/last-control.json data/control-health.json data/health.json data/alerts.json data/pull-status.json data/amazon-breaker.json"
+regenerated="data/last-run.json data/last-refresh.json data/last-control.json data/control-health.json data/health.json data/alerts.json data/pull-status.json data/amazon-breaker.json data/affiliates/inventory.json"
 
 git config merge.ace-registry.name "product-box registry merge by URL"
 git config merge.ace-registry.driver "$python_bin -m ace.registry_merge %O %A %B"
@@ -67,7 +70,19 @@ resolve() {
   conflicted=$(git diff --name-only --diff-filter=U)
   [ -z "$conflicted" ] && return 1
   for f in $conflicted; do
-    if [ "$f" = "data/purge-queue.json" ]; then
+    if [ "$f" = "data/affiliates/skip.json" ]; then
+      local o
+      o=$(mktemp -d)
+      git show ":2:$f" >"$o/upstream" 2>/dev/null || : >"$o/upstream"
+      git show ":3:$f" >"$o/mine" 2>/dev/null || : >"$o/mine"
+      if ! "$python_bin" -m ace.affiliates merge /dev/null "$o/upstream" "$o/mine"; then
+        rm -rf "$o"
+        return 1
+      fi
+      cp "$o/upstream" "$f"
+      rm -rf "$o"
+      git add -- "$f"
+    elif [ "$f" = "data/purge-queue.json" ]; then
       local q
       q=$(mktemp -d)
       git show ":2:$f" >"$q/upstream" 2>/dev/null || : >"$q/upstream"

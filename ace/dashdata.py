@@ -9,6 +9,7 @@ exist and stays exactly as it was when they do not:
     data/edits.csv               the append-only edit ledger (weekly fixes and daily box refreshes)
     data/products/boxes.json     boxes an editor removed (never put back)
     data/actionpacks/<domain>.md copy-paste packs for sites the engine cannot edit
+    data/affiliates/inventory.json  the other affiliate programs: links, pages, status (ace/affiliates.py)
 
 `validate()` runs on every build. A data file that is malformed, too large or carries Amazon
 product content (image URLs, prices beside product IDs, product names) stops the build, so the
@@ -43,7 +44,7 @@ REQUIRED = {"generated": str, "sites": list, "cols": list, "pages": list, "issue
 OPTIONAL = {"previous": str, "repository": str, "auto_fix": list, "trend": dict, "coverage_advice": dict,
             "last_run": dict, "pull_status": dict, "drafts": dict, "boxes": dict, "product_boxes": dict,
             "box_plan": dict, "alerts": dict, "health": dict, "lift": dict, "edits": list,
-            "removed_boxes": dict, "action_packs": list, "last_refresh": dict}
+            "removed_boxes": dict, "action_packs": list, "last_refresh": dict, "affiliates": dict}
 
 
 class DataError(ValueError):
@@ -129,6 +130,14 @@ def validate(data, raw: str | None = None) -> list[str]:
         problems.append("alerts.alerts must be a list")
     if data.get("health") is not None and not isinstance((data["health"].get("run") or {}).get("steps", {}), dict):
         problems.append("health.run.steps must be an object")
+    aff = data.get("affiliates")
+    if aff is not None:
+        if not isinstance(aff.get("programs", []), list) or not isinstance(aff.get("networks", []), list):
+            problems.append("affiliates.programs and affiliates.networks must be lists")
+        elif any(not isinstance(p, dict) or not isinstance(p.get("name"), str) for p in aff.get("programs", []) + aff.get("networks", [])):
+            problems.append("every affiliate program and network needs a name")
+        if not isinstance(aff.get("pages", {}), dict):
+            problems.append("affiliates.pages must be an object")
     if data.get("lift") is not None:
         for key in ("edits", "cohorts"):
             if not isinstance(data["lift"].get(key, []), list):
@@ -261,6 +270,51 @@ def load_edits(path: Path = Path("data/edits.csv")) -> list[dict]:
     out = [{k: _str(r.get(k)) for k in EDIT_FIELDS} for r in rows if isinstance(r, dict) and r.get("url")]
     out.sort(key=lambda r: r["date"], reverse=True)  # stable: same-day rows keep the ledger's order
     return out
+
+
+AFFILIATE_PROGRAM_KEYS = ("name", "domain", "links", "pages", "sites", "missing_sponsored", "mention_pages", "allowed_sites")
+AFFILIATE_NETWORK_KEYS = ("name", "links", "pages", "sites", "missing_sponsored")
+
+
+def load_affiliates(inventory: Path = Path("data/affiliates/inventory.json"),
+                    programs: Path = Path("data/affiliates/programs.yaml")) -> dict | None:
+    """The other affiliate programs for the dashboard: per program its status (programs.yaml, with
+    active/dead from the inventory's last link check), links, pages and sites, links missing rel="sponsored" and pages with a mention to
+    link; per network the same counts; and per page its affiliate links [program, href, rel_ok].
+    Counts, names and hrefs only: the inventory holds no article text. None when neither file exists."""
+    from . import affiliates
+    inv = _json(inventory)
+    try:
+        listed = affiliates.load(programs)
+    except (affiliates.ProgramError, OSError, ValueError) as exc:
+        print(f"dashboard: ignoring {programs}: {exc}")
+        listed = []
+    if not isinstance(inv, dict) and not listed:
+        return None
+    inv = inv if isinstance(inv, dict) else {}
+    counted = {p.get("name"): p for p in inv.get("programs") or [] if isinstance(p, dict)}
+    check = inv.get("check") if isinstance(inv.get("check"), dict) else {}
+    results = check.get("results") if isinstance(check.get("results"), dict) else {}
+    conf = {p.name: p for p in listed}
+    out_programs = []
+    for name in list(conf) or [n for n in counted if n]:
+        c, p = counted.get(name, {}), conf.get(name)
+        entry = {k: c.get(k, 0 if k in ("links", "pages", "missing_sponsored", "mention_pages") else []) for k in AFFILIATE_PROGRAM_KEYS}
+        result = results.get(name)
+        entry.update({"name": _str(name), "domain": p.domain if p else _str(c.get("domain")),
+                      "status": p.status if p else _str(c.get("status")), "checked": p.checked if p else _str(c.get("checked")),
+                      "allowed_sites": list(p.sites) if p else list(entry["allowed_sites"] or []),
+                      "check": _str(result.get("result")) if isinstance(result, dict) else ""})
+        out_programs.append(entry)
+    networks = [{k: n.get(k, 0 if k in ("links", "pages", "missing_sponsored") else []) for k in AFFILIATE_NETWORK_KEYS}
+                for n in inv.get("networks") or [] if isinstance(n, dict) and n.get("name")]
+    pages = {}
+    for url, links in (inv.get("pages") or {}).items():
+        if isinstance(links, list):
+            pages[_str(url)] = [[_str(l[0]), _str(l[1]), bool(l[2])] for l in links if isinstance(l, list) and len(l) >= 3][:40]
+    return {"generated": _str(inv.get("generated")), "checked": _str(check.get("date")), "programs": out_programs,
+            "networks": networks, "pages": pages,
+            "mentions": {_str(u): [_str(n) for n in names] for u, names in (inv.get("mentions") or {}).items() if isinstance(names, list)}}
 
 
 def removed_boxes(registry: Path = Path("data/products/boxes.json")) -> dict:

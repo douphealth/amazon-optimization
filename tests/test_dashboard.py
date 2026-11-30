@@ -81,6 +81,24 @@ def make_repo(root: Path, optional: bool) -> dict:
         (packs / "index.json").write_text(json.dumps({"generated": "2026-11-30"}))
         (root / "sites.yaml").write_text("sites:\n  - domain: example.com\n    onelink:\n      ad_instance_id: abc123\n"
                                          "      regional_tags: {uk: me-21}\n      verified: '2026-11-29'\n")
+        # The other affiliate programs: the reviewed programs file and the inventory (ace/affiliates.py).
+        (data / "affiliates").mkdir()
+        (data / "affiliates" / "programs.yaml").write_text(
+            "programs:\n"
+            "  - {name: Writesonic, domain: writesonic.com, id_param: via, link: 'https://writesonic.com?via=alexios32',\n"
+            "     brand: Writesonic, sites: [example.com], status: active, checked: '2026-11-30'}\n"
+            "  - {name: Frase, domain: frase.io, id_param: via, link: 'https://www.frase.io/?via=alexios70',\n"
+            "     brand: 'Frase(?:\\.io)?', sites: [example.com], status: dead, checked: '2026-12-07'}\n")
+        (data / "affiliates" / "inventory.json").write_text(json.dumps({
+            "generated": "2026-11-30", "source": "reports/2026-11-26/audit.json",
+            "programs": [{"name": "Writesonic", "domain": "writesonic.com", "status": "active", "links": 2, "pages": 1, "sites": ["example.com"],
+                          "ids": {"via=alexios32": 2}, "missing_sponsored": 1, "mention_pages": 1, "allowed_sites": ["example.com"]}],
+            "networks": [{"name": "clickbank", "links": 1, "pages": 1, "sites": ["other.org"], "ids": {"tid=X": 1}, "missing_sponsored": 1}],
+            "pages": {"https://example.com/a/": [["Writesonic", "https://writesonic.com?via=alexios32", True],
+                                                 ["Writesonic", "https://writesonic.com?via=alexios32", False]],
+                      "https://other.org/d/": [["clickbank", "https://x.hop.clickbank.net/?tid=X", False]]},
+            "mentions": {"https://example.com/b/": ["Writesonic"]},
+            "check": {"date": "2026-12-07", "results": {"Writesonic": {"result": "blocked"}, "Frase": {"result": "dead"}}}}))
     (root / "data" / "products" / "boxes.json").write_text(json.dumps(registry))
     cfg = Config(account_tag_prefix="me", marketplace="www.amazon.com", repository="owner/repo", auto_fix=["box"],
                  sites=[Site(domain="example.com", name="Example", tags=["me-20"]), Site(domain="other.org", name="Other")])
@@ -103,7 +121,7 @@ def repo(tmp_path, monkeypatch):
 
 def test_build_without_optional_files_gives_empty_sections(repo):
     data = site.build_data(**repo(optional=False))
-    assert (data["alerts"], data["health"], data["lift"]) == (None, None, None)
+    assert (data["alerts"], data["health"], data["lift"], data["affiliates"]) == (None, None, None, None)
     assert data["edits"] == [] and data["removed_boxes"] == {} and data["action_packs"] == []
     assert all(s["onelink"] == {"checked": False, "pages": 0, "native_ads": 0, "native_ads_tags": [], "config": None} for s in data["sites"])
     assert [f["url"] for f in data["fixes"]] == ["https://example.com/c/"] and data["fixes"][0]["source"] == "weekly"
@@ -127,6 +145,12 @@ def test_build_with_optional_files_loads_every_signal(repo):
     assert (one["checked"], one["pages"], one["native_ads"], one["native_ads_tags"]) == (True, 0, 1, ["me-20"])
     assert one["config"] == {"ad_instance_id": "abc123", "regional_tags": {"uk": "me-21"}, "verified": "2026-11-29"}
     assert data["sites"][1]["onelink"]["config"] is None
+    aff = data["affiliates"]
+    assert [(p["name"], p["status"], p["links"], p["missing_sponsored"], p["mention_pages"], p["check"]) for p in aff["programs"]] == [
+        ("Writesonic", "active", 2, 1, 1, "blocked"), ("Frase", "dead", 0, 0, 0, "dead")]  # programs.yaml decides the list and status
+    assert aff["networks"][0]["name"] == "clickbank" and "ids" not in aff["networks"][0]
+    assert aff["pages"]["https://other.org/d/"] == [["clickbank", "https://x.hop.clickbank.net/?tid=X", False]]
+    assert (aff["generated"], aff["checked"], aff["mentions"]) == ("2026-11-30", "2026-12-07", {"https://example.com/b/": ["Writesonic"]})
     # the daily refresh's change is the page's latest; the weekly one is older
     fix = data["fixes"][0]
     assert (fix["url"], fix["source"], fix["date"], fix["report"]) == ("https://example.com/c/", "daily refresh", "2026-11-27", "refresh-2026-11-27")
@@ -504,7 +528,7 @@ def test_smoke_on_a_data_file_from_before_the_optional_sections(repo, tmp_path):
     _browser()
     out = site.build(tmp_path / "dist", **repo(optional=False))
     data = json.loads((out / "data.json").read_text())
-    for key in ("alerts", "health", "lift", "edits", "removed_boxes", "action_packs", "product_boxes", "box_plan", "trend", "last_run"):
+    for key in ("alerts", "health", "lift", "edits", "removed_boxes", "action_packs", "product_boxes", "box_plan", "trend", "last_run", "affiliates"):
         data.pop(key, None)
     for s in data["sites"]:
         for key in ("onelink", "trend", "sitemaps", "ga_sources", "coverage", "history"):

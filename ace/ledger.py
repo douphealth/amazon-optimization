@@ -7,8 +7,10 @@ ledger is the dated history that measuring lift needs: it is only ever appended 
 
 date    UTC day of the live save (YYYY-MM-DD)
 change  box_added | box_updated | box_removed | rel_added | disclosure_added | blocked_repointed |
-        tags_fixed | short_expanded | restored | rollback | edited (a save whose change was not logged)
+        tags_fixed | short_expanded | affiliate_link_added | affiliate_rel_added | restored | rollback |
+        edited (a save whose change was not logged)
 asins   the product box's ASINs, space-separated (box rows only)
+detail  the fixer status and count; affiliate_link_added rows also name the programs linked
 run     the report folder of the run (reports/<run>/fix-log.csv), or "backup" for rows found only in backups/
 
 `ace ledger --backfill` builds rows for edits made before the ledger existed, from every
@@ -40,6 +42,8 @@ CHANGES = {
     "blocked_links_repointed": "blocked_repointed",
     "tags_fixed": "tags_fixed",
     "short_links_expanded": "short_expanded",
+    "affiliate_links_added": "affiliate_link_added",
+    "affiliate_rel_added": "affiliate_rel_added",
 }
 BOX_CHANGES = {"box_added", "box_updated"}
 # Fixer statuses after a save that reached WordPress. Statuses starting "live_" are saves too
@@ -51,6 +55,7 @@ STATUS_CHANGES = {"restored_old_box": "restored", "box_removed_no_safe_place": "
 DATE = re.compile(r"(\d{4}-\d{2}-\d{2})")
 BACKUP_NAME = re.compile(r"^(\d+)-(\d{4}-\d{2}-\d{2})(?:-(.+))?\.html$")
 ASIN_IN_DETAIL = re.compile(r"\b([0-9A-Z]{10}) \(")
+PROGRAMS_IN_DETAIL = re.compile(r"\|\s*programs: ([^|]+)")
 
 
 def today() -> str:
@@ -94,6 +99,9 @@ def rows_for(site: str, url: str, post_id, status: str, detail: str, run: str, d
             if not change or n <= 0:
                 continue
             note = f"{status}; {key}={n}" + (f"; still failing: {still}" if still else "")
+            linked = PROGRAMS_IN_DETAIL.search(detail or "")
+            if change == "affiliate_link_added" and linked:
+                note += f"; programs: {linked.group(1).strip()}"
             rows.append({**base, "change": change, "asins": " ".join(box_asins) if change in BOX_CHANGES else "", "detail": note})
         if not rows:  # saved, but the log does not say what changed
             rows.append({**base, "change": "edited", "asins": "", "detail": f"{status}; {detail}".strip("; ")[:200]})

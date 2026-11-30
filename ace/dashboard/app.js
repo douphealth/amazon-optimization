@@ -95,6 +95,8 @@ const FIX_LABEL = {
   box: "Adds a product box near the top of pages that have visitors and a late first link.",
   tags: "Adds or corrects the tracking ID on Amazon links.",
   disclosure: "Adds an affiliate disclosure where one is missing.",
+  affiliate_links: "Links the first mention of the owner's other affiliate programs (data/affiliates/programs.yaml), at most 3 programs per post, and adds a general affiliate statement where none is visible.",
+  affiliate_rel: "Marks links to other affiliate programs and networks (ClickBank included) as sponsored (rel attribute).",
 };
 const GROUPS = [["money", "Costs clicks or commission"], ["indexing", "Indexing"], ["search", "Search appearance"]];
 
@@ -110,7 +112,7 @@ const DEFAULTS = {
   generated: "", previous: null, repository: "", repository_public: null, auto_fix: [], box_min_clicks: 1, schedule: "",
   history: [], trend: {}, coverage_advice: {}, last_run: null, pull_status: null, drafts: {}, boxes: {},
   product_boxes: {}, box_plan: {}, sites: [], cols: [], pages: [], issues: {}, attention: [], fixes: [], submissions: [], notes: [],
-  alerts: null, health: null, lift: null, edits: [], removed_boxes: {}, action_packs: [], last_refresh: null,
+  alerts: null, health: null, lift: null, edits: [], removed_boxes: {}, action_packs: [], last_refresh: null, affiliates: null,
 };
 const SITE_DEFAULTS = {
   domain: "", name: "", pages: 0, ok: 0, with_links: 0, links: 0, early: 0, late: 0, to_fix: 0, ga_clicks: 0, issues: {},
@@ -140,6 +142,7 @@ function prepare(data) {
   if (D.alerts) withDefaults(D.alerts, { generated: "", alerts: [] });
   if (D.health) { withDefaults(D.health, { generated: "", run: {}, did_work: true, breaker_tripped: false, stale_sources: [], creators_calls: 0 }); withDefaults(D.health.run, { workflow: "", event: "", steps: {} }); }
   if (D.lift) withDefaults(D.lift, { generated: "", data_through: {}, edits: [], cohorts: [] });
+  if (D.affiliates) withDefaults(D.affiliates, { generated: "", checked: "", programs: [], networks: [], pages: {}, mentions: {} });
   Object.entries(D.issues).forEach(([code, i]) => { const l = String(i.label || code.replace(/_/g, " ")); i.label = l.charAt(0).toUpperCase() + l.slice(1); });
   REGRESS = new Map((D.lift ? D.lift.edits : []).filter(e => e && e.status === "regression").sort((a, b) => String(a.date).localeCompare(String(b.date))).map(e => [e.url, e]));
   P = D.pages.map(row => {
@@ -164,7 +167,7 @@ function prepare(data) {
 const issue = code => D.issues[code] || { label: code.replace(/_/g, " "), severity: "info", action: "", group: "search" };
 const gh = path => (D.repository ? `https://github.com/${D.repository}${path}` : "");
 const slugOf = p => { try { return new URL(p.url).pathname.replace(/^\/|\/$/g, "").replace(/\//g, "__") || "home"; } catch { return "home"; } };
-const FIX_CHANGES = new Set(["box_added", "box_updated", "rel_added", "disclosure_added", "blocked_repointed"]);
+const FIX_CHANGES = new Set(["box_added", "box_updated", "rel_added", "disclosure_added", "blocked_repointed", "affiliate_link_added", "affiliate_rel_added"]);
 const normUrl = u => { try { const x = new URL(u); return x.host.toLowerCase().replace(/^www\./, "") + x.pathname.replace(/\/+$/, ""); } catch { return u; } };
 /* Pages the engine changed: the fix logs, plus the edit ledger (it also records the daily box refresh).
    A page whose newest ledger row (by date, then ledger order) is a rollback made on or after a change
@@ -484,6 +487,33 @@ function onelinkCard(s) {
     </ul>`;
   return card("OneLink and Native Shopping Ads", body, "For information");
 }
+/* The owner's other affiliate programs (data/affiliates/): status from programs.yaml, counts from the inventory. */
+const AFF_STATUS = { active: ["good", "Active"], dead: ["critical", "Dead"], paused: ["info", "Paused"] };
+const hostOf = href => { try { return new URL(href).hostname.replace(/^www\./, ""); } catch { return href; } };
+function affiliatesCard() {
+  const A = D.affiliates;
+  if (!A || (!A.programs.length && !A.networks.length)) return "";
+  const sites = list => (list || []).length ? (list || []).map(d => esc(siteName(d))).join(", ") : `<span class="muted">none yet</span>`;
+  const missing = n => (n ? status("warning", num(n)) : `<span class="muted">0</span>`);
+  const programs = A.programs.map(g => {
+    const [sev, text] = AFF_STATUS[g.status] || ["info", g.status || "Unknown"];
+    const note = g.check === "blocked" ? ` <span class="small muted" ${tipAttr("The last check met a bot wall (HTTP 401, 403 or 429), so the status was left as it was.")}>last check blocked</span>` : "";
+    return `<tr><td><b>${esc(g.name)}</b><div class="small muted">${esc(g.domain)}</div></td><td>${status(sev, text)}${note}</td><td class="n">${num(g.links)}</td><td class="n">${num(g.pages)}</td><td>${sites(g.sites)}</td><td class="n">${missing(g.missing_sponsored)}</td><td class="n">${num(g.mention_pages)}</td></tr>`;
+  }).join("");
+  const networks = A.networks.map(n => `<tr><td><b>${esc(n.name)}</b><div class="small muted">network</div></td><td>${status("info", "Audit only")}</td><td class="n">${num(n.links)}</td><td class="n">${num(n.pages)}</td><td>${sites(n.sites)}</td><td class="n">${missing(n.missing_sponsored)}</td><td class="n">–</td></tr>`).join("");
+  const dead = A.programs.filter(g => g.status === "dead").length, unsponsored = sum([...A.programs, ...A.networks], x => x.missing_sponsored);
+  const lead = `<p class="small muted" style="margin-bottom:10px">${plural(A.programs.length, "program")}${dead ? `, ${plural(dead, "dead link")}` : ""}${unsponsored ? `, ${plural(unsponsored, "link")} without rel=sponsored` : ""}. The engine links the first mention of an active program on the sites each may appear on, and marks program and network links sponsored.</p>`;
+  const right = gh("") ? ext(gh("/blob/main/data/affiliates/programs.yaml"), "programs.yaml", "btn sm") : "";
+  const sub = A.generated ? `Inventory ${day(A.generated, 1)}${A.checked ? ` · links checked ${day(A.checked, 1)}` : ""}` : "Inventory not built yet";
+  return card("Affiliate programs", lead + `<div class="scroll"><table><thead><tr><th>Program</th><th>Status</th><th class="n">Links</th><th class="n">Pages</th><th>On sites</th><th class="n">No sponsored</th><th class="n">To link</th></tr></thead><tbody>${programs}${networks}</tbody></table></div>`, sub, right);
+}
+function affiliateLinks(p) {
+  const A = D.affiliates;
+  const rows = A && Array.isArray(A.pages[p.url]) ? A.pages[p.url] : [], named = A && Array.isArray(A.mentions[p.url]) ? A.mentions[p.url] : [];
+  if (!rows.length && !named.length) return "";
+  const list = rows.length ? `<ul class="links">${rows.map(([name, href, ok]) => `<li><a href="${esc(href)}" target="_blank" rel="noopener sponsored">${esc(name)}</a><span class="chip">${esc(hostOf(href))}</span><span class="sub">${ok ? "rel=sponsored" : status("warning", "No rel=sponsored")}</span></li>`).join("")}</ul>` : "";
+  return `<section><h3>Other affiliate links</h3>${list}${named.length ? `<p class="small muted" style="margin-top:8px">Named but not linked yet: ${esc(named.join(", "))}</p>` : ""}</section>`;
+}
 const packFor = domain => D.action_packs.find(a => a.domain === domain);
 const packLink = (a, text, cls = "btn") => (gh("") ? ext(gh("/blob/main/" + a.path), text, cls) : `<code>${esc(a.path)}</code>`);
 
@@ -702,9 +732,10 @@ async function askAction(action, url) {
 /* ---------- Today: the owner's home ----------
    One status line, what needs the owner, what the engine did, where the next gains are, and
    progress. Plain words; every item carries the one action that resolves it, or a link. */
-const UNDOABLE = new Set(["box_added", "box_updated", "box_removed", "rel_added", "disclosure_added", "blocked_repointed", "edited"]);
+const UNDOABLE = new Set(["box_added", "box_updated", "box_removed", "rel_added", "disclosure_added", "blocked_repointed", "affiliate_link_added", "affiliate_rel_added", "edited"]);
 const PLAIN_EDIT = { box_added: "Product box added", box_updated: "Product box refreshed", box_removed: "Product box withdrawn", rel_added: "Amazon links marked sponsored",
-  disclosure_added: "Affiliate disclosure added", blocked_repointed: "Unavailable product swapped", restored: "Page restored from backup", rollback: "Change undone", edited: "Page edited" };
+  disclosure_added: "Affiliate disclosure added", blocked_repointed: "Unavailable product swapped", restored: "Page restored from backup", rollback: "Change undone", edited: "Page edited",
+  affiliate_link_added: "Affiliate programs linked", affiliate_rel_added: "Affiliate links marked sponsored" };
 const EDIT_TONE = { box_added: "good", box_updated: "info", box_removed: "warning", rollback: "warning", restored: "warning" };
 const lastWorkflowRun = wf => API.state === "on" ? API.runs.find(r => r.workflow === wf && r.status === "completed") : null;
 const isoDay = (iso, back) => new Date(Date.parse(iso + "T00:00:00Z") - back * 86400e3).toISOString().slice(0, 10);
@@ -948,6 +979,7 @@ function overview() {
         ${part("Since the last report", () => card("Since the last report", sinceLast(), D.previous ? `${day(D.previous, 1)} to ${day(D.generated, 1)}` : ""))}
       </div>
       ${part("After the edits", regressionsCard)}
+      ${part("Affiliate programs", affiliatesCard)}
       <div class="grid cols-2">
         ${part("Pages sending the most people to Amazon", () => card("Pages sending the most people to Amazon", earning(), "Select a page for its detail"))}
         ${part("Pages to fix by site", () => card("Pages to fix by site", fix(), "Findings that cost clicks or commission"))}
@@ -1137,6 +1169,7 @@ function openPageNow(url) {
       ${D.lift && liftFor(p.url) ? `<section><h3>After the last edit</h3><p>${liftChip(liftFor(p.url))}</p></section>` : ""}
       ${box || boxLine(p) ? `<section><h3>Product box</h3>${boxLine(p) ? `<p>${boxLine(p)}</p>` : ""}${box}</section>` : ""}
       <section><h3>Amazon links on this page</h3><div id="dr-links"><p class="muted small">${p.links ? "Loading…" : "This page has no Amazon links in its article."}</p></div></section>
+      ${safe(() => affiliateLinks(p))}
     </div>`;
   scrim.hidden = drawer.hidden = false;
   safe(paintApi);
@@ -1301,7 +1334,8 @@ function fixTable(rows, showSite = true) {
 }
 /* The edit ledger (data/edits.csv): every live save, weekly fixes and daily box refreshes alike. */
 const EDIT_LABEL = { box_added: "Product box added", box_updated: "Product box rebuilt", box_removed: "Product box removed", rel_added: "Links marked sponsored",
-  disclosure_added: "Disclosure added", blocked_repointed: "Blocked product repointed", restored: "Restored from backup", rollback: "Rolled back" };
+  disclosure_added: "Disclosure added", blocked_repointed: "Blocked product repointed", restored: "Restored from backup", rollback: "Rolled back",
+  affiliate_link_added: "Affiliate programs linked", affiliate_rel_added: "Affiliate links marked sponsored" };
 const LEDGER_MAX = 300;
 function editTable(rows) {
   const shown = rows.slice(0, LEDGER_MAX);

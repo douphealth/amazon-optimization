@@ -9,7 +9,7 @@ import html as htmllib
 import re
 from urllib.parse import quote_plus
 
-from . import htmlscan
+from . import affiliates, htmlscan
 from .page import AFFILIATE_NOTICE, GENERIC_ANCHOR, classify
 
 # A query separator as WordPress may store it: &, &amp;, or a numeric reference (&#038;, &#38;, &#x26;).
@@ -134,6 +134,93 @@ def fix_rel(html: str, stats=None) -> tuple[str, int]:
         edits += tag_edits
         changed += 1
     return _splice(html, edits), changed
+
+
+AFFILIATE_REL = affiliates.REL_TOKENS  # sponsored nofollow noopener
+
+
+def _affiliate_rel_edits(html: str, tag: htmlscan.StartTag) -> list[tuple[int, int, str]]:
+    """The edits that merge rel="sponsored nofollow noopener" into one affiliate anchor whose rel
+    (the first one, which a browser reads) lacks "sponsored"; [] when it has it. Existing tokens are
+    kept, missing ones appended, and duplicate rel attributes folded into the first."""
+    rels = tag.all("rel")
+    if affiliates.rel_ok(rels[0].value if rels else ""):
+        return []
+    if not rels:
+        if tag.self_closing:
+            at = len(html[:tag.close_at].rstrip())
+            return [(at, tag.close_at, NEW_REL + html[at:tag.close_at])]
+        at = len(html[:tag.end - 1].rstrip())
+        return [(at, tag.end - 1, NEW_REL)]
+    tokens: list[str] = []
+    for attr in rels:
+        for token in (attr.value or "").split():
+            if token.lower() not in {t.lower() for t in tokens}:
+                tokens.append(token)
+    tokens += [t for t in AFFILIATE_REL if t not in {x.lower() for x in tokens}]
+    edits = [_set_value(html, rels[0], " ".join(tokens))]
+    for attr in rels[1:]:
+        at = len(html[:attr.start].rstrip())
+        edits.append((at, attr.end, ""))
+    return edits
+
+
+def fix_affiliate_rel(html: str, programs: list | None = None, stats=None) -> tuple[str, int]:
+    """Give links to the owner's affiliate programs and to affiliate networks (ClickBank hoplinks
+    included) rel="sponsored nofollow noopener" when they lack "sponsored". Same safety rules as
+    fix_rel: real href only, blocks another plugin owns are left alone."""
+    edits, changed = [], 0
+    for tag in htmlscan.start_tags(html, "a"):
+        href = tag.attr("href")
+        if href is None or not href.value or affiliates.classify(htmllib.unescape(href.value), programs) is None:
+            continue
+        tag_edits = _affiliate_rel_edits(html, tag)
+        if not tag_edits or _skip_dynamic(tag, stats):
+            continue
+        edits += tag_edits
+        changed += 1
+    return _splice(html, edits), changed
+
+
+AFFILIATE_LINE = ("This article contains affiliate links. If you buy through them, {site} may earn a commission at no "
+                  "extra cost to you.")
+# A general affiliate statement: it covers every program, not only Amazon.
+GENERAL_NOTICE = re.compile(
+    r"may earn (?:a |an )?(?:small )?(?:affiliate )?commissions?"
+    r"|(?:are|contains?|includes?|may contain|uses?) (?:some )?affiliate links",
+    re.I,
+)
+# Amazon's own wording discloses the Amazon relationship only: never enough for another program.
+AMAZON_ONLY = re.compile(r"amazon associate|qualifying purchases", re.I)
+OPENING_CHARS = 600  # the opening part of a post, in visible characters, where a statement must sit
+
+
+def has_general_statement(html: str, before: int | None = None) -> bool:
+    """True when a reader meets a general affiliate statement in the opening part of the post
+    (its first OPENING_CHARS visible characters), before position `before` (the first affiliate
+    link just added) and outside the engine's product box. A sentence with Amazon-only wording
+    ("As an Amazon Associate", "qualifying purchases") never counts, nor does the same phrase
+    further down the article (prose about disclosures is not a disclosure)."""
+    head = html if before is None else html[:before]
+    box = GENERATED_BOX.search(html)
+    if box and box.start() < len(head):
+        head = html[:box.start()] + html[box.end():len(head)] if box.end() <= len(head) else html[:box.start()]
+    text = htmlscan.visible_text(head)[:OPENING_CHARS]
+    return any(GENERAL_NOTICE.search(s) and not AMAZON_ONLY.search(s) for s in re.split(r"(?<=[.!?])\s+", text))
+
+
+def add_affiliate_disclosure(html: str, site_name: str, before: int | None = None) -> tuple[str, int]:
+    """Put a general affiliate statement at the top of a post that gained links to other affiliate
+    programs, unless one already opens it (has_general_statement: before `before`, the first link
+    just added). An Amazon-only statement, the engine's Amazon line or its product box does not
+    count. Classic posts get the paragraph as is; posts the block editor wrote get it in an HTML block."""
+    if has_general_statement(html, before):
+        return html, 0
+    line = (f'<p class="{DISCLOSURE_CLASS}" style="font-size:14px;color:#555;margin:0 0 16px"><em>'
+            f"{AFFILIATE_LINE.format(site=htmllib.escape(site_name))}</em></p>")
+    if htmlscan.is_block_post(html):
+        line = f"<!-- wp:html -->\n{line}\n<!-- /wp:html -->"
+    return f"{line}\n\n{html}", 1
 
 
 def replace_blocked(

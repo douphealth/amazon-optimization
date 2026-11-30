@@ -15,7 +15,9 @@ step skipped.
 
 data/health.json:
     {"generated": iso, "run": {"workflow": str, "event": str, "steps": {name: state}},
-     "did_work": bool, "breaker_tripped": bool, "stale_sources": [names], "creators_calls": int}
+     "did_work": bool, "breaker_tripped": bool, "stale_sources": [names], "creators_calls": int,
+     "affiliate_programs_error": str (only when data/affiliates/programs.yaml does not load: the
+     audit and the fixer then use no other affiliate program at all)}
 """
 from __future__ import annotations
 
@@ -155,7 +157,7 @@ def stale_details(pull_status: dict | None = None, data_root: Path = Path("data"
 
 def build(steps: dict[str, str], workflow: str, event: str, pull_status: dict | None = None,
           breaker: dict | None = None, run_id: str = "", now: datetime | None = None,
-          work_steps=WORK_STEPS, data_root: Path = Path("data")) -> dict:
+          work_steps=WORK_STEPS, data_root: Path = Path("data"), programs_error: str = "") -> dict:
     now = now or _now()
     today = now.date().isoformat()
     states: dict[str, str] = {}
@@ -170,7 +172,7 @@ def build(steps: dict[str, str], workflow: str, event: str, pull_status: dict | 
     work = [n for n in states if n in work_steps]
     did_work = any(states[n] == "ran" for n in work)
     mine = bool(breaker) and ((breaker.get("run_id") == run_id) if run_id else (breaker.get("date") == today))
-    return {
+    out = {
         "generated": now.isoformat(),
         "run": {"workflow": workflow, "event": event, "steps": states},
         "did_work": did_work,
@@ -178,6 +180,9 @@ def build(steps: dict[str, str], workflow: str, event: str, pull_status: dict | 
         "stale_sources": sorted(stale_details(pull_status, data_root, now.date())),
         "creators_calls": int(breaker.get("creators_calls") or 0) if mine else 0,
     }
+    if programs_error:
+        out["affiliate_programs_error"] = programs_error[:1000]
+    return out
 
 
 def _legacy(state: str) -> str:
@@ -220,6 +225,8 @@ def summarize(health: dict) -> str:
     lines.append(f"Creators API calls: {health['creators_calls']}")
     if health["stale_sources"]:
         lines.append(f"stale data: {', '.join(health['stale_sources'])}")
+    if health.get("affiliate_programs_error"):
+        lines.append(f"affiliate programs OFF, programs.yaml does not load: {health['affiliate_programs_error']}")
     return "\n".join(lines)
 
 

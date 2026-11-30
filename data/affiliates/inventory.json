@@ -1,0 +1,786 @@
+{
+ "generated": "2026-11-30",
+ "source": "live crawl of 2026-11-30, before the audit recorded affiliate links (the next weekly audit replaces it)",
+ "programs": [
+  {
+   "name": "Originality.ai",
+   "domain": "originality.ai",
+   "status": "active",
+   "checked": "2026-11-30",
+   "allowed_sites": [
+    "affiliatemarketingforsuccess.com",
+    "efficientgptprompts.com"
+   ],
+   "links": 13,
+   "pages": 9,
+   "sites": [
+    "affiliatemarketingforsuccess.com"
+   ],
+   "ids": {
+    "via=alexios": 13
+   },
+   "missing_sponsored": 0,
+   "mention_pages": 0
+  },
+  {
+   "name": "Writesonic",
+   "domain": "writesonic.com",
+   "status": "active",
+   "checked": "2026-11-30",
+   "allowed_sites": [
+    "affiliatemarketingforsuccess.com",
+    "efficientgptprompts.com"
+   ],
+   "links": 13,
+   "pages": 4,
+   "sites": [
+    "affiliatemarketingforsuccess.com"
+   ],
+   "ids": {
+    "via=alexios32": 13
+   },
+   "missing_sponsored": 0,
+   "mention_pages": 0
+  },
+  {
+   "name": "Frase",
+   "domain": "frase.io",
+   "status": "active",
+   "checked": "2026-11-30",
+   "allowed_sites": [
+    "affiliatemarketingforsuccess.com",
+    "efficientgptprompts.com"
+   ],
+   "links": 9,
+   "pages": 7,
+   "sites": [
+    "affiliatemarketingforsuccess.com"
+   ],
+   "ids": {
+    "via=alexios70": 9
+   },
+   "missing_sponsored": 0,
+   "mention_pages": 0
+  },
+  {
+   "name": "Copy.ai",
+   "domain": "copy.ai",
+   "status": "active",
+   "checked": "2026-11-30",
+   "allowed_sites": [
+    "affiliatemarketingforsuccess.com",
+    "efficientgptprompts.com"
+   ],
+   "links": 7,
+   "pages": 3,
+   "sites": [
+    "affiliatemarketingforsuccess.com"
+   ],
+   "ids": {
+    "via=alexios": 7
+   },
+   "missing_sponsored": 0,
+   "mention_pages": 0
+  },
+  {
+   "name": "MarketMuse",
+   "domain": "marketmuse.com",
+   "status": "active",
+   "checked": "2026-11-30",
+   "allowed_sites": [
+    "affiliatemarketingforsuccess.com",
+    "efficientgptprompts.com"
+   ],
+   "links": 6,
+   "pages": 3,
+   "sites": [
+    "affiliatemarketingforsuccess.com"
+   ],
+   "ids": {
+    "via=alexios": 6
+   },
+   "missing_sponsored": 0,
+   "mention_pages": 0
+  },
+  {
+   "name": "Pictory",
+   "domain": "pictory.ai",
+   "status": "active",
+   "checked": "2026-11-30",
+   "allowed_sites": [
+    "affiliatemarketingforsuccess.com",
+    "efficientgptprompts.com"
+   ],
+   "links": 5,
+   "pages": 2,
+   "sites": [
+    "affiliatemarketingforsuccess.com"
+   ],
+   "ids": {
+    "ref=i2l35": 5
+   },
+   "missing_sponsored": 0,
+   "mention_pages": 0
+  },
+  {
+   "name": "SpreadSimple",
+   "domain": "spreadsimple.com",
+   "status": "active",
+   "checked": "2026-11-30",
+   "allowed_sites": [
+    "affiliatemarketingforsuccess.com"
+   ],
+   "links": 5,
+   "pages": 2,
+   "sites": [
+    "affiliatemarketingforsuccess.com"
+   ],
+   "ids": {
+    "via=alexios73": 5
+   },
+   "missing_sponsored": 0,
+   "mention_pages": 0
+  },
+  {
+   "name": "Bramework",
+   "domain": "bramework.com",
+   "status": "active",
+   "checked": "2026-11-30",
+   "allowed_sites": [
+    "affiliatemarketingforsuccess.com",
+    "efficientgptprompts.com"
+   ],
+   "links": 5,
+   "pages": 2,
+   "sites": [
+    "affiliatemarketingforsuccess.com"
+   ],
+   "ids": {
+    "fpr=alexios58": 5
+   },
+   "missing_sponsored": 0,
+   "mention_pages": 0
+  },
+  {
+   "name": "WordPress.com",
+   "domain": "wordpress.com",
+   "status": "active",
+   "checked": "2026-11-30",
+   "allowed_sites": [
+    "affiliatemarketingforsuccess.com"
+   ],
+   "links": 4,
+   "pages": 3,
+   "sites": [
+    "affiliatemarketingforsuccess.com"
+   ],
+   "ids": {
+    "aff=16591": 4
+   },
+   "missing_sponsored": 0,
+   "mention_pages": 0
+  },
+  {
+   "name": "Blogify",
+   "domain": "blogify.ai",
+   "status": "active",
+   "checked": "2026-11-30",
+   "allowed_sites": [
+    "affiliatemarketingforsuccess.com",
+    "efficientgptprompts.com"
+   ],
+   "links": 4,
+   "pages": 1,
+   "sites": [
+    "affiliatemarketingforsuccess.com"
+   ],
+   "ids": {
+    "fpr=743wm": 4
+   },
+   "missing_sponsored": 0,
+   "mention_pages": 0
+  },
+  {
+   "name": "WPX Hosting",
+   "domain": "wpx.net",
+   "status": "active",
+   "checked": "2026-11-30",
+   "allowed_sites": [
+    "affiliatemarketingforsuccess.com"
+   ],
+   "links": 3,
+   "pages": 3,
+   "sites": [
+    "affiliatemarketingforsuccess.com"
+   ],
+   "ids": {
+    "affid=2050": 3
+   },
+   "missing_sponsored": 0,
+   "mention_pages": 0
+  },
+  {
+   "name": "Jasper",
+   "domain": "jasper.ai",
+   "status": "active",
+   "checked": "2026-11-30",
+   "allowed_sites": [
+    "affiliatemarketingforsuccess.com",
+    "efficientgptprompts.com"
+   ],
+   "links": 3,
+   "pages": 3,
+   "sites": [
+    "affiliatemarketingforsuccess.com"
+   ],
+   "ids": {
+    "fpr=alexios81": 3
+   },
+   "missing_sponsored": 0,
+   "mention_pages": 0
+  },
+  {
+   "name": "Elfsight",
+   "domain": "elfsight.com",
+   "status": "active",
+   "checked": "2026-11-30",
+   "allowed_sites": [
+    "affiliatemarketingforsuccess.com"
+   ],
+   "links": 1,
+   "pages": 1,
+   "sites": [
+    "affiliatemarketingforsuccess.com"
+   ],
+   "ids": {
+    "ref=d9f362df-f1ad-40ff-8fa4-80c8b0088105": 1
+   },
+   "missing_sponsored": 0,
+   "mention_pages": 0
+  }
+ ],
+ "networks": [
+  {
+   "name": "clickbank",
+   "links": 3,
+   "pages": 2,
+   "sites": [
+    "gearuptofit.com",
+    "mysticaldigits.com"
+   ],
+   "ids": {
+    "tid=GEARUPTOFIT": 2
+   },
+   "missing_sponsored": 2
+  }
+ ],
+ "pages": {
+  "https://affiliatemarketingforsuccess.com/affiliate-marketing/ai-affiliate-funnels/": [
+   [
+    "Jasper",
+    "https://jasper.ai?utm_source=partner&fpr=alexios81",
+    true
+   ],
+   [
+    "Writesonic",
+    "https://writesonic.com?via=alexios32",
+    true
+   ],
+   [
+    "Frase",
+    "https://www.frase.io/?via=alexios70",
+    true
+   ]
+  ],
+  "https://affiliatemarketingforsuccess.com/affiliate-marketing/frase-vs-surfer/": [
+   [
+    "Frase",
+    "https://www.frase.io/?via=alexios70",
+    true
+   ],
+   [
+    "Frase",
+    "https://www.frase.io/?via=alexios70",
+    true
+   ]
+  ],
+  "https://affiliatemarketingforsuccess.com/ai/originality-ai-review/": [
+   [
+    "Originality.ai",
+    "https://originality.ai/ai-checker?via=alexios",
+    true
+   ],
+   [
+    "Originality.ai",
+    "https://originality.ai/ai-checker?via=alexios",
+    true
+   ],
+   [
+    "Originality.ai",
+    "https://originality.ai/ai-checker?via=alexios",
+    true
+   ],
+   [
+    "Originality.ai",
+    "https://originality.ai/ai-checker?via=alexios",
+    true
+   ],
+   [
+    "Originality.ai",
+    "https://originality.ai/ai-checker?via=alexios",
+    true
+   ]
+  ],
+  "https://affiliatemarketingforsuccess.com/ai/surfer-seo-alternatives/": [
+   [
+    "Frase",
+    "https://www.frase.io/?via=alexios70",
+    true
+   ],
+   [
+    "Frase",
+    "https://www.frase.io/?via=alexios70",
+    true
+   ],
+   [
+    "MarketMuse",
+    "https://www.marketmuse.com/?via=alexios",
+    true
+   ]
+  ],
+  "https://affiliatemarketingforsuccess.com/blogging/start-affiliate-marketing-blog/": [
+   [
+    "WordPress.com",
+    "https://wordpress.com/create/?aff=16591",
+    true
+   ],
+   [
+    "WPX Hosting",
+    "https://wpx.net/?affid=2050",
+    true
+   ]
+  ],
+  "https://affiliatemarketingforsuccess.com/recommended-tools-for-affiliate-site-builders/": [
+   [
+    "Pictory",
+    "https://pictory.ai?ref=i2l35",
+    true
+   ],
+   [
+    "Originality.ai",
+    "https://originality.ai/ai-checker?via=alexios",
+    true
+   ]
+  ],
+  "https://affiliatemarketingforsuccess.com/review/blogify-ai-review/": [
+   [
+    "Blogify",
+    "https://blogify.ai?fpr=743wm",
+    true
+   ],
+   [
+    "Blogify",
+    "https://blogify.ai?fpr=743wm",
+    true
+   ],
+   [
+    "Blogify",
+    "https://blogify.ai?fpr=743wm",
+    true
+   ],
+   [
+    "Bramework",
+    "https://bramework.com/?fpr=alexios58",
+    true
+   ],
+   [
+    "Originality.ai",
+    "https://originality.ai/ai-checker?via=alexios",
+    true
+   ],
+   [
+    "Blogify",
+    "https://blogify.ai?fpr=743wm",
+    true
+   ]
+  ],
+  "https://affiliatemarketingforsuccess.com/review/bramework-review/": [
+   [
+    "Bramework",
+    "https://bramework.com/?fpr=alexios58",
+    true
+   ],
+   [
+    "Bramework",
+    "https://bramework.com/?fpr=alexios58",
+    true
+   ],
+   [
+    "Bramework",
+    "https://bramework.com/?fpr=alexios58",
+    true
+   ],
+   [
+    "Originality.ai",
+    "https://originality.ai/ai-checker?via=alexios",
+    true
+   ],
+   [
+    "Bramework",
+    "https://bramework.com/?fpr=alexios58",
+    true
+   ]
+  ],
+  "https://affiliatemarketingforsuccess.com/review/clickfunnels/": [
+   [
+    "WordPress.com",
+    "https://wordpress.com/create/?aff=16591",
+    true
+   ],
+   [
+    "SpreadSimple",
+    "https://spreadsimple.com?via=alexios73",
+    true
+   ]
+  ],
+  "https://affiliatemarketingforsuccess.com/review/copy-ai-review/": [
+   [
+    "Copy.ai",
+    "https://www.copy.ai?via=alexios",
+    true
+   ],
+   [
+    "Writesonic",
+    "https://writesonic.com?via=alexios32",
+    true
+   ],
+   [
+    "Copy.ai",
+    "https://www.copy.ai?via=alexios",
+    true
+   ],
+   [
+    "Copy.ai",
+    "https://www.copy.ai?via=alexios",
+    true
+   ],
+   [
+    "Writesonic",
+    "https://writesonic.com?via=alexios32",
+    true
+   ],
+   [
+    "Jasper",
+    "https://jasper.ai?utm_source=partner&fpr=alexios81",
+    true
+   ],
+   [
+    "Originality.ai",
+    "https://originality.ai/ai-checker?via=alexios",
+    true
+   ],
+   [
+    "Copy.ai",
+    "https://www.copy.ai?via=alexios",
+    true
+   ]
+  ],
+  "https://affiliatemarketingforsuccess.com/review/marketmuse-review/": [
+   [
+    "MarketMuse",
+    "https://www.marketmuse.com/?via=alexios",
+    true
+   ],
+   [
+    "MarketMuse",
+    "https://www.marketmuse.com/?via=alexios",
+    true
+   ],
+   [
+    "MarketMuse",
+    "https://www.marketmuse.com/?via=alexios",
+    true
+   ],
+   [
+    "Frase",
+    "https://www.frase.io/?via=alexios70",
+    true
+   ],
+   [
+    "MarketMuse",
+    "https://www.marketmuse.com/?via=alexios",
+    true
+   ]
+  ],
+  "https://affiliatemarketingforsuccess.com/review/namehero-hosting-review/": [
+   [
+    "WPX Hosting",
+    "https://wpx.net/?affid=2050",
+    true
+   ]
+  ],
+  "https://affiliatemarketingforsuccess.com/review/pictory-ai-review/": [
+   [
+    "Pictory",
+    "https://pictory.ai?ref=i2l35",
+    true
+   ],
+   [
+    "Pictory",
+    "https://pictory.ai?ref=i2l35",
+    true
+   ],
+   [
+    "Pictory",
+    "https://pictory.ai?ref=i2l35",
+    true
+   ],
+   [
+    "Copy.ai",
+    "https://www.copy.ai?via=alexios",
+    true
+   ],
+   [
+    "Pictory",
+    "https://pictory.ai?ref=i2l35",
+    true
+   ]
+  ],
+  "https://affiliatemarketingforsuccess.com/review/quillbot-review/": [
+   [
+    "Originality.ai",
+    "https://originality.ai/ai-checker?via=alexios",
+    true
+   ]
+  ],
+  "https://affiliatemarketingforsuccess.com/review/scalenut-review/": [
+   [
+    "Frase",
+    "https://www.frase.io/?via=alexios70",
+    true
+   ],
+   [
+    "MarketMuse",
+    "https://www.marketmuse.com/?via=alexios",
+    true
+   ]
+  ],
+  "https://affiliatemarketingforsuccess.com/review/seowriting-ai-review/": [
+   [
+    "Frase",
+    "https://www.frase.io/?via=alexios70",
+    true
+   ],
+   [
+    "Originality.ai",
+    "https://originality.ai/ai-checker?via=alexios",
+    true
+   ]
+  ],
+  "https://affiliatemarketingforsuccess.com/review/spreadsimple-review/": [
+   [
+    "SpreadSimple",
+    "https://spreadsimple.com?via=alexios73",
+    true
+   ],
+   [
+    "WordPress.com",
+    "https://wordpress.com/create/?aff=16591",
+    true
+   ],
+   [
+    "SpreadSimple",
+    "https://spreadsimple.com?via=alexios73",
+    true
+   ],
+   [
+    "SpreadSimple",
+    "https://spreadsimple.com?via=alexios73",
+    true
+   ],
+   [
+    "WordPress.com",
+    "https://wordpress.com/create/?aff=16591",
+    true
+   ],
+   [
+    "Elfsight",
+    "https://elfsight.com/?ref=d9f362df-f1ad-40ff-8fa4-80c8b0088105",
+    true
+   ],
+   [
+    "SpreadSimple",
+    "https://spreadsimple.com?via=alexios73",
+    true
+   ]
+  ],
+  "https://affiliatemarketingforsuccess.com/review/surfer-ai/": [
+   [
+    "Frase",
+    "https://www.frase.io/?via=alexios70",
+    true
+   ],
+   [
+    "Originality.ai",
+    "https://originality.ai/ai-checker?via=alexios",
+    true
+   ]
+  ],
+  "https://affiliatemarketingforsuccess.com/review/writesonic-review/": [
+   [
+    "Writesonic",
+    "https://writesonic.com?via=alexios32",
+    true
+   ],
+   [
+    "Copy.ai",
+    "https://www.copy.ai?via=alexios",
+    true
+   ],
+   [
+    "Writesonic",
+    "https://writesonic.com?via=alexios32",
+    true
+   ],
+   [
+    "Writesonic",
+    "https://writesonic.com?via=alexios32",
+    true
+   ],
+   [
+    "Copy.ai",
+    "https://www.copy.ai?via=alexios",
+    true
+   ],
+   [
+    "Jasper",
+    "https://jasper.ai?utm_source=partner&fpr=alexios81",
+    true
+   ],
+   [
+    "Originality.ai",
+    "https://originality.ai/ai-checker?via=alexios",
+    true
+   ],
+   [
+    "Writesonic",
+    "https://writesonic.com?via=alexios32",
+    true
+   ]
+  ],
+  "https://affiliatemarketingforsuccess.com/review/writesonic-vs-seowriting-ai/": [
+   [
+    "Writesonic",
+    "https://writesonic.com?via=alexios32",
+    true
+   ],
+   [
+    "Writesonic",
+    "https://writesonic.com?via=alexios32",
+    true
+   ],
+   [
+    "Writesonic",
+    "https://writesonic.com?via=alexios32",
+    true
+   ],
+   [
+    "Writesonic",
+    "https://writesonic.com?via=alexios32",
+    true
+   ],
+   [
+    "Writesonic",
+    "https://writesonic.com?via=alexios32",
+    true
+   ],
+   [
+    "Writesonic",
+    "https://writesonic.com?via=alexios32",
+    true
+   ]
+  ],
+  "https://affiliatemarketingforsuccess.com/web-hosting/web-hosting-comparison/": [
+   [
+    "WPX Hosting",
+    "https://wpx.net/?affid=2050",
+    true
+   ]
+  ],
+  "https://gearuptofit.com/health/supplements/ranking-the-best-pills-to-lose-belly-fat/": [
+   [
+    "clickbank",
+    "https://31018nljqcstt8xdbpi2zk-p20.hop.clickbank.net/?tid=GEARUPTOFIT",
+    false
+   ],
+   [
+    "clickbank",
+    "https://aa255ehncgjise1fk-nnthdtat.hop.clickbank.net/?tid=GEARUPTOFIT",
+    false
+   ]
+  ],
+  "https://mysticaldigits.com/calculate-your-psychic-number-with-our-calculator/": [
+   [
+    "clickbank",
+    "https://75358bbckaitcrfnnev8wnzg21.hop.clickbank.net",
+    true
+   ]
+  ]
+ },
+ "mentions": {},
+ "check": {},
+ "status": {
+  "Originality.ai": {
+   "status": "active",
+   "checked": "2026-11-30"
+  },
+  "Writesonic": {
+   "status": "active",
+   "checked": "2026-11-30"
+  },
+  "Frase": {
+   "status": "active",
+   "checked": "2026-11-30"
+  },
+  "Copy.ai": {
+   "status": "active",
+   "checked": "2026-11-30"
+  },
+  "MarketMuse": {
+   "status": "active",
+   "checked": "2026-11-30"
+  },
+  "Pictory": {
+   "status": "active",
+   "checked": "2026-11-30"
+  },
+  "SpreadSimple": {
+   "status": "active",
+   "checked": "2026-11-30"
+  },
+  "Bramework": {
+   "status": "active",
+   "checked": "2026-11-30"
+  },
+  "WordPress.com": {
+   "status": "active",
+   "checked": "2026-11-30"
+  },
+  "Blogify": {
+   "status": "active",
+   "checked": "2026-11-30"
+  },
+  "WPX Hosting": {
+   "status": "active",
+   "checked": "2026-11-30"
+  },
+  "Jasper": {
+   "status": "active",
+   "checked": "2026-11-30"
+  },
+  "Elfsight": {
+   "status": "active",
+   "checked": "2026-11-30"
+  }
+ }
+}

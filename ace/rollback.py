@@ -12,6 +12,8 @@ Backups hold the engine's product box only as a marker (no Amazon names or image
 rollback restores the article without that box and never re-renders one. When the backup had a
 box, the URL leaves the box registry: the engine places a fresh box on its next run. A box an
 editor removed (registry `removed_by_editor`) stays in the registry, so the engine never puts it back.
+Affiliate links the undone saves added (ledger rows affiliate_link_added) are recorded in
+data/affiliates/skip.json for the page, so the weekly fix never links those programs there again.
 """
 from __future__ import annotations
 
@@ -19,7 +21,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import products, saves, transform
+from . import affiliates, products, saves, transform
 from .config import Config, norm_url
 from .wp import WordPress
 
@@ -48,7 +50,7 @@ class Result:
 def rollback(
     cfg: Config, url: str, run: str | None = None, apply: bool = False, backups: Path = Path("backups"),
     fingerprints: Path | None = None, registry: Path | None = None, wp_factory=WordPress,
-    ledger_path: Path | None = None, today: str | None = None,
+    ledger_path: Path | None = None, today: str | None = None, skip: Path | None = None,
 ) -> Result:
     fingerprints = fingerprints or backups.parent / saves.SAVED
     record = saves.latest(fingerprints, url)
@@ -121,8 +123,25 @@ def rollback(
     saves.record(fingerprints, url, site.domain, post_id, f"rollback-{chosen['run']}", stored, today=today, before=post["raw"])
     if boxes and registry is not None:
         _forget_box(registry, url)
-    _ledger(ledger_path or backups.parent / LEDGER, site.domain, url, post_id, chosen["run"], boxes, result.detail, today)
+    ledger_path = ledger_path or backups.parent / LEDGER
+    _opt_out(ledger_path, skip or backups.parent / affiliates.SKIP, url, restored, {chosen["run"], *later}, today, result)
+    _ledger(ledger_path, site.domain, url, post_id, chosen["run"], boxes, result.detail, today)
     return result
+
+
+def _opt_out(ledger_path: Path, skip: Path, url: str, restored: str, runs: set[str], today: str | None, result: Result) -> None:
+    """The owner undid saves that linked affiliate programs: record the page as an opt-out for each
+    program the restored body no longer links."""
+    if ledger is None:
+        return
+    try:
+        names = affiliates.engine_linked(ledger.load(ledger_path), url, runs)
+        gone = [n for n in sorted(names) if n not in affiliates.linked_names(restored, affiliates.usable_programs())]
+        if gone:
+            affiliates.add_skip(skip, url, gone, "rolled back", day=today)
+            result.detail += f"; affiliate links to {', '.join(gone)} will not be added again"
+    except Exception as exc:  # the restore is done; an opt-out problem must not hide that
+        print(f"rollback saved, but {skip} could not be updated: {exc}")
 
 
 def _removed_by_editor(registry: Path, url: str) -> bool:

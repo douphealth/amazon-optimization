@@ -7,8 +7,13 @@ Credentials and access: see ace/gcp.py. Files written per site, under data/gsc/<
   queries.csv   page, query, clicks, impressions, position top queries per page
   daily.csv     date, clicks, impressions, position        last 90 days, whole site
   sitemaps.csv  path, last_submitted, last_downloaded, ...  the sitemaps Google holds for the property
-  meta.json     property, start, end, pulled, note
+  page_weekly.csv  page, week_start, clicks, impressions, position   page x ISO week, kept for lift (ace/weekly.py)
+  meta.json     property, start, end, pulled, note, page_weekly {start, end}
   index.csv     url, inspected, verdict, coverage, ...     one row per inspected page (URL Inspection)
+  index_history.csv  url, date, verdict, coverage          a row each time a page's verdict changes
+
+The weekly series is one more search-analytics query per property and pull (dimensions page and
+date, paged at 25,000 rows), well inside the per-property quota.
 
 The API has no row cap that matters here (25,000 rows per request, paged). URL Inspection allows
 2,000 inspections per property per day; `inspect` stays under that and refreshes the oldest first.
@@ -22,7 +27,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from urllib.parse import quote, urlsplit
 
-from . import gcp
+from . import gcp, weekly
 from .config import norm_url
 
 API = "https://www.googleapis.com/webmasters/v3"
@@ -36,6 +41,8 @@ INSPECT_DAILY_CAP = 1900   # stay under the 2,000-per-property daily quota
 INSPECT_REFRESH_DAYS = 7
 INSPECT_WORKERS = 12       # each call takes ~6 s; Google allows 600 per minute per property
 INSPECT_SAVE_EVERY = 100   # write results as they come, so an interrupted run keeps its work
+WEEKLY_FIELDS = ["page", "week_start", "clicks", "impressions", "position"]
+HISTORY_FIELDS = ["url", "date", "verdict", "coverage"]
 INDEX_FIELDS = ["url", "inspected", "verdict", "coverage", "indexing_state", "robots_txt", "page_fetch",
                 "google_canonical", "user_canonical", "last_crawl", "crawled_as"]
 
@@ -99,6 +106,23 @@ def query_daily(session, gsc_property: str, start: date, end: date) -> list[dict
                    for r in _query(session, gsc_property, body)), key=lambda r: r["date"])
 
 
+def query_page_weekly(session, gsc_property: str, start: date, end: date) -> list[dict]:
+    """[{page, week_start, clicks, impressions, position}] per page and ISO week, from the daily
+    page x date rows. `start` should be a Monday and `end` a Sunday, so every week is complete."""
+    body = {"startDate": start.isoformat(), "endDate": end.isoformat(), "dimensions": ["page", "date"], "type": "web"}
+
+    def day(r):
+        try:
+            return date.fromisoformat(r["keys"][1])
+        except (IndexError, ValueError, TypeError):
+            return None
+
+    rows = [r for r in _query(session, gsc_property, body) if len(r.get("keys", [])) == 2 and "#" not in r["keys"][0]]
+    return weekly.by_iso_week(rows, day, lambda r: r["keys"][0],
+                              {"clicks": lambda r: r.get("clicks", 0), "impressions": lambda r: r.get("impressions", 0),
+                               "position": lambda r: r.get("position", 0)}, start, end)
+
+
 def list_sitemaps(session, prop: str) -> list[dict]:
     resp = session.get(f"{API}/sites/{quote(prop, safe='')}/sitemaps", timeout=60)
     resp.raise_for_status()
@@ -147,6 +171,21 @@ def pull(sites, days: int = 28, root: str | Path = "data/gsc", session=None, tod
             log(f"[{site.domain}] Search Console pull failed: {exc}")
             continue
         folder = Path(root) / site.domain
+        week_start, week_end = weekly.complete_iso_weeks(end)
+        page_weekly = None
+        try:  # the weekly series is for lift; failing it must not cost the rest of the pull
+            page_weekly = query_page_weekly(session, prop, week_start, week_end)
+        except Exception as exc:
+            log(f"[{site.domain}] Search Console weekly page series failed: {exc}")
+        covered = None
+        if page_weekly is not None:
+            weekly.merge(folder / weekly.FILE, WEEKLY_FIELDS, page_weekly, week_start, week_end)
+            covered = weekly.coverage(folder / "meta.json", week_start, week_end)
+        else:
+            try:
+                covered = json.loads((folder / "meta.json").read_text()).get("page_weekly")
+            except (OSError, ValueError):
+                covered = None
         _write(folder / "pages.csv", ["page", "clicks", "impressions", "position"], pages)
         _write(folder / "queries.csv", ["page", "query", "clicks", "impressions", "position"], queries)
         _write(folder / "daily.csv", ["date", "clicks", "impressions", "position"], daily)
@@ -154,6 +193,7 @@ def pull(sites, days: int = 28, root: str | Path = "data/gsc", session=None, tod
         (folder / "meta.json").write_text(json.dumps({
             "property": prop, "start": start.isoformat(), "end": end.isoformat(), "pulled": today.isoformat(),
             "note": "Search Console API, every page with impressions",
+            **({"page_weekly": covered} if covered else {}),
         }, indent=1))
         used[site.domain] = prop
         log(f"[{site.domain}] Search Console: {len(pages)} pages, {int(sum(p['clicks'] for p in pages))} clicks, "
@@ -182,13 +222,65 @@ def load_index(domain: str, root: str | Path = "data/gsc") -> dict[str, dict]:
         return {norm_url(r["url"]): r for r in csv.DictReader(f)}
 
 
+def load_index_history(domain: str, root: str | Path = "data/gsc") -> dict[str, list[dict]]:
+    """{normalised url: [{date, verdict, coverage}, ...] oldest first} from index_history.csv."""
+    path = Path(root) / domain / "index_history.csv"
+    out: dict[str, list[dict]] = {}
+    if not path.exists():
+        return out
+    with path.open(newline="") as f:
+        for r in csv.DictReader(f):
+            out.setdefault(norm_url(r.get("url", "")), []).append(r)
+    for rows in out.values():
+        rows.sort(key=lambda r: r.get("date", ""))
+    return out
+
+
+def record_index_history(path: Path, rows) -> int:
+    """Append a row for each page whose verdict differs from the last one recorded (the first verdict
+    seen for a page counts as a change). Rows are {url, inspected, verdict, coverage}; ERROR and empty
+    verdicts are not verdicts and are skipped, as are rows older than the page's last entry. Returns
+    how many rows were added."""
+    path = Path(path)
+    last: dict[str, dict] = {}
+    if path.exists():
+        with path.open(newline="") as f:
+            for r in csv.DictReader(f):
+                key = norm_url(r.get("url", ""))
+                if key not in last or r.get("date", "") >= last[key].get("date", ""):
+                    last[key] = r
+    added = []
+    for r in sorted(rows, key=lambda r: r.get("inspected", "")):
+        verdict, day = r.get("verdict", ""), r.get("inspected", "")
+        if verdict in ("", "ERROR") or not day:
+            continue
+        key = norm_url(r["url"])
+        prev = last.get(key)
+        if prev and (day < prev.get("date", "") or prev.get("verdict") == verdict):
+            continue
+        entry = {"url": r["url"], "date": day, "verdict": verdict, "coverage": r.get("coverage", "")}
+        last[key] = entry
+        added.append(entry)
+    if added:
+        new = not path.exists() or path.stat().st_size == 0
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=HISTORY_FIELDS, extrasaction="ignore")
+            if new:
+                w.writeheader()
+            w.writerows(added)
+    return len(added)
+
+
 def inspect(site_urls, root: str | Path = "data/gsc", session_factory=None, today: date | None = None,
             refresh_days: int = INSPECT_REFRESH_DAYS, cap: int = INSPECT_DAILY_CAP, workers: int = INSPECT_WORKERS,
             log=print) -> dict[str, int]:
     """Ask Google whether each page is indexed. `site_urls` is a list of (Site, URLs), most important URLs first.
 
     Pages inspected within `refresh_days` are skipped, so repeated runs spread the daily quota.
-    Results are merged into data/gsc/<domain>/index.csv. Returns {domain: pages inspected now}."""
+    Results are merged into data/gsc/<domain>/index.csv, and each change of a page's verdict is
+    appended to index_history.csv (so a page that drops out of the index after an edit shows up in
+    ace/lift.py). Returns {domain: pages inspected now}."""
     today = today or date.today()
     pool = gcp.PerThread(SCOPE, factory=session_factory) if session_factory or gcp.available() else None
     if pool is None:
@@ -215,6 +307,8 @@ def _inspect_site(site, urls, available, root, pool, today, refresh_days, cap, w
         log(f"[{site.domain}] URL inspection skipped: no Search Console property")
         return done
     known = load_index(site.domain, root)
+    history = Path(root) / site.domain / "index_history.csv"
+    record_index_history(history, known.values())  # a first history starts from the verdicts already known
 
     def fresh(url: str) -> bool:
         row = known.get(norm_url(url))
@@ -270,8 +364,10 @@ def _inspect_site(site, urls, available, root, pool, today, refresh_days, cap, w
                 _write(path, INDEX_FIELDS, sorted(known.values(), key=lambda x: x["url"]))
                 log(f"[{site.domain}] URL inspection: {len(results)} of {len(todo)} checked")
     _write(path, INDEX_FIELDS, sorted(known.values(), key=lambda r: r["url"]))
+    changed = record_index_history(history, results)
     done[site.domain] = len(results)
     indexed = sum(1 for r in known.values() if r.get("verdict") == "PASS")
     log(f"[{site.domain}] URL inspection: {len(results)} pages checked now; {indexed} of {len(known)} known pages are in Google's index"
+        + (f"; {changed} verdict change(s) recorded" if changed else "")
         + (" (daily quota reached, the rest next run)" if stop["quota"] else ""))
     return done

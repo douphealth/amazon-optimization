@@ -5,7 +5,7 @@ import argparse
 import json
 import sys
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 from . import amazon, bing, changes, config, crawl, data, fixer, fixes, ga4, gcp, gsc, indexnow, products, report, score, site
@@ -192,13 +192,29 @@ def cmd_gsc_pull(cfg, args) -> None:
     gsc.pull(_sites(cfg, args.site), days=args.days)
 
 
-def _inspection_targets(cfg, args) -> list:
-    """URLs to inspect per site, most valuable first: pages with search or analytics demand, then
-    pages with Amazon links, then the rest. Taken from the audit in --out (or the latest one),
-    else straight from the sitemaps."""
+RECENT_EDIT_DAYS = 42   # edits this recent are still inside a lift window (ace/lift.py, 28 days + data lag)
+
+
+def _recently_edited(edits: list[dict], domain: str, today: date, days: int = RECENT_EDIT_DAYS) -> list[str]:
+    """URLs of the site the engine edited in the last `days` days, most recent edit first."""
+    cutoff = (today - timedelta(days=days)).isoformat()
+    latest: dict[str, str] = {}
+    for e in edits:
+        if e.get("site") == domain and e.get("url") and e.get("date", "") >= cutoff:
+            latest[e["url"]] = max(latest.get(e["url"], ""), e["date"])
+    return sorted(latest, key=lambda u: (latest[u], u), reverse=True)
+
+
+def _inspection_targets(cfg, args, edits: list[dict] | None = None, today: date | None = None) -> list:
+    """URLs to inspect per site, most valuable first: pages the engine edited recently (so a page
+    that drops out of Google's index after an edit is noticed, see ace/lift.py), then pages with
+    search or analytics demand, then pages with Amazon links, then the rest. Taken from the audit in
+    --out (or the latest one), else straight from the sitemaps."""
     audits = sorted(Path("reports").glob("*/audit.json"))
     source = args.out / "audit.json" if (args.out / "audit.json").exists() else (audits[-1] if audits else None)
     pages_by_site = report.load_audit(source.parent)[0] if source else {}
+    edits = ledger.load(ledger.EDITS) if edits is None else edits
+    today = today or date.today()
     targets = []
     for s in _sites(cfg, args.site):
         pages = pages_by_site.get(s.domain)
@@ -213,7 +229,9 @@ def _inspection_targets(cfg, args) -> list:
         def weight(url):
             d = demand.get(norm_url(url))
             return (0 if d else 1, 0 if url in linked else 1)
-        targets.append((s, sorted(urls, key=weight)))
+        recent = _recently_edited(edits, s.domain, today)
+        # edited pages come first even when the audit no longer lists them as indexable
+        targets.append((s, list(dict.fromkeys(recent + sorted(urls, key=weight)))))
     return targets
 
 

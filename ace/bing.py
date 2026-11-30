@@ -13,7 +13,9 @@ Files written per site, under data/bing/<domain>/:
   queries.csv        query, clicks, impressions, position         the site's top queries
   crawl.csv          date, crawled_pages, in_index, code_2xx, code_4xx, code_5xx, crawl_errors, ...
   crawl_issues.csv   url, http_code, issues, in_links    URLs Bing had trouble crawling
-  meta.json          site_url, start, end, weeks, pulled, totals and notes
+  page_weekly.csv    page, week_start, clicks, impressions, position   every weekly page row Bing returns,
+                     kept for lift (ace/weekly.py); week_start is the Friday that starts Bing's week
+  meta.json          site_url, start, end, weeks, pulled, totals, notes and page_weekly {start, end}
 
 Bing reports pages and queries per week and leaves out low-volume rows, so pages.csv covers part of
 the site's clicks (the share is recorded in meta.json). Site totals come from daily.csv, which is
@@ -32,6 +34,7 @@ from pathlib import Path
 
 import requests
 
+from . import weekly
 from .config import norm_url
 
 API = "https://ssl.bing.com/webmaster/api.svc/json/"
@@ -137,6 +140,30 @@ def aggregate(rows: list[dict], key: str, buckets: set[date]) -> dict[str, dict]
     return dict(out)
 
 
+WEEKLY_FIELDS = ["page", "week_start", "clicks", "impressions", "position"]
+
+
+def page_weekly(rows: list[dict]) -> list[dict]:
+    """Bing's weekly page rows as page x week rows. A bucket dated D covers D-7 to D-1 (see pull_site),
+    so week_start is D-7. Rows for the same page and week are added up."""
+    out: dict[tuple[str, str], dict] = {}
+    for r in rows:
+        page = (r.get("Query") or "").strip()
+        if not page or "#" in page:
+            continue
+        start = (bing_date(r["Date"]) - timedelta(days=7)).isoformat()
+        e = out.setdefault((page, start), {"page": page, "week_start": start, "clicks": 0, "impressions": 0, "_pos": 0.0})
+        e["clicks"] += r.get("Clicks", 0)
+        e["impressions"] += r.get("Impressions", 0)
+        pos = r.get("AvgImpressionPosition", -1)
+        if pos and pos > 0:
+            e["_pos"] += pos * r.get("Impressions", 0)
+    for e in out.values():
+        pos = e.pop("_pos")
+        e["position"] = round(pos / e["impressions"], 1) if e["impressions"] and pos else ""
+    return sorted(out.values(), key=lambda r: (r["week_start"], r["page"]))
+
+
 def _write(path: Path, fields: list[str], rows: list[dict]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="") as f:
@@ -165,6 +192,13 @@ def pull_site(client: Client, site, site_url: str, root: Path, weeks: int = WEEK
     queries = aggregate(query_rows, "Query", window)
     page_list = sorted(({"page": k, **v} for k, v in pages.items()), key=lambda r: (-r["clicks"], -r["impressions"]))
     _write(folder / "pages.csv", ["page", "clicks", "impressions", "position"], page_list)
+    # Every week Bing still returns, per page, for lift; older weeks already in the file are kept.
+    page_buckets = sorted({bing_date(r["Date"]) for r in page_rows})
+    weekly_cover = None
+    if page_buckets:
+        wk_start, wk_end = page_buckets[0] - timedelta(days=7), page_buckets[-1] - timedelta(days=1)
+        weekly.merge(folder / weekly.FILE, WEEKLY_FIELDS, page_weekly(page_rows), wk_start, wk_end)
+        weekly_cover = weekly.coverage(folder / "meta.json", wk_start, wk_end)
     _write(folder / "queries.csv", ["query", "clicks", "impressions", "position"],
            sorted(({"query": k, **v} for k, v in queries.items()), key=lambda r: (-r["clicks"], -r["impressions"])))
 
@@ -216,6 +250,8 @@ def pull_site(client: Client, site, site_url: str, root: Path, weeks: int = WEEK
         "page_share_of_clicks": round(page_clicks / site_clicks, 2) if site_clicks else None,
         "note": "Bing Webmaster API. Pages and queries are weekly and omit low-volume rows; daily totals are complete.",
     }
+    if weekly_cover:
+        meta["page_weekly"] = weekly_cover
     (folder / "meta.json").write_text(json.dumps(meta, indent=1))
     errors = sum(1 for i in issues if set(i["issues"].split()) & CRAWL_ERRORS)
     log(f"[{site.domain}] Bing: {len(page_list)} pages, {page_clicks} of {site_clicks} clicks attributed to pages "

@@ -33,7 +33,7 @@ attempts=${PUSH_ATTEMPTS:-5}
 wait_s=${PUSH_WAIT:-5}
 python_bin=${PYTHON:-python}
 # Files the run writes from scratch every time: on a conflict this run's copy is the truth.
-regenerated="data/last-run.json data/last-refresh.json data/last-control.json data/health.json data/alerts.json data/pull-status.json data/amazon-breaker.json"
+regenerated="data/last-run.json data/last-refresh.json data/last-control.json data/control-health.json data/health.json data/alerts.json data/pull-status.json data/amazon-breaker.json"
 
 git config merge.ace-registry.name "product-box registry merge by URL"
 git config merge.ace-registry.driver "$python_bin -m ace.registry_merge %O %A %B"

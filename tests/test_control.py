@@ -298,3 +298,146 @@ def test_submit_url_fails_for_a_page_that_is_not_submittable_or_without_a_key(pr
     with pytest.raises(SystemExit) as exc:
         cli.main(["submit", "--apply", "--url", URL, "--out", str(project / "r")])
     assert "not submittable" in str(exc.value.code)
+
+
+# ---------------------------------------------------------------- the workflows
+
+WORKFLOWS = ROOT / ".github" / "workflows"
+PAGE_ACTIONS = ["rebuild-box", "remove-box", "undo-change", "purge-page", "resubmit-page"]
+ACTIONS = ["run-weekly", "refresh-boxes", "plan-new"] + PAGE_ACTIONS
+
+
+def _wf(name):
+    import yaml
+    return yaml.safe_load((WORKFLOWS / name).read_text())
+
+
+def _steps(wf):
+    return [s for job in wf["jobs"].values() for s in job.get("steps", [])]
+
+
+def test_control_workflow_takes_the_contract_inputs_and_matches_the_gateway():
+    import re
+    wf = _wf("control.yml")
+    inputs = wf[True]["workflow_dispatch"]["inputs"]   # YAML reads the key `on` as true
+    assert set(wf[True]) == {"workflow_dispatch"}
+    assert inputs["action"]["type"] == "choice" and inputs["action"]["options"] == ACTIONS
+    assert inputs["url"]["default"] == "" and inputs["requested_by"]["type"] == "string"
+    assert wf["run-name"] == "Control: ${{ inputs.action }} ${{ inputs.url }}"
+    assert wf["permissions"] == {"contents": "write", "issues": "write", "actions": "write"}
+    assert wf["concurrency"] == {"group": "wordpress-writes", "cancel-in-progress": False}
+    worker = (ROOT / "infra" / "gateway" / "worker.js").read_text()
+    block = re.search(r"export const ACTIONS = \{(.*?)\};", worker, re.S).group(1)
+    assert dict(re.findall(r'"([a-z-]+)": (true|false)', block)) == {a: "true" if a in PAGE_ACTIONS else "false" for a in ACTIONS}
+    uses = {s["uses"] for s in _steps(wf) if "uses" in s}
+    assert uses <= {s["uses"] for s in _steps(_wf("weekly-audit.yml")) if "uses" in s}  # the same pinned actions
+
+
+def test_control_workflow_never_pastes_inputs_into_a_script_and_checks_the_page_first():
+    steps = _steps(_wf("control.yml"))
+    for s in steps:
+        assert "inputs." not in s.get("run", "") and "github.event" not in s.get("run", ""), s.get("name")
+    ids = [s.get("id") for s in steps]
+    check = steps[ids.index("check")]
+    assert ids.index("check") < ids.index("act") and 'python -m ace check-url "$URL"' in check["run"]
+    for action in PAGE_ACTIONS:
+        assert action in check["run"].split("check-url")[0]
+    assert check["env"]["URL"] == "${{ inputs.url }}"
+    writes = [i for i, s in enumerate(steps) if "--apply" in s.get("run", "") or "dispatches" in s.get("run", "")]
+    assert writes and min(writes) > ids.index("check")
+    act = steps[ids.index("act")]
+    assert act["env"]["ACE_REQUESTED_BY"] == "${{ inputs.requested_by }}" and act["env"]["GH_TOKEN"] == "${{ github.token }}"
+    assert "secrets.AMAZON_CREATORS_CREDENTIAL_ID" in act["env"]["AMAZON_CREATORS_CREDENTIAL_ID"]
+    weekly_logins = {k for s in _steps(_wf("weekly-audit.yml")) for k in (s.get("env") or {}) if k.startswith("WP_AUTH_")}
+    assert {k for k in act["env"] if k.startswith("WP_AUTH_")} == weekly_logins
+    queue, health, push = (steps[ids.index(i)] for i in ("queue", "health", "push"))
+    assert ids.index("act") < ids.index("queue") < ids.index("health") < ids.index("push")
+    assert queue["if"] == health["if"] == push["if"] == "${{ always() }}" and queue["continue-on-error"] is True
+    assert 'purge-queue --from-log "$RUN_REPORT/fix-log.csv"' in queue["run"]
+    assert "--record data/last-control.json" in health["run"] and "--health-out data/control-health.json" in health["run"]
+    assert "tools/push.sh" in push["run"] and "git push" not in push["run"]
+    upload = next(s for s in steps if str(s.get("uses", "")).startswith("actions/upload-artifact@"))
+    assert "failure()" in upload["if"] and "data/purge-queue.json" in upload["with"]["path"]
+
+
+def _run_step(tmp_path, step_id, env, real_python=False):
+    import os
+    import shutil
+    import subprocess
+    import sys
+    if not shutil.which("bash"):
+        pytest.skip("bash is not installed")
+    script = next(s for s in _steps(_wf("control.yml")) if s.get("id") == step_id)["run"]
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir(exist_ok=True)
+    log = tmp_path / "calls"
+    log.unlink(missing_ok=True)
+    if real_python:
+        (bin_dir / "python").write_text(f'#!/bin/sh\nexec "{sys.executable}" "$@"\n')
+    else:
+        (bin_dir / "python").write_text(f'#!/bin/sh\nprintf "python %s\\n" "$*" >> "{log}"\n')
+    (bin_dir / "gh").write_text(f'#!/bin/sh\ncase "$*" in *--jq*) echo "${{GH_BUSY:-0}}";; *) printf "gh %s\\n" "$*" >> "{log}";; esac\n')
+    for f in ("python", "gh"):
+        (bin_dir / f).chmod(0o755)
+    output = tmp_path / "github-output"
+    output.write_text("")
+    full = {"PATH": f"{bin_dir}:{os.environ.get('PATH', '/usr/bin:/bin')}", "GITHUB_OUTPUT": str(output), "GITHUB_REPOSITORY": "o/r",
+            "GITHUB_REF_NAME": "main", "RUN_REPORT": "reports/control-2026-11-30-9", "AMAZON_CREATORS_CREDENTIAL_ID": "id",
+            "INDEXNOW_KEY": "k", "PYTHONPATH": str(ROOT), **env}
+    result = subprocess.run(["bash", "-e", "-c", script], env=full, cwd=ROOT if real_python else tmp_path,
+                            capture_output=True, text=True, timeout=60)
+    calls = log.read_text().splitlines() if log.exists() else []
+    return result, calls, output.read_text()
+
+
+@pytest.mark.parametrize("action,expected", [
+    ("plan-new", ["python -m ace plan-new --verify"]),
+    ("rebuild-box", ["python -m ace fix --apply --url {u} --out reports/control-2026-11-30-9"]),
+    ("remove-box", ["python -m ace withdraw --url {u} --apply --out reports/control-2026-11-30-9"]),
+    ("undo-change", ["python -m ace rollback --url {u} --apply",
+                     "python -m ace purge-queue --url {u} --expect !data-ace-box --out reports/control-2026-11-30-9"]),
+    ("purge-page", ["python -m ace purge-queue --url {u} --out reports/control-2026-11-30-9"]),
+    ("resubmit-page", ["python -m ace submit --apply --url {u} --out reports/control-2026-11-30-9"]),
+    ("run-weekly", ["gh api -X POST repos/o/r/actions/workflows/weekly-audit.yml/dispatches -f ref=main"]),
+    ("refresh-boxes", ["gh api -X POST repos/o/r/actions/workflows/daily-boxes.yml/dispatches -f ref=main"]),
+])
+def test_control_actions_run_the_matching_ace_command(tmp_path, action, expected):
+    url = "https://example.com/a/$(touch pwned)"   # passed as data, never run
+    result, calls, _ = _run_step(tmp_path, "act", {"ACTION": action, "URL": url})
+    assert result.returncode == 0, result.stderr
+    assert calls == [e.format(u=url) for e in expected]
+    assert not (tmp_path / "pwned").exists()
+
+
+def test_control_start_leaves_a_running_weekly_alone_and_missing_secrets_fail_clearly(tmp_path):
+    result, calls, output = _run_step(tmp_path, "act", {"ACTION": "run-weekly", "GH_BUSY": "1"})
+    assert result.returncode == 0 and calls == [] and "skip=weekly-audit.yml was already running or queued" in output
+    result, calls, _ = _run_step(tmp_path, "act", {"ACTION": "resubmit-page", "URL": URL, "INDEXNOW_KEY": ""})
+    assert result.returncode != 0 and calls == [] and "No INDEXNOW_KEY secret" in result.stdout
+    result, calls, _ = _run_step(tmp_path, "act", {"ACTION": "rebuild-box", "URL": URL, "AMAZON_CREATORS_CREDENTIAL_ID": ""})
+    assert result.returncode != 0 and calls == [] and "No Creators API secrets" in result.stdout
+
+
+def test_control_check_step_refuses_bad_pages_before_anything_runs(tmp_path):
+    ok, _, _ = _run_step(tmp_path, "check", {"ACTION": "rebuild-box", "URL": "https://plantastichaven.com/x/"}, real_python=True)
+    assert ok.returncode == 0, ok.stderr
+    for action, url in (("rebuild-box", "https://evil.example/plantastichaven.com/"), ("remove-box", ""),
+                        ("purge-page", "http://plantastichaven.com/x/"), ("format-disk", "")):
+        bad, _, _ = _run_step(tmp_path, "check", {"ACTION": action, "URL": url}, real_python=True)
+        assert bad.returncode != 0, (action, url)
+    fine, _, _ = _run_step(tmp_path, "check", {"ACTION": "run-weekly", "URL": ""}, real_python=True)
+    assert fine.returncode == 0
+
+
+def test_weekly_and_daily_queue_their_saves_for_the_worker_instead_of_purging():
+    for name, after in (("weekly-audit.yml", "fix"), ("daily-boxes.yml", "refresh")):
+        steps = _steps(_wf(name))
+        ids = [s.get("id") for s in steps]
+        queue = steps[ids.index("queue")]
+        assert ids.index("queue") == ids.index(after) + 1, name
+        assert queue["run"] == 'python -m ace purge-queue --from-log "$RUN_REPORT/fix-log.csv"'
+        assert queue["if"] == "${{ always() }}" and queue["continue-on-error"] is True and "env" not in queue
+        text = (WORKFLOWS / name).read_text()
+        assert "CF_PURGE_TOKEN" not in text and "ace purge --apply" not in text, name
+    assert "data/purge-queue.json" in next(s for s in _steps(_wf("daily-boxes.yml")) if s.get("id") == "push")["run"]
+    assert " data " in next(s for s in _steps(_wf("weekly-audit.yml")) if s.get("id") == "push")["run"] + " "

@@ -1,0 +1,152 @@
+"""The purge queue (data/purge-queue.json): pages the engine saved that visitors may not see yet.
+
+The workflows append to it after every fix, refresh or control run; the gateway Worker
+(infra/gateway/worker.js, every 30 minutes) reads it from the repository, purges each new entry
+from Cloudflare and checks the live page for the entry's marker. Purging moved there so a page is
+purged a few minutes after its save is committed, with no Cloudflare token in GitHub.
+
+Entry: {"url", "expect", "saved", "run"} and, when sites.yaml names it, "zone" (the Cloudflare zone
+id, so the Worker need not look it up).
+  expect  "data-ace-box"   the fresh page carries the engine's product box
+          "!data-ace-box"  the box was taken down: the fresh page must not carry it
+          ""               no marker to check: purge, then confirm the page loads
+
+Kept small: one entry per URL (the newest save wins; one purge covers the older one too), and
+the last MAX_ENTRIES entries. The Worker remembers what it processed by url + saved.
+"""
+from __future__ import annotations
+
+import csv
+import json
+import os
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+from .config import Config, norm_url
+
+QUEUE = Path("data/purge-queue.json")
+MAX_ENTRIES = 300
+MARKER = "data-ace-box"
+# fix-log statuses whose page visitors may still get from a cache
+PURGE_STATUSES = ("live_stale_cache", "live_unverified")
+REMOVED = ("box_withdrawn_by_plan", "box_removed")   # box_removed_by_editor_left_out, box_removed_no_product
+PLACED = ("box_added", "box_updated")
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def expect_for(changes: str) -> str:
+    """The marker the fresh page must (or, with "!", must not) carry after this save."""
+    if any(k in changes for k in REMOVED):
+        return "!" + MARKER
+    if any(k in changes for k in PLACED):
+        return MARKER
+    return ""
+
+
+def load(path: Path = QUEUE) -> list[dict]:
+    """The queue's entries; an unreadable file counts as empty (the Worker only reads it)."""
+    try:
+        data = json.loads(path.read_text())
+    except (OSError, ValueError):
+        return []
+    entries = data.get("entries") if isinstance(data, dict) else data
+    return [e for e in entries or [] if isinstance(e, dict) and str(e.get("url", "")).startswith("https://")]
+
+
+def save(entries: list[dict], path: Path = QUEUE) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    try:
+        tmp.write_text(json.dumps({"entries": entries}, indent=1) + "\n")
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def combine(entries: list[dict], new: list[dict], keep: int = MAX_ENTRIES) -> list[dict]:
+    """One entry per URL, oldest first, newest save winning. The same save queued again (same url,
+    expect and run) keeps its first entry, so re-running a step never makes the Worker purge twice."""
+    by_url: dict[str, dict] = {}
+    for e in list(entries) + list(new):
+        key = norm_url(e["url"])
+        old = by_url.get(key)
+        if old and old.get("run") == e.get("run") and old.get("expect") == e.get("expect"):
+            continue
+        by_url.pop(key, None)   # re-inserted at the end: the order is the order of saves
+        by_url[key] = e
+    out = sorted(by_url.values(), key=lambda e: str(e.get("saved", "")))
+    return out[-keep:] if keep else out
+
+
+def merge(a: list[dict], b: list[dict]) -> list[dict]:
+    """Both sides' entries (git merge): per URL the newer save."""
+    by_url: dict[str, dict] = {}
+    for e in list(a) + list(b):
+        key = norm_url(e["url"])
+        if key not in by_url or str(e.get("saved", "")) > str(by_url[key].get("saved", "")):
+            by_url[key] = e
+    return sorted(by_url.values(), key=lambda e: str(e.get("saved", "")))[-MAX_ENTRIES:]
+
+
+def site_of(cfg: Config, url: str):
+    host = norm_url(url).split("/", 1)[0]
+    return next((s for s in cfg.sites if s.domain == host), None)
+
+
+def entry(cfg: Config | None, url: str, expect: str, run: str, saved: str | None = None) -> dict:
+    e = {"url": url, "expect": expect, "saved": saved or _now(), "run": run}
+    site = site_of(cfg, url) if cfg else None
+    if site is not None and site.cloudflare_zone:
+        e["zone"] = site.cloudflare_zone
+    return e
+
+
+def from_log(cfg: Config | None, log: Path, run: str = "", saved: str | None = None) -> list[dict]:
+    """Entries for the fix-log's saves visitors may not see yet (live_stale_cache, live_unverified)."""
+    if not log.exists():
+        return []
+    run = run or log.parent.name
+    out = []
+    with log.open(newline="") as f:
+        for r in csv.DictReader(f):
+            if r.get("status") in PURGE_STATUSES and str(r.get("url", "")).startswith("https://"):
+                out.append(entry(cfg, r["url"], expect_for(r.get("changes", "")), run, saved))
+    return out
+
+
+def add(new: list[dict], path: Path = QUEUE) -> list[dict]:
+    """Append to the queue file; returns the entries that are new to it."""
+    before = load(path)
+    known = {(norm_url(e["url"]), e.get("saved")) for e in before}
+    after = combine(before, new)
+    if after != before:
+        save(after, path)
+    return [e for e in after if (norm_url(e["url"]), e.get("saved")) not in known]
+
+
+def merge_files(base, ours, theirs) -> int:
+    """git merge driver: write the union of both sides into `ours`."""
+    try:
+        a = json.loads(Path(ours).read_text() or "{}")
+        b = json.loads(Path(theirs).read_text() or "{}")
+    except (OSError, ValueError) as exc:
+        print(f"ace.purgequeue merge: {exc}", file=sys.stderr)
+        return 1
+    pick = lambda d: (d.get("entries") if isinstance(d, dict) else d) or []
+    save(merge(pick(a), pick(b)), Path(ours))
+    return 0
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) >= 4 and argv[0] == "merge":
+        return merge_files(*argv[1:4])
+    print("usage: python -m ace.purgequeue merge BASE OURS THEIRS", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

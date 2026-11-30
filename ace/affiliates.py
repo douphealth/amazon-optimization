@@ -14,7 +14,8 @@ linked on, status). This module:
   discover()       data/affiliates/inventory.json from a saved audit (`ace affiliates --discover`)
 
 Mentions are only linked in paragraph, list-item and table-cell text a reader sees: never in
-headings, existing links, comments, scripts, styles, code, shortcode attributes, the engine's own
+headings, existing links, comments, scripts, styles, code, shortcodes (an enclosing shortcode's
+content included: it renders as a button, tab or caption), the engine's own
 box or disclosure, site chrome, or blocks another plugin owns. Nothing here contacts WordPress.
 """
 from __future__ import annotations
@@ -377,6 +378,7 @@ class _Doc:
             if tok.name in CONTAINERS:
                 containers.append((tok.start, _container_end(tokens, k, n)))
         excluded, containers = _Spans(excluded), _Spans(containers)
+        shortcodes = _shortcode_spans(html)
         segments: list[tuple[int, int]] = []
         blocks: list[str] = []
         pos, raw = 0, False
@@ -385,7 +387,7 @@ class _Doc:
             if (end <= start or raw or any(not htmlscan.core_block(b) for b in blocks) or not self.in_root(start)
                     or start not in containers or start in excluded):
                 return
-            segments.extend(_without_shortcodes(html, start, end))
+            segments.extend(shortcodes.outside(start, end))
 
         for tok in tokens:
             gap(pos, tok.start)
@@ -418,24 +420,71 @@ def _read(html: str) -> _Doc:
     return _Doc(html)
 
 
-def _without_shortcodes(html: str, start: int, end: int):
-    """The parts of html[start:end] outside shortcode tags ([name attr="..."] and [/name])."""
-    at = start
-    i = start
-    while i < end:
-        c = html.find("[", i, end)
-        if c < 0:
+class _Cuts:
+    """Sorted, merged ranges [start, end) of the document a mention is never linked in."""
+
+    def __init__(self, spans):
+        merged: list[list[int]] = []
+        for start, end in sorted(spans):
+            if merged and start <= merged[-1][1]:
+                merged[-1][1] = max(merged[-1][1], end)
+            else:
+                merged.append([start, end])
+        self.starts = [s for s, _ in merged]
+        self.ends = [e for _, e in merged]
+
+    def outside(self, start: int, end: int):
+        """The parts of [start, end) outside every range."""
+        at = start
+        for i in range(bisect_right(self.ends, start), len(self.starts)):
+            s, e = self.starts[i], self.ends[i]
+            if s >= end:
+                break
+            if s > at:
+                yield (at, s)
+            at = max(at, e)
+        if end > at:
+            yield (at, end)
+
+
+_SHORTCODE_OPEN = re.compile(r"\[(/)?([a-zA-Z_][\w-]*)")
+
+
+def _shortcode_spans(html: str) -> _Cuts:
+    """Every shortcode in a post body: a self-closing one ([name attr="..."]) is its tag, an
+    enclosing one is the whole span from [name ...] to its matching [/name], content included.
+    The content is what the shortcode renders (a button, a tab, a caption, a heading): a link put
+    there would sit inside the shortcode's own link or markup. As in WordPress, an opening tag
+    encloses up to the first [/name] after it."""
+    spans: list[tuple[int, int]] = []
+    open_tags: dict[str, list[tuple[int, int]]] = {}
+    i = 0
+    while True:
+        m = _SHORTCODE_OPEN.search(html, i)
+        if not m:
             break
-        close = _CLOSING_SHORTCODE.match(html, c)
-        stop = close.end() if close else htmlscan._shortcode_end(html, c)
-        if stop > 0:
-            if c > at:
-                yield (at, c)
-            at = i = min(stop, end)
-        else:
-            i = c + 1
-    if end > at:
-        yield (at, end)
+        at, closing, name = m.start(), m.group(1), m.group(2)
+        if closing:
+            close = _CLOSING_SHORTCODE.match(html, at)
+            if not close:
+                i = at + 1
+                continue
+            spans.append((at, close.end()))
+            stack = open_tags.get(name)
+            if stack:
+                spans.append((stack[0][0], close.end()))  # the earliest open tag encloses everything up to here
+                stack.clear()
+            i = close.end()
+            continue
+        end = htmlscan._shortcode_end(html, at)
+        if end < 0:
+            i = at + 1
+            continue
+        spans.append((at, end))
+        if not html[at:end].endswith("/]"):
+            open_tags.setdefault(name, []).append((at, end))
+        i = end
+    return _Cuts(spans)
 
 
 def _linked(doc: _Doc, program: Program) -> bool:

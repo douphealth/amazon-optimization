@@ -1,0 +1,119 @@
+"""Regression tests for the reviewed defects of the affiliate feature (ace/affiliates.py and the
+paths that use it). Each test failed before its fix. Offline: no network, no WordPress."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+import yaml
+
+from ace import affiliates as aff
+from ace import fixer, ledger, score, transform, verification
+from ace import page as pagemod
+from ace.config import Config, Site
+
+ROOT = Path(__file__).resolve().parent.parent
+PROGRAMS = aff.load(ROOT / "data" / "affiliates" / "programs.yaml")
+BY = {p.name: p for p in PROGRAMS}
+AMFS, EGP = "affiliatemarketingforsuccess.com", "efficientgptprompts.com"
+AMFS_SITE = Site(domain=AMFS, name="AMFS")
+TODAY = "2026-12-07"
+LIVE = ('<html><head><title>T</title><meta name="description" content="d"></head><body><nav><a href="/">Home</a></nav>'
+        '<article><div class="entry-content">{}</div></article></body></html>')
+FRASE = BY["Frase"].link
+WRITESONIC = BY["Writesonic"].link
+
+
+def _anchor(program) -> str:
+    return f'<a href="{program.link.replace("&", "&amp;")}" rel="sponsored nofollow noopener" target="_blank">'
+
+
+# ---------- enclosing shortcodes ----------
+
+@pytest.mark.parametrize("body", [
+    '<p>[su_button url="/frase-review/"]Read our Frase review[/su_button]</p><p>Frase is nice.</p>',
+    '<p>[su_button url="https://frase.io"]Try Frase[/su_button]</p><p>Frase is nice.</p>',
+    '<p>[caption id="a1"]<img src="x.png"> Frase dashboard[/caption]</p><p>Frase is nice.</p>',
+    '[su_tabs][su_tab title="One"]<p>Frase tab text</p>[/su_tab][/su_tabs]<p>Frase is nice.</p>',
+])
+def test_text_inside_an_enclosing_shortcode_is_never_linked(body):
+    out, added = aff.link_mentions(body, PROGRAMS, AMFS)
+    assert [p.name for p in added] == ["Frase"]
+    assert out.endswith(f"<p>{_anchor(BY['Frase'])}Frase</a> is nice.</p>")
+    assert out.count("frase.io/?via=") == 1
+
+
+def test_self_closing_shortcodes_stay_excluded_and_text_around_them_is_linkable():
+    body = '<p>[su_spacer size="10"/] Frase is nice [gallery ids="1,2"] today.</p>'
+    out, added = aff.link_mentions(body, PROGRAMS, AMFS)
+    assert [p.name for p in added] == ["Frase"] and '[gallery ids="1,2"]' in out and '[su_spacer size="10"/]' in out
+    assert aff.link_mentions('<p>[su_note text="Frase"/]</p>', PROGRAMS, AMFS)[1] == []
+
+
+def test_verification_refuses_an_added_link_nested_in_another_link_or_button(tmp_path):
+    page = pagemod.Page(url="https://x/", status=200)
+    nested = f'<p><a class="su-button" href="/frase-review/"><span>Read our <a href="{FRASE}">Frase</a> review</span></a></p>'
+    assert verification.affiliate_problems(page, nested, [FRASE]) == [verification.NESTED]
+    button = f'<button type="button">Try <a href="{FRASE}">Frase</a></button>'
+    assert verification.affiliate_problems(page, button, [FRASE]) == [verification.NESTED]
+    ok = f'<p><a href="/x/">x</a> and <a href="{FRASE}">Frase</a></p><button>b</button>'
+    assert verification.affiliate_problems(page, ok, [FRASE]) == []
+
+    # In a run: the save happens, the live page shows it nested, so the edit is not counted as fixed.
+    url = f"https://{AMFS}/frase-review/"
+    body = "<p>Frase is nice.</p>"
+    FakeWP.store, FakeWP.saved = {url: body}, []
+    cfg = Config("papalex", "www.amazon.com", [AMFS_SITE], auto_fix=["affiliate_links"])
+
+    def rendered_in_a_button(u, site):
+        live = f'<a class="su-button" href="/go/">{FakeWP.store[url]}</a>'
+        p = pagemod.parse(url, LIVE.format(live), PROGRAMS)
+        p.status = 200
+        return p, LIVE.format(live)
+
+    a = fixer.run(cfg, _rows(cfg, {url: body}), tmp_path / "reports" / TODAY, apply=True,
+                  **_kw(tmp_path, verify=rendered_in_a_button))[0]
+    assert a.status == verification.UNCHANGED and a.remaining == [verification.NESTED]
+
+
+# ---------- helpers: a fake WordPress ----------
+
+class FakeWP:
+    store: dict = {}
+    saved: list = []
+
+    def __init__(self, domain, ua):
+        pass
+
+    def find(self, url, title=""):
+        raw = FakeWP.store.get(url)
+        return None if raw is None else {"kind": "posts", "id": 100 + list(FakeWP.store).index(url), "link": url, "modified": "x", "raw": raw}
+
+    def save(self, kind, post_id, content):
+        url = list(FakeWP.store)[post_id - 100]
+        FakeWP.store[url] = content
+        FakeWP.saved.append(url)
+        return content
+
+
+def _live(url, site):
+    url = url.split("?ace_verify=")[0]
+    html = LIVE.format(FakeWP.store[url])
+    page = pagemod.parse(url, html, PROGRAMS)
+    page.status = 200
+    return page, html
+
+
+def _rows(cfg, bodies, programs=PROGRAMS):
+    by_site: dict = {}
+    for url, body in bodies.items():
+        page = pagemod.parse(url, LIVE.format(body), programs)
+        page.status = 200
+        by_site.setdefault(url.split("/")[2], []).append(page)
+    return score.build_rows(cfg, by_site, {}, {})
+
+
+def _kw(tmp_path, **over):
+    return {**dict(backups=tmp_path / "backups", pause=0, wp_factory=FakeWP, verify=_live, log=lambda *_: None,
+                   edits=tmp_path / "data" / "edits.csv", fingerprints=tmp_path / "fp.json", programs=PROGRAMS), **over}

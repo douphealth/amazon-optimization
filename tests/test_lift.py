@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from ace import bing, ga4, gsc, weekly
-from ace.config import Site
+from ace import bing, ga4, gsc, lift, weekly
+from ace.config import Config, Site
 
 SITE = Site(domain="example.com", name="Example", gsc_property="sc-domain:example.com")
 
@@ -231,3 +231,215 @@ def test_inspection_targets_put_recently_edited_pages_first(tmp_path, monkeypatc
     args = SimpleNamespace(out=tmp_path / "reports" / "2026-11-30", site=None)
     [(site, urls)] = cli._inspection_targets(cfg, args, edits=edits, today=date(2026, 11, 30))
     assert urls == ["https://example.com/z/", "https://example.com/y/", "https://example.com/x/"]
+
+
+# ---------- lift: the exact test ----------
+
+def test_lift_exact_test_matches_known_binomial_values():
+    assert lift.binom_cdf(8, 28) == pytest.approx(0.017849, abs=1e-6)
+    assert lift.binom_cdf(3, 10) == pytest.approx(176 / 1024)
+    assert lift.binom_sf(7, 10) == pytest.approx(176 / 1024)
+    assert lift.binom_cdf(10, 10) == 1.0 and lift.binom_sf(0, 10) == 1.0 and lift.binom_cdf(-1, 5) == 0.0
+    fell, rose = lift.rate_test(20, 8)
+    assert fell == pytest.approx(0.017849, abs=1e-6) and rose > 0.99
+    assert lift.rate_test(0, 0) == (1.0, 1.0)
+    fell, rose = lift.rate_test(100000, 99000)  # large counts stay fast and finite
+    assert 0.005 < fell < 0.02 and rose > 0.98
+    # unequal exposure: 20 events in 1 week vs 20 in 2 weeks is a fall in rate
+    assert lift.rate_test(20, 20, exposure_before=1, exposure_after=2)[0] < 0.05
+
+
+# ---------- lift: fixtures ----------
+
+DOMAIN = "example.com"
+EDIT = "2026-11-04"   # a Wednesday; its ISO week is Nov 2-8, Bing's week Oct 30 - Nov 5
+ISO_BEFORE = ["2026-10-05", "2026-10-12", "2026-10-19", "2026-10-26"]
+ISO_AFTER = ["2026-11-09", "2026-11-16", "2026-11-23", "2026-11-30"]
+
+
+def write_series(root: Path, source: str, domain: str, rows: list[dict], start: str, end: str) -> None:
+    folder = root / source / domain
+    folder.mkdir(parents=True, exist_ok=True)
+    fields = {"ga4": ["page", "week_start", "amazon_clicks", "sessions"]}.get(source, ["page", "week_start", "clicks", "impressions", "position"])
+    with (folder / "page_weekly.csv").open("w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
+        w.writeheader()
+        w.writerows(rows)
+    (folder / "meta.json").write_text(json.dumps({"page_weekly": {"start": start, "end": end}}))
+
+
+def weeks(page: str, values: dict[str, int], column: str, **extra) -> list[dict]:
+    return [{"page": page, "week_start": w, column: n, **extra} for w, n in values.items()]
+
+
+def cfg(*domains, **site_options) -> Config:
+    return Config("papalex", "www.amazon.com", [Site(domain=d, name=d, **site_options) for d in (domains or (DOMAIN,))])
+
+
+def edit(url_path: str, day: str = EDIT, change: str = "box_added", domain: str = DOMAIN) -> dict:
+    return {"date": day, "site": domain, "url": f"https://{domain}{url_path}", "post_id": "1", "change": change}
+
+
+@pytest.fixture
+def data_root(tmp_path):
+    root = tmp_path / "data"
+    ga = {**{w: 10 for w in ISO_BEFORE}, "2026-11-02": 100, **{w: 2 for w in ISO_AFTER}}  # the edit's week is left out
+    write_series(root, "ga4", DOMAIN, weeks("/a/", ga, "amazon_clicks", sessions=50)
+                 + weeks("/b/", {w: 3 for w in ISO_BEFORE + ISO_AFTER}, "amazon_clicks"), "2026-09-07", "2026-12-27")
+    gsc_rows = (weeks("https://example.com/b/", {**{w: 6 for w in ISO_BEFORE}, **{w: 7 for w in ISO_AFTER}}, "clicks", impressions=100)
+                + weeks("https://example.com/c/", {**{w: 0 for w in ISO_BEFORE}, **{w: 0 for w in ISO_AFTER}}, "clicks", impressions=40)
+                + weeks("https://example.com/d/", {ISO_BEFORE[-1]: 1}, "clicks", impressions=5))
+    write_series(root, "gsc", DOMAIN, gsc_rows, "2026-09-07", "2026-12-27")
+    bing_weeks = {"2026-10-23": 4, "2026-11-06": 9}  # Fridays: the week before the edit's Bing week, and the week after
+    write_series(root, "bing", DOMAIN, weeks("https://www.example.com/b", bing_weeks, "clicks", impressions=10), "2026-09-04", "2026-12-24")
+    return root
+
+
+# ---------- lift: windows, samples and verdicts ----------
+
+def test_lift_windows_are_whole_weeks_around_the_edit_week():
+    iso = lift.Series("gsc", date(2026, 9, 7), date(2026, 12, 27), date(2026, 9, 7))
+    for day in ("2026-11-02", "2026-11-04", "2026-11-08"):  # Monday, Wednesday, Sunday of the same ISO week
+        assert iso.windows(date.fromisoformat(day), 7) == ((date(2026, 10, 26), date(2026, 11, 1)), (date(2026, 11, 9), date(2026, 11, 15)))
+    assert iso.windows(date(2026, 11, 4), 28) == ((date(2026, 10, 5), date(2026, 11, 1)), (date(2026, 11, 9), date(2026, 12, 6)))
+    bing_series = lift.Series("bing", date(2026, 9, 4), date(2026, 12, 24), date(2026, 9, 4))  # Friday-to-Thursday weeks
+    assert bing_series.windows(date(2026, 11, 4), 7) == ((date(2026, 10, 23), date(2026, 10, 29)), (date(2026, 11, 6), date(2026, 11, 12)))
+
+
+def test_lift_regression_on_amazon_clicks_with_exact_test(data_root):
+    result = lift.build(cfg(), [edit("/a/")], today=date(2026, 12, 30), data_root=data_root, reports_root=data_root / "none")
+    [e] = result["edits"]
+    w7, w28 = e["windows"]["7"], e["windows"]["28"]
+    assert (w7["metric"], w7["before"], w7["after"]) == ("amazon_clicks", 10, 2)  # the edit's own week (100) is left out
+    assert w7["p"] == pytest.approx(79 / 4096, rel=1e-2) and w7["status"] == "regression"
+    assert (w28["before"], w28["after"], w28["ratio"], w28["status"]) == (40, 8, 0.2, "regression")
+    assert e["status"] == "regression" and set(e) >= {"url", "site", "date", "change", "status", "windows"}
+
+
+def test_lift_falls_back_to_search_clicks_then_impressions(data_root):
+    result = lift.build(cfg(), [edit("/b/"), edit("/c/"), edit("/d/")], today=date(2026, 12, 30), data_root=data_root,
+                        reports_root=data_root / "none")
+    b, c, d = result["edits"]
+    # /b/ has 3 Amazon clicks a week (< 8 in 7 days) but Google + Bing clicks: 6 + 4 before, 7 + 9 after
+    assert (b["windows"]["7"]["metric"], b["windows"]["7"]["before"], b["windows"]["7"]["after"]) == ("search_clicks", 10, 16)
+    assert b["windows"]["7"]["status"] == "no_change" and b["windows"]["28"]["metric"] == "amazon_clicks"  # 12 Amazon clicks in 28 days
+    assert c["windows"]["7"]["metric"] == "impressions" and c["windows"]["7"]["status"] == "no_change"  # 0 clicks, 40 impressions
+    assert d["status"] == "insufficient_data" and d["windows"]["7"]["status"] == "insufficient_data"
+
+
+def test_lift_is_pending_until_the_after_window_is_covered(data_root):
+    # GA4 data through Nov 18 (today - 2): the 7-day window (Nov 9-15) is complete, 14 and 28 days are not
+    result = lift.build(cfg(), [edit("/a/")], today=date(2026, 11, 20), data_root=data_root, reports_root=data_root / "none")
+    [e] = result["edits"]
+    assert e["windows"]["7"]["status"] == "regression"
+    assert e["windows"]["14"]["status"] == "pending" and e["windows"]["14"]["before"] == 20 and e["windows"]["14"]["after"] is None
+    assert e["status"] == "regression"  # the longest window with a verdict
+    assert result["data_through"]["ga4"] == "2026-11-18" and result["data_through"]["gsc"] == "2026-11-17"
+    early = lift.build(cfg(), [edit("/a/")], today=date(2026, 11, 12), data_root=data_root, reports_root=data_root / "none")
+    assert early["edits"][0]["status"] == "pending" and all(w["status"] == "pending" for w in early["edits"][0]["windows"].values())
+    # an edit whose before window is not complete yet is pending, not insufficient
+    fresh = lift.build(cfg(), [edit("/d/", day="2026-11-30")], today=date(2026, 12, 1), data_root=data_root, reports_root=data_root / "none")
+    assert fresh["edits"][0]["status"] == "pending"
+
+
+def test_lift_without_weekly_data_is_pending_and_old_edits_are_insufficient(tmp_path, data_root):
+    none = lift.build(cfg(), [edit("/a/")], today=date(2026, 12, 30), data_root=tmp_path / "empty", reports_root=tmp_path / "none")
+    assert none["edits"][0]["status"] == "pending" and none["data_through"] == {}
+    old = lift.build(cfg(), [edit("/a/", day="2026-09-10")], today=date(2026, 12, 30), data_root=data_root, reports_root=tmp_path / "none")
+    assert old["edits"][0]["status"] == "insufficient_data"  # the before window starts before the stored series
+
+
+def test_lift_flags_a_later_edit_and_skips_rows_without_url(data_root):
+    rows = [edit("/a/"), edit("/a/", day="2026-11-20", change="box_updated"), {**edit("/x/"), "url": ""}]
+    result = lift.build(cfg(), rows, today=date(2026, 12, 30), data_root=data_root, reports_root=data_root / "none")
+    assert result["skipped_rows"] == 1 and result["edits"][0]["later_edit"] == "2026-11-20" and "later_edit" not in result["edits"][1]
+
+
+# ---------- lift: hard rules ----------
+
+def write_report(root: Path, day: str, rows: list[dict]) -> None:
+    folder = root / day
+    folder.mkdir(parents=True, exist_ok=True)
+    with (folder / "pages.csv").open("w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=["site", "url", "status", "amazon_links", "issues"])
+        w.writeheader()
+        w.writerows(rows)
+
+
+def test_lift_hard_rules_make_a_regression_whatever_the_statistics(tmp_path, data_root):
+    reports = tmp_path / "reports"
+    page = lambda path, links, issues="", status=200: {"site": DOMAIN, "url": f"https://{DOMAIN}{path}", "status": status,
+                                                         "amazon_links": links, "issues": issues}
+    write_report(reports, "2026-11-04", [page("/n/", 3), page("/g/", 4), page("/i/", 2), page("/ok/", 2), page("/x/", 2)])
+    write_report(reports, "2026-11-11", [page("/n/", 3, "noindex"), page("/g/", 0), page("/i/", 2), page("/ok/", 2, "noindex"),
+                                         page("/x/", 0, status=404)])
+    history = data_root / "gsc" / DOMAIN / "index_history.csv"
+    history.write_text("url,date,verdict,coverage\n"
+                       f"https://{DOMAIN}/i/,2026-10-01,PASS,Submitted and indexed\n"
+                       f"https://{DOMAIN}/i/,2026-11-12,NEUTRAL,Crawled - currently not indexed\n"
+                       f"https://{DOMAIN}/ok/,2026-11-12,NEUTRAL,Crawled - currently not indexed\n")
+    rows = [edit(p) for p in ("/n/", "/g/", "/i/", "/ok/", "/x/")]
+    result = lift.build(cfg(noindex_ok=r"^/ok/"), rows, today=date(2026, 11, 12), data_root=data_root, reports_root=reports)
+    by = {e["url"].rsplit("/", 2)[-2]: e for e in result["edits"]}
+    assert by["n"]["hard_rules"] == ["noindex"] and by["n"]["status"] == "regression"  # pending statistically, still a regression
+    assert by["g"]["hard_rules"] == ["amazon_links_gone"]
+    assert by["i"]["hard_rules"] == ["lost_index"]
+    assert "hard_rules" not in by["ok"] and by["ok"]["status"] == "insufficient_data"  # noindex allowed; never PASS before the edit
+    assert "hard_rules" not in by["x"]  # a failed fetch is not a lost link
+    # the report on the edit day is the "before" (the audit runs before the fixer)
+    assert lift.hard_rules(f"https://{DOMAIN}/n/", "2026-11-11", lift.load_reports(reports), {}) == []
+
+
+# ---------- lift: cohorts ----------
+
+def test_lift_cohort_25_percent_rule_needs_175_events(tmp_path):
+    root = tmp_path / "data"
+    rows = []
+    for i in range(10):  # 10 pages x 20 clicks before, 14 after: 200 -> 140 (-30%) at 7 days
+        rows += weeks(f"https://c.com/p{i}/", {ISO_BEFORE[-1]: 20, ISO_AFTER[0]: 14}, "clicks", impressions=500)
+    for i in range(10):  # 10 pages x 9 -> 6: 90 events, a -33% that a cohort this small cannot show
+        rows += weeks(f"https://c.com/q{i}/", {ISO_BEFORE[-1]: 9, ISO_AFTER[0]: 6}, "clicks", impressions=500)
+    write_series(root, "gsc", "c.com", rows, "2026-09-07", "2026-12-27")
+    edits = ([edit(f"/p{i}/", change="box_added", domain="c.com") for i in range(10)]
+             + [edit("/p0/", day="2026-11-05", change="box_added", domain="c.com")]  # same page again: counted once
+             + [edit(f"/q{i}/", change="rel_added", domain="c.com") for i in range(10)])
+    result = lift.build(cfg("c.com"), edits, today=date(2026, 12, 30), data_root=root, reports_root=tmp_path / "none")
+    cohorts = {c["change"]: c for c in result["cohorts"]}
+    box, rel = cohorts["box_added"], cohorts["rel_added"]
+    assert box["windows"]["7"]["before"] == 200 and box["windows"]["7"]["after"] == 140 and box["windows"]["7"]["edits"] == 10
+    assert box["windows"]["7"]["status"] == "regression" and box["status"] == "regression" and box["n"] == 10
+    assert box["metric"] == "search_clicks" and "-30%" in box["detail"]
+    assert rel["windows"]["7"]["before"] == 90 and rel["windows"]["7"]["status"] == "insufficient_data"
+    # each page on its own: 20 -> 14 is no significant change
+    assert all(e["windows"]["7"]["status"] == "no_change" for e in result["edits"] if "/p" in e["url"])
+
+
+# ---------- lift: output ----------
+
+def test_lift_json_matches_the_dashboard_contract(tmp_path, data_root):
+    from ace import dashdata
+    result = lift.build(cfg(), [edit("/a/"), edit("/b/")], today=date(2026, 12, 30), data_root=data_root, reports_root=tmp_path / "none")
+    lift.write(result, tmp_path / "lift.json")
+    raw = json.loads((tmp_path / "lift.json").read_text())
+    assert set(raw) >= {"generated", "data_through", "edits", "cohorts"}
+    for e in raw["edits"]:
+        assert set(e) >= {"url", "site", "date", "change", "status", "windows"} and set(e["windows"]) == {"7", "14", "28"}
+        assert all(set(w) >= {"before", "after", "ratio", "p"} for w in e["windows"].values())
+        assert all(not isinstance(v, (dict, list)) for w in e["windows"].values() for v in w.values())  # the dashboard prints them
+    loaded = dashdata.load_lift(tmp_path)
+    assert [e["status"] for e in loaded["edits"]] == [e["status"] for e in raw["edits"]]
+    assert all(s in dashdata.LIFT_STATUSES for s in [e["status"] for e in raw["edits"]] + [c["status"] for c in raw["cohorts"]])
+    assert loaded["data_through"] == {"gsc": "2026-12-27", "bing": "2026-12-24", "ga4": "2026-12-27"}
+    assert lift.load(tmp_path / "lift.json") == raw
+
+
+def test_lift_cli_writes_data_lift_json(tmp_path, monkeypatch):
+    from ace import cli
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "sites.yaml").write_text("account_tag_prefix: papalex\nsites:\n  - domain: example.com\n")
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "edits.csv").write_text("date,site,url,post_id,change,asins,run,detail\n"
+                                                 "2026-11-26,example.com,https://example.com/a/,1,box_added,,2026-11-26,fixed\n")
+    cli.main(["lift"])
+    out = json.loads((tmp_path / "data" / "lift.json").read_text())
+    assert out["edits"][0]["url"] == "https://example.com/a/" and out["edits"][0]["status"] == "pending"

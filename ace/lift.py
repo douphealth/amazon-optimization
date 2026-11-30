@@ -1,0 +1,476 @@
+"""Lift after each edit: did a page do better or worse after the engine changed it?
+
+For every row of the edit ledger (data/edits.csv) and each window of 7, 14 and 28 days, the
+page's numbers in the window after the edit are set against the same-length window before it,
+from the per-page weekly series (ace/weekly.py). Output: data/lift.json.
+
+Windows are whole weeks of each source's own calendar (ISO weeks for Search Console and GA4,
+Bing's Friday-to-Thursday weeks). The week that contains the edit is left out, so neither window
+mixes days before and after the change: "after" is the next 1, 2 or 4 weeks, "before" the 1, 2 or
+4 weeks that end before the edit's week.
+
+Data lag. Search Console's data ends three days back, GA4's two days back, Bing's at its latest
+complete week. A window is `pending` until every source it uses covers its last day.
+
+What is measured, in order of preference (the first with enough data in the before window):
+
+    amazon_clicks   GA4 outbound clicks to Amazon on the page        needs >= 8 before
+    search_clicks   Search Console + Bing clicks                     needs >= 8 before
+    impressions     Search Console + Bing impressions                needs >= 30 before
+
+With less than that the window is `insufficient_data`. Otherwise a one-sided exact test (Poisson
+rate ratio, through the binomial test conditional on the total, equal exposure) decides:
+`regression` when the count fell with p < 0.05, `improved` when it rose with p < 0.05, else
+`no_change`. Impressions are not independent events, so their p-values are optimistic; they are
+used only for pages with too few clicks to say anything else.
+
+Hard rules, independent of statistics, make an edit a `regression` at once:
+
+    noindex             the page was indexable in the last report on or before the edit day and
+                        a later report found it noindex (unless sites.yaml's noindex_ok allows it)
+    lost_index          Google's verdict was PASS on or before the edit day and a later URL
+                        inspection is not (data/gsc/<site>/index_history.csv)
+    amazon_links_gone   the page had Amazon links in the report on or before the edit day and
+                        none in a later report
+
+An edit's status is that of its longest window with a verdict; with none it is `pending` while a
+window can still complete, else `insufficient_data`.
+
+Cohorts (site x change type) add up the edits' before and after counts per window, each page
+once. One page rarely has enough clicks to show a 25% change; a cohort with at least 175 events
+in its before window does: it is a `regression` when the after window is 25% or more below the
+before window, `improved` when 25% or more above, else `no_change`. Under 175 it is
+`insufficient_data`.
+"""
+from __future__ import annotations
+
+import csv
+import json
+import math
+import re
+from dataclasses import dataclass, field
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from . import gsc, weekly
+from .config import norm_url
+
+LIFT = Path("data/lift.json")
+WINDOWS = (7, 14, 28)
+ALPHA = 0.05
+MIN_EVENTS = 8
+MIN_IMPRESSIONS = 30
+COHORT_MIN_EVENTS = 175
+COHORT_CHANGE = 0.25
+LAG_DAYS = {"gsc": gsc.LAG_DAYS, "ga4": 2, "bing": 1}   # Bing: its last complete week, never later than yesterday
+SOURCES = ("gsc", "bing", "ga4")
+# (metric, [(source, column)], minimum in the before window)
+METRICS = [
+    ("amazon_clicks", [("ga4", "amazon_clicks")], MIN_EVENTS),
+    ("search_clicks", [("gsc", "clicks"), ("bing", "clicks")], MIN_EVENTS),
+    ("impressions", [("gsc", "impressions"), ("bing", "impressions")], MIN_IMPRESSIONS),
+]
+EVENT_METRICS = ("amazon_clicks", "search_clicks")
+DECIDED = ("regression", "improved", "no_change")
+REPORT_DIR = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
+# ---------- exact test ----------
+
+def _log_pmf(k: int, n: int, logp: float, logq: float) -> float:
+    return math.lgamma(n + 1) - math.lgamma(k + 1) - math.lgamma(n - k + 1) + k * logp + (n - k) * logq
+
+
+def _tail(start: int, stop: int, step: int, n: int, p: float) -> float:
+    """Sum of binomial probabilities from `start` towards `stop` (inclusive), moving away from the
+    mean, so the terms only shrink: stop once they no longer change the sum."""
+    logp, logq = math.log(p), math.log1p(-p)
+    total = 0.0
+    for k in range(start, stop + step, step):
+        term = math.exp(_log_pmf(k, n, logp, logq))
+        total += term
+        if term < total * 1e-17:
+            break
+    return min(total, 1.0)
+
+
+def binom_cdf(k: int, n: int, p: float = 0.5) -> float:
+    """P(X <= k) for X ~ Binomial(n, p)."""
+    if k < 0:
+        return 0.0
+    if k >= n:
+        return 1.0
+    if k <= n * p:
+        return _tail(k, 0, -1, n, p)
+    return max(0.0, 1.0 - binom_sf(k + 1, n, p))
+
+
+def binom_sf(k: int, n: int, p: float = 0.5) -> float:
+    """P(X >= k) for X ~ Binomial(n, p)."""
+    if k <= 0:
+        return 1.0
+    if k > n:
+        return 0.0
+    if k >= n * p:
+        return _tail(k, n, 1, n, p)
+    return max(0.0, 1.0 - binom_cdf(k - 1, n, p))
+
+
+def rate_test(before: float, after: float, exposure_before: float = 1.0, exposure_after: float = 1.0) -> tuple[float, float]:
+    """One-sided exact p-values (fell, rose) for two Poisson counts: conditional on the total, the
+    after count is Binomial(total, exposure_after / (exposure_before + exposure_after))."""
+    b, a = int(round(before)), int(round(after))
+    n = a + b
+    if n == 0:
+        return 1.0, 1.0
+    p = exposure_after / (exposure_before + exposure_after)
+    return binom_cdf(a, n, p), binom_sf(a, n, p)
+
+
+def _sig(x: float | None) -> float | None:
+    return None if x is None else float(f"{x:.3g}")
+
+
+# ---------- series ----------
+
+@dataclass
+class Series:
+    """One source's page x week numbers for one site."""
+    source: str
+    start: date                     # first day covered
+    end: date                       # last day covered (data through)
+    anchor: date                    # a week start on this source's calendar
+    pages: dict[str, dict[date, dict[str, float]]] = field(default_factory=dict)
+
+    def windows(self, edit: date, days: int) -> tuple[tuple[date, date], tuple[date, date]]:
+        """((before start, before end), (after start, after end)) in whole weeks, leaving out the
+        week that contains the edit."""
+        weeks = max(1, days // 7)
+        g = edit - timedelta(days=(edit - self.anchor).days % 7)  # start of the edit's week
+        return (g - timedelta(days=7 * weeks), g - timedelta(days=1)), (g + timedelta(days=7), g + timedelta(days=7 * (weeks + 1) - 1))
+
+    def total(self, key: str, column: str, lo: date, hi: date) -> float:
+        return sum(m.get(column, 0.0) for w, m in self.pages.get(key, {}).items() if lo <= w <= hi)
+
+
+def _num(value) -> float:
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def load_series(source: str, domain: str, data_root: Path = Path("data"), today: date | None = None) -> Series | None:
+    """The page_weekly.csv series of one source and site, or None when there is none."""
+    folder = Path(data_root) / source / domain
+    rows = weekly.read(folder / weekly.FILE)
+    if not rows:
+        return None
+    try:
+        meta = json.loads((folder / "meta.json").read_text()) if (folder / "meta.json").exists() else {}
+    except ValueError:
+        meta = {}
+    starts = sorted({r["week_start"] for r in rows if r.get("week_start")})
+    cover = meta.get("page_weekly") or {}
+    try:
+        start = date.fromisoformat(cover.get("start") or starts[0])
+        end = date.fromisoformat(cover["end"]) if cover.get("end") else date.fromisoformat(starts[-1]) + timedelta(days=6)
+    except (ValueError, IndexError):
+        return None
+    if today is not None:
+        end = min(end, today - timedelta(days=LAG_DAYS.get(source, 0)))
+    series = Series(source, start, end, start)
+    for r in rows:
+        page = (r.get("page") or "").strip()
+        try:
+            week = date.fromisoformat(r.get("week_start", ""))
+        except ValueError:
+            continue
+        if not page or "#" in page:
+            continue
+        key = norm_url(page if page.startswith("http") else f"https://{domain}{page}")
+        cell = series.pages.setdefault(key, {}).setdefault(week, {})
+        for col, value in r.items():
+            if col not in ("page", "week_start", "position"):
+                cell[col] = cell.get(col, 0.0) + _num(value)
+    return series
+
+
+def load_site_series(domain: str, data_root: Path = Path("data"), today: date | None = None) -> dict[str, Series]:
+    out = {}
+    for source in SOURCES:
+        s = load_series(source, domain, data_root, today)
+        if s is not None:
+            out[source] = s
+    return out
+
+
+# ---------- one edit ----------
+
+def metric_values(series: dict[str, Series], key: str, edit: date, days: int, metric: str) -> tuple[str, float, float]:
+    """(state, before, after) of one metric, added up over its sources. state:
+
+    ok              both windows are covered by every source
+    before_pending  a source's data does not reach the end of the before window yet
+    after_pending   the before window is complete, the after window not yet
+    too_old         the before window starts before a source's stored series
+    no_source       the site has none of the metric's sources
+    """
+    parts = next(p for m, p, _ in METRICS if m == metric)
+    used = [(series[s], col) for s, col in parts if s in series]
+    if not used:
+        return "no_source", 0.0, 0.0
+    before = after = 0.0
+    state = "ok"
+    for s, col in used:
+        (b0, b1), (a0, a1) = s.windows(edit, days)
+        if b0 < s.start:
+            return "too_old", 0.0, 0.0
+        if b1 > s.end:
+            state = "before_pending"
+        elif a1 > s.end and state == "ok":
+            state = "after_pending"
+        before += s.total(key, col, b0, b1)
+        after += s.total(key, col, a0, a1)
+    return state, before, after
+
+
+def _window(metric: str, status: str, before=None, after=None, ratio=None, p=None) -> dict:
+    return {"metric": metric, "before": None if before is None else _int(before), "after": None if after is None else _int(after),
+            "ratio": None if ratio is None else round(ratio, 3), "p": _sig(p), "status": status}
+
+
+def evaluate_window(series: dict[str, Series], key: str, edit: date, days: int) -> dict:
+    """{metric, before, after, ratio, p, status} for one window: the first metric whose before
+    window holds enough data is tested; a metric still waiting for data makes the window pending."""
+    waiting, first = None, None
+    for metric, _, minimum in METRICS:
+        state, before, after = metric_values(series, key, edit, days, metric)
+        if state in ("no_source", "too_old"):
+            continue
+        if state == "before_pending":  # the sample cannot be judged before the before window is complete
+            waiting = waiting or metric
+            continue
+        first = first or (metric, before)
+        if before < minimum:
+            continue
+        if state == "after_pending":
+            return _window(metric, "pending", before)
+        fell, rose = rate_test(before, after)
+        if after < before:
+            p, status = fell, "regression" if fell < ALPHA else "no_change"
+        elif after > before:
+            p, status = rose, "improved" if rose < ALPHA else "no_change"
+        else:
+            p, status = min(fell, rose), "no_change"
+        return _window(metric, status, before, after, after / before, p)
+    if waiting or not series:  # no weekly data yet, or not far enough
+        return _window(waiting or "search_clicks", "pending")
+    metric, before = first or ("search_clicks", None)
+    return _window(metric, "insufficient_data", before)
+
+
+def _int(x: float) -> float | int:
+    return int(x) if float(x).is_integer() else round(x, 2)
+
+
+def edit_status(windows: dict[str, dict], rules: list[str]) -> str:
+    if rules:
+        return "regression"
+    for days in sorted(windows, key=int, reverse=True):
+        if windows[days]["status"] in DECIDED:
+            return windows[days]["status"]
+    return "pending" if any(w["status"] == "pending" for w in windows.values()) else "insufficient_data"
+
+
+# ---------- hard rules ----------
+
+def load_reports(root: Path = Path("reports")) -> list[tuple[str, dict[str, dict]]]:
+    """[(date, {normalised url: {status, amazon_links, issues}})] of every dated report, oldest first."""
+    out = []
+    if not Path(root).exists():
+        return out
+    for folder in sorted(p for p in Path(root).iterdir() if p.is_dir() and REPORT_DIR.fullmatch(p.name)):
+        path = folder / "pages.csv"
+        if not path.exists():
+            continue
+        with path.open(newline="") as f:
+            pages = {norm_url(r["url"]): {"status": r.get("status", ""), "amazon_links": r.get("amazon_links", ""),
+                                          "issues": (r.get("issues") or "").split()} for r in csv.DictReader(f) if r.get("url")}
+        out.append((folder.name, pages))
+    return out
+
+
+def _around(entries, day: str):
+    """(last entry dated on or before `day`, last entry dated after it) from [(date, value)] oldest first."""
+    before = after = None
+    for d, value in entries:
+        if d <= day:
+            before = value
+        else:
+            after = value
+    return before, after
+
+
+def hard_rules(url: str, edit: str, reports, history: dict[str, list[dict]], noindex_ok: str = "") -> list[str]:
+    key = norm_url(url)
+    rules = []
+    before, after = _around([(d, pages[key]) for d, pages in reports if key in pages], edit)
+    if before and after and str(before["status"]) == "200" and str(after["status"]) == "200":
+        allowed = noindex_ok and re.search(noindex_ok, urlsplit(url).path or "/")
+        if "noindex" not in before["issues"] and "noindex" in after["issues"] and not allowed:
+            rules.append("noindex")
+        if _num(before["amazon_links"]) > 0 and _num(after["amazon_links"]) == 0:
+            rules.append("amazon_links_gone")
+    verdicts = [(h.get("date", ""), h.get("verdict", "")) for h in history.get(key, []) if h.get("verdict") not in ("", "ERROR")]
+    was, now = _around(verdicts, edit)
+    if was == "PASS" and now is not None and now != "PASS":
+        rules.append("lost_index")
+    return rules
+
+
+# ---------- cohorts ----------
+
+def cohorts(entries: list[dict], series_by_site: dict[str, dict[str, Series]]) -> list[dict]:
+    """Site x change type: the members' before and after counts added up, each page once."""
+    groups: dict[tuple[str, str], list[dict]] = {}
+    for e in entries:
+        groups.setdefault((e["site"], e["change"]), []).append(e)
+    out = []
+    for (site, change), members in sorted(groups.items()):
+        series = series_by_site.get(site, {})
+        metric = "amazon_clicks" if "ga4" in series else "search_clicks"
+        windows = {}
+        for days in WINDOWS:
+            before = after = 0.0
+            counted, pending, seen = 0, 0, set()
+            for e in sorted(members, key=lambda e: e["date"]):
+                key = norm_url(e["url"])
+                if key in seen:
+                    continue
+                state, b, a = metric_values(series, key, date.fromisoformat(e["date"]), days, metric)
+                if state in ("before_pending", "after_pending"):
+                    pending += 1
+                    continue
+                if state != "ok":
+                    continue
+                seen.add(key)
+                before, after, counted = before + b, after + a, counted + 1
+            if not counted:
+                status = "pending" if pending or not series else "insufficient_data"
+                windows[str(days)] = {"metric": metric, "edits": 0, "before": None, "after": None, "ratio": None, "p": None, "status": status}
+                continue
+            ratio = after / before if before else None
+            fell, rose = rate_test(before, after)
+            if before < COHORT_MIN_EVENTS:
+                status = "insufficient_data"
+            elif ratio <= 1 - COHORT_CHANGE:
+                status = "regression"
+            elif ratio >= 1 + COHORT_CHANGE:
+                status = "improved"
+            else:
+                status = "no_change"
+            windows[str(days)] = {"metric": metric, "edits": counted, "before": _int(before), "after": _int(after),
+                                  "ratio": round(ratio, 3) if ratio is not None else None,
+                                  "p": _sig(fell if after < before else rose), "status": status}
+        status = edit_status(windows, [])
+        decided = next((d for d in sorted(windows, key=int, reverse=True) if windows[d]["status"] in DECIDED), None)
+        detail = ""
+        if decided:
+            w = windows[decided]
+            detail = (f"{decided} days: {w['before']} -> {w['after']} {metric.replace('_', ' ')} "
+                      f"({(w['ratio'] - 1):+.0%}) on {w['edits']} pages")
+        out.append({"site": site, "change": change, "n": len({norm_url(e['url']) for e in members}), "metric": metric,
+                    "status": status, "detail": detail, "windows": windows})
+    return out
+
+
+# ---------- putting it together ----------
+
+def build(cfg, edits: list[dict], today: date | None = None, data_root: Path = Path("data"),
+          reports_root: Path = Path("reports"), now: datetime | None = None) -> dict:
+    """The contents of data/lift.json for these ledger rows."""
+    today = today or date.today()
+    now = now or datetime.now(timezone.utc).replace(microsecond=0)
+    domains = [s.domain for s in cfg.sites]
+    allow = {s.domain: getattr(s, "noindex_ok", "") or "" for s in cfg.sites}
+    series_by_site = {d: load_site_series(d, data_root, today) for d in domains}
+    history = {d: gsc.load_index_history(d, Path(data_root) / "gsc") for d in domains}
+    reports = load_reports(reports_root)
+    by_url: dict[str, list[str]] = {}
+    for e in edits:
+        if e.get("url") and e.get("date"):
+            by_url.setdefault(norm_url(e["url"]), []).append(e["date"])
+    entries, skipped = [], 0
+    for e in edits:
+        url, day, site = (e.get("url") or "").strip(), (e.get("date") or "").strip(), (e.get("site") or "").strip()
+        try:
+            edit_day = date.fromisoformat(day)
+        except ValueError:
+            skipped += 1
+            continue
+        if not url:
+            skipped += 1
+            continue
+        key = norm_url(url)
+        series = series_by_site.get(site)
+        if series is None:  # a site no longer in sites.yaml: still measured from whatever data it has
+            series = series_by_site.setdefault(site, load_site_series(site, data_root, today))
+        windows = {str(d): evaluate_window(series, key, edit_day, d) for d in WINDOWS}
+        rules = hard_rules(url, day, reports, history.get(site) or gsc.load_index_history(site, Path(data_root) / "gsc"), allow.get(site, ""))
+        entry = {"url": url, "site": site, "date": day, "change": e.get("change", ""), "status": edit_status(windows, rules),
+                 "windows": windows}
+        if rules:
+            entry["hard_rules"] = rules
+        last_after = edit_day + timedelta(days=7 * (max(WINDOWS) // 7 + 1) + 6)
+        later = sorted(d for d in by_url.get(key, []) if day < d <= last_after.isoformat())
+        if later:
+            entry["later_edit"] = later[0]  # another edit inside the after windows: read the result with care
+        entries.append(entry)
+    through_by_site: dict[str, dict[str, str]] = {}
+    through: dict[str, str] = {}
+    for site, series in series_by_site.items():
+        for source, s in series.items():
+            through_by_site.setdefault(site, {})[source] = s.end.isoformat()
+            through[source] = max(through.get(source, ""), s.end.isoformat())
+    counts: dict[str, int] = {}
+    for e in entries:
+        counts[e["status"]] = counts.get(e["status"], 0) + 1
+    return {"generated": now.isoformat(), "data_through": {k: through[k] for k in SOURCES if k in through},
+            "data_through_by_site": through_by_site, "counts": counts, "skipped_rows": skipped,
+            "edits": entries, "cohorts": cohorts(entries, series_by_site)}
+
+
+def write(result: dict, path: Path = LIFT) -> None:
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    # one edit or cohort per line: readable in a diff, and small enough for the dashboard
+    compact = lambda v: json.dumps(v, separators=(",", ":"))
+    parts = []
+    for k, v in result.items():
+        if isinstance(v, list):
+            parts.append(f"{compact(k)}:[" + ",".join("\n " + compact(x) for x in v) + ("\n]" if v else "]"))
+        else:
+            parts.append(f"{compact(k)}:{compact(v)}")
+    path.write_text("{" + ",\n".join(parts) + "}\n")
+
+
+def load(path: Path = LIFT) -> dict | None:
+    try:
+        raw = json.loads(Path(path).read_text())
+    except (OSError, ValueError):
+        return None
+    return raw if isinstance(raw, dict) else None
+
+
+def summarize(result: dict) -> str:
+    counts = result.get("counts") or {}
+    head = f"{len(result.get('edits', []))} edits measured: " + (", ".join(f"{k} {v}" for k, v in sorted(counts.items())) or "none")
+    through = ", ".join(f"{k} {v}" for k, v in (result.get("data_through") or {}).items()) or "no weekly data yet"
+    bad = [c for c in result.get("cohorts", []) if c["status"] == "regression"]
+    lines = [head, f"data through: {through}"]
+    lines += [f"cohort regression: {c['site']} {c['change']}: {c['detail']}" for c in bad]
+    lines += [f"regression: {e['url']} ({e['change']} on {e['date']}){' ' + ','.join(e['hard_rules']) if e.get('hard_rules') else ''}"
+              for e in result.get("edits", []) if e["status"] == "regression"][:50]
+    return "\n".join(lines)

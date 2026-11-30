@@ -390,6 +390,15 @@ def cmd_ledger(cfg, args) -> None:
     print(ledger.summary(ledger.load(ledger.EDITS)))
 
 
+def cmd_lift(cfg, args) -> None:
+    """Measure every ledger edit against the per-page weekly series: data/lift.json."""
+    from . import lift
+    result = lift.build(cfg, ledger.load(ledger.EDITS))
+    lift.write(result, lift.LIFT)
+    print(lift.summarize(result))
+    print(f"lift: {lift.LIFT}")
+
+
 def cmd_resolve_short(cfg, args) -> None:
     """Resolve the audit's amzn.to / amzn.com / a.co links into data/products/shortlinks.json."""
     audits = sorted(Path("reports").glob("*/audit.json"))
@@ -512,6 +521,7 @@ def main(argv=None) -> None:
         ("alerts", cmd_alerts, "compute alerts (data/alerts.json); --publish mirrors them as GitHub Issues"),
         ("rollback", cmd_rollback, "restore a post from its backup, undoing an engine save (dry run unless --apply)"),
         ("ledger", cmd_ledger, "show the edit ledger (data/edits.csv); --backfill adds edits from fix logs and backups"),
+        ("lift", cmd_lift, "measure clicks before and after each ledger edit at 7, 14 and 28 days (data/lift.json)"),
         ("resolve-short", cmd_resolve_short, "resolve amzn.to short links to their product and tracking ID (data/products/shortlinks.json)"),
         ("plan-new", cmd_plan_new, "plan product boxes for pages the reviewed plan does not cover (writes data/products/plan-auto.json)"),
         ("purge", cmd_purge, "purge changed URLs from Cloudflare and verify the live page (dry run unless --apply)"),

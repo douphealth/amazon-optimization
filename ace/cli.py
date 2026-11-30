@@ -66,7 +66,7 @@ def _picker(cfg):
     if client is None:
         print("Creators API credentials not set (AMAZON_CREATORS_CREDENTIAL_ID/SECRET): product boxes reuse the page's own links only")
         return None
-    picker = products.Picker(client, products.load_plan(), blocked=set(cfg.blocked_asins))
+    picker = products.Picker(client, products.load_plan(), blocked=set(cfg.blocked_asins), auto_plan=products.load_auto_plan())
     registry = products.load_registry()
     picker.known = set(registry)
     picker.left_out = {u for u, r in registry.items() if r.get("removed_by_editor")}
@@ -256,6 +256,39 @@ def cmd_pull(cfg, args) -> None:
         raise SystemExit(f"pull finished with problems in: {', '.join(problems)}")
 
 
+def cmd_plan_new(cfg, args) -> None:
+    """Plan product boxes for live pages the reviewed plan does not cover yet: writes
+    data/products/plan-auto.json (entries the critic passed are used by the picker)."""
+    from . import planner
+    reviewed = json.loads(products.PLAN.read_text()) if products.PLAN.exists() else {}
+    if args.critic_report:
+        args.critic_report.parent.mkdir(parents=True, exist_ok=True)
+        args.critic_report.write_text(planner.critic_report(reviewed))
+        print(f"critic report on the reviewed plan: {args.critic_report} (plan.json unchanged)")
+    folder = planner.latest_report(out=args.out)
+    if folder is None:
+        raise SystemExit("plan-new: no audit in reports/ (run `python -m ace audit` first)")
+    previous = json.loads(planner.PLAN_AUTO.read_text()) if planner.PLAN_AUTO.exists() else {}
+    plan = planner.plan_new(cfg, planner.load_pages(folder), reviewed, previous, sites=args.site)
+    if args.verify:
+        client = amazon.Creators.from_env(marketplace=cfg.marketplace)
+        if client is None:
+            print("verify skipped: Creators API credentials not set (AMAZON_CREATORS_CREDENTIAL_ID/SECRET)")
+        else:
+            domains = {s.domain for s in cfg.sites}
+            tag_for = lambda d: ((cfg.site(d).tags if d in domains else []) or [cfg.default_tag])[0]
+            counts = planner.verify(plan, client, tag_for)
+            print(f"verify: {counts} ({client.calls} Creators API calls)")
+    planner.save(plan)
+    boxed = [e for e in plan.values() if e["box"]]
+    passed = [e for e in boxed if e["critic"]["passed"]]
+    print(f"{len(plan)} unreviewed pages planned from {folder}: {len(boxed)} with a box, {len(passed)} passed the critic "
+          f"-> {planner.PLAN_AUTO}")
+    for e in boxed:
+        if not e["critic"]["passed"]:
+            print(f"  rejected {e['url']}: {'; '.join(e['critic']['reasons'])}")
+
+
 def main(argv=None) -> None:
     parser = argparse.ArgumentParser(prog="ace", description=__doc__)
     parser.add_argument("--config", default="sites.yaml")
@@ -270,6 +303,7 @@ def main(argv=None) -> None:
         ("refresh-boxes", cmd_refresh_boxes, "rebuild product boxes whose products went out of stock or changed (dry run unless --apply)"),
         ("submit", cmd_submit, "send new and changed pages to search engines via IndexNow (dry run unless --apply)"),
         ("site", cmd_site, "build the static dashboard from the latest report"),
+        ("plan-new", cmd_plan_new, "plan product boxes for pages the reviewed plan does not cover (writes data/products/plan-auto.json)"),
     ]:
         p = sub.add_parser(name, help=help_text)
         p.set_defaults(fn=fn)
@@ -286,6 +320,9 @@ def main(argv=None) -> None:
         p.add_argument("--max-minutes", type=float, help="fix/refresh-boxes: stop taking new pages after this long, so the run can still commit")
         p.add_argument("--rebuild-boxes", action="store_true", help="fix: also rebuild product boxes that are already live")
         p.add_argument("--sources", help="pull: comma-separated subset of gsc,bing,ga4,inspect (default: all)")
+    plan_new = sub.choices["plan-new"]
+    plan_new.add_argument("--verify", action="store_true", help="plan-new: check with the Creators API (when credentials exist) that a product passes")
+    plan_new.add_argument("--critic-report", type=Path, help="plan-new: also write the critic's review of the reviewed plan to this Markdown file")
     args = parser.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(line_buffering=True)  # progress shows up live in CI logs

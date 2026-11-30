@@ -83,6 +83,18 @@ def test_an_identical_repeat_backup_is_not_duplicated(tmp_path):
     assert [p.name for p in (tmp_path / "backups" / "example.com").iterdir()] == ["7-2026-11-30.html"]
 
 
+# ---------- the editor's removed box ----------
+
+def test_rollback_keeps_a_box_an_editor_removed_out_of_the_box_plan(tmp_path):
+    raw, cfg, registry = _saved(tmp_path)  # the backup holds the engine's box marker
+    reg = products.load_registry(registry)
+    reg[URL]["removed_by_editor"] = "2026-12-07"
+    products.save_registry(reg, registry)
+    result = rollback.rollback(cfg, URL, apply=True, **_kw(tmp_path, registry))
+    assert result.status == "restored" and "an editor removed it" in result.detail
+    assert products.load_registry(registry) == reg  # the flag survives: the engine never re-inserts it
+
+
 # ---------- the fingerprint file ----------
 
 def test_record_refuses_to_overwrite_an_unreadable_file(tmp_path):

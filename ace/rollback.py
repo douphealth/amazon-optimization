@@ -10,7 +10,8 @@ post body is written; WordPress keeps the current version as a revision.
 
 Backups hold the engine's product box only as a marker (no Amazon names or images), so a
 rollback restores the article without that box and never re-renders one. When the backup had a
-box, the URL leaves the box registry: the engine places a fresh box on its next run.
+box, the URL leaves the box registry: the engine places a fresh box on its next run. A box an
+editor removed (registry `removed_by_editor`) stays in the registry, so the engine never puts it back.
 """
 from __future__ import annotations
 
@@ -99,8 +100,12 @@ def rollback(
     notes = [f"{len(post['raw'])} -> {len(restored)} characters"]
     if later:
         notes.append(f"also undoes the engine's later saves ({', '.join(later)})")
+    editor_removed = registry is not None and _removed_by_editor(registry, url)
     if boxes:
-        notes.append(f"the product box ({' '.join(','.join(b) for b in boxes)}) is not restored; the engine re-places it")
+        notes.append(f"the product box ({' '.join(','.join(b) for b in boxes)}) is not restored; "
+                     + ("it stays out: the box registry says an editor removed it" if editor_removed else "the engine re-places it"))
+    elif editor_removed:
+        notes.append("the box registry says an editor removed this page's box: the engine will not put one back")
     result.detail = "; ".join(notes)
     if saves.fingerprint(restored) == saves.fingerprint(post["raw"]):
         result.status = "nothing_to_restore"
@@ -120,13 +125,18 @@ def rollback(
     return result
 
 
+def _removed_by_editor(registry: Path, url: str) -> bool:
+    return any(norm_url(k) == norm_url(url) and v.get("removed_by_editor") for k, v in products.load_registry(registry).items())
+
+
 def _forget_box(registry: Path, url: str) -> None:
-    """Take the URL out of the box registry, so the engine treats the page as one to box afresh
-    instead of as a box an editor removed."""
+    """Take the URL out of the box registry, so the engine treats the page as one to box afresh.
+    An entry flagged removed_by_editor stays: that flag is what keeps the engine from re-inserting
+    a box an editor deleted."""
     from .fixer import locked
     with locked(registry):
         reg = products.load_registry(registry)
-        keys = [k for k in reg if norm_url(k) == norm_url(url)]
+        keys = [k for k in reg if norm_url(k) == norm_url(url) and not reg[k].get("removed_by_editor")]
         for k in keys:
             del reg[k]
         if keys:

@@ -109,7 +109,14 @@ jobs:
             echo "skip=no WordPress logins (WP_AUTH_<DOMAIN> secrets)" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          python -m ace fix --apply --only-with-login --max-minutes $(( 240 - 25 - ($(date +%s) - JOB_START) / 60 ))
+          budget=$(( 240 - 25 - ($(date +%s) - JOB_START) / 60 ))
+          if [ "$budget" -le 0 ]; then
+            # `--max-minutes 0` would mean no time limit at all: never start editing without time to commit.
+            echo "No time left for fixes before the job limit: skipping"
+            echo "skip=no time left before the job limit (the earlier steps used it)" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          python -m ace fix --apply --only-with-login --max-minutes "$budget"
 
       # Tells Bing and the other IndexNow engines about pages that are new or changed since the
       # last run. Skipped until the INDEXNOW_KEY secret exists.

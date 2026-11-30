@@ -189,6 +189,43 @@ def test_plan_new_verify_without_credentials_says_so_in_the_step_output(tmp_path
     assert health.step_state(f"success:{skip}").startswith("skipped: plan written unverified")
 
 
+def _run_fix_step(tmp_path, elapsed_seconds):
+    import os
+    import shutil
+    import subprocess
+    import time
+    import yaml
+    if not shutil.which("bash"):
+        import pytest
+        pytest.skip("bash is not installed")
+    steps = yaml.safe_load((ROOT / ".github" / "workflows" / "weekly-audit.yml").read_text())["jobs"]["audit"]["steps"]
+    script = next(s for s in steps if s.get("id") == "fix")["run"]
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    (bin_dir / "python").write_text(f'#!/bin/sh\necho "$@" > "{tmp_path}/python-args"\n')
+    (bin_dir / "python").chmod(0o755)
+    output = tmp_path / "github-output"
+    output.write_text("")
+    env = {"PATH": f"{bin_dir}:{os.environ.get('PATH', '/usr/bin:/bin')}", "GITHUB_OUTPUT": str(output),
+           "JOB_START": str(int(time.time()) - elapsed_seconds), "WP_AUTH_EXAMPLE_COM": "user:app-password"}
+    result = subprocess.run(["bash", "-e", "-c", script], env=env, capture_output=True, text=True, timeout=30)
+    args = (tmp_path / "python-args").read_text() if (tmp_path / "python-args").exists() else None
+    return result, args, output.read_text()
+
+
+def test_fix_step_skips_when_no_time_is_left_instead_of_running_unlimited(tmp_path):
+    result, args, output = _run_fix_step(tmp_path, 215 * 60 + 20)  # 215 minutes gone: the budget is 0
+    assert result.returncode == 0, result.stderr
+    assert args is None  # `--max-minutes 0` would have meant no deadline at all
+    assert health.step_state("success:" + output.partition("skip=")[2].strip()).startswith("skipped: no time left")
+
+
+def test_fix_step_passes_the_remaining_budget(tmp_path):
+    result, args, output = _run_fix_step(tmp_path, 100 * 60 + 20)
+    assert result.returncode == 0, result.stderr
+    assert args.split()[-2:] == ["--max-minutes", "115"] and "skip=" not in output
+
+
 def test_record_creators_starts_afresh_for_another_run_and_counts_a_command_once(tmp_path, monkeypatch):
     path = tmp_path / "amazon-breaker.json"
     monkeypatch.setenv("GITHUB_RUN_ID", "1")

@@ -298,8 +298,10 @@
   ],
   "source": "auto",
   "critic": {
-   "passed": true,
-   "reasons": []
+   "passed": false,
+   "reasons": [
+    "verify: no Amazon search result passes the required words"
+   ]
   }
  },
  "gearuptofit.com/review/apple-watch-series-10": {
@@ -334,7 +336,7 @@
   "url": "https://gearuptofit.com/review/best-protein-for-crossfit/",
   "box": true,
   "topic": "protein for crossfit",
-  "why": "auto: from title",
+  "why": "auto: from title, link text",
   "picks": [
    {
     "keywords": "Protein for CrossFit",
@@ -343,6 +345,18 @@
      "protein"
     ],
     "avoid": [],
+    "role": ""
+   },
+   {
+    "keywords": "whey protein",
+    "index": "HealthPersonalCare",
+    "must": [
+     "whey"
+    ],
+    "avoid": [
+     "bar",
+     "shaker"
+    ],
     "role": ""
    }
   ],

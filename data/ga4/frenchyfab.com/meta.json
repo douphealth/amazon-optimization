@@ -3,7 +3,8 @@
  "tags": {
   "checked": true,
   "ga": [
-   "G-K8XBLM8WGT"
+   "G-K8XBLM8WGT",
+   "G-YV1B96PPY2"
   ],
   "gtm": [],
   "other": true
@@ -12,17 +13,19 @@
   "G-K8XBLM8WGT"
  ],
  "service_account": "gsc-api-access@seo-optimizer-456317.iam.gserviceaccount.com",
- "start": "2026-10-29",
- "end": "2026-11-25",
- "pulled": "2026-11-27",
- "sessions": 0,
- "organic_sessions": 0,
- "engaged_sessions": 0,
+ "start": "2026-11-01",
+ "end": "2026-11-28",
+ "pulled": "2026-11-30",
+ "sessions": 100,
+ "organic_sessions": 22,
+ "engaged_sessions": 21,
  "amazon_clicks": 0,
  "notes": [
-  "the site's tag G-K8XBLM8WGT belongs to a property this service account cannot read",
-  "no access to property 409497113 (add the service account as a Viewer)",
-  "property 407291494 recorded no visits for frenchyfab.com"
+  "the site's tag G-K8XBLM8WGT belongs to a property this service account cannot read"
  ],
- "note": "Google Analytics Data API. Totals are GA4's own; rows are estimates and may not add up to them. Sessions by landing page are organic search only."
+ "note": "Google Analytics Data API. Totals are GA4's own; rows are estimates and may not add up to them. Sessions by landing page are organic search only.",
+ "page_weekly": {
+  "start": "2026-08-03",
+  "end": "2026-11-22"
+ }
 }

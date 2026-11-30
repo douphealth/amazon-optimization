@@ -1,9 +1,9 @@
 {
- "pulled": "2026-11-27",
+ "pulled": "2026-11-30",
  "sources": {
-  "gsc": "skipped: no credentials",
-  "bing": "skipped: no credentials",
-  "ga4": "skipped: no credentials",
-  "inspect": "skipped: no credentials"
+  "gsc": "ok",
+  "bing": "ok",
+  "ga4": "ok",
+  "inspect": "ok"
  }
 }

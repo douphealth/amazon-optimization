@@ -5,6 +5,8 @@
 #   index: the Amazon search index to search first (the picker falls back to All)
 #   must:  the word (or stem) every correct product title must contain. Keep it a stem that
 #          singular and plural share: "shoe" matches "Shoes", "trap" matches "Traps".
+#          A word of four letters or fewer is matched whole ("mat" does not match "Mattress"),
+#          so name the word itself ("pruning", not "prun"); longer stems may run on.
 #   avoid: optional words that rule a product out (accessories, kids' versions, look-alikes)
 # Only generic nouns belong here: no brands, no model names, no claims.
 # A niche applies to the sites listed under it; `common` applies to every site.
@@ -91,7 +93,7 @@ niches:
       plant pot: {index: GardenAndOutdoor, must: pot}
       plant stand: {index: HomeAndKitchen, must: plant stand}
       watering can: {index: GardenAndOutdoor, must: watering can}
-      pruning shears: {index: GardenAndOutdoor, must: prun}
+      pruning shears: {index: GardenAndOutdoor, must: pruning}
       rooting hormone: {index: GardenAndOutdoor, must: rooting}
       propagation station: {index: HomeAndKitchen, must: propagation}
       sticky traps: {index: GardenAndOutdoor, must: sticky}
@@ -193,7 +195,7 @@ niches:
   misting:
     sites: [outdoormisting.com]
     nouns:
-      misting system: {index: GardenAndOutdoor, must: mist}
+      misting system: {index: GardenAndOutdoor, must: misting}
       misting fan: {index: GardenAndOutdoor, must: fan}
       misting nozzle: {index: GardenAndOutdoor, must: nozzle}
-      misting line: {index: GardenAndOutdoor, must: mist}
+      misting line: {index: GardenAndOutdoor, must: misting}

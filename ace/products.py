@@ -88,15 +88,19 @@ def load_auto_plan(path: Path = PLAN_AUTO) -> dict[str, PlanEntry]:
 
 
 def has_term(title: str, term: str) -> bool:
-    """`term` appears in `title` at the start of a word: "pen" matches "pens" and "Pen-Set", not
-    "open" or "pendulum"... (a stem may run on: "boot" matches "boots"). A number is matched whole:
-    "enduro 3" matches "Enduro 3" but not "Enduro 30" or "Enduro 3.5", and "3" does not match "30mm"."""
+    """`term` appears in `title` at the start of a word. A short word (its last word of four letters
+    or fewer) is matched whole, with an optional plural: "pen" matches "pens" and "Pen-Set", not
+    "open" or "pendulum"; "mat" matches "Mats", not "Mattress". A longer stem may run on: "numerolog"
+    matches "Numerology", "suppl" matches "Supplements". A number is matched whole: "enduro 3"
+    matches "Enduro 3" but not "Enduro 30" or "Enduro 3.5", and "3" does not match "30mm"."""
     t = term.lower()
     pattern = r"(?<![a-z0-9])" + re.escape(t)
     if t[:1].isdigit():
         pattern = r"(?<![0-9][.,])" + pattern
     if t[-1:].isdigit():
         pattern += r"(?![0-9])(?![.,][0-9])"
+    elif re.search(r"(?:^|[^a-z0-9])[a-z]{1,4}$", t):
+        pattern += r"(?:e?s)?(?![a-z0-9])"
     return re.search(pattern, title.lower()) is not None
 
 

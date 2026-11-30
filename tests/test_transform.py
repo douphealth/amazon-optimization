@@ -382,3 +382,119 @@ def test_rollback_command(tmp_path, monkeypatch, capsys):
     assert "restored" in capsys.readouterr().out and WP.store[URL] != edited
     with pytest.raises(SystemExit):
         cli.main(["rollback", "--url", "https://example.com/other/"])
+
+
+# ---------- idempotency ----------
+
+TRICKY = [
+    f'<p>Intro words here. {"word " * 40}</p><h2>Soil</h2>'
+    f'<p><a href="{UNTAGGED}" title="5 > 3">a</a> <a href={UNTAGGED} rel=noopener>b</a> <a href=\'{AMZ}\'/>'
+    f'<a data-href="{AMZ}" href="/x">c</a> <a href="https://www.amazon.com/dp/B084KRDD5F">All-purpose potting mix</a>'
+    f'<a href="https://amzn.to/abc" rel="noopener" rel="external">short</a></p>'
+    f'<!-- <a href="{UNTAGGED}">old</a> --><script>var a = \'<a href="{UNTAGGED}">\';</script>'
+    f'[button link="<a href=\'{UNTAGGED}\'>x</a>"]',
+    f'<!-- wp:paragraph --><p>{"word " * 40}</p><!-- /wp:paragraph --><!-- wp:acme/box --><a href="{UNTAGGED}">x</a>'
+    f'<!-- /wp:acme/box --><!-- wp:heading --><h2>One</h2><!-- /wp:heading -->',
+]
+TRANSFORMS = {
+    "tags": lambda h: t.fix_tags(h, "papalex-ex-20", ["papalex-ex-20"], "papalex")[0],
+    "rel": lambda h: t.fix_rel(h)[0],
+    "blocked": lambda h: t.replace_blocked(h, {"B084KRDD5F": "potting mix", "B000000002": None}, "www.amazon.com", "papalex-ex-20")[0],
+    "disclosure": lambda h: t.add_disclosure(h, "Example")[0],
+    "box": lambda h: t.insert_box(h, '<div class="ace-quick-picks" data-ace-box="2" data-asins="B0AAAA0001">x</div>')[0],
+    "backup": t.backup_copy,
+    "restore": t.restore_body,
+}
+
+
+@pytest.mark.parametrize("name", sorted(TRANSFORMS))
+@pytest.mark.parametrize("html", TRICKY)
+def test_every_transform_run_twice_changes_nothing_the_second_time(name, html):
+    once = TRANSFORMS[name](html)
+    if html is TRICKY[0] and name not in ("restore", "backup"):
+        assert once != html  # each one has work to do on this post
+    assert TRANSFORMS[name](once) == once
+
+
+def test_all_transforms_in_sequence_are_idempotent():
+    for html in TRICKY:
+        once = html
+        for fn in TRANSFORMS.values():
+            once = fn(once)
+        twice = once
+        for fn in TRANSFORMS.values():
+            twice = fn(twice)
+        assert twice == once
+
+
+# ---------- the real posts in backups/ (read only) ----------
+
+# The regex implementation this scanner replaced, kept here to compare against.
+OLD_A_OPEN = re.compile(r"<a\b[^>]*>", re.I | re.S)
+OLD_HREF = re.compile(r"""(\bhref\s*=\s*)(["'])(.*?)\2""", re.I | re.S)
+OLD_REL = re.compile(r"""(\s+rel\s*=\s*)(["'])(.*?)\2""", re.I | re.S)
+CORPUS = sorted(Path(__file__).resolve().parent.parent.glob("backups/*/*.html"))
+
+
+def _old_rel_reading(html):
+    """{offset: (tag text, href, rel or None, would change)} as the old regexes read each anchor."""
+    out = {}
+    for m in OLD_A_OPEN.finditer(html):
+        tag = m.group(0)
+        href, rel = OLD_HREF.search(tag), OLD_REL.search(tag)
+        link = classify(htmllib.unescape(href.group(3))) if href else None
+        values = rel.group(3).split() if rel else []
+        change = link is not None and not ({"sponsored", "nofollow"} & {v.lower() for v in values})
+        out[m.start()] = (tag, href.group(3) if href else None, rel.group(3) if rel else None, change)
+    return out
+
+
+def _misread(html, old, tag):
+    """True when the old regexes got this anchor wrong: not a real tag there (comment, script,
+    shortcode attribute), cut short by a quoted ">", data-href taken for href, or a rel missed."""
+    if tag is None:
+        return True
+    text, href, rel, _ = old
+    real_href, rels = tag.attr("href"), tag.all("rel")
+    return (text != html[tag.start:tag.end] or href != (real_href.value if real_href else None)
+            or len(rels) > 1 or (rels and not rels[0].quote) or rel != (rels[0].value if rels else None))
+
+
+@pytest.mark.skipif(not CORPUS, reason="no backups in this checkout")
+def test_rel_on_every_backed_up_post_matches_the_old_edits_except_the_corrupt_ones():
+    for path in CORPUS:
+        html = path.read_text(errors="replace")
+        if "amazon" not in html and "amzn" not in html:
+            continue
+        tags = {tag.start: tag for tag in htmlscan.start_tags(html, "a")}
+        old = _old_rel_reading(html)
+        new = {s for s, tag in tags.items() if t._amazon_link(tag, allow_short=True) and t._rel_edits(html, tag)}
+        misread = {s for s, reading in old.items() if _misread(html, reading, tags.get(s))}
+        misread |= {s for s in tags if s not in old}
+        would_old = {s for s, reading in old.items() if reading[3]}
+        assert new - misread == would_old - misread, path.name
+        out, n = t.fix_rel(html)
+        assert n == len(new), path.name
+        if not n:
+            assert out == html, path.name
+            continue
+        assert t.fix_rel(out) == (out, 0), path.name
+        # Non-Amazon anchors (and everything else that is not an Amazon start tag) are untouched.
+        others = lambda h: [h[x.start:x.end] for x in htmlscan.start_tags(h) if not (x.name == "a" and t._amazon_link(x, allow_short=True))]
+        assert others(out) == others(html), path.name
+        assert len(out) - len(html) <= len(f" {NEW_REL}") * n, path.name
+
+
+def test_the_corpus_comparison_flags_what_the_old_regexes_corrupted():
+    html = TRICKY[0]
+    tags = {tag.start: tag for tag in htmlscan.start_tags(html, "a")}
+    old = _old_rel_reading(html)
+    corrupt = {s for s, reading in old.items() if reading[3] and _misread(html, reading, tags.get(s))}
+    snippets = sorted(html[s:s + 30] for s in corrupt)
+    assert len(corrupt) == 6, snippets  # "5 > 3" title, data-href, two rels, comment, script, shortcode
+    new = {s for s, tag in tags.items() if t._amazon_link(tag, allow_short=True) and t._rel_edits(html, tag)}
+    assert not {s for s in corrupt if s not in tags} & new  # nothing outside real markup
+    misread = {s for s, reading in old.items() if _misread(html, reading, tags.get(s))}
+    assert new - misread == {s for s, reading in old.items() if reading[3]} - misread
+    unquoted = html.index("<a href=https")
+    assert unquoted in new and not old[unquoted][3]  # an unquoted href the old regex could not read

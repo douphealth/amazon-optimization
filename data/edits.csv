@@ -1059,3 +1059,5 @@ date,site,url,post_id,change,asins,run,detail
 2026-11-30,mysticaldigits.com,https://mysticaldigits.com/the-numerology-of-nature-how-can-we-connect-with-the-energy-of-numbers/,6529,box_added,140190727X,2026-11-28,live_stale_cache; box_added=1; still failing: no_amazon_links box_not_live
 2026-11-30,mysticaldigits.com,https://mysticaldigits.com/numerology-and-personal-empowerment/,9633,box_added,1646110749,2026-11-28,fixed; box_added=1
 2026-11-30,mysticaldigits.com,https://mysticaldigits.com/demystifying-the-science-of-numerology/,2467,box_added,1646110749,2026-11-28,live_stale_cache; box_added=1; still failing: no_amazon_links box_not_live
+2026-11-30,mysticaldigits.com,https://mysticaldigits.com/the-zodiac-signs-and-their-future/,6827,box_added,1465464131,2026-11-28,live_stale_cache; box_added=1; still failing: no_amazon_links box_not_live
+2026-11-30,mysticaldigits.com,https://mysticaldigits.com/numerology-and-mindfulness/,7859,box_added,1646110749,2026-11-28,live_stale_cache; box_added=1; still failing: no_amazon_links box_not_live

@@ -428,6 +428,19 @@
    }
   ]
  },
+ "mysticaldigits.com/numerology-and-mindfulness": {
+  "site": "mysticaldigits.com",
+  "post_id": 7859,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "51b889b9b27ccc2ce4b02e9fc055ca3905a8d45c206768e10220b11ebe79d897",
+    "before": "8133406dc3eb0cd0088e4cae89abf52155a727e3b105afad546b5948ac8f64ae",
+    "backup": "backups/mysticaldigits.com/7859-2026-11-28.html"
+   }
+  ]
+ },
  "mysticaldigits.com/numerology-and-personal-empowerment": {
   "site": "mysticaldigits.com",
   "post_id": 9633,
@@ -490,6 +503,19 @@
     "sha": "1798599a07967ea67311674424b36a0bba7323c6efb97552e87226673e29bf11",
     "before": "f7ad0dfd47042e4cf5c1620cf9df77fbe0c19f7c51a0263207499c4810afbc7c",
     "backup": "backups/mysticaldigits.com/8315-2026-11-28.html"
+   }
+  ]
+ },
+ "mysticaldigits.com/numerology-in-friendship-and-social-connections": {
+  "site": "mysticaldigits.com",
+  "post_id": 8387,
+  "saves": [
+   {
+    "run": "2026-11-28",
+    "date": "2026-11-30",
+    "sha": "e495b1a50afb75fdb0a9f1ec51dbe1808f20d1a7be566f86cf4a015125bef941",
+    "before": "43dbb6ff2335c2ef4514717658fbd76b427996144b27d71ead1fe91b3a6d2695",
+    "backup": "backups/mysticaldigits.com/8387-2026-11-28.html"
    }
   ]
  },

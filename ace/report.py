@@ -25,6 +25,8 @@ ISSUE_TEXT = {
     "other_site_tag": "uses a tracking ID that is not this site's (clicks cannot be attributed to it)",
     "short_link": "amzn.to short link (tag cannot be checked)",
     "missing_rel_sponsored": "Amazon link without rel=sponsored/nofollow",
+    "affiliate_link_missing_sponsored": "affiliate link (another program or network) without rel=sponsored",
+    "affiliate_mention_unlinked": "names one of the owner's affiliate programs without linking it",
     "no_disclosure": "Amazon links but no affiliate disclosure statement anywhere on the page",
     "search_links_only": "only Amazon search links, no product links",
     "cloaked_links": "redirect-style links (/go/, /recommends/)",

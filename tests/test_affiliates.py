@@ -409,3 +409,46 @@ def test_affiliate_rel_is_merged(before, after):
 ])
 def test_affiliate_rel_leaves_other_links_comments_shortcodes_and_plugin_blocks_alone(post):
     assert transform.fix_affiliate_rel(post, PROGRAMS) == (post, 0)
+
+
+# ---------- the audit ----------
+
+from ace import page as pagemod, report, score  # noqa: E402
+from ace.config import Config, Site  # noqa: E402
+
+AMFS_SITE = Site(domain=AMFS, name="Affiliate Marketing for Success")
+LIVE = ('<html><head><title>T</title><meta name="description" content="d"></head><body><nav><a href="/">Home</a></nav>'
+        '<article><div class="entry-content">{}</div></article><aside><p>Pictory banner</p></aside></body></html>')
+
+
+def test_parse_records_affiliate_links_and_mentions_and_scoring_flags_them(tmp_path):
+    body = ('<p>We compared Writesonic and Copy.ai.</p>'
+            '<p><a href="https://www.copy.ai?via=alexios">Copy.ai</a> and <a href="https://x.hop.clickbank.net/?tid=T" rel="sponsored">hop</a></p>')
+    url = f"https://{AMFS}/review/x/"
+    page = pagemod.parse(url, LIVE.format(body), PROGRAMS)
+    page.status = 200
+    assert page.affiliate_links == [{"program": "Copy.ai", "href": "https://www.copy.ai?via=alexios", "rel_ok": False},
+                                    {"program": "clickbank", "href": "https://x.hop.clickbank.net/?tid=T", "rel_ok": True}]
+    assert page.mentions == ["Writesonic"]
+    cfg = Config("papalex", "www.amazon.com", [AMFS_SITE])
+    issues, _ = score.page_issues(page, AMFS_SITE, cfg)
+    assert {"affiliate_link_missing_sponsored", "affiliate_mention_unlinked"} <= set(issues)
+    report.save_audit(tmp_path, {AMFS: [page]}, {AMFS: {}})
+    again = report.load_audit(tmp_path)[0][AMFS][0]
+    assert (again.affiliate_links, again.mentions) == (page.affiliate_links, page.mentions)
+    for code in ("affiliate_link_missing_sponsored", "affiliate_mention_unlinked"):
+        assert code in report.ISSUE_TEXT
+
+
+def test_parse_flags_nothing_on_a_clean_page_or_another_site():
+    clean = '<p>Plain text.</p><p><a href="https://writesonic.com?via=alexios32" rel="sponsored nofollow">Writesonic</a></p>'
+    page = pagemod.parse(f"https://{AMFS}/x/", LIVE.format(clean), PROGRAMS)
+    assert page.mentions == [] and all(l["rel_ok"] for l in page.affiliate_links)
+    crystal = pagemod.parse(f"https://{MYSTIC}/jasper/", LIVE.format("<p>Jasper AI and Jasper stones, Writesonic.</p>"), PROGRAMS)
+    assert crystal.mentions == [] and crystal.affiliate_links == []
+
+
+def test_audits_saved_before_the_affiliate_fields_still_load(tmp_path):
+    (tmp_path / "audit.json").write_text(json.dumps({"pages": {AMFS: [{"url": f"https://{AMFS}/x/", "status": 200, "links": []}]}, "sitemaps": {}}))
+    page = report.load_audit(tmp_path)[0][AMFS][0]
+    assert (page.affiliate_links, page.mentions) == ([], [])

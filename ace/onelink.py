@@ -2,15 +2,18 @@
 
 OneLink sends a visitor from outside the US to their own Amazon store, where the owner's regional
 tracking ID earns the commission. It works only when the page loads Amazon's loader with the
-owner's ad instance id (`onejs?MarketPlace=US&adInstanceId=...`, see ace/page.py). The same loader
-without an ad instance id is the Native Shopping Ads widget, which is not OneLink.
+owner's ad instance id (`onejs?MarketPlace=US&adInstanceId=...`, see ace/page.py). The current
+Native Shopping Ads embed uses the same loader with its own ad instance id, so the HTML cannot tell
+them apart: the `ad_instance_id` in sites.yaml says which ad instance is OneLink. Until it is
+recorded, pages with ad instances are reported as "onejs ad instances present", not as OneLink.
 
 The scripts are added by the render-time snippets on each site, so this module only reports:
 
 - per page: `native_ads_foreign_tag` (a widget's amzn_assoc_tracking_id is not this site's, or is
-  empty) and `onelink_config_mismatch` (the page loads a different ad instance than sites.yaml says);
+  empty) and `onelink_config_mismatch` (the page loads ad instances, none of them the one sites.yaml
+  records);
 - per site: `onelink_not_set_up` (info: no page loads OneLink), `onelink_not_recorded` (info: pages
-  load OneLink but sites.yaml has no `onelink:` entry) and `onelink_config_invalid` (warning: the
+  load onejs ad instances but sites.yaml has no `onelink:` entry to say which one is OneLink) and `onelink_config_invalid` (warning: the
   `onelink:` entry in sites.yaml is malformed, e.g. a regional tag that is not a tracking ID).
 
 sites.yaml, per site (all optional, filled in by the owner from Associates Central > Tools > OneLink):
@@ -47,13 +50,23 @@ def native_tag_ok(tag: str, site: Site, cfg: Config) -> bool:
     return not site.tags or tag in site.tags
 
 
+def ad_instances(page: Page) -> list[str]:
+    """Every onejs ad instance the page loads (audits saved before onelink_ids kept only the first)."""
+    return list(page.onelink_ids or ([page.onelink_id] if page.onelink_id else []))
+
+
+def configured_id(site: Site) -> str:
+    conf = site.onelink or {}
+    return str(conf.get("ad_instance_id") or "") if isinstance(conf, dict) else ""
+
+
 def page_issues(page: Page, site: Site, cfg: Config) -> list[str]:
     """Issue codes for one page (added to ace/score.py page_issues)."""
     issues = []
     if page.native_ads and any(not native_tag_ok(t, site, cfg) for t in page.native_ads_tags):
         issues.append("native_ads_foreign_tag")
-    configured = str((site.onelink or {}).get("ad_instance_id") or "")
-    if page.onelink and configured and page.onelink_id and page.onelink_id != configured:
+    configured, ids = configured_id(site), ad_instances(page)
+    if configured and ids and configured not in ids:  # another ad instance, and not the OneLink one
         issues.append("onelink_config_mismatch")
     return issues
 
@@ -100,18 +113,26 @@ def site_findings(cfg: Config, pages_by_site: dict[str, list[Page]]) -> list[dic
     found = []
     for site in cfg.sites:
         ok = [p for p in pages_by_site.get(site.domain, []) if p.status == 200]
-        conf = site.onelink or {}
-        configured = str(conf.get("ad_instance_id") or "") if isinstance(conf, dict) else ""
+        conf = site.onelink if isinstance(site.onelink, dict) else {}
+        configured = configured_id(site)
         problems = validate_config(site)
         if problems:
             found.append(_finding("onelink_config_invalid", "warning", site, "OneLink entry in sites.yaml is malformed",
                                   "; ".join(problems) + "."))
         if not ok:
             continue
-        loading = [p for p in ok if p.onelink]
+        with_ids = [p for p in ok if ad_instances(p)]
+        # Which ad instance is OneLink is known only from sites.yaml; without it, OneLink is unknown.
+        loading = [p for p in with_ids if configured in ad_instances(p)] if configured else []
         native = [p for p in ok if p.native_ads]
-        if not loading and any(p.content_links for p in ok):
-            body = "No page loads the OneLink script (Amazon's onejs loader with an adInstanceId), so visitors from outside the US land on amazon.com."
+        unknown = bool(with_ids) and not configured
+        mismatched = [p for p in with_ids if configured and configured not in ad_instances(p)]
+        if not loading and not unknown and not mismatched and any(p.content_links for p in ok):
+            if configured:
+                body = (f"No page loads the OneLink ad instance recorded in sites.yaml ({configured}), so visitors from"
+                        " outside the US land on amazon.com.")
+            else:
+                body = "No page loads the OneLink script (Amazon's onejs loader with an adInstanceId), so visitors from outside the US land on amazon.com."
             if native:
                 body += f" {len(native)} pages load the Native Shopping Ads widget, which is not OneLink."
             if configured:
@@ -121,14 +142,14 @@ def site_findings(cfg: Config, pages_by_site: dict[str, list[Page]]) -> list[dic
                 body += (" Join the regional programs (Associates Central > Tools > OneLink), add the script to the"
                          " render-time snippet and record the ad instance and regional tags under `onelink:` in sites.yaml.")
             found.append(_finding("onelink_not_set_up", "info", site, "OneLink is not set up", body))
-        if loading and not configured:
-            ids = sorted({p.onelink_id for p in loading})
-            found.append(_finding("onelink_not_recorded", "info", site, "OneLink loads but is not recorded in sites.yaml",
-                                  f"{len(loading)} pages load OneLink (ad instance {', '.join(ids)}). Record it under `onelink:` in sites.yaml "
-                                  "with the regional tags and the date you checked them.", [p.url for p in loading]))
-        mismatched = [p for p in loading if configured and p.onelink_id != configured]
+        if unknown:
+            ids = sorted({i for p in with_ids for i in ad_instances(p)})
+            found.append(_finding("onelink_not_recorded", "info", site, "onejs ad instances present, OneLink not recorded in sites.yaml",
+                                  f"{len(with_ids)} pages load onejs ad instance(s) {', '.join(ids)}. Each may be OneLink or a Native Shopping"
+                                  " Ads unit: the page cannot tell. If one is OneLink, record its ad instance under `onelink:` in sites.yaml"
+                                  " with the regional tags and the date you checked them.", [p.url for p in with_ids]))
         if mismatched:
-            ids = sorted({p.onelink_id for p in mismatched})
+            ids = sorted({i for p in mismatched for i in ad_instances(p)})
             found.append(_finding("onelink_config_mismatch", "warning", site, "OneLink ad instance differs from sites.yaml",
                                   f"{len(mismatched)} pages load ad instance {', '.join(ids)}, sites.yaml says {configured}. "
                                   "Regional clicks may be credited to another account or not at all.", [p.url for p in mismatched]))

@@ -455,7 +455,7 @@ function onelinkCard(s) {
   const c = o.config, own = new Set(s.expected_tags);
   const region = c && Object.keys(c.regional_tags).length ? Object.entries(c.regional_tags).map(([cc, t]) => `${esc(cc.toUpperCase())} <code>${esc(t)}</code>`).join(" · ") : "none set";
   const body = `<ul class="steps" style="padding-left:18px">
-      <li><b>OneLink</b> ${!o.checked ? `<span class="muted">not checked in this report</span>` : o.pages ? status("good", `Loaded on ${plural(o.pages, "page")}`) : status("info", "Not loaded on any page")}${o.checked && !o.pages && s.with_links ? ` <span class="muted">Visitors outside the US land on amazon.com.</span>` : ""}</li>
+      <li><b>OneLink</b> ${!o.checked ? `<span class="muted">not checked in this report</span>` : o.pages ? (c ? status("good", `Loaded on ${plural(o.pages, "page")}`) : `${status("info", `onejs ad instance on ${plural(o.pages, "page")}`)} <span class="muted">OneLink or a Native Shopping Ads unit: record the OneLink ad instance in sites.yaml.</span>`) : status("info", "Not loaded on any page")}${o.checked && !o.pages && s.with_links ? ` <span class="muted">Visitors outside the US land on amazon.com.</span>` : ""}</li>
       <li><b>Settings in sites.yaml</b> ${c ? `ad instance <code>${esc(c.ad_instance_id || "–")}</code>; regional tracking IDs: ${region}; ${c.verified ? `verified ${day(c.verified)}` : "not verified yet"}` : `<span class="muted">none (<code>onelink:</code> with the ad instance ID and regional tracking IDs)</span>`}</li>
       <li><b>Native Shopping Ads</b> ${!o.checked ? `<span class="muted">not checked in this report</span>` : o.native_ads ? `${plural(o.native_ads, "page")}${o.native_ads_tags.length ? `, tracking IDs ${o.native_ads_tags.map(t => `<code>${esc(t)}</code>${own.size && !own.has(t) ? " (not this site's ID)" : ""}`).join(" ")}` : ""}` : "none found"}</li>
     </ul>`;
@@ -553,7 +553,7 @@ function overview() {
       <dl><div><dt>Google clicks</dt><dd>${num(g28(s))}</dd></div><div><dt>Bing clicks</dt><dd>${num(b28(s))}</dd></div><div><dt>Amazon clicks</dt><dd>${s.has_ga ? num(s.ga_clicks) : "–"}</dd></div></dl>
       ${split(s)}
       <p class="small muted" style="margin-top:8px">${num(s.early)} near top · ${num(s.late)} late · ${num(s.ok - s.with_links)} none</p>
-      <div class="chips">${siteHealth(s)}${indexHealth(s)}${s.ga_health ? status("warning", s.ga_health.title) : ""}${s.has_gsc ? "" : status("info", "No Search Console data")}${s.onelink && s.onelink.checked && s.with_links ? status("info", s.onelink.pages ? "OneLink" : "No OneLink") : ""}</div>
+      <div class="chips">${siteHealth(s)}${indexHealth(s)}${s.ga_health ? status("warning", s.ga_health.title) : ""}${s.has_gsc ? "" : status("info", "No Search Console data")}${s.onelink && s.onelink.checked && s.with_links ? status("info", s.onelink.pages ? (s.onelink.config ? "OneLink" : "OneLink not recorded") : "No OneLink") : ""}</div>
     </a>`);
   return head("Overview", `${plural(S.length, "site")} · ${plural(P.length, "page")} audited${D.previous ? ` · compared with ${day(D.previous)}` : ""}`,
       `<a class="btn" href="downloads/pages.csv" download>${icon("down")}Download CSV</a>`) +

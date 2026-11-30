@@ -39,6 +39,7 @@ SEVERITY = {
     "demand_page_not_in_google": "serious", "low_bing_ctr": "warning", "not_in_google": "warning",
     "google_canonical_mismatch": "warning", "bing_crawl_error": "warning", "google_verdict_outdated": "warning",
     "short_link_untagged": "critical", "short_link_foreign_tag": "warning",
+    "native_ads_foreign_tag": "critical", "onelink_config_mismatch": "warning",
 }
 ACTION = {
     "untagged_link": "Add the site's tracking ID to the link. Until then a sale through it earns nothing.",
@@ -70,6 +71,8 @@ ACTION = {
     "low_bing_ctr": "Rewrite the title and description so Bing searchers choose it.",
     "short_link_untagged": "The amzn.to link leads to Amazon with no tracking ID: a sale through it earns nothing. Replace it with a full product link carrying the site's tracking ID.",
     "short_link_foreign_tag": "The amzn.to link carries a tracking ID that is not this site's. Replace it with a full product link carrying the site's own tracking ID.",
+    "native_ads_foreign_tag": "Set amzn_assoc_tracking_id in the Native Shopping Ads script to this site's tracking ID. Until then sales through the widget earn this site nothing.",
+    "onelink_config_mismatch": "The page does not load the OneLink ad instance recorded in sites.yaml. Check in Associates Central which ad instance is yours, then fix the script or the sites.yaml entry.",
 }
 # What Google's URL Inspection states mean and what to do. Keys are Search Console's own wording.
 COVERAGE_ADVICE = {
@@ -97,12 +100,14 @@ SHORT = {
     "demand_page_not_in_google": "Demand, not in Google", "not_in_google": "Not in Google",
     "google_canonical_mismatch": "Google picked another URL", "bing_crawl_error": "Bing crawl error", "google_verdict_outdated": "Google verdict out of date", "low_bing_ctr": "Low Bing click-through",
     "short_link_untagged": "Short link, no tracking ID", "short_link_foreign_tag": "Short link, other ID",
+    "native_ads_foreign_tag": "Ad widget, other ID", "onelink_config_mismatch": "OneLink ad instance differs",
 }
 MONEY = {"demand_page_not_in_google",
     
     "untagged_link", "foreign_tag", "other_site_tag", "short_link", "missing_rel_sponsored", "no_disclosure",
     "search_links_only", "cloaked_links", "blocked_product", "earning_page_noindexed", "first_link_very_late",
     "first_link_late", "no_amazon_links", "short_link_untagged", "short_link_foreign_tag",
+    "native_ads_foreign_tag", "onelink_config_mismatch",
 }
 
 # Findings that cost clicks or commission and call for a change (the neutral "note" ones are left out).
@@ -524,13 +529,23 @@ def _sources(domain: str, gsc: Path, ga4: Path, bing: Path) -> dict:
     }
 
 
+LINK_PRICE = re.compile(r"(?:US\$|C\$|A\$|\$|£|€|¥|\b(?:USD|CAD|GBP|EUR)\s?)\s?\d[\d,]*(?:\.\d+)?", re.I)
+LINK_NAME_MAX = 60  # a short label is enough to recognise a link; longer anchor text reads like a listing title
+
+
+def link_name(name: str) -> str:
+    """A link's anchor text fit to publish: prices removed, cut to LINK_NAME_MAX characters."""
+    name = " ".join(LINK_PRICE.sub(" ", name or "").split())
+    return name if len(name) <= LINK_NAME_MAX else name[:LINK_NAME_MAX - 1].rstrip() + "…"
+
+
 def links_by_page(report: Path) -> dict[str, list[list]]:
     """{page url: [[href, kind, tracking id, product id, name], ...]} for the page detail panel."""
     out: dict[str, list[list]] = {}
     for r in _csv(report / "links.csv"):
         if r.get("in_site_chrome") == "1":
             continue
-        out.setdefault(r["page"], []).append([r["href"], r.get("kind", ""), r.get("tag", ""), r.get("asin", ""), r.get("name", "")])
+        out.setdefault(r["page"], []).append([r["href"], r.get("kind", ""), r.get("tag", ""), r.get("asin", ""), link_name(r.get("name", ""))])
     return out
 
 
@@ -598,7 +613,6 @@ def build_data(cfg=None, reports: Path = Path("reports"), docs: Path = Path("doc
                 history[d].append({"date": folder.name, **{k: stats[k] for k in TREND}})
     conf = {s.domain: s for s in cfg.sites} if cfg else {}
     options = dashdata.site_options()
-    flags = dashdata.audit_flags(report)
     by_site: dict[str, list[dict]] = {d: [] for d in domains}
     for r in rows:
         by_site[r["site"]].append(r)
@@ -627,7 +641,7 @@ def build_data(cfg=None, reports: Path = Path("reports"), docs: Path = Path("doc
             "new_pages": len({r["url"] for r in by_site[d]} - {r["url"] for r in prev_by_site[d]}) if d in prev_by_site else None,
             "gone_pages": len({r["url"] for r in prev_by_site[d]} - {r["url"] for r in by_site[d]}) if d in prev_by_site else None,
         })
-        s["onelink"] = dashdata.onelink_status(by_site[d], flags, getattr(conf.get(d), "onelink", None) or options.get(d, {}).get("onelink"))
+        s["onelink"] = dashdata.onelink_status(by_site[d], getattr(conf.get(d), "onelink", None) or options.get(d, {}).get("onelink"))
         s["ga_health"] = ga_health(s["ga"], (s["google_clicks_28"] or 0) + (s["bing_clicks_28"] or 0) if s["has_gsc"] or s["has_bing"] else None,
                                    service_account_email())
         sites.append(s)
@@ -693,6 +707,14 @@ def build(out: Path, cfg=None, reports: Path = Path("reports"), docs: Path = Pat
             print(f"dashboard warning: {warning}")
     except DataError as exc:
         raise SystemExit("dashboard not built, data.json failed its checks:\n  " + "\n  ".join(exc.problems)) from None
+    report = report_dirs(reports)[-1]
+    domains = [s["domain"] for s in data["sites"]]
+    urls = [row[1] for row in data["pages"]]
+    extra = {"links.json": links_by_page(report), "queries.json": queries_by_page(domains, urls, gsc, bing)}
+    extra_raw = {name: json.dumps(value, separators=(",", ":")) for name, value in extra.items()}
+    bad = [f"{name}: {p}" for name, value in extra.items() for p in dashdata.forbidden_content(value, extra_raw[name])]
+    if bad:  # the page panel's files are published too, so they pass the same product-content check
+        raise SystemExit("dashboard not built, its data failed its checks:\n  " + "\n  ".join(bad))
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
@@ -700,11 +722,8 @@ def build(out: Path, cfg=None, reports: Path = Path("reports"), docs: Path = Pat
         if asset.is_file():
             shutil.copy(asset, out / asset.name)
     (out / "data.json").write_text(raw)
-    report = report_dirs(reports)[-1]
-    (out / "links.json").write_text(json.dumps(links_by_page(report), separators=(",", ":")))
-    domains = [s["domain"] for s in data["sites"]]
-    urls = [row[1] for row in data["pages"]]
-    (out / "queries.json").write_text(json.dumps(queries_by_page(domains, urls, gsc, bing), separators=(",", ":")))
+    for name, text in extra_raw.items():
+        (out / name).write_text(text)
     (out / "downloads").mkdir()
     for name in ("pages.csv", "links.csv", "fix-log.csv", "indexnow-log.csv", "summary.md"):
         if (report / name).exists():

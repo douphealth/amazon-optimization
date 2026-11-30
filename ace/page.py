@@ -2,11 +2,14 @@
 from __future__ import annotations
 
 import heapq
+import html as htmllib
 import re
 import zlib
 from dataclasses import dataclass, field
 from html.parser import HTMLParser
 from urllib.parse import parse_qs, urlsplit
+
+from . import htmlscan
 
 AMAZON_TLDS = (
     r"com|ca|co\.uk|de|fr|it|es|nl|se|pl|com\.au|co\.jp|in|com\.mx|com\.br|sg|ae|sa|com\.tr|eg|com\.be"
@@ -24,11 +27,13 @@ AFFILIATE_NOTICE = re.compile(
     r"|(?:are|contains?|may be|includes?) affiliate links",
     re.I,
 )
-# Amazon's "onejs" loader serves two different products. Real OneLink (redirects non-US visitors to
+# Amazon's "onejs" loader serves two different products. OneLink (redirects non-US visitors to
 # their own Amazon store) is the loader with an adInstanceId:
 #   z-na.amazon-adsystem.com/widgets/onejs?MarketPlace=US&adInstanceId=<id>
-# The same loader without adInstanceId, configured by amzn_assoc_* script variables, is the Native
-# Shopping Ads widget. It is not OneLink and does not localize links.
+# The current Native Shopping Ads embed has exactly the same shape (one ad instance per ad unit), so
+# an adInstanceId alone does not prove OneLink: only the sites.yaml `onelink:` entry says which ad
+# instance is OneLink (ace/onelink.py). The older Native Shopping Ads widget is the loader without
+# adInstanceId, configured by amzn_assoc_* script variables. Only real <script> elements count.
 ONEJS = re.compile(r"amazon-adsystem\.com/widgets/onejs\b[^\"'<>\s]*", re.I)
 ONELINK = re.compile(r"amazon-adsystem\.com/widgets/onejs\?[^\"'<>\s]*?\badInstanceId=([\w-]+)", re.I)
 NATIVE_ADS_VAR = re.compile(r"\bamzn_assoc_\w+\s*=")
@@ -96,8 +101,9 @@ class Page:
     amazon_images: int = 0
     disclosure: bool = False        # the exact Amazon Associates statement is on the page
     affiliate_notice: bool = False  # some plain-language affiliate statement is in the page text
-    onelink: bool = False           # real OneLink: the onejs loader with an adInstanceId
-    onelink_id: str = ""            # that adInstanceId
+    onelink: bool = False           # a onejs ad instance loads (OneLink or a Native Shopping Ads unit: sites.yaml decides)
+    onelink_id: str = ""            # the first adInstanceId
+    onelink_ids: list[str] = field(default_factory=list)  # every adInstanceId loaded, in page order
     native_ads: bool = False        # the Native Shopping Ads widget (onejs without adInstanceId, amzn_assoc_* vars)
     native_ads_tags: list[str] = field(default_factory=list)  # amzn_assoc_tracking_id values of those widgets
     seo_plugin: str = ""            # yoast | rankmath | squirrly | aioseo | seopress, when the page says so
@@ -289,15 +295,28 @@ def parse(url: str, html: str) -> Page:
 
 def amazon_scripts(page: Page, html: str) -> None:
     """Set the OneLink and Native Shopping Ads fields from the page's HTML. Detection only: the
-    render-time snippets own these scripts, this engine never adds or edits them."""
-    text = html.replace("&amp;", "&")
+    render-time snippets own these scripts, this engine never adds or edits them. Only real <script>
+    elements count (their src and their code), never visible, escaped or commented-out text such as
+    a tutorial's code sample."""
+    parts, codes = [], []  # every script's src and code, in page order; the code alone
+    for tag in htmlscan.start_tags(html, "script"):
+        src = tag.attr("src")
+        if src and src.value:
+            parts.append(htmllib.unescape(src.value))
+        if not tag.self_closing:
+            close = re.compile(r"</script[\s/>]", re.I).search(html, tag.end)
+            codes.append(html[tag.end:close.start() if close else len(html)].replace("&amp;", "&"))
+            parts.append(codes[-1])
+    text = "\n".join(parts)
     loaders = ONEJS.findall(text)
-    ids = [m.group(1) for m in ONELINK.finditer(text)]
+    ids = list(dict.fromkeys(m.group(1) for m in ONELINK.finditer(text)))
     page.onelink = bool(ids)
     page.onelink_id = ids[0] if ids else ""
+    page.onelink_ids = ids
+    script = "\n".join(codes)
     bare_loader = any("adinstanceid=" not in l.lower() for l in loaders)
-    page.native_ads = bare_loader or bool(NATIVE_ADS_VAR.search(text))
-    page.native_ads_tags = sorted({t.strip() for t in NATIVE_ADS_TAG.findall(text)})
+    page.native_ads = bare_loader or bool(NATIVE_ADS_VAR.search(script))
+    page.native_ads_tags = sorted({t.strip() for t in NATIVE_ADS_TAG.findall(script)})
 
 
 def seo_plugin(html: str) -> str:

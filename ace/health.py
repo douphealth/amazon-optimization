@@ -143,7 +143,13 @@ def build(steps: dict[str, str], workflow: str, event: str, pull_status: dict | 
           work_steps=WORK_STEPS, data_root: Path = Path("data")) -> dict:
     now = now or _now()
     today = now.date().isoformat()
-    states = {name: step_state(value) for name, value in steps.items()}
+    states: dict[str, str] = {}
+    for name, value in steps.items():  # in workflow order
+        state = step_state(value)
+        outcome, _, reason = (value or "").partition(":")
+        if outcome.strip().lower() == "skipped" and not reason.strip() and any(s.startswith("failed") for s in states.values()):
+            state = NOT_REACHED  # GitHub skips the steps after a failure; a step skipped on purpose says why
+        states[name] = state
     if "pull" in states:
         states["pull"] = _pull_state(states["pull"], pull_status, today)
     work = [n for n in states if n in work_steps]

@@ -135,8 +135,9 @@ jobs:
           S_AUDIT: "${{ steps.audit.outcome }}:${{ steps.audit.outputs.skip }}"
           S_PULL: "${{ steps.pull.outcome }}:${{ steps.pull.outputs.skip }}"
           S_RANK: "${{ steps.rank.outcome }}:${{ steps.rank.outputs.skip }}"
-          S_FIX: "${{ steps.fix.outcome }}:${{ steps.fix.outputs.skip }}"
-          S_SUBMIT: "${{ steps.submit.outcome }}:${{ steps.submit.outputs.skip }}"
+          # A step skipped on purpose says why; one skipped with no reason was not reached (a step failed).
+          S_FIX: "${{ steps.fix.outcome }}:${{ steps.fix.outputs.skip || (github.event_name == 'workflow_dispatch' && !inputs.apply_fixes && 'not requested (apply_fixes was off for this manual run)' || '') }}"
+          S_SUBMIT: "${{ steps.submit.outcome }}:${{ steps.submit.outputs.skip || (github.event_name == 'workflow_dispatch' && !inputs.submit && 'not requested (submit was off for this manual run)' || '') }}"
         run: >-
           python -m ace health --record data/last-run.json
           --step "audit=$S_AUDIT" --step "pull=$S_PULL" --step "rank=$S_RANK"

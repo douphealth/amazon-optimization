@@ -132,11 +132,13 @@ def run_alerts(h: dict) -> tuple[list[Alert], list[str]]:
     steps = run.get("steps") or {}
     out = []
     if not h.get("did_work", True):
-        skipped = [f"- `{s}`: {state}" + (f" (needs secrets: {SECRETS_FOR[s]})" if s in SECRETS_FOR else "")
+        skipped = [f"- `{s}`: {state}" + (f" (needs secrets: {SECRETS_FOR[s]})" if s in SECRETS_FOR and state != health.NOT_REACHED else "")
                    for s, state in steps.items() if s in health.WORK_STEPS]
+        failed_first = any(str(state).startswith("failed") for state in steps.values())
         out.append(Alert(f"run-idle:{wf}", "warning", f"{name}: the run did nothing",
-                         "Every data and fix step of the latest run skipped, so nothing was pulled or changed, "
-                         "although the run shows green.\n\n" + "\n".join(skipped)))
+                         "Every data and fix step of the latest run skipped, so nothing was pulled or changed"
+                         + (": a step failed first (see the run-failed alert)." if failed_first else ", although the run shows green.")
+                         + "\n\n" + "\n".join(skipped)))
     failed = [f"- `{s}`: {state}" for s, state in steps.items() if str(state).startswith("failed")]
     if failed:
         out.append(Alert(f"run-failed:{wf}", "critical", f"{name}: {len(failed)} step(s) failed",

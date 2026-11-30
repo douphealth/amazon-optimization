@@ -49,3 +49,31 @@ def test_alerts_of_the_other_workflow_survive_and_keep_since_and_body(tmp_path):
                           datetime(2026, 12, 14, 6, tzinfo=timezone.utc))
     assert "run-failed:weekly-commission-audit" not in cleared  # its own workflow clears it
     assert "run-idle:daily-product-box-refresh" in cleared
+
+
+# ---------- steps after a failure ----------
+
+def test_steps_skipped_after_a_failure_are_not_reached_not_unrequested(tmp_path):
+    now = datetime(2026, 11, 30, 6, tzinfo=timezone.utc)
+    h = health.build({"audit": "success:", "pull": "success:", "rank": "failure:", "fix": "skipped:", "submit": "skipped:"},
+                     "Weekly commission audit", "schedule", now=now, data_root=tmp_path)
+    assert h["run"]["steps"]["fix"] == health.NOT_REACHED and h["run"]["steps"]["submit"] == health.NOT_REACHED
+    assert health.run_record(h, None)["fix"] == health.NOT_REACHED
+    # a step skipped on purpose keeps its reason, after a failure too
+    asked = health.build({"rank": "failure:", "fix": "skipped:not requested (apply_fixes was off for this manual run)"},
+                         "Weekly", "workflow_dispatch", now=now, data_root=tmp_path)
+    assert asked["run"]["steps"]["fix"] == "skipped: not requested (apply_fixes was off for this manual run)"
+    # without an earlier failure an unexplained skip is still "condition not met"
+    assert health.build({"fix": "skipped:"}, "W", "schedule", now=now, data_root=tmp_path)["run"]["steps"]["fix"].startswith("skipped: condition")
+    found = {a.key: a for a in alerts.run_alerts({**h, "did_work": False})[0]}
+    idle = found["run-idle:weekly-commission-audit"]
+    assert "WP_AUTH" not in idle.body and "INDEXNOW_KEY" not in idle.body  # not pointed at secrets
+    assert "failed first" in idle.body and "run-failed:weekly-commission-audit" in found
+
+
+def test_weekly_health_step_gives_requested_skips_a_reason():
+    import yaml
+    wf = yaml.safe_load((ROOT / ".github" / "workflows" / "weekly-audit.yml").read_text())
+    env = next(s for s in wf["jobs"]["audit"]["steps"] if s.get("id") == "health")["env"]
+    assert "inputs.apply_fixes" in env["S_FIX"] and "not requested" in env["S_FIX"]
+    assert "inputs.submit" in env["S_SUBMIT"] and "not requested" in env["S_SUBMIT"]

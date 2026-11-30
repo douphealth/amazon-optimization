@@ -181,6 +181,18 @@ def default_programs(path: str | Path = PROGRAMS) -> list[Program]:
     return _CACHE[key]
 
 
+def load_problem(path: str | Path = PROGRAMS, known_sites: set[str] | None = None) -> str:
+    """Why programs.yaml does not load ("" when it does, or when there is no such file): what
+    `ace health` writes into data/health.json, since a broken file switches the feature off."""
+    try:
+        load(path, known_sites)
+    except ProgramError as exc:
+        return "; ".join(exc.problems)
+    except (yaml.YAMLError, OSError) as exc:
+        return f"{type(exc).__name__}: {exc}"
+    return ""
+
+
 _WARNED: set = set()
 
 

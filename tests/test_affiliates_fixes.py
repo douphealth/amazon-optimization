@@ -407,3 +407,37 @@ def test_remove_box_and_rebuild_box_pass_only_the_box_fixes(tmp_path, monkeypatc
         monkeypatch.setattr(cli, "_scored", lambda cfg, args: [])
         cli.main(["fix", "--out", str(tmp_path / "reports" / "weekly")])
         assert seen["only"] is None
+
+
+# ---------- a broken programs.yaml or a failed affiliates step is seen ----------
+
+def test_the_weekly_health_record_includes_the_affiliates_step_and_a_failure_alerts():
+    from ace import alerts, health
+    steps = yaml.safe_load((ROOT / ".github" / "workflows" / "weekly-audit.yml").read_text())["jobs"]["audit"]["steps"]
+    ids = [s.get("id") for s in steps]
+    rec = steps[ids.index("health")]
+    assert rec["env"]["S_AFFILIATES"] == "${{ steps.affiliates.outcome }}:${{ steps.affiliates.outputs.skip }}"
+    assert '--step "affiliates=$S_AFFILIATES"' in rec["run"]
+    passed = [part.split("=")[0].strip('"') for part in rec["run"].split("--step ")[1:]]
+    assert passed == [i for i in ids if i in passed]
+    h = health.build({"audit": "success:", "shortlinks": "success:", "affiliates": "failure:", "fix": "success:"},
+                     "Weekly commission audit", "schedule", data_root=Path("/nonexistent"))
+    assert h["run"]["steps"]["affiliates"].startswith("failed")
+    assert "run-failed:weekly-commission-audit" in [a.key for a in alerts.run_alerts(h)[0]]
+
+
+def test_a_programs_file_that_does_not_load_is_written_into_health_json(tmp_path, monkeypatch, capsys):
+    from ace import cli
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "sites.yaml").write_text((ROOT / "sites.yaml").read_text())
+    folder = tmp_path / "data" / "affiliates"
+    folder.mkdir(parents=True)
+    folder.joinpath("programs.yaml").write_text(yaml.safe_dump({"programs": [
+        {"name": "NewOne", "domain": "new.example", "link": "https://new.example/?via=me", "brand": "NewOne", "sites": [AMFS]}]}))
+    cli.main(["health", "--step", "audit=success:"])
+    h = json.loads((tmp_path / "data" / "health.json").read_text())
+    assert "NewOne: missing id_param" in h["affiliate_programs_error"]
+    assert "affiliate programs OFF" in capsys.readouterr().out
+    folder.joinpath("programs.yaml").write_text((ROOT / "data" / "affiliates" / "programs.yaml").read_text())
+    cli.main(["health", "--step", "audit=success:"])
+    assert "affiliate_programs_error" not in json.loads((tmp_path / "data" / "health.json").read_text())

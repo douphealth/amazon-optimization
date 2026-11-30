@@ -50,8 +50,10 @@ jobs:
 
       # The owner's other affiliate programs (data/affiliates/, committed with the report): where each
       # is linked, links without rel="sponsored", pages that name a program without linking it, and
-      # whether each program's link still works (a dead program gets no new links; status changes are
-      # written to programs.yaml). Reads the audit; never edits a website; never fails the run.
+      # whether each program's link still works (a dead program gets no new links; check results are
+      # written to inventory.json, programs.yaml stays the owner's). Reads the audit; never edits a
+      # website; never fails the job, but a failure (programs.yaml does not load) is recorded by the
+      # health step below and raises the run-failed alert.
       - name: Inventory and check the other affiliate programs
         id: affiliates
         continue-on-error: true
@@ -160,6 +162,7 @@ jobs:
         env:
           S_AUDIT: "${{ steps.audit.outcome }}:${{ steps.audit.outputs.skip }}"
           S_SHORTLINKS: "${{ steps.shortlinks.outcome }}:${{ steps.shortlinks.outputs.skip }}"
+          S_AFFILIATES: "${{ steps.affiliates.outcome }}:${{ steps.affiliates.outputs.skip }}"
           S_PULL: "${{ steps.pull.outcome }}:${{ steps.pull.outputs.skip }}"
           S_RANK: "${{ steps.rank.outcome }}:${{ steps.rank.outputs.skip }}"
           S_PLAN: "${{ steps.plan.outcome }}:${{ steps.plan.outputs.skip }}"
@@ -168,7 +171,7 @@ jobs:
           S_SUBMIT: "${{ steps.submit.outcome }}:${{ steps.submit.outputs.skip || (github.event_name == 'workflow_dispatch' && !inputs.submit && 'not requested (submit was off for this manual run)' || '') }}"
         run: >-
           python -m ace health --record data/last-run.json
-          --step "audit=$S_AUDIT" --step "shortlinks=$S_SHORTLINKS" --step "pull=$S_PULL" --step "rank=$S_RANK"
+          --step "audit=$S_AUDIT" --step "shortlinks=$S_SHORTLINKS" --step "affiliates=$S_AFFILIATES" --step "pull=$S_PULL" --step "rank=$S_RANK"
           --step "plan=$S_PLAN" --step "fix=$S_FIX" --step "submit=$S_SUBMIT"
 
       # One GitHub issue per open condition (label ace-alert), updated when it changes and closed

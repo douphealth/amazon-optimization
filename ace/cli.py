@@ -444,7 +444,7 @@ def cmd_health(cfg, args) -> None:
     """Write data/health.json (and with --record, the run record the dashboard reads) from the
     workflow's step outcomes, data/pull-status.json and the Creators API breaker file."""
     import os
-    from . import health
+    from . import affiliates, health
     steps = {}
     for item in args.step or []:
         name, _, value = item.partition("=")
@@ -453,7 +453,8 @@ def cmd_health(cfg, args) -> None:
                      event=args.event or os.environ.get("GITHUB_EVENT_NAME", "manual"),
                      pull_status=health._read_json(health.PULL_STATUS), breaker=health._read_json(health.BREAKER),
                      run_id=os.environ.get("GITHUB_RUN_ID", ""),
-                     work_steps=tuple(args.work_steps.split(",")) if args.work_steps else health.WORK_STEPS)
+                     work_steps=tuple(args.work_steps.split(",")) if args.work_steps else health.WORK_STEPS,
+                     programs_error=affiliates.load_problem(known_sites={s.domain for s in cfg.sites}))
     health.write(h, args.health_out)
     if args.record:
         number = os.environ.get("GITHUB_RUN_NUMBER")

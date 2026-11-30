@@ -57,7 +57,13 @@ MEDICAL = re.compile(
     r"treats?|treating|treatments?|heal|heals|healing|weight[- ]loss pills?|diet pills?|fat burners?|arthritis|adhd|autism|"
     r"insomnia|dementia|alzheimer'?s?|asthma|covid|infections?|diseases?|disorders?|hypertension|blood pressure|"
     r"cholesterol|migraines?|ptsd|detox|thyroid|inflammation|anti-inflammatory|immune[- ]boost\w*|relieves? pain|"
-    r"pain relief)\b", re.I)
+    r"pain relief|"
+    # Conditions and health claims. "Recovery" alone is gear (compression boots); "recovery from" is a condition.
+    r"(?:back|lower back|neck|knee|joint|hip|shoulder|foot|feet|heel|ankle|wrist|elbow|leg|muscle|nerve|arch|"
+    r"chest|stomach|period|menstrual|chronic|sciatic|tooth|jaw|head)s? pain|plantar fasciitis|fasciitis|sciatica|"
+    r"neuropathy|apnea|allerg(?:y|ies|ic)|injur(?:y|ies|ed)|varicose|bunions?|glucose|blood sugar|utis?|gut health|"
+    r"weight[- ]loss|fat[- ]loss|lose weight|belly fat|sleep aids?|melatonin|cbd|probiotics?|menopause|pregnan(?:cy|t)|"
+    r"eczema|acne|psoriasis|symptoms?|relief|therap(?:y|ies|eutic)(?![- ](?:bands?|balls?|putty))|recovery from)\b", re.I)
 TOP_OK = re.compile(r"\b(?:tank|crop|tube|halter|table|desk|bench|counter|hard|soft|flip|roll)[ -]tops?\b|"
                     r"\btop[ -](?:load\w*|coat|soil|dressing|handle|rail|mount\w*|layer|cover|grain)\b", re.I)
 # The head of a pick's keywords, before the words that qualify it ("Benefits" in "Benefits of Rowing Machines").

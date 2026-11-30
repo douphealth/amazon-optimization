@@ -99,3 +99,50 @@ def test_reviewed_plan_keywords_are_not_flagged_as_informational():
     plan = json.loads((ROOT / "data/products/plan.json").read_text())
     flagged = [k for k, e in plan.items() if any("informational" in r for r in planner.critique(e)["reasons"])]
     assert flagged == []
+
+
+# ---------- the critic's medical list covers conditions and health claims ----------
+
+@pytest.mark.parametrize("title,slug", [
+    ("Best Shoes for Plantar Fasciitis", "best-shoes-for-plantar-fasciitis"),
+    ("Best Massage Gun for Sciatica", "best-massage-gun-for-sciatica"),
+    ("Best Mattress for Back Pain", "best-mattress-for-back-pain"),
+    ("Best Supplements for Joint Pain", "best-supplements-for-joint-pain"),
+    ("Best Pillows for Sleep Apnea", "best-pillows-for-sleep-apnea"),
+    ("Best Compression Socks for Varicose Veins", "best-compression-socks-for-varicose-veins"),
+    ("Best Running Shoes for Neuropathy", "best-running-shoes-for-neuropathy"),
+    ("Best Glucose Monitor", "best-glucose-monitor"),
+    ("Best Melatonin Gummies", "best-melatonin-gummies"),
+    ("Best Probiotics for Gut Health", "best-probiotics-for-gut-health"),
+    ("Best Humidifier for Allergies", "best-humidifier-for-allergies"),
+    ("Best Protein Powder for Weight Loss", "best-protein-powder-for-weight-loss"),
+    ("Best Ice Pack for Injury", "best-ice-pack-for-injury"),
+    ("Best Cat Litter for UTI", "best-cat-litter-for-uti"),
+    ("Best Knee Brace for Knee Pain", "knee-brace-guide"),
+    ("Best Insoles for Bunions", "insoles-guide"),
+    ("Best CBD Oil", "cbd-guide"), ("Best Fat Loss Supplements", "fat-loss"),
+    ("Best Sleep Aids", "sleep-aids"), ("Best Pregnancy Pillows", "pregnancy-pillows"),
+    ("Best Face Wash for Acne", "acne"), ("Best Lotion for Eczema", "eczema"),
+    ("Best Stress Relief Gadgets", "stress-relief-gadgets"), ("Best Red Light Therapy Devices", "red-light"),
+    ("Best Blood Sugar Supplements", "blood-sugar"), ("Best Menopause Supplements", "menopause"),
+])
+def test_critic_rejects_condition_and_claim_pages(title, slug):
+    url = f"https://gearuptofit.com/health/{slug}/"
+    e = products.auto_entry(url, title)
+    assert e is not None  # the title names a product: the critic is what must stop it
+    r = planner.critique(e, title)
+    assert not r["passed"] and any(why.startswith("medical wording") for why in r["reasons"]), r
+
+
+@pytest.mark.parametrize("title,slug", [
+    ("Best Compression Boots for Recovery", "best-compression-boots-for-recovery"),
+    ("Best Foam Rollers for Recovery", "best-foam-rollers"),
+    ("Best Running Shoes for Flat Feet", "best-running-shoes-for-flat-feet"),
+    ("Best Massage Guns", "best-massage-guns"), ("Best Knee Sleeves for Squats", "best-knee-sleeves"),
+    ("Best Therapy Bands", "best-therapy-bands"), ("Best Ice Bath Tubs", "best-ice-bath-tubs"),
+    ("Best Painters Tape", "best-painters-tape"),
+])
+def test_critic_still_passes_common_fitness_gear(title, slug):
+    url = f"https://gearuptofit.com/review/{slug}/"
+    e = products.auto_entry(url, title)
+    assert e is not None and planner.critique(e, title) == {"passed": True, "reasons": []}

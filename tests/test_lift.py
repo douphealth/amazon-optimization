@@ -433,6 +433,15 @@ def test_lift_json_matches_the_dashboard_contract(tmp_path, data_root):
     assert lift.load(tmp_path / "lift.json") == raw
 
 
+def test_lift_dashboard_keeps_measured_windows_and_drops_empty_ones():
+    from ace import dashdata
+    windows = {"7": {"metric": "amazon_clicks", "before": 10, "after": 2, "ratio": 0.2, "p": 0.019, "status": "regression"},
+               "14": {"metric": "amazon_clicks", "before": 20, "after": None, "ratio": None, "p": None, "status": "pending"},
+               "28": {"metric": "search_clicks", "before": None, "after": None, "ratio": None, "p": None, "status": "pending"}}
+    assert dashdata._lift_windows(windows) == {"7": windows["7"], "14": {"metric": "amazon_clicks", "before": 20, "status": "pending"}}
+    assert dashdata._lift_windows(None) == {} and dashdata._lift_windows({"7": "text"}) == {"7": "text"}
+
+
 def test_lift_cli_writes_data_lift_json(tmp_path, monkeypatch):
     from ace import cli
     monkeypatch.chdir(tmp_path)

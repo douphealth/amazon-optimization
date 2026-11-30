@@ -441,3 +441,94 @@ def test_weekly_and_daily_queue_their_saves_for_the_worker_instead_of_purging():
         assert "CF_PURGE_TOKEN" not in text and "ace purge --apply" not in text, name
     assert "data/purge-queue.json" in next(s for s in _steps(_wf("daily-boxes.yml")) if s.get("id") == "push")["run"]
     assert " data " in next(s for s in _steps(_wf("weekly-audit.yml")) if s.get("id") == "push")["run"] + " "
+
+
+# ---------------------------------------------------------------- infra/deploy_gateway.py (no network)
+
+def _deploy_module():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("deploy_gateway", ROOT / "infra" / "deploy_gateway.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+class _FakeCF:
+    def __init__(self, namespaces=()):
+        self.calls, self.namespaces = [], list(namespaces)
+
+    def call(self, method, path, **kw):
+        self.calls.append((method, path, kw.get("json"), kw.get("params")))
+        if path == "/storage/kv/namespaces" and method == "GET":
+            return self.namespaces
+        if path == "/storage/kv/namespaces" and method == "POST":
+            self.namespaces.append({"id": "kv-new", "title": kw["json"]["title"]})
+            return self.namespaces[-1]
+        if path == "/workers/subdomain":
+            return {"subdomain": "papalexios"}
+        return {}
+
+
+def test_deploy_bindings_carry_the_remote_control_settings_and_skip_empty_secrets():
+    dg = _deploy_module()
+    env = {"GATEWAY_GITHUB_TOKEN": "ghs_x", "GATEWAY_CF_PURGE_TOKEN": "cf_y"}
+    b = {x["name"]: x for x in dg.build_bindings(env, "team.cloudflareaccess.com", "AUD", "https://o", "pw", "kv1", ["a.com", "b.org"])}
+    assert b["GITHUB_REPO"] == {"type": "plain_text", "name": "GITHUB_REPO", "text": "douphealth/amazon-optimization"}
+    assert b["SITE_DOMAINS"]["text"] == "a.com,b.org" and b["SITE_DOMAINS"]["type"] == "plain_text"
+    assert b["ACE_KV"] == {"type": "kv_namespace", "name": "ACE_KV", "namespace_id": "kv1"}
+    assert b["GITHUB_TOKEN"] == {"type": "secret_text", "name": "GITHUB_TOKEN", "text": "ghs_x"}
+    assert b["CF_PURGE_TOKEN"]["type"] == "secret_text" and b["CF_PURGE_TOKEN"]["text"] == "cf_y"
+    assert b["DASHBOARD_PASSWORD"]["type"] == "secret_text" and b["ACCESS_AUD"]["text"] == "AUD"
+    bare = {x["name"] for x in dg.build_bindings({"GATEWAY_GITHUB_TOKEN": ""}, "t", "a", "o", "pw", "kv1", [])}
+    assert "GITHUB_TOKEN" not in bare and "CF_PURGE_TOKEN" not in bare and "DASHBOARD_PASSWORD" in bare
+    domains = dg.site_domains()
+    assert "plantastichaven.com" in domains and "gearuptofit.com" in domains and all("/" not in d for d in domains)
+
+
+def test_deploy_reuses_or_creates_the_kv_namespace_and_sets_the_cron():
+    dg = _deploy_module()
+    cf = _FakeCF([{"id": "kv-old", "title": "other"}, {"id": "kv-ace", "title": "ace-gateway"}])
+    assert dg.ensure_kv(cf) == "kv-ace" and not [c for c in cf.calls if c[0] == "POST"]
+    cf = _FakeCF([{"id": "kv-old", "title": "other"}])
+    assert dg.ensure_kv(cf) == "kv-new" and ("POST", "/storage/kv/namespaces", {"title": "ace-gateway"}, None) in cf.calls
+    dg.set_schedule(cf, "commission-engine")
+    assert cf.calls[-1] == ("PUT", "/workers/scripts/commission-engine/schedules", [{"cron": "*/30 * * * *"}], None)
+
+
+def test_deploy_main_uploads_with_kv_vars_secrets_and_schedules_the_purge(monkeypatch, capsys):
+    dg = _deploy_module()
+    cf = _FakeCF([{"id": "kv-ace", "title": "ace-gateway"}])
+    monkeypatch.setattr(dg.sa, "Client", lambda token, account: cf)
+    monkeypatch.setattr(dg.sa, "ensure_organization", lambda cf, team: "team.cloudflareaccess.com")
+    monkeypatch.setattr(dg.sa, "ensure_otp", lambda cf: {"id": "otp"})
+    monkeypatch.setattr(dg.sa, "ensure_app", lambda cf, host, otp: {"id": "app1", "aud": "AUD1"})
+    monkeypatch.setattr(dg.sa, "ensure_policy", lambda cf, app, emails: None)
+    monkeypatch.setattr(dg.sa, "access_enforced", lambda host, team: True)
+    uploads = []
+
+    class Resp:
+        def json(self):
+            return {"success": True}
+
+    def put(url, headers=None, files=None, timeout=None):
+        uploads.append((url, json.loads(files["metadata"][1]), sorted(files)))
+        cf.calls.append(("UPLOAD", url, None, None))
+        return Resp()
+    monkeypatch.setattr(dg.requests, "put", put)
+    for k, v in {"CF_API_TOKEN": "cf-api", "DASHBOARD_PASSWORD": "pw-secret", "GATEWAY_GITHUB_TOKEN": "ghs_secret_value",
+                 "GATEWAY_CF_PURGE_TOKEN": "", "CF_ACCOUNT_ID": "acc"}.items():
+        monkeypatch.setenv(k, v)
+    monkeypatch.delenv("GITHUB_REPO", raising=False)
+    assert dg.main(["owner@example.com"]) == 0
+    [(url, meta, names)] = uploads
+    assert url.endswith("/accounts/acc/workers/scripts/commission-engine") and names == ["_middleware.mjs", "metadata", "worker.mjs"]
+    assert meta["keep_bindings"] == ["secret_text"] and meta["main_module"] == "worker.mjs"
+    by_name = {b["name"]: b for b in meta["bindings"]}
+    assert by_name["ACE_KV"]["namespace_id"] == "kv-ace" and by_name["GITHUB_TOKEN"]["text"] == "ghs_secret_value"
+    assert "CF_PURGE_TOKEN" not in by_name   # empty variable: the secret already on the Worker is kept
+    assert "plantastichaven.com" in by_name["SITE_DOMAINS"]["text"]
+    order = [c[1] for c in cf.calls]
+    assert order.index(url) < order.index("/workers/scripts/commission-engine/subdomain") < order.index("/workers/scripts/commission-engine/schedules")
+    out = capsys.readouterr().out
+    assert "ghs_secret_value" not in out and "pw-secret" not in out
+    assert "kept as they were: CF_PURGE_TOKEN" in out and "*/30 * * * *" in out

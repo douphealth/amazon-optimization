@@ -658,3 +658,54 @@ def test_associates_cli_prints_the_validation_report(tmp_path, monkeypatch, caps
     assert "not in sites.yaml (left out of earnings per click): papalex-gutf-20" in out
     assert (tmp_path / "data" / "associates" / "summary.json").exists()
 
+
+# ---------- EPC weighting ----------
+
+def _weights(stats, sites=None, default_tag="papalex-20"):
+    from ace import score
+    sites = sites or [Site(domain="a.com", name="A", tags=["papalex-a-20"]), Site(domain="b.com", name="B", tags=["papalex-b-20"])]
+    return score.value_weights(Config("papalex", "www.amazon.com", sites, default_tag=default_tag), stats)
+
+
+def test_epc_zero_earning_tag_weighs_zero_not_average():
+    from ace.data import TagStats
+    w = _weights({"papalex-a-20": TagStats(100, 0, 0.0), "papalex-b-20": TagStats(100, 5, 10.0)})
+    assert w["a.com"] == 0.0 and w["b.com"] == pytest.approx(2.0)  # portfolio EPC 10/200 = 0.05; b's 0.10
+
+
+def test_epc_needs_50_clicks_per_tag_else_neutral():
+    from ace.data import TagStats
+    w = _weights({"papalex-a-20": TagStats(49, 1, 40.0), "papalex-b-20": TagStats(100, 5, 10.0)})
+    assert w["a.com"] == 1.0 and w["b.com"] == pytest.approx(1.0)  # a's 49 clicks are left out of the portfolio too
+    assert _weights({}) == {"a.com": 1.0, "b.com": 1.0}
+    assert _weights({"papalex-a-20": TagStats(100, 0, 0.0), "papalex-b-20": TagStats(100, 0, 0.0)}) == {"a.com": 1.0, "b.com": 1.0}
+
+
+def test_epc_ignores_tags_not_in_sites_yaml_and_uses_default_tag():
+    from ace.data import TagStats
+    sites = [Site(domain="a.com", name="A", tags=["papalex-a-20"]), Site(domain="c.com", name="C", tags=[])]
+    stats = {"papalex-a-20": TagStats(100, 1, 5.0), "papalex-20": TagStats(100, 1, 15.0),
+             "someone-else-20": TagStats(10000, 0, 0.0), "papalex-pseudo-20": TagStats(5000, 0, 1000.0)}
+    w = _weights(stats, sites)
+    assert w["a.com"] == pytest.approx(0.5) and w["c.com"] == pytest.approx(1.5)  # portfolio 20/200 = 0.10
+
+
+def test_epc_is_a_click_weighted_mean_across_a_sites_tags():
+    from ace.data import TagStats
+    sites = [Site(domain="a.com", name="A", tags=["papalex-a-20", "papalex-a2-20"]), Site(domain="b.com", name="B", tags=["papalex-b-20"])]
+    stats = {"papalex-a-20": TagStats(100, 1, 10.0), "papalex-a2-20": TagStats(300, 1, 2.0), "papalex-b-20": TagStats(400, 1, 12.0)}
+    w = _weights(stats, sites)
+    # a: 12 / 400 = 0.03 (not the mean of 0.10 and 0.0067); portfolio 24 / 800 = 0.03
+    assert w["a.com"] == pytest.approx(1.0) and w["b.com"] == pytest.approx(1.0)
+
+
+def test_epc_weight_flows_into_the_score():
+    from ace import data, score
+    from ace.page import Page
+    site = Site(domain="a.com", name="A", tags=["papalex-a-20"])
+    other = Site(domain="b.com", name="B", tags=["papalex-b-20"])
+    page = Page(url="https://a.com/x/", status=200, words=1000, meta_description="d")
+    rows = score.build_rows(Config("papalex", "www.amazon.com", [site, other]), {"a.com": [page]},
+                            {"a.com": {"a.com/x": data.GscRow(10, 0, 0)}},
+                            {"papalex-a-20": data.TagStats(100, 0, 0.0), "papalex-b-20": data.TagStats(100, 1, 5.0)})
+    assert rows[0].reachable_clicks == 10 and rows[0].score == 0  # a site whose clicks earn nothing ranks last

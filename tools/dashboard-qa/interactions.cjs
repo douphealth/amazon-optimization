@@ -15,7 +15,7 @@ const failures = [];
     const p = await b.newPage({ viewport: vp, deviceScaleFactor: 1, colorScheme: scheme });
     p.errors = [];
     p.on('pageerror', e => p.errors.push(e.message));
-    p.on('console', m => { if (m.type() === 'error') p.errors.push(m.text()); });
+    p.on('console', m => { if (m.type() === 'error' && !/\/api\//.test((m.location() || {}).url || '')) p.errors.push(m.text()); });  // no /api here: read-only, as on the Pages address
     await p.route('https://api.github.com/**', r => mode === 'fail' ? r.fulfill({ status: 403, body: '{}' }) : r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(runs) }));
     await p.goto(base + '/' + hash);
     await p.waitForSelector('h1');
@@ -32,6 +32,8 @@ const failures = [];
   };
   const D = { width: 1440, height: 900 }, M = { width: 390, height: 844 };
   let p;
+  p = await open(D, 'light', '#/today'); await done(p, 'today-light', true);
+  p = await open(M, 'dark', '#/today'); await done(p, 'm-today-dark', true);
   p = await open(D, 'light', '#/overview'); await done(p, 'overview-light', true);
   p = await open(D, 'dark', '#/overview'); await done(p, 'overview-dark', false);
   p = await open(D, 'dark', '#/findings'); await done(p, 'findings', true);

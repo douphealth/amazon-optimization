@@ -1064,4 +1064,5 @@ def test_the_built_dashboard_loads_without_script_errors(tmp_path):
                                 capture_output=True, text=True, timeout=180, env={**os.environ, "NODE_PATH": npm_root})
     finally:
         server.shutdown()
+        server.server_close()
     assert result.returncode == 0, result.stdout + result.stderr

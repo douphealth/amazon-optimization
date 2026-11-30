@@ -212,20 +212,10 @@
  },
  "gearuptofit.com/fitness/why-your-gym-needs-stationary-recumbent-bikes": {
   "url": "https://gearuptofit.com/fitness/why-your-gym-needs-stationary-recumbent-bikes/",
-  "box": true,
-  "topic": "benefits of stationary recumbent bikes for gyms",
-  "why": "auto: from title",
-  "picks": [
-   {
-    "keywords": "Benefits of Stationary Recumbent Bikes for Gyms",
-    "index": "All",
-    "must": [
-     "bike"
-    ],
-    "avoid": [],
-    "role": ""
-   }
-  ],
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
   "source": "auto",
   "critic": {
    "passed": true,

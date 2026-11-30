@@ -74,7 +74,8 @@ it. The pages ask search engines not to index them.
 
 The email-code address is a Cloudflare Worker (`infra/gateway/worker.js`) behind Cloudflare Access.
 It checks Access's signed sign-in token itself as well, then fetches the dashboard with the
-password, so the password never reaches the browser. It only serves GET and HEAD. Deploy or update
+password, so the password never reaches the browser. It serves the dashboard read-only (GET and HEAD)
+plus the remote control under `/api/` (see Remote control). Deploy or update
 it with `python infra/deploy_gateway.py --owner-emails` (needs `CF_API_TOKEN` with Access and
 Workers edit on the account, and `DASHBOARD_PASSWORD`). If the password secret on the Pages project
 changes, run it again with the new one. Allowed addresses: Zero Trust > Access > Applications >
@@ -84,6 +85,54 @@ under Workers & Pages > commission-engine.
 The Pages project's `GATEWAY_URL` variable (the email-code address) is what makes the pages.dev
 address forward there instead of asking for a password. Remove it and that address asks for the
 password again.
+
+## Remote control
+
+The email-code address (the gateway Worker) is also the dashboard's remote control. Signed in
+there, the dashboard can start the engine's actions and show what ran; served straight from
+amazon-optimization.pages.dev there is no `/api/`, so it stays read-only and the buttons are off.
+
+| Action | What runs (`.github/workflows/control.yml`) |
+|---|---|
+| `run-weekly` | starts the weekly audit now (unless one is running or queued) |
+| `refresh-boxes` | starts the daily box check now (same) |
+| `plan-new` | `ace plan-new --verify` |
+| `rebuild-box` (page) | `ace fix --apply --url URL`: that page only; its registered box is rebuilt now |
+| `remove-box` (page) | `ace withdraw --url URL --apply`: the reviewed plan gets `box: false, withdrawn: true` ("removed from the dashboard by <email>"), then the engine's box is taken down and never placed again |
+| `undo-change` (page) | `ace rollback --url URL --apply`: back to before the engine's latest save |
+| `purge-page` (page) | queues the page for the Worker's next cache purge (within 30 minutes) |
+| `resubmit-page` (page) | `ace submit --apply --url URL`: IndexNow, even when unchanged |
+
+Each control run queues the pages it saved for the cache purge, records `data/last-control.json`
+(and `data/control-health.json`, so the weekly and daily health the alerts read is left alone) and
+pushes with `tools/push.sh`. A page the owner named that cannot be done (no WordPress login, not in
+WordPress, would shrink the post, not submittable) fails the run with the reason. It shares the
+`wordpress-writes` concurrency group with the weekly and daily runs, so it waits for them; GitHub
+keeps only the newest waiting run of a group, so an older waiting one shows as cancelled.
+
+**API** (only on the gateway, only with a valid Access sign-in):
+
+- `GET /api/status` -> `{"ok": true, "user", "can_act", "runs": [...], "purge": {"checked", "purged", "fresh", "stale"}}`:
+  the latest 20 runs of the weekly, daily, control, tests and dashboard workflows (a control run
+  carries its `action` and `target` page) and the last cache purge.
+- `POST /api/action` with `Content-Type: application/json`, `X-Ace-Action: 1` and the gateway's own
+  `Origin`, body `{"action": A, "url": page}` -> `202 {"ok": true, "queued", "url", "runs_url"}`,
+  or `400/403/429/502 {"ok": false, "error": "<plain words>"}`. Only the actions above; a page must
+  be `https://` on a site in `SITE_DOMAINS`; at most 6 actions per person per 10 minutes.
+
+**Cache purge.** Every 30 minutes the Worker reads `data/purge-queue.json` from the repository
+(`ace/purgequeue.py`: one entry per page, newest save wins, last 300 kept), purges each new entry
+by URL (zone id from `sites.yaml` `cloudflare_zone`, else looked up and cached), then fetches the
+page as a visitor would until the box marker is there (or, for a removed box, gone), up to three
+tries with backoff. At most 8 entries per run; the rest follow on the next. The result shows in
+`/api/status`. No Cloudflare token is kept in GitHub any more; `ace purge --apply` still works by hand.
+
+**Setup**: `python infra/deploy_gateway.py --owner-emails` with, besides `CF_API_TOKEN` and
+`DASHBOARD_PASSWORD`, `GATEWAY_GITHUB_TOKEN` (a fine-grained token on this repository: Actions read
+and write, Contents read) and `GATEWAY_CF_PURGE_TOKEN` (Zone > Cache Purge and Zone > Zone Read on
+the sites' zones). It binds the KV namespace `ace-gateway` (rate limits, purge state),
+`GITHUB_REPO`, `SITE_DOMAINS` (from `sites.yaml`) and the 30-minute cron. A secret whose variable is
+empty is left as it is on the Worker; without `GATEWAY_GITHUB_TOKEN` ever set the buttons stay off.
 
 ## What it checks on every page
 
@@ -313,17 +362,18 @@ Files can still be dropped in by hand (Search Console's Pages export as `data/gs
 6. `ace plan-new --verify`: plan product boxes for new pages; with the Creators API secrets,
    `--verify` calls the Creators API to check that real products pass each entry's checks.
 7. `ace fix --apply`: writes to live posts (see Safety).
-8. `ace submit --apply`: sends new and changed URLs to IndexNow.
-9. `ace purge --apply --from-log`: purges from Cloudflare every page this run saved that visitors
-   still got from cache, then checks they now see the change (needs the `CF_PURGE_TOKEN` secret;
-   skipped without it).
+8. `ace purge-queue --from-log`: queues every page this run saved that visitors may still get from
+   cache in `data/purge-queue.json`; the gateway Worker purges them from Cloudflare within 30
+   minutes of the commit and checks they now see the change (see Remote control).
+9. `ace submit --apply`: sends new and changed URLs to IndexNow.
 10. `ace health`: records what each step really did.
 11. `ace alerts --publish`: opens, updates and closes GitHub issues.
 12. Commit and push (`tools/push.sh`).
 
 The fixer only touches sites whose `WP_AUTH_<DOMAIN>` repository secret is set; with no secrets it
 changes nothing. `.github/workflows/daily-boxes.yml` also runs `ace refresh-boxes --apply` every day,
-followed by the same purge step.
+followed by the same purge-queue step. `.github/workflows/control.yml` runs one action at a time
+for the dashboard's buttons (see Remote control).
 `docs/experiments.md` records each live change with its baseline. `.github/workflows/tests.yml`
 runs the unit tests and the Node sign-in tests on every push.
 
@@ -399,8 +449,9 @@ expected text shows, with backoff. A page still stale is reported by layer: Clou
 site's own page cache (LiteSpeed and similar report a HIT) or the origin itself. Only with
 `purge_everything_ok: true` on the site does it purge the whole zone, once. Without `--apply` it
 only checks. Needs `CF_PURGE_TOKEN` (Zone > Cache Purge, plus Zone > Zone Read unless the site sets
-`cloudflare_zone`). `cdn.after_save()` is the hook for the fixer on sites with `purge: true`, and
-`cdn.stale_alerts()` gives records for `data/alerts.json`; neither is wired into a workflow yet.
+`cloudflare_zone`). The workflows no longer call it: they queue saved pages in
+`data/purge-queue.json` and the gateway Worker purges and checks them (see Remote control).
+`cdn.after_save()` and `cdn.stale_alerts()` are not wired into a workflow.
 
 **Action Pack** (`ace/actionpack.py`): `python -m ace action-pack` reads the latest audit and
 writes `data/actionpacks/<domain>.md` plus `index.json`. For sites with `wordpress: false` it lists
@@ -445,7 +496,10 @@ The score orders the work; it is not a revenue forecast.
   - `ace fix --apply` saves post bodies, only the fixes named in `auto_fix` (weekly, unattended);
   - `ace refresh-boxes --apply` rebuilds or removes live product boxes (daily, unattended);
   - `ace rollback --apply` restores a post body from `backups/`;
+  - `ace withdraw --apply` takes the engine's product box off a page and marks it withdrawn in the plan;
   - `ace purge --apply` purges URLs (or, with `purge_everything_ok`, the whole zone) from Cloudflare.
+  The gateway Worker purges queued URLs (never a whole zone) and only on the sites in `SITE_DOMAINS`;
+  its `/api/action` only starts `control.yml`, which checks the page with `ace check-url` first.
   `ace submit --apply` changes no site but sends URLs to IndexNow; `ace resolve-short` and
   `ace plan-new --verify` only read (amzn.to redirects, the Creators API).
 - Fix drafts reuse only products already linked on that page, with that page's own tracking ID.

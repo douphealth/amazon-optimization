@@ -59,20 +59,22 @@ def load_state(domain: str, root: Path) -> dict[str, str]:
     return json.loads(path.read_text()).get("submitted", {}) if path.exists() else {}
 
 
-def plan(rows: list[Row], root: Path = Path("data/indexnow"), sites: list[str] | None = None) -> tuple[list[Batch], dict]:
-    """Group new or changed indexable pages by host. Returns (batches, fingerprints to save on success)."""
+def plan(rows: list[Row], root: Path = Path("data/indexnow"), sites: list[str] | None = None,
+         only: set[str] | None = None) -> tuple[list[Batch], dict]:
+    """Group new or changed indexable pages by host. Returns (batches, fingerprints to save on success).
+    With `only`, just those URLs, sent again even when unchanged (the dashboard's "resubmit")."""
     by_host: dict[tuple[str, str], Batch] = {}
     prints: dict[str, dict[str, str]] = defaultdict(dict)
     states: dict[str, dict[str, str]] = {}
     for row in rows:
         domain = row.site.domain
-        if (sites and domain not in sites) or not eligible(row):
+        if (sites and domain not in sites) or (only is not None and row.page.url not in only) or not eligible(row):
             continue
         state = states.setdefault(domain, load_state(domain, root))
         host = urlsplit(row.page.url).netloc
         batch = by_host.setdefault((domain, host), Batch(domain=domain, host=host))
         mark = fingerprint(row)
-        if state.get(row.page.url) == mark:
+        if state.get(row.page.url) == mark and only is None:
             batch.unchanged += 1
             continue
         batch.urls.append(row.page.url)
@@ -91,9 +93,10 @@ def key_file_ok(host: str, key: str, get=requests.get) -> bool:
 def run(
     rows: list[Row], out: Path, apply: bool = False, sites: list[str] | None = None,
     root: Path = Path("data/indexnow"), key: str | None = None, get=requests.get, post=requests.post, log=print,
+    only: set[str] | None = None,
 ) -> list[Batch]:
     key = key if key is not None else os.environ.get("INDEXNOW_KEY", "")
-    batches, prints = plan(rows, root, sites)
+    batches, prints = plan(rows, root, sites, only)
     for batch in batches:
         if not batch.urls:
             batch.status = "nothing_new"

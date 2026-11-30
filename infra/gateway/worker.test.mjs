@@ -1,5 +1,6 @@
 // Checks the email-code gateway (worker.js) without Cloudflare: a locally made signing key stands in
-// for the Access team's, and a fake fetch stands in for the dashboard.  Run: node infra/gateway/worker.test.mjs
+// for the Access team's, and a fake fetch stands in for the dashboard, GitHub, Cloudflare's API and the sites
+// (the remote control: /api/status, /api/action and the scheduled purge).  Run: node infra/gateway/worker.test.mjs
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -10,7 +11,8 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gateway-"));
 fs.copyFileSync(path.join(here, "..", "..", "functions", "_middleware.js"), path.join(dir, "_middleware.mjs"));
 fs.copyFileSync(path.join(here, "worker.js"), path.join(dir, "worker.mjs"));
-const gateway = (await import(pathToFileURL(path.join(dir, "worker.mjs")).href)).default;
+const mod = await import(pathToFileURL(path.join(dir, "worker.mjs")).href);
+const gateway = mod.default;
 
 const { subtle } = globalThis.crypto;
 const pair = await subtle.generateKey({ name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["sign", "verify"]);
@@ -29,9 +31,11 @@ const claims = { iss: "https://team.cloudflareaccess.com", aud: ["aud1"], exp: n
 const good = await token(claims);
 
 const upstream = [];
+let outside = async () => { throw new Error("unexpected request"); };  // GitHub, Cloudflare and the sites (set below)
 globalThis.fetch = async (url, init = {}) => {
   url = String(url);
   if (url === "https://team.cloudflareaccess.com/cdn-cgi/access/certs") return new Response(JSON.stringify({ keys: [jwk] }));
+  if (!url.startsWith("https://dash.pages.dev/")) return outside(url, init);
   upstream.push({ url, method: init.method, auth: init.headers?.Authorization, redirect: init.redirect });
   if (url.includes("/old")) return new Response(null, { status: 308, headers: { Location: "https://dash.pages.dev/new?x=1" } });
   if (url.includes("/away")) return new Response(null, { status: 302, headers: { Location: "https://elsewhere.example/" } });
@@ -87,5 +91,247 @@ const refusals = [
 for (const [name, res, status] of refusals) assert.equal(res.status, status, name);
 assert.equal(upstream.length, before, "a refused request reached the dashboard");
 
-fs.rmSync(dir, { recursive: true, force: true });
 console.log(`gateway: ${refusals.length + 6} checks passed`);
+
+
+// ---------------------------------------------------------------- the remote control (/api) and the scheduled purge
+let checks = 0;
+const ok = (cond, msg) => { assert.ok(cond, msg); checks++; };
+const eq = (a, b, msg) => { assert.deepEqual(a, b, msg); checks++; };
+
+function fakeKV() {
+  const store = new Map(), puts = [];
+  return {
+    store, puts,
+    async get(key, type) { const v = store.get(key); return v === undefined ? null : (type === "json" ? JSON.parse(v) : v); },
+    async put(key, value, opts) { puts.push({ key, opts }); store.set(key, value); },
+  };
+}
+
+const GATE = "https://gateway.example.workers.dev";
+const SECRETS = ["ghs_SECRET_token_value", "cf_SECRET_purge_value", "pw"];
+const github = { calls: [], dispatches: [], dispatchStatus: 204, runsStatus: 200, queue: { entries: [] }, queueStatus: 200 };
+const cloudflare = { zoneLookups: [], purges: [] };
+const site = { gets: [], pages: {} };  // url -> function(purgeCount) -> html
+outside = async (url, init = {}) => {
+  const u = new URL(url);
+  if (u.host === "api.github.com") {
+    github.calls.push({ url, auth: init.headers?.Authorization, accept: init.headers?.Accept, method: init.method || "GET" });
+    if (u.pathname === "/repos/o/r/actions/runs") {
+      if (github.runsStatus !== 200) return new Response(JSON.stringify({ message: "Bad credentials ghs_SECRET_token_value" }), { status: github.runsStatus });
+      return new Response(JSON.stringify({ workflow_runs: [
+        { path: ".github/workflows/control.yml", display_title: "Control: rebuild-box https://example.com/a/", name: "Control", status: "in_progress", conclusion: null, created_at: "2026-11-30T10:00:00Z", updated_at: "2026-11-30T10:01:00Z", html_url: "https://github.com/o/r/actions/runs/3" },
+        { path: ".github/workflows/control.yml", display_title: "Control: run-weekly ", name: "Control", status: "queued", conclusion: null, created_at: "2026-11-30T09:59:00Z", updated_at: "2026-11-30T09:59:00Z", html_url: "https://github.com/o/r/actions/runs/2" },
+        { path: ".github/workflows/weekly-audit.yml", display_title: "Weekly commission audit", name: "Weekly commission audit", status: "completed", conclusion: "success", created_at: "2026-11-30T05:17:00Z", updated_at: "2026-11-30T07:00:00Z", html_url: "https://github.com/o/r/actions/runs/1" },
+        { path: ".github/workflows/someone-elses.yml", display_title: "Other", status: "completed", conclusion: "success", created_at: "x", updated_at: "x", html_url: "x" },
+      ] }));
+    }
+    if (u.pathname === "/repos/o/r/actions/workflows/control.yml/dispatches" && init.method === "POST") {
+      github.dispatches.push(JSON.parse(init.body));
+      return new Response(github.dispatchStatus === 204 ? null : JSON.stringify({ message: "nope ghs_SECRET_token_value" }), { status: github.dispatchStatus });
+    }
+    if (u.pathname === "/repos/o/r/contents/data/purge-queue.json") {
+      if (github.queueStatus !== 200) return new Response("{}", { status: github.queueStatus });
+      return new Response(JSON.stringify(github.queue));
+    }
+  }
+  if (u.host === "api.cloudflare.com") {
+    if (u.pathname === "/client/v4/zones") {
+      cloudflare.zoneLookups.push(u.searchParams.get("name"));
+      ok(init.headers.Authorization === "Bearer cf_SECRET_purge_value", "zone lookup uses the purge token");
+      return new Response(JSON.stringify({ result: [{ id: "z-" + u.searchParams.get("name") }] }));
+    }
+    const m = u.pathname.match(/^\/client\/v4\/zones\/([^/]+)\/purge_cache$/);
+    if (m) { cloudflare.purges.push({ zone: m[1], files: JSON.parse(init.body).files }); return new Response(JSON.stringify({ success: true })); }
+  }
+  if (site.pages[url]) {
+    site.gets.push(url);
+    ok(!u.search, "the live page is fetched as visitors get it, without a cache-buster");
+    const purges = cloudflare.purges.filter(p => p.files.includes(url)).length;
+    return new Response(site.pages[url](purges), { headers: { "Content-Type": "text/html" } });
+  }
+  throw new Error("unexpected request to " + url);
+};
+
+const kv = fakeKV();
+const apiEnv = { ...env, DASHBOARD_PASSWORD: "pw", GITHUB_TOKEN: "ghs_SECRET_token_value", CF_PURGE_TOKEN: "cf_SECRET_purge_value",
+                 GITHUB_REPO: "o/r", SITE_DOMAINS: "example.com, other.org", ACE_KV: kv };
+const signedAs = async email => ({ "Cf-Access-Jwt-Assertion": await token({ ...claims, email }) });
+const api = (p, { method = "GET", headers = {}, body, e = apiEnv } = {}) =>
+  gateway.fetch(new Request(GATE + p, { method, headers, body }), e);
+const post = async (body, { headers = {}, email = "owner@example.com", e = apiEnv } = {}) =>
+  api("/api/action", { method: "POST", e, body: typeof body === "string" ? body : JSON.stringify(body),
+    headers: { ...(await signedAs(email)), "Content-Type": "application/json", "X-Ace-Action": "1", Origin: GATE, ...headers } });
+const noSecrets = async (res, what) => { const t = await res.clone().text(); for (const s of SECRETS) ok(!t.includes(s), `${what} echoes a secret`); return JSON.parse(t); };
+
+// --- /api/status
+const proxied = upstream.length;
+let res = await api("/api/status");
+eq(res.status, 403, "status needs a sign-in");
+eq((await res.json()).ok, false, "a refusal is JSON");
+res = await api("/api/status", { headers: { "Cf-Access-Jwt-Assertion": await token({ ...claims, exp: now - 1 }) } });
+eq(res.status, 403, "an expired sign-in is refused on /api too");
+res = await api("/api/status", { headers: signed });
+eq(res.status, 200, "status answers a signed-in person");
+let body = await noSecrets(res, "status");
+eq([body.ok, body.user, body.can_act], [true, "owner@example.com", true], "status names the person and says they can act");
+eq(res.headers.get("Cache-Control"), "no-store", "status is never cached");
+eq(body.runs.map(r => r.workflow), ["control", "control", "weekly"], "runs are mapped by workflow file; unknown workflows are left out");
+eq([body.runs[0].action, body.runs[0].target, body.runs[0].status, body.runs[0].url], ["rebuild-box", "https://example.com/a/", "in_progress", "https://github.com/o/r/actions/runs/3"], "a control run says what it does");
+eq([body.runs[1].action, body.runs[1].target], ["run-weekly", null], "an action without a page has no target");
+eq([body.runs[2].action, body.runs[2].conclusion, body.runs[2].created_at], [null, "success", "2026-11-30T05:17:00Z"], "other runs carry no action");
+eq(body.purge, { checked: null, purged: 0, fresh: 0, stale: [] }, "no purge has run yet");
+const runsCall = github.calls.find(c => c.url.endsWith("/actions/runs?per_page=20"));
+ok(runsCall && runsCall.auth === "Bearer ghs_SECRET_token_value", "runs are read with the gateway's GitHub token");
+github.runsStatus = 401;
+body = await noSecrets(await api("/api/status", { headers: signed }), "status with a bad token");
+ok(body.ok && body.runs.length === 0 && /GITHUB_TOKEN/.test(body.runs_error), "a refused token is explained, not leaked");
+github.runsStatus = 200;
+body = await (await api("/api/status", { headers: signed, e: { ...apiEnv, GITHUB_TOKEN: "" } })).json();
+ok(body.ok && body.can_act === false && body.runs_error, "without GitHub access the dashboard is read-only");
+eq((await api("/api/status", { method: "POST", headers: signed })).status, 405, "status is GET only");
+eq((await api("/api/nothing", { headers: signed })).status, 404, "unknown /api addresses are 404, not the dashboard");
+eq(upstream.length, proxied, "no /api request reached the dashboard");
+
+// --- /api/action
+res = await post({ action: "rebuild-box", url: "https://www.example.com/best-trowels/" });
+eq(res.status, 202, "an allowed action is accepted");
+body = await noSecrets(res, "action");
+eq(body, { ok: true, queued: "rebuild-box", url: "https://www.example.com/best-trowels/", runs_url: "https://github.com/o/r/actions/workflows/control.yml" }, "the contract's answer");
+eq(github.dispatches.at(-1), { ref: "main", inputs: { action: "rebuild-box", url: "https://www.example.com/best-trowels/", requested_by: "owner@example.com" } }, "control.yml is dispatched with the person's email");
+ok(github.calls.at(-1).auth === "Bearer ghs_SECRET_token_value" && github.calls.at(-1).method === "POST", "dispatched with the GitHub token");
+res = await post({ action: "run-weekly", url: "https://evil.example/" });
+body = await res.json();
+eq([res.status, body.url, github.dispatches.at(-1).inputs.url], [202, null, ""], "an action without a page ignores any url");
+res = await post({ action: "purge-page", url: "https://other.org/x/" }, { email: "second@example.com" });
+eq(res.status, 202, "every site in SITE_DOMAINS is allowed");
+
+const dispatchedBefore = github.dispatches.length;
+const refused = [
+  ["no X-Ace-Action", await post({ action: "run-weekly" }, { headers: { "X-Ace-Action": "" } }), 403],
+  ["another origin", await post({ action: "run-weekly" }, { headers: { Origin: "https://evil.example" } }), 403],
+  ["no origin", await post({ action: "run-weekly" }, { headers: { Origin: "" } }), 403],
+  ["a form post", await post("action=run-weekly", { headers: { "Content-Type": "application/x-www-form-urlencoded" } }), 403],
+  ["not JSON", await post("{nope"), 400],
+  ["a JSON array", await post([1]), 400],
+  ["an unknown action", await post({ action: "rm-rf" }), 400],
+  ["a prototype name", await post({ action: "constructor" }), 400],
+  ["no page for a page action", await post({ action: "remove-box" }), 400],
+  ["http", await post({ action: "remove-box", url: "http://example.com/a/" }), 400],
+  ["another site", await post({ action: "remove-box", url: "https://evil.example/example.com/" }), 400],
+  ["a look-alike host", await post({ action: "remove-box", url: "https://example.com.evil.example/" }), 400],
+  ["user info", await post({ action: "remove-box", url: "https://x@example.com/" }), 400],
+  ["a port", await post({ action: "remove-box", url: "https://example.com:8443/" }), 400],
+  ["a quote", await post({ action: "remove-box", url: "https://example.com/'$(id)" }), 400],
+  ["too large", await post({ action: "run-weekly", pad: "x".repeat(5000) }), 400],
+  ["GET", await api("/api/action", { headers: signed }), 405],
+  ["no sign-in", await api("/api/action", { method: "POST", body: "{}", headers: { "Content-Type": "application/json", "X-Ace-Action": "1", Origin: GATE } }), 403],
+  ["no GitHub access", await post({ action: "run-weekly" }, { e: { ...apiEnv, GITHUB_TOKEN: "" } }), 403],
+];
+for (const [name, r, code] of refused) {
+  eq(r.status, code, name);
+  const b = await r.json();
+  ok(b.ok === false && typeof b.error === "string" && b.error.length > 10, `${name}: a plain-language error`);
+}
+eq(github.dispatches.length, dispatchedBefore, "a refused action never reached GitHub");
+
+// rate limit: six actions per person per ten minutes, kept in ACE_KV
+for (let i = 0; i < 6; i++) eq((await post({ action: "plan-new" }, { email: "busy@example.com" })).status, 202, `action ${i + 1} of 6`);
+res = await post({ action: "plan-new" }, { email: "busy@example.com" });
+eq(res.status, 429, "the seventh action in ten minutes waits");
+ok(/at most 6/.test((await res.json()).error), "the limit is explained");
+eq((await post({ action: "plan-new" }, { email: "other-person@example.com" })).status, 202, "the limit is per person");
+ok(kv.puts.some(p => p.key === "rate:busy@example.com" && p.opts.expirationTtl === 600), "the counter lives in ACE_KV and expires");
+const noKv = { ...apiEnv, ACE_KV: undefined };
+for (let i = 0; i < 6; i++) await post({ action: "plan-new" }, { email: "mem@example.com", e: noKv });
+eq((await post({ action: "plan-new" }, { email: "mem@example.com", e: noKv })).status, 429, "without ACE_KV the limit is kept in memory");
+
+// GitHub refusing the dispatch is a 502 in plain words, never GitHub's own message
+github.dispatchStatus = 403;
+res = await post({ action: "refresh-boxes" }, { email: "third@example.com" });
+eq(res.status, 502, "a refused dispatch is a 502");
+body = await noSecrets(res, "a refused dispatch");
+ok(/GITHUB_TOKEN/.test(body.error) && !/nope/.test(body.error), "the error is the gateway's own words");
+github.dispatchStatus = 204;
+
+// --- the scheduled purge
+const hour = 3600 * 1000;
+const T = Date.parse("2026-11-30T12:00:00Z");
+const iso = ms => new Date(ms).toISOString().replace(".000Z", "Z");
+const boxed = '<div class="ace-quick-picks" data-ace-box="2">';
+site.pages = {
+  "https://example.com/stale-then-fresh/": n => n >= 2 ? `<p>x</p>${boxed}` : "<p>old copy</p>",   // fresh after the second purge
+  "https://www.example.com/box-gone/": () => "<p>no box any more</p>",
+  "https://other.org/given-zone/": () => "<p>anything</p>",
+  "https://example.com/never/": () => "<p>old copy</p>",
+};
+github.queue = { entries: [
+  { url: "https://example.com/stale-then-fresh/", expect: "data-ace-box", saved: iso(T - 2 * hour), run: "2026-11-30" },
+  { url: "https://www.example.com/box-gone/", expect: "!data-ace-box", saved: iso(T - hour), run: "control-2026-11-30" },
+  { url: "https://other.org/given-zone/", expect: "", saved: iso(T - hour), run: "r", zone: "z-given" },
+  { url: "https://example.com/too-old/", expect: "", saved: iso(T - 4 * 24 * hour), run: "old" },
+  { url: "https://not-ours.example/page/", expect: "", saved: iso(T - hour), run: "r" },
+] };
+const sleeps = [];
+const sleep = async ms => { sleeps.push(ms); };
+let result = await mod.runPurge(apiEnv, { now: T, sleep });
+const queueCall = github.calls.find(c => c.url.includes("/contents/data/purge-queue.json"));
+ok(queueCall && queueCall.accept === "application/vnd.github.raw+json" && queueCall.auth === "Bearer ghs_SECRET_token_value" && queueCall.url.endsWith("?ref=main"),
+   "the queue is read from the repository's main branch as raw content");
+eq(cloudflare.zoneLookups, ["example.com"], "one zone lookup per domain; a queued zone id is used as is");
+eq(cloudflare.purges[0], { zone: "z-example.com", files: ["https://example.com/stale-then-fresh/", "https://www.example.com/box-gone/"] }, "purged by URL, per zone");
+ok(cloudflare.purges.some(p => p.zone === "z-given"), "the queued zone is purged");
+ok(!site.gets.includes("https://example.com/too-old/") && !site.gets.some(u => u.includes("not-ours")), "old entries and other hosts are left alone");
+eq(result, { checked: "2026-11-30T12:00:00.000Z", purged: 3, fresh: 3, stale: [], pending: 0 }, "every page checked out fresh");
+eq(sleeps, [2000, 4000, 2000], "backoff before each check (2 s, then 4 s)");
+eq(cloudflare.purges.filter(p => p.files.includes("https://example.com/stale-then-fresh/")).length, 2, "a page still stale is purged again");
+body = await (await api("/api/status", { headers: signed })).json();
+eq(body.purge, { checked: "2026-11-30T12:00:00.000Z", purged: 3, fresh: 3, stale: [] }, "/api/status shows the last purge");
+
+// the next run: nothing new, nothing purged, the last result kept
+const purgesSoFar = cloudflare.purges.length;
+result = await mod.runPurge(apiEnv, { now: T + hour, sleep });
+eq([cloudflare.purges.length, result.purged, result.fresh, result.checked], [purgesSoFar, 3, 3, "2026-11-30T13:00:00.000Z"], "processed entries are not purged twice");
+
+// a page that stays stale is reported after three tries; the zone id comes from KV now
+github.queue.entries.push({ url: "https://example.com/never/", expect: "data-ace-box", saved: iso(T + hour), run: "r2" });
+sleeps.length = 0;
+result = await mod.runPurge(apiEnv, { now: T + 2 * hour, sleep });
+eq([result.purged, result.fresh, result.stale], [1, 0, ["https://example.com/never/"]], "still stale after three tries");
+eq(sleeps, [2000, 4000, 8000], "three tries with backoff");
+eq(cloudflare.zoneLookups, ["example.com"], "the zone id is cached");
+eq(cloudflare.purges.filter(p => p.files.includes("https://example.com/never/")).length, 3, "purged on every try");
+const done = JSON.parse(kv.store.get("purge:done"));
+ok(!Object.keys(done).some(k => k.includes("too-old")) && Object.keys(done).length === 4, "only processed entries still in the queue are remembered");
+
+// a big queue is worked through a few entries per run
+github.queue.entries = Array.from({ length: 10 }, (_, i) => ({ url: `https://other.org/p${i}/`, expect: "", saved: iso(T + 3 * hour + i * 1000), run: "big", zone: "z-o" }));
+for (let i = 0; i < 10; i++) site.pages[`https://other.org/p${i}/`] = () => "<p>ok</p>";
+result = await mod.runPurge(apiEnv, { now: T + 4 * hour, sleep });
+eq([result.purged, result.pending], [mod.PURGE_PER_RUN, 10 - mod.PURGE_PER_RUN], "at most PURGE_PER_RUN entries per run, oldest first");
+result = await mod.runPurge(apiEnv, { now: T + 4.5 * hour, sleep });
+eq([result.purged, result.pending], [10 - mod.PURGE_PER_RUN, 0], "the rest on the next run");
+
+// missing secrets or an unreadable queue are recorded, never thrown
+result = await mod.runPurge({ ...apiEnv, CF_PURGE_TOKEN: "" }, { now: T + 5 * hour, sleep });
+ok(/CF_PURGE_TOKEN/.test(result.error) && !JSON.stringify(result).includes("SECRET"), "a missing purge token is recorded");
+github.queueStatus = 500;
+result = await mod.runPurge(apiEnv, { now: T + 6 * hour, sleep });
+ok(/purge queue/.test(result.error), "an unreadable queue is recorded");
+body = await (await api("/api/status", { headers: signed })).json();
+ok(/purge queue/.test(body.purge.error), "/api/status shows the purge problem");
+github.queueStatus = 200;
+github.queue = { entries: [] };
+result = await mod.runPurge(apiEnv, { now: T + 7 * hour, sleep });
+ok(result.error === undefined, "the problem clears on the next good run");
+
+// the cron entry point hands the purge to waitUntil
+let waited = null;
+await gateway.scheduled({ cron: "*/30 * * * *" }, apiEnv, { waitUntil: p => { waited = p; } });
+ok(waited instanceof Promise, "scheduled() runs the purge in waitUntil");
+await waited;
+
+ok(mod.shows("<b data-ace-box>", "data-ace-box") && mod.shows("<b>", "!data-ace-box") && !mod.shows("<b data-ace-box>", "!data-ace-box"), "marker present / absent");
+console.log(`gateway control: ${checks} checks passed`);
+
+fs.rmSync(dir, { recursive: true, force: true });

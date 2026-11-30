@@ -9,7 +9,8 @@
 #      (ace/registry_merge.py, registered here as the "ace-registry" merge driver; .gitattributes
 #      routes the file to it), data/products/saved-fingerprints.json by URL too ("ace-fingerprints",
 #      `python -m ace.saves merge`), and the append-only data/edits.csv keeps both sides' rows
-#      (git's built-in union merge). Files every run regenerates (run records, health, alerts, pull
+#      (git's built-in union merge), data/purge-queue.json by URL ("ace-purge-queue",
+#      `python -m ace.purgequeue merge`). Files every run regenerates (run records, health, alerts, pull
 #      status) keep this run's version. Any other conflict stops the attempt;
 #   3. pushes; on failure waits (5 s, 10 s, 20 s, ...) and tries again from step 2;
 #   4. exits non-zero if it could not push, so the job fails and the workflow can upload the
@@ -32,10 +33,13 @@ attempts=${PUSH_ATTEMPTS:-5}
 wait_s=${PUSH_WAIT:-5}
 python_bin=${PYTHON:-python}
 # Files the run writes from scratch every time: on a conflict this run's copy is the truth.
-regenerated="data/last-run.json data/last-refresh.json data/health.json data/alerts.json data/pull-status.json data/amazon-breaker.json"
+regenerated="data/last-run.json data/last-refresh.json data/last-control.json data/control-health.json data/health.json data/alerts.json data/pull-status.json data/amazon-breaker.json"
 
 git config merge.ace-registry.name "product-box registry merge by URL"
 git config merge.ace-registry.driver "$python_bin -m ace.registry_merge %O %A %B"
+# data/purge-queue.json (the gateway Worker's purge list) is merged by URL by ace.purgequeue.
+git config merge.ace-purge-queue.name "purge queue merge by URL"
+git config merge.ace-purge-queue.driver "$python_bin -m ace.purgequeue merge %O %A %B"
 # saved-fingerprints.json is merged by URL by ace.saves. Registered only when that module has the
 # merge: a driver that does nothing and exits 0 would silently keep one side and lose the other's
 # saves, while without a driver git falls back to its text merge and a conflict stops the push.
@@ -63,7 +67,19 @@ resolve() {
   conflicted=$(git diff --name-only --diff-filter=U)
   [ -z "$conflicted" ] && return 1
   for f in $conflicted; do
-    if [ "$f" = "data/products/boxes.json" ]; then
+    if [ "$f" = "data/purge-queue.json" ]; then
+      local q
+      q=$(mktemp -d)
+      git show ":2:$f" >"$q/upstream" 2>/dev/null || : >"$q/upstream"
+      git show ":3:$f" >"$q/mine" 2>/dev/null || : >"$q/mine"
+      if ! "$python_bin" -m ace.purgequeue merge /dev/null "$q/upstream" "$q/mine"; then
+        rm -rf "$q"
+        return 1
+      fi
+      cp "$q/upstream" "$f"
+      rm -rf "$q"
+      git add -- "$f"
+    elif [ "$f" = "data/products/boxes.json" ]; then
       # The driver normally merges this already; this covers a git without the driver configured.
       local tmp
       tmp=$(mktemp -d)

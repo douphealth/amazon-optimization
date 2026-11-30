@@ -18,7 +18,7 @@ repository secret:
 | `INDEXNOW_KEY` | Submitting new and changed pages to Bing and the other IndexNow engines |
 | `WP_AUTH_<SITE>` (one per WordPress site) | The fixes switched on in `sites.yaml`, every Monday |
 | `AMAZON_CREATORS_CREDENTIAL_ID`, `AMAZON_CREATORS_CREDENTIAL_SECRET` | Real-product boxes: placed every Monday, checked and kept current every day |
-| `CF_PURGE_TOKEN` (optional; Cloudflare API token with Zone > Cache Purge and Zone > Zone Read) | `ace purge --apply`: purging changed pages from Cloudflare and checking them live |
+| `CF_PURGE_TOKEN` (optional; Cloudflare API token with Zone > Cache Purge and Zone > Zone Read) | `ace purge --apply` by hand only. The workflows no longer purge: the gateway Worker does, with its own copy of the token (`GATEWAY_CF_PURGE_TOKEN` when deploying it, see README > Remote control) |
 
 Optional: `ALERT_WEBHOOK_URL` (a Slack, Discord or similar incoming-webhook address) also sends each
 new, changed or cleared alert there. Alerts are GitHub issues labelled `ace-alert` either way; the

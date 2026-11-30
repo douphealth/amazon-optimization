@@ -1,20 +1,317 @@
-// Email-code front door for the dashboard (a Cloudflare Worker, deployed by infra/deploy_gateway.py).
+// Email-code front door for the dashboard, and its remote control (a Cloudflare Worker, deployed
+// by infra/deploy_gateway.py).
 //
 // Cloudflare Access sits in front of this Worker's address and asks for an email address, then
 // emails a one-time code. This Worker checks Access's signed sign-in token itself as well (the same
 // check the dashboard uses, functions/_middleware.js, uploaded alongside as _middleware.mjs), and
-// only then fetches the requested file from the dashboard, signing in to it with the dashboard
-// password kept as a Worker secret. It only reads: GET and HEAD.
+// only then answers:
 //
-// Settings (Worker variables): ACCESS_TEAM_DOMAIN, ACCESS_AUD, ORIGIN (the dashboard's address)
-// and the secret DASHBOARD_PASSWORD. Missing settings lock the door rather than open it.
+//   GET  /api/status   the latest GitHub Actions runs and the last cache purge, for the dashboard
+//   POST /api/action   start one of the engine's actions: dispatches .github/workflows/control.yml
+//   anything else      fetched from the dashboard (GET and HEAD only), signed in with the dashboard
+//                      password kept as a Worker secret
+//
+// Every 30 minutes (cron trigger) it also purges, from Cloudflare's cache, the pages the engine
+// saved that visitors may not see yet (data/purge-queue.json in the repository, see
+// ace/purgequeue.py) and checks each live page for the change.
+//
+// Settings (Worker variables): ACCESS_TEAM_DOMAIN, ACCESS_AUD, ORIGIN (the dashboard's address),
+// GITHUB_REPO (owner/name), SITE_DOMAINS (comma list of the sites in sites.yaml), optional
+// GITHUB_BRANCH (main); secrets DASHBOARD_PASSWORD, GITHUB_TOKEN (Actions read and write on the
+// repository, Contents read), CF_PURGE_TOKEN (Zone > Cache Purge and Zone > Zone Read); the KV
+// namespace ACE_KV (rate limits, the purge state; without it both are kept in memory, best effort).
+// Missing sign-in settings lock the door rather than open it; a missing GitHub setting only turns
+// the buttons off. No secret is ever put into a response.
 
 import { accessIdentity } from "./_middleware.mjs";
 
 const DROP = ["WWW-Authenticate", "Set-Cookie", "CDN-Cache-Control", "Cloudflare-CDN-Cache-Control", "Surrogate-Control", "Expires"];
 
+// The dashboard's buttons. true: the action needs a page address.
+export const ACTIONS = {
+  "run-weekly": false, "refresh-boxes": false, "plan-new": false,
+  "rebuild-box": true, "remove-box": true, "undo-change": true, "purge-page": true, "resubmit-page": true,
+};
+export const WORKFLOWS = {
+  "weekly-audit.yml": "weekly", "daily-boxes.yml": "daily", "control.yml": "control", "tests.yml": "tests", "dashboard.yml": "dashboard",
+};
+export const RATE_MAX = 6;                    // actions per person
+export const RATE_WINDOW_MS = 10 * 60 * 1000; // per 10 minutes
+export const MARKER = "data-ace-box";
+export const PURGE_PER_RUN = 8;               // queue entries per cron run: stays inside the Worker's subrequest limit
+export const PURGE_TRIES = 3;
+export const PURGE_MAX_AGE_MS = 3 * 24 * 3600 * 1000;  // older saves are past caring about
+const CF_API = "https://api.cloudflare.com/client/v4";
+const GH_API = "https://api.github.com";
+const memory = { rate: new Map(), kv: new Map() };    // used when ACE_KV is not bound
+
 function text(status, body) {
   return new Response(body, { status, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
+}
+
+function json(status, body) {
+  return new Response(JSON.stringify(body), {
+    status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" },
+  });
+}
+
+const fail = (status, error) => json(status, { ok: false, error });
+
+// ---------- small KV wrapper (ACE_KV or memory) ----------
+
+async function kvGet(env, key) {
+  if (env.ACE_KV) {
+    try { return await env.ACE_KV.get(key, "json"); } catch { return null; }
+  }
+  return memory.kv.has(key) ? JSON.parse(memory.kv.get(key)) : null;
+}
+
+async function kvPut(env, key, value, ttlSeconds) {
+  const raw = JSON.stringify(value);
+  if (env.ACE_KV) {
+    try { await env.ACE_KV.put(key, raw, ttlSeconds ? { expirationTtl: Math.max(60, ttlSeconds) } : undefined); } catch { /* best effort */ }
+    return;
+  }
+  memory.kv.set(key, raw);
+}
+
+// ---------- GitHub ----------
+
+function github(env, path, init = {}) {
+  return fetch(GH_API + path, {
+    ...init,
+    headers: {
+      Authorization: `Bearer ${env.GITHUB_TOKEN}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28",
+      "User-Agent": "ace-gateway", ...(init.headers || {}),
+    },
+  });
+}
+
+function githubProblem(status) {
+  if (status === 401 || status === 403) return "GitHub refused the dashboard's access token (the gateway's GITHUB_TOKEN secret): it may have expired or lack Actions access. Nothing was started.";
+  if (status === 404) return "GitHub could not find the repository or the control workflow. Nothing was started.";
+  if (status === 422) return "GitHub would not start the control workflow (it must be on the main branch). Nothing was started.";
+  return "GitHub did not answer as expected. Nothing was started; try again in a minute.";
+}
+
+function runOf(run) {
+  const file = String(run.path || "").split("/").pop();
+  const workflow = WORKFLOWS[file];
+  if (!workflow) return null;
+  let action = null, target = null;
+  const title = String(run.display_title || run.name || "");
+  if (workflow === "control") {  // run-name: "Control: <action> <url>"
+    const m = title.match(/^Control:\s+(\S+)(?:\s+(\S+))?/);
+    if (m && Object.hasOwn(ACTIONS, m[1])) { action = m[1]; target = m[2] || null; }
+  }
+  return {
+    workflow, name: title || workflow, status: run.status, conclusion: run.conclusion ?? null,
+    created_at: run.created_at, updated_at: run.updated_at, url: run.html_url, action, target,
+  };
+}
+
+async function listRuns(env) {
+  const r = await github(env, `/repos/${env.GITHUB_REPO}/actions/runs?per_page=20`);
+  if (!r.ok) {
+    throw new Error(r.status === 401 || r.status === 403
+      ? "GitHub refused the gateway's access token (its GITHUB_TOKEN secret), so the runs cannot be listed."
+      : "GitHub did not answer as expected, so the runs cannot be listed right now.");
+  }
+  const body = await r.json();
+  return (body.workflow_runs || []).map(runOf).filter(Boolean);
+}
+
+// ---------- checks ----------
+
+export function siteDomains(env) {
+  return String(env.SITE_DOMAINS || "").split(",").map(d => d.trim().toLowerCase().replace(/^www\./, "")).filter(Boolean);
+}
+
+export function checkPageUrl(value, env) {
+  if (typeof value !== "string" || !value.startsWith("https://") || value.length > 2000) return "The page address must start with https://.";
+  if (/[\s"'<>`\\]/.test(value) || /[\u0000-\u001f]/.test(value)) return "The page address contains characters a page address cannot have.";
+  let u;
+  try { u = new URL(value); } catch { return "The page address is not a valid web address."; }
+  if (u.username || u.password || u.port) return "The page address must be a plain https://<site>/... address.";
+  const host = u.hostname.toLowerCase().replace(/^www\./, "");
+  if (!siteDomains(env).includes(host)) return `${u.hostname} is not one of the engine's sites.`;
+  return "";
+}
+
+async function rateLimited(env, user, now) {
+  const key = `rate:${user}`;
+  const recent = ((env.ACE_KV ? await kvGet(env, key) : memory.rate.get(key)) || []).filter(t => now - t < RATE_WINDOW_MS);
+  if (recent.length >= RATE_MAX) return true;
+  recent.push(now);
+  if (env.ACE_KV) await kvPut(env, key, recent, RATE_WINDOW_MS / 1000);
+  else memory.rate.set(key, recent);
+  return false;
+}
+
+// ---------- /api ----------
+
+async function status(env, identity) {
+  const canAct = Boolean(env.GITHUB_TOKEN && env.GITHUB_REPO);
+  const out = { ok: true, user: identity.email || "", can_act: canAct && Boolean(identity.email), runs: [], purge: { checked: null, purged: 0, fresh: 0, stale: [] } };
+  const purge = await kvGet(env, "purge:last");
+  if (purge) out.purge = { checked: purge.checked ?? null, purged: purge.purged | 0, fresh: purge.fresh | 0, stale: purge.stale || [], ...(purge.pending ? { pending: purge.pending } : {}), ...(purge.error ? { error: purge.error } : {}) };
+  if (!canAct) {
+    out.runs_error = "The gateway has no GitHub access configured (GITHUB_TOKEN, GITHUB_REPO), so runs cannot be shown or started.";
+    return json(200, out);
+  }
+  try { out.runs = await listRuns(env); } catch (e) { out.runs_error = e.message || "GitHub did not answer; the runs could not be listed."; }
+  return json(200, out);
+}
+
+async function action(request, env, identity, now) {
+  const origin = new URL(request.url).origin;
+  if (!(request.headers.get("Content-Type") || "").toLowerCase().startsWith("application/json") ||
+      request.headers.get("X-Ace-Action") !== "1" || request.headers.get("Origin") !== origin) {
+    return fail(403, "This request did not come from the dashboard, so it was refused.");
+  }
+  if (!identity.email) return fail(403, "Your sign-in carries no email address, so actions are not allowed.");
+  if (!env.GITHUB_TOKEN || !env.GITHUB_REPO) return fail(403, "The gateway has no GitHub access configured, so the dashboard is read-only.");
+  let body;
+  try {
+    const raw = await request.text();
+    if (raw.length > 4096) return fail(400, "The request is too large.");
+    body = JSON.parse(raw);
+  } catch { return fail(400, "The request was not valid JSON."); }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return fail(400, "The request was not a JSON object.");
+  const name = body.action;
+  if (typeof name !== "string" || !Object.hasOwn(ACTIONS, name)) return fail(400, "That is not one of the dashboard's actions.");
+  let url = null;
+  if (ACTIONS[name]) {
+    const problem = checkPageUrl(body.url, env);
+    if (problem) return fail(400, problem);
+    url = body.url;
+  }
+  if (await rateLimited(env, identity.email.toLowerCase(), now)) {
+    return fail(429, `Too many actions: at most ${RATE_MAX} every ${RATE_WINDOW_MS / 60000} minutes. Wait a few minutes and try again.`);
+  }
+  let r;
+  try {
+    r = await github(env, `/repos/${env.GITHUB_REPO}/actions/workflows/control.yml/dispatches`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ref: env.GITHUB_BRANCH || "main", inputs: { action: name, url: url || "", requested_by: identity.email } }),
+    });
+  } catch { return fail(502, "GitHub could not be reached. Nothing was started; try again in a minute."); }
+  if (r.status !== 204 && r.status !== 200) return fail(502, githubProblem(r.status));
+  return json(202, { ok: true, queued: name, url, runs_url: `https://github.com/${env.GITHUB_REPO}/actions/workflows/control.yml` });
+}
+
+async function api(request, env, identity, path) {
+  if (path === "/api/status") {
+    if (request.method !== "GET" && request.method !== "HEAD") return fail(405, "Use GET for the status.");
+    return status(env, identity);
+  }
+  if (path === "/api/action") {
+    if (request.method !== "POST") return fail(405, "Actions are started with POST.");
+    return action(request, env, identity, Date.now());
+  }
+  return fail(404, "There is no such dashboard address.");
+}
+
+// ---------- scheduled purge ----------
+
+async function zoneFor(env, host, cache) {
+  const domain = host.toLowerCase().replace(/^www\./, "");
+  if (cache[domain]) return cache[domain];
+  const stored = await kvGet(env, `zone:${domain}`);
+  if (stored) return (cache[domain] = stored);
+  const r = await fetch(`${CF_API}/zones?name=${encodeURIComponent(domain)}`, { headers: { Authorization: `Bearer ${env.CF_PURGE_TOKEN}` } });
+  const body = r.ok ? await r.json() : null;
+  const id = body && body.result && body.result[0] && body.result[0].id;
+  if (!id) return null;
+  await kvPut(env, `zone:${domain}`, id, 7 * 24 * 3600);
+  return (cache[domain] = id);
+}
+
+async function purgeFiles(env, zone, urls) {
+  try {
+    const r = await fetch(`${CF_API}/zones/${zone}/purge_cache`, {
+      method: "POST", headers: { Authorization: `Bearer ${env.CF_PURGE_TOKEN}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ files: urls }),
+    });
+    return r.ok;
+  } catch { return false; }
+}
+
+export function shows(html, expect) {
+  if (!expect) return true;
+  return expect.startsWith("!") ? !html.includes(expect.slice(1)) : html.includes(expect);
+}
+
+async function looksFresh(entry) {
+  try {  // as a visitor: no cache-buster, so the copy visitors get is the one checked
+    const r = await fetch(entry.url, { headers: { "User-Agent": "Mozilla/5.0 (compatible; ace-cache-check)", Accept: "text/html" }, redirect: "follow" });
+    if (r.status !== 200) return false;
+    return shows(await r.text(), entry.expect || "");
+  } catch { return false; }
+}
+
+const keyOf = e => `${e.url}|${e.saved}`;
+
+async function readQueue(env) {
+  const r = await github(env, `/repos/${env.GITHUB_REPO}/contents/data/purge-queue.json?ref=${encodeURIComponent(env.GITHUB_BRANCH || "main")}`,
+    { headers: { Accept: "application/vnd.github.raw+json" } });
+  if (r.status === 404) return [];
+  if (!r.ok) throw new Error("GitHub did not return the purge queue (check the gateway's GITHUB_TOKEN).");
+  const body = await r.json();
+  const entries = Array.isArray(body) ? body : (body && body.entries) || [];
+  return entries.filter(e => e && typeof e.url === "string" && e.url.startsWith("https://") && typeof e.saved === "string");
+}
+
+// One cron run: purge the queue's new entries, check them, record the result. Returns the record.
+export async function runPurge(env, { now = Date.now(), sleep = ms => new Promise(r => setTimeout(r, ms)) } = {}) {
+  const checked = new Date(now).toISOString();
+  const previous = (await kvGet(env, "purge:last")) || { purged: 0, fresh: 0, stale: [] };
+  const record = async (result) => { await kvPut(env, "purge:last", result); return result; };
+  if (!env.GITHUB_TOKEN || !env.GITHUB_REPO || !env.CF_PURGE_TOKEN) {
+    return record({ ...previous, checked, error: "The gateway's GITHUB_TOKEN or CF_PURGE_TOKEN secret is missing, so nothing was purged." });
+  }
+  let queue;
+  try { queue = await readQueue(env); } catch (e) { return record({ ...previous, checked, error: e.message }); }
+  const done = (await kvGet(env, "purge:done")) || {};
+  const allowed = new Set(siteDomains(env));
+  const pending = queue.filter(e => {
+    if (done[keyOf(e)]) return false;
+    const saved = Date.parse(e.saved);
+    if (!(saved > now - PURGE_MAX_AGE_MS)) return false;
+    let host;
+    try { host = new URL(e.url).hostname.toLowerCase().replace(/^www\./, ""); } catch { return false; }
+    return !allowed.size || allowed.has(host);  // never purge or fetch outside the engine's sites
+  }).sort((a, b) => a.saved.localeCompare(b.saved));
+  if (!pending.length) return record({ ...previous, checked, pending: 0, error: undefined });
+
+  const batch = pending.slice(0, PURGE_PER_RUN);
+  const zones = {};
+  const byZone = new Map();
+  const failed = [];
+  for (const e of batch) {
+    const zone = e.zone || await zoneFor(env, new URL(e.url).hostname, zones);
+    if (!zone) { failed.push(e); continue; }
+    if (!byZone.has(zone)) byZone.set(zone, []);
+    byZone.get(zone).push(e);
+  }
+  let purged = 0, fresh = 0;
+  const stale = failed.map(e => e.url);
+  for (const [zone, entries] of byZone) {
+    let left = entries;
+    for (let attempt = 1; attempt <= PURGE_TRIES && left.length; attempt++) {
+      if (await purgeFiles(env, zone, left.map(e => e.url)) && attempt === 1) purged += left.length;
+      await sleep(2000 * 2 ** (attempt - 1));  // 2 s, 4 s, 8 s: give the edge time to drop its copy
+      const still = [];
+      for (const e of left) (await looksFresh(e)) ? fresh++ : still.push(e);
+      left = still;
+    }
+    stale.push(...left.map(e => e.url));
+  }
+  for (const e of batch) done[keyOf(e)] = checked;
+  const live = new Set(queue.map(keyOf));   // forget what left the queue
+  for (const k of Object.keys(done)) if (!live.has(k)) delete done[k];
+  await kvPut(env, "purge:done", done);
+  return record({ checked, purged, fresh, stale, pending: pending.length - batch.length });
 }
 
 export default {
@@ -22,12 +319,18 @@ export default {
     if (!env.ACCESS_TEAM_DOMAIN || !env.ACCESS_AUD || !env.ORIGIN || !env.DASHBOARD_PASSWORD) {
       return text(503, "This dashboard is locked: its sign-in is not configured.");
     }
+    const url = new URL(request.url);
+    const isApi = url.pathname === "/api" || url.pathname.startsWith("/api/");
     let identity = null;
     try { identity = await accessIdentity(request, env); } catch { identity = null; }
-    if (!identity) return text(403, "Sign in through the email code page to see the dashboard.");
+    if (!identity) {
+      return isApi ? fail(403, "Sign in through the email code page first.") : text(403, "Sign in through the email code page to see the dashboard.");
+    }
+    if (isApi) {
+      try { return await api(request, env, identity, url.pathname); } catch { return fail(502, "Something went wrong on the gateway. Nothing was started."); }
+    }
     if (request.method !== "GET" && request.method !== "HEAD") return text(405, "This dashboard is read-only.");
 
-    const url = new URL(request.url);
     const origin = new URL(env.ORIGIN);
     const target = new URL(url.pathname + url.search, origin);
     const upstream = await fetch(target, {
@@ -46,5 +349,9 @@ export default {
     }
     if (upstream.status === 401) return text(502, "The dashboard refused the gateway's password; update the DASHBOARD_PASSWORD secret.");
     return out;
+  },
+
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(runPurge(env));
   },
 };

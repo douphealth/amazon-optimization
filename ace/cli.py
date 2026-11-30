@@ -61,10 +61,12 @@ def _scored(cfg, args):
     return _score(cfg, pages_by_site, _load_inputs(cfg))
 
 
-def _picker(cfg):
-    """Real-product boxes need Creators API credentials; without them boxes reuse page links only."""
+def _picker(cfg, need_client: bool = True):
+    """Real-product boxes need Creators API credentials; without them boxes reuse page links only.
+    With need_client=False (taking a box down needs no Amazon call) a picker without a client is
+    returned instead of None."""
     client = amazon.Creators.from_env(marketplace=cfg.marketplace)
-    if client is None:
+    if client is None and need_client:
         print("Creators API credentials not set (AMAZON_CREATORS_CREDENTIAL_ID/SECRET): product boxes reuse the page's own links only")
         return None
     picker = products.Picker(client, products.load_plan(), blocked=set(cfg.blocked_asins), auto_plan=products.load_auto_plan())
@@ -83,11 +85,98 @@ def _fail_if_mostly_errors(actions, what: str) -> None:
         raise SystemExit(f"{what}: {len(errors)} of {len(tried)} pages failed (first: {errors[0].detail[:200]})")
 
 
+# ---------- single pages (the dashboard's buttons, through .github/workflows/control.yml) ----------
+
+def check_url(cfg, url: str) -> str:
+    """The reason `url` may not be acted on, or "" when it is an https page of a site in sites.yaml."""
+    from urllib.parse import urlsplit
+    if not isinstance(url, str) or not url.startswith("https://") or len(url) > 2000:
+        return "the address must start with https://"
+    if any(c.isspace() or ord(c) < 32 or c in "\\\"'<>`" for c in url):
+        return "the address contains characters a page address cannot have"
+    try:
+        parts = urlsplit(url)
+        port = parts.port
+    except ValueError:
+        return "the address is not a valid web address"
+    host = (parts.hostname or "").lower()
+    if parts.username or parts.password or port is not None or parts.netloc.lower() != host:
+        return "the address must be a plain https://<site>/... page address"
+    if not any(host in (s.domain, "www." + s.domain) for s in cfg.sites):
+        return f"{host or 'that host'} is not one of the sites in sites.yaml"
+    return ""
+
+
+def _latest_audit_pages() -> list:
+    audits = sorted(Path("reports").glob("*/audit.json"))
+    return [p for pages in report.load_audit(audits[-1].parent)[0].values() for p in pages] if audits else []
+
+
+def _single_urls(cfg, urls) -> list[str]:
+    """Validated page addresses, each spelled as the engine already knows it (the box registry's or
+    the latest audit's spelling of the same page), so registry lookups match."""
+    if not urls:
+        return []
+    by_key: dict[str, str] = {}
+    for u in list(products.load_registry()) + [p.url for p in _latest_audit_pages()]:
+        by_key.setdefault(norm_url(u), u)
+    out = []
+    for url in urls:
+        problem = check_url(cfg, url)
+        if problem:
+            raise SystemExit(f"{url}: {problem}")
+        out.append(by_key.get(norm_url(url), url))
+    return list(dict.fromkeys(out))
+
+
+def _rows_for_urls(cfg, urls: list[str], fetch=None) -> list:
+    """Scored rows for just these pages, from the live page (the audit can be a week old). A page
+    that does not load now (e.g. a firewall challenge) falls back to its copy in the latest audit."""
+    fetch = fetch or crawl.audit_url
+    audited = {norm_url(p.url): p for p in _latest_audit_pages()}
+    pages_by_site: dict = {}
+    for url in urls:
+        site_cfg = next(s for s in cfg.sites if norm_url(url).split("/", 1)[0] == s.domain)
+        page = fetch(url, site_cfg)
+        if page.status != 200 and norm_url(url) in audited:
+            print(f"{url}: the live page did not load (HTTP {page.status or '-'} {page.error}): using the latest audit's copy")
+            page = audited[norm_url(url)]
+            page.url = url
+        pages_by_site.setdefault(site_cfg.domain, []).append(page)
+    return _score(cfg, pages_by_site, _load_inputs(cfg))
+
+
+BLOCKING = ("error", "no_access", "site_unavailable", "not_in_wordpress", "aborted_would_shrink_post", "save_had_no_effect")
+
+
+def _fail_single(actions, urls, what: str) -> None:
+    """A page the owner asked for by name ends in a clear yes or no, never a quiet nothing."""
+    done = {a.row.page.url for a in actions}
+    for url in urls:
+        if url not in done:
+            print(f"{url}: nothing to do (no fix applies to this page)")
+    bad = [a for a in actions if a.status in BLOCKING]
+    if bad:
+        raise SystemExit(f"{what}: " + "; ".join(f"{a.row.page.url}: {a.status} {a.detail}".strip() for a in bad)[:600])
+
+
+def cmd_check_url(cfg, args) -> None:
+    """Exit non-zero unless the address is an https page on a site in sites.yaml."""
+    problem = check_url(cfg, args.target)
+    if problem:
+        raise SystemExit(f"refused: {problem}")
+    print(f"ok: {args.target}")
+
+
 def cmd_fix(cfg, args) -> None:
+    urls = _single_urls(cfg, args.url)
     picker = _picker(cfg)
     if picker and args.rebuild_boxes:
         picker.known = set()  # re-render registered boxes too (e.g. after a design change)
-    actions = fixer.run(cfg, _scored(cfg, args), args.out, apply=args.apply, sites=args.site, limit=args.limit,
+    if picker and urls:
+        picker.known -= set(urls)  # a registered box on these pages is rebuilt now, not left to the daily refresh
+    rows = _rows_for_urls(cfg, urls) if urls else _scored(cfg, args)
+    actions = fixer.run(cfg, rows, args.out, apply=args.apply, sites=args.site, limit=args.limit,
                         require_login=args.only_with_login, picker=picker,
                         registry=products.REGISTRY if picker else None, max_minutes=args.max_minutes, pause=args.pause,
                         edits=ledger.EDITS)
@@ -95,6 +184,8 @@ def cmd_fix(cfg, args) -> None:
     if picker:
         print(f"Creators API calls: {picker.client.calls}")
     print(fixer.summarize(actions))
+    if urls:
+        _fail_single(actions, urls, "fix")
     _fail_if_mostly_errors(actions, "fix")
     print(f"log: {args.out}/fix-log.csv" + ("" if args.apply else "  (dry run: nothing was changed; add --apply)"))
 
@@ -160,7 +251,61 @@ def cmd_refresh_boxes(cfg, args) -> None:
         raise SystemExit(f"refresh-boxes: {unknown} of {len(live_boxes)} boxes could not be checked")
 
 
+def withdraw_in_plan(url: str, who: str, path: Path | None = None) -> dict:
+    """Mark the page's reviewed-plan entry box:false + withdrawn:true; returns the new entry."""
+    path = path or products.PLAN
+    plan = json.loads(path.read_text()) if path.exists() else {}
+    key = norm_url(url)
+    entry = {**{"url": url, "topic": "", "picks": []}, **(plan.get(key) or {}),
+             "box": False, "withdrawn": True, "why": f"removed from the dashboard by {who}"}
+    plan[key] = entry
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(plan, indent=1, ensure_ascii=False) + "\n")
+    return entry
+
+
+def cmd_withdraw(cfg, args) -> None:
+    """Take the engine's product box off these pages for good: the reviewed plan says box:false,
+    withdrawn:true (so no later run places it again), then the box step takes the box down.
+    Dry run unless --apply (then the plan is left unchanged too)."""
+    import os
+    urls = _single_urls(cfg, args.url)
+    if not urls:
+        raise SystemExit("withdraw needs --url")
+    who = args.requested_by or os.environ.get("ACE_REQUESTED_BY") or "the owner"
+    picker = _picker(cfg, need_client=False)  # taking a box down needs no Amazon call
+    reviewed = json.loads(products.PLAN.read_text()) if products.PLAN.exists() else {}
+    for url in urls:
+        key = norm_url(url)
+        if args.apply:
+            entry = withdraw_in_plan(url, who)
+        else:
+            entry = {"url": url, "topic": "", "picks": [], **(reviewed.get(key) or {}),
+                     "box": False, "withdrawn": True, "why": f"removed from the dashboard by {who}"}
+        picker.plan[key] = products.entry_from_dict(key, entry)
+        picker.registered.add(url)  # take down an engine box even when the registry does not list it
+        print(f"{url}: plan entry {'set' if args.apply else 'would be set'} to box:false, withdrawn ({entry['why']})")
+    actions = fixer.run(cfg, _rows_for_urls(cfg, urls), args.out, apply=args.apply, picker=picker,
+                        registry=products.REGISTRY, pause=args.pause, edits=ledger.EDITS)
+    actions = [a for a in actions if "box" in a.fixes]
+    print(fixer.summarize(actions))
+    _fail_single(actions, urls, "withdraw")
+    print(f"log: {args.out}/fix-log.csv" + ("" if args.apply else "  (dry run: nothing was changed; add --apply)"))
+
+
 def cmd_submit(cfg, args) -> None:
+    urls = _single_urls(cfg, args.url)
+    if urls:  # just these pages, sent again even when unchanged since their last submission
+        batches = indexnow.run(_rows_for_urls(cfg, urls), args.out, apply=args.apply, only=set(urls))
+        print(indexnow.summarize(batches))
+        sent = {u for b in batches for u in b.urls}
+        problems = [f"{u}: not submittable (it does not load, is noindex, redirects or names another canonical)"
+                    for u in urls if u not in sent]
+        problems += [f"{b.host}: {b.status} {b.detail}".strip() for b in batches if b.urls and b.status not in ("submitted", "would_submit")]
+        print(f"log: {args.out}/indexnow-log.csv" + ("" if args.apply else "  (dry run: nothing was sent; add --apply)"))
+        if problems:
+            raise SystemExit("submit: " + "; ".join(problems))
+        return
     batches = indexnow.run(_scored(cfg, args), args.out, apply=args.apply, sites=args.site)
     print(indexnow.summarize(batches))
     print(f"log: {args.out}/indexnow-log.csv" + ("" if args.apply else "  (dry run: nothing was sent; add --apply)"))
@@ -532,6 +677,28 @@ def cmd_purge(cfg, args) -> None:
         raise SystemExit(f"purge: {sum(len(a['urls']) for a in alerts)} URL(s) still stale")
 
 
+def cmd_purge_queue(cfg, args) -> None:
+    """Queue pages for the gateway Worker's purge (data/purge-queue.json): every live_stale_cache or
+    live_unverified save in --from-log, and each --url (what to expect from the box registry)."""
+    from . import purgequeue
+    new = []
+    if args.from_log:
+        if not args.from_log.exists():
+            print(f"purge-queue: no fix log at {args.from_log} (nothing was saved)")
+        new += purgequeue.from_log(cfg, args.from_log, run=args.run or "")
+    urls = _single_urls(cfg, args.url)
+    registry = products.load_registry() if urls else {}
+    for url in urls:
+        rec = registry.get(url)
+        expect = args.expect if args.expect is not None else (
+            "" if rec is None else ("!" if rec.get("removed_by_editor") or rec.get("withdrawn_by_plan") else "") + purgequeue.MARKER)
+        new.append(purgequeue.entry(cfg, url, expect, args.run or args.out.name))
+    added = purgequeue.add(new, args.queue)
+    for e in added:
+        print(f"queued {e['url']}" + (f" (expect {e['expect']})" if e["expect"] else ""))
+    print(f"purge-queue: {len(added)} new of {len(new)} -> {args.queue} (the gateway Worker purges within 30 minutes)")
+
+
 def cmd_action_pack(cfg, args) -> None:
     """Write data/actionpacks/: copy-paste fixes for sites the fixer cannot reach, and reviewed SEO
     copy from data/seo/copy.csv for every site. Reads the audit in --out, else the newest one."""
@@ -574,6 +741,9 @@ def main(argv=None) -> None:
         ("watchdog", cmd_watchdog, "say whether the weekly run is overdue (the daily job starts it when it is)"),
         ("purge", cmd_purge, "purge changed URLs from Cloudflare and verify the live page (dry run unless --apply)"),
         ("action-pack", cmd_action_pack, "write copy-paste fixes for non-WordPress sites and reviewed SEO copy to data/actionpacks/"),
+        ("purge-queue", cmd_purge_queue, "queue saved pages for the gateway Worker's Cloudflare purge (data/purge-queue.json)"),
+        ("withdraw", cmd_withdraw, "take the engine's product box off a page for good (dry run unless --apply)"),
+        ("check-url", cmd_check_url, "exit non-zero unless URL is an https page on a site in sites.yaml"),
     ]:
         p = sub.add_parser(name, help=help_text)
         p.set_defaults(fn=fn)
@@ -603,6 +773,15 @@ def main(argv=None) -> None:
     purge.add_argument("--expect", help="purge: text the fresh page contains, e.g. the box's data-asins value")
     purge.add_argument("--json", type=Path, help="purge: also write the results and alerts to this file")
     purge.add_argument("--from-log", type=Path, help="purge: also purge every live_stale_cache page in this fix-log.csv")
+    for name in ("fix", "submit", "withdraw", "purge-queue"):
+        sub.choices[name].add_argument("--url", action="append", help=f"{name}: only this page (repeatable)")
+    sub.choices["withdraw"].add_argument("--requested-by", help="withdraw: who asked (default: $ACE_REQUESTED_BY)")
+    queue = sub.choices["purge-queue"]
+    queue.add_argument("--from-log", type=Path, help="purge-queue: queue this fix-log's live_stale_cache/live_unverified saves")
+    queue.add_argument("--expect", help="purge-queue: marker for --url pages (default: from the box registry)")
+    queue.add_argument("--run", help="purge-queue: the run these saves belong to (default: the log's folder name)")
+    queue.add_argument("--queue", type=Path, default=Path("data/purge-queue.json"))
+    sub.choices["check-url"].add_argument("target", metavar="URL")
     args = parser.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(line_buffering=True)  # progress shows up live in CI logs

@@ -314,12 +314,16 @@ Files can still be dropped in by hand (Search Console's Pages export as `data/gs
    `--verify` calls the Creators API to check that real products pass each entry's checks.
 7. `ace fix --apply`: writes to live posts (see Safety).
 8. `ace submit --apply`: sends new and changed URLs to IndexNow.
-9. `ace health`: records what each step really did.
-10. `ace alerts --publish`: opens, updates and closes GitHub issues.
-11. Commit and push (`tools/push.sh`).
+9. `ace purge --apply --from-log`: purges from Cloudflare every page this run saved that visitors
+   still got from cache, then checks they now see the change (needs the `CF_PURGE_TOKEN` secret;
+   skipped without it).
+10. `ace health`: records what each step really did.
+11. `ace alerts --publish`: opens, updates and closes GitHub issues.
+12. Commit and push (`tools/push.sh`).
 
 The fixer only touches sites whose `WP_AUTH_<DOMAIN>` repository secret is set; with no secrets it
-changes nothing. `.github/workflows/daily-boxes.yml` also runs `ace refresh-boxes --apply` every day.
+changes nothing. `.github/workflows/daily-boxes.yml` also runs `ace refresh-boxes --apply` every day,
+followed by the same purge step.
 `docs/experiments.md` records each live change with its baseline. `.github/workflows/tests.yml`
 runs the unit tests and the Node sign-in tests on every push.
 

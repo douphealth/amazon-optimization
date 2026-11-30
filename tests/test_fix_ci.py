@@ -438,3 +438,20 @@ def test_record_creators_starts_afresh_for_another_run_and_counts_a_command_once
     health.record_creators(client, "refresh-boxes", Path("reports/b"), path)  # same client, later total
     data = json.loads(path.read_text())
     assert data["creators_calls"] == 7 and data["breaker_tripped"] is False and list(data["commands"]) == ["refresh-boxes"]
+
+
+def test_purge_from_log_takes_only_pages_visitors_did_not_see(tmp_path, monkeypatch):
+    """`ace purge --from-log` collects the run's live_stale_cache saves and nothing else."""
+    from ace import cdn, cli
+    log = tmp_path / "fix-log.csv"
+    log.write_text("site,url,post_id,fixes,status,changes,still_failing_on_live_page\n"
+                   "gearuptofit.com,https://gearuptofit.com/a/,1,box,live_stale_cache,box_added=1,\n"
+                   "gearuptofit.com,https://gearuptofit.com/b/,2,box,fixed,box_added=1,\n"
+                   "gearuptofit.com,https://gearuptofit.com/a/,1,box,live_stale_cache,box_added=1,\n")
+    seen = []
+    monkeypatch.setattr(cdn, "check", lambda url, expect=None: seen.append(url) or cdn.Check(url=url, status=200, cf_cache_status="HIT", origin_cache="", layer="fresh") if hasattr(cdn, "Check") else seen.append(url))
+    cli.main(["purge", "--from-log", str(log)])
+    assert seen == ["https://gearuptofit.com/a/"]
+    empty = tmp_path / "none.csv"
+    empty.write_text("site,url,post_id,fixes,status,changes,still_failing_on_live_page\n")
+    cli.main(["purge", "--from-log", str(empty)])  # nothing stale: returns quietly

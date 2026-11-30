@@ -136,6 +136,18 @@ jobs:
 
       # What this run really did, for the dashboard and the alerts: data/health.json and
       # data/last-run.json. A step that skipped is recorded as skipped, never as a success.
+      # Pages saved this run that the CDN still served from cache: purge them and check that
+      # visitors now get the change. Needs the CF_PURGE_TOKEN secret (Zone Cache Purge + Zone Read).
+      - name: Purge pages visitors did not see yet
+        id: purge
+        if: ${{ always() }}
+        continue-on-error: true
+        env:
+          CF_PURGE_TOKEN: ${{ secrets.CF_PURGE_TOKEN }}
+        run: |
+          if [ -z "$CF_PURGE_TOKEN" ]; then echo "No CF_PURGE_TOKEN secret: skipping"; exit 0; fi
+          python -m ace purge --apply --expect data-ace-box --from-log "reports/$(date -u +%F)/fix-log.csv"
+
       - name: Record what this run did
         id: health
         if: ${{ always() }}

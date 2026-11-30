@@ -54,6 +54,18 @@ jobs:
           python -m ace refresh-boxes --apply --only-with-login --max-minutes 90 --out "$RUN_REPORT"
 
       # What this run really did: data/health.json and data/last-refresh.json (the daily run record).
+      # Pages saved this run that the CDN still served from cache: purge them and check that
+      # visitors now get the change. Needs the CF_PURGE_TOKEN secret (Zone Cache Purge + Zone Read).
+      - name: Purge pages visitors did not see yet
+        id: purge
+        if: ${{ always() }}
+        continue-on-error: true
+        env:
+          CF_PURGE_TOKEN: ${{ secrets.CF_PURGE_TOKEN }}
+        run: |
+          if [ -z "$CF_PURGE_TOKEN" ]; then echo "No CF_PURGE_TOKEN secret: skipping"; exit 0; fi
+          python -m ace purge --apply --expect data-ace-box --from-log "reports/refresh-$(date -u +%F)/fix-log.csv"
+
       - name: Record what this run did
         id: health
         if: ${{ always() }}

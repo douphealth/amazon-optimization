@@ -474,8 +474,17 @@ def cmd_purge(cfg, args) -> None:
     """Purge changed URLs from Cloudflare and verify them on the live page (ace/cdn.py). Without
     --apply it only checks what visitors get now; nothing is purged."""
     from . import cdn
+    if args.from_log:  # every page this run saved that visitors did not see yet
+        import csv
+        if args.from_log.exists():
+            with args.from_log.open() as f:
+                stale = [r["url"] for r in csv.DictReader(f) if r.get("status") == "live_stale_cache"]
+            args.url = list(dict.fromkeys((args.url or []) + stale))
+        if not args.url:
+            print(f"purge: nothing stale in {args.from_log}")
+            return
     if not args.url:
-        raise SystemExit("purge: give at least one --url")
+        raise SystemExit("purge: give at least one --url (or --from-log)")
     by_site: dict = {}
     for url in args.url:
         host = norm_url(url).split("/", 1)[0]
@@ -582,6 +591,7 @@ def main(argv=None) -> None:
     purge.add_argument("--url", action="append", help="purge: a changed URL (repeatable)")
     purge.add_argument("--expect", help="purge: text the fresh page contains, e.g. the box's data-asins value")
     purge.add_argument("--json", type=Path, help="purge: also write the results and alerts to this file")
+    purge.add_argument("--from-log", type=Path, help="purge: also purge every live_stale_cache page in this fix-log.csv")
     args = parser.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(line_buffering=True)  # progress shows up live in CI logs

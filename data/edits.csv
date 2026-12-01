@@ -1363,3 +1363,4 @@ date,site,url,post_id,change,asins,run,detail
 2026-11-30,affiliatemarketingforsuccess.com,https://affiliatemarketingforsuccess.com/affiliate-growth-checklist/,207953922,disclosure_added,,aff-run,fixed; disclosure_added=1
 2026-11-30,affiliatemarketingforsuccess.com,https://affiliatemarketingforsuccess.com/content-strategy-guide/,207955185,affiliate_link_added,,aff-run,saved_but_live_page_unchanged; affiliate_links_added=1; still failing: affiliate_mention_unlinked; programs: Frase
 2026-11-30,affiliatemarketingforsuccess.com,https://affiliatemarketingforsuccess.com/content-strategy-guide/,207955185,disclosure_added,,aff-run,saved_but_live_page_unchanged; disclosure_added=1; still failing: affiliate_mention_unlinked
+2026-12-01,gearuptofit.com,https://gearuptofit.com/health/supplements/ranking-the-best-pills-to-lose-belly-fat/,47868,affiliate_rel_added,,2026-12-01,live_stale_cache; affiliate_rel_added=2; still failing: affiliate_link_missing_sponsored

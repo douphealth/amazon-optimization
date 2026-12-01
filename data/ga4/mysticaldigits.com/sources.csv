@@ -1,12 +1,12 @@
 source,medium,channel,sessions,engaged_sessions
-(direct),(none),Direct,2698,38
-(not set),(not set),Unassigned,17,0
-aocr.org,referral,Referral,12,0
-wp-content-optimizer,internal-link,Unassigned,12,0
-m.facebook.com,referral,Organic Social,8,1
+(direct),(none),Direct,2683,38
+(not set),(not set),Unassigned,18,0
+wp-content-optimizer,internal-link,Unassigned,13,0
+aocr.org,referral,Referral,10,0
 tiktok.com,referral,Organic Social,8,5
+facebook.com,referral,Organic Social,7,4
+m.facebook.com,referral,Organic Social,7,0
 bing,organic,Organic Search,6,3
-facebook.com,referral,Organic Social,6,3
 chatgpt.com,ai-assistant,AI Assistant,3,3
 duckduckgo,organic,Organic Search,2,1
 instagram.com,referral,Organic Social,2,0

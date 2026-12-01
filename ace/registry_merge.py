@@ -7,6 +7,8 @@ it by hand loses entries. This merges by key instead:
 - the result holds every URL either side holds (union), except one that a side removed while the
   other left it as it was in the common ancestor apart from its `checked` date (the daily
   refresh confirmed the box) - a real removal, e.g. no product left;
+- for a URL only one side changed beyond its `checked` date, that side's record wins, with the
+  later `checked` date of the two;
 - for a URL both sides changed, the newer record wins: the later of its `checked` and `run` dates
   (`run` is a report folder name such as "2026-11-28" or "refresh-2026-11-29"); a tie goes to
   the incoming side;
@@ -47,14 +49,20 @@ def _substance(rec: dict) -> dict:
     return {k: v for k, v in rec.items() if k not in BOOKKEEPING}
 
 
+def _latest_checked(chosen: dict, other: dict) -> dict:
+    """`chosen` with the later of the two sides' `checked` dates."""
+    latest = max(str(chosen.get("checked") or ""), str(other.get("checked") or ""))
+    return {**chosen, "checked": latest} if latest and latest != chosen.get("checked") else chosen
+
+
 def _pick(base: dict | None, a: dict, b: dict) -> dict:
     """One record for a URL both sides hold."""
     if a == b:
         chosen = a
-    elif base is not None and a == base:
-        chosen = b  # only b changed it
-    elif base is not None and b == base:
-        chosen = a  # only a changed it
+    elif base is not None and _substance(a) == _substance(base):
+        chosen = _latest_checked(b, a)  # only b changed it (a at most re-checked it)
+    elif base is not None and _substance(b) == _substance(base):
+        chosen = _latest_checked(a, b)  # only a changed it (b at most re-checked it)
     else:
         chosen = a if _newest_date(a) > _newest_date(b) else b
     for key in KEEP_FLAGS:

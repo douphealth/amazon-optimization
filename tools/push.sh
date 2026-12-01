@@ -23,7 +23,9 @@
 #      backups and the registry as an artifact instead of losing them.
 #
 # Settings (environment): PUSH_REMOTE (origin), PUSH_BRANCH (the current branch),
-# PUSH_ATTEMPTS (5), PUSH_WAIT (5, seconds before the second attempt; doubles each time).
+# PUSH_ATTEMPTS (5), PUSH_WAIT (5, seconds before the second attempt; doubles each time),
+# PUSH_REPLAY (set when replaying an older run's commit, e.g. from a push-failed run's unpushed.bundle:
+# on a conflict the regenerated files and data/alerts.json keep the branch's newer copy).
 set -uo pipefail
 
 if [ $# -lt 2 ]; then
@@ -161,6 +163,11 @@ resolve() {
       fi
       rm -rf "$tmp"
       git add -- "$f"
+    elif [ -n "${PUSH_REPLAY:-}" ] && { [ "$f" = "data/alerts.json" ] || [[ " $regenerated " == *" $f "* ]]; }; then
+      # Replaying an older run's commit (the push-failed restore): its run records, health and alerts
+      # are older than the branch's, so the branch's copy stays. During a rebase "ours" is the branch.
+      git checkout --ours -- "$f" 2>/dev/null || git rm -q -- "$f"
+      git add -- "$f" 2>/dev/null || true
     elif [ "$f" = "data/alerts.json" ] && merge_alerts "$f"; then
       git add -- "$f"
     elif [[ "$f" == reports/*/fix-log.csv ]]; then

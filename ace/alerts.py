@@ -492,10 +492,15 @@ def push_failed_alert(workflow: str, artifact: str, run_url: str = "", run_id: s
                  "the runner. Edits the run made to live posts are therefore missing from data/products/boxes.json, "
                  "data/edits.csv and the saved fingerprints on the main branch, so later runs do not know about them, "
                  "and the CDN keeps serving the old copies until their cache runs out.\n\n"
-                 f"Everything the run wrote is kept as the workflow artifact `{artifact}` for {ARTIFACT_DAYS} days{where}: "
-                 "data/products/, data/edits.csv, data/purge-queue.json, backups/ and the run's report folder. Copy them "
-                 "into a checkout and push with tools/push.sh (it merges the registry, the fingerprints, the ledger and "
-                 "the purge queue, so the gateway Worker purges the saved pages from the CDN), then close this issue: "
+                 f"The run's commit is kept as `unpushed.bundle` in the workflow artifact `{artifact}` for "
+                 f"{ARTIFACT_DAYS} days{where}. In a clone with the main branch fetched, replay that commit onto main:\n\n"
+                 "```\ngit fetch unpushed.bundle HEAD:restore && git checkout restore\n"
+                 "PUSH_REPLAY=1 PUSH_BRANCH=main tools/push.sh \"restore\" data reports backups\n```\n\n"
+                 "tools/push.sh rebases the commit onto main and merges the registry, the fingerprints, the ledger and "
+                 "the purge queue with what later runs pushed (so the gateway Worker purges the saved pages from the "
+                 "CDN), and keeps main's newer run records, health and alerts (PUSH_REPLAY). The artifact also holds the run's data/products/, data/edits.csv, data/purge-queue.json, backups/ "
+                 "and report folder for reference only: do not copy them over a checkout, they are whole files and "
+                 "would replace newer boxes, ledger rows, plan withdrawals and queued purges. Then close this issue: "
                  "it does not close itself.")
 
 
@@ -756,9 +761,13 @@ class GitHub:
 
 
 def publish(alerts: list[Alert], checked: list[str], gh: GitHub, hosts: set[str], today: str = "",
-            webhook: str = "", session=None, log=print, env=None, issues: list[dict] | None = None) -> dict[str, list[str]]:
+            webhook: str = "", session=None, log=print, env=None, issues: list[dict] | None = None,
+            raised=()) -> dict[str, list[str]]:
     """Make the open `ace-alert` issues match `alerts` (`issues`: the open ones, if already read).
-    Returns {"opened", "updated", "closed", "unchanged"}: keys."""
+    An issue is opened only for an alert this run checked (its key in a `checked` scope) or raised
+    (`raised`: its push-failed key): one merely carried over from data/alerts.json whose issue is
+    closed (a person closed it, or the owning run cleared it but could not push) is left to the run
+    that owns it. Returns {"opened", "updated", "closed", "unchanged"}: keys."""
     today = today or date.today().isoformat()
     result: dict[str, list[str]] = {"opened": [], "updated": [], "closed": [], "unchanged": []}
     by_key: dict[str, list[dict]] = {}
@@ -776,7 +785,9 @@ def publish(alerts: list[Alert], checked: list[str], gh: GitHub, hosts: set[str]
         current[safe.key] = safe
         title, body = safe.title, render(safe)
         existing = by_key.get(safe.key, [None])[0]
-        if existing is None:
+        if existing is None and not (in_scope(safe.key, checked) or safe.key in raised):
+            result["unchanged"].append(safe.key)  # not checked this run: its own workflow publishes it
+        elif existing is None:
             created = gh.create(title, body)
             result["opened"].append(safe.key)
             log(f"opened #{created.get('number', '?')}: {title}")

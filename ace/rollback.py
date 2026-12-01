@@ -14,6 +14,8 @@ box, the URL leaves the box registry: the engine places a fresh box on its next 
 editor removed (registry `removed_by_editor`) stays in the registry, so the engine never puts it back.
 Undoing the save that placed the box (the backup has none) takes the box out and flags its registry
 entry `removed_by_editor` (`rollback-<run>`): the owner's undo stands, the engine never puts it back.
+Undoing a save that upgraded the engine's old text box brings that text box back: the URL leaves
+the registry (the box stays live, so it is not flagged), and the engine may upgrade it again.
 Affiliate links the undone saves added (ledger rows affiliate_link_added) are recorded in
 data/affiliates/skip.json for the page, so the weekly fix never links those programs there again.
 """
@@ -112,9 +114,17 @@ def rollback(
     elif editor_removed:
         notes.append("the box registry says an editor removed this page's box: the engine will not put one back")
     # The undone save placed the post's product box: the box goes too, and the engine leaves it out from now on.
-    undone_box = not boxes and bool(transform.find_box(post["raw"]))
+    # When the restored body still holds the engine's old text box (the save upgraded it), that box stays
+    # live: the registry forgets the entry instead, so the engine can upgrade it again.
+    # A box the save left exactly as it was (the restored body has the same one) changes nothing here.
+    live_box, old_box = transform.find_box(post["raw"]), transform.find_box(restored)
+    had_box = not boxes and bool(live_box) and " ".join(live_box.split()) != " ".join(old_box.split())
+    undone_box = had_box and not old_box
+    text_box_back = had_box and bool(old_box)
     if undone_box and not editor_removed:
         notes.append("the product box this save placed comes out; the engine will not put it back")
+    elif text_box_back and not editor_removed:
+        notes.append("the engine's earlier text box comes back in place of this save's box; the engine may upgrade it again")
     result.detail = "; ".join(notes)
     if saves.fingerprint(restored) == saves.fingerprint(post["raw"]):
         result.status = "nothing_to_restore"
@@ -136,6 +146,8 @@ def rollback(
         _forget_box(registry, url)
     elif undone_box and registry is not None:
         _box_undone(registry, url, f"rollback-{chosen['run']}")
+    elif text_box_back and registry is not None:
+        _forget_box(registry, url)
     ledger_path = ledger_path or backups.parent / LEDGER
     _opt_out(ledger_path, skip or backups.parent / affiliates.SKIP, url, restored, {chosen["run"], *later}, today, result)
     _ledger(ledger_path, site.domain, url, post_id, chosen["run"], boxes, result.detail, today)
@@ -149,7 +161,12 @@ def _opt_out(ledger_path: Path, skip: Path, url: str, restored: str, runs: set[s
         return
     try:
         names = affiliates.engine_linked(ledger.load(ledger_path), url, runs)
-        gone = [n for n in sorted(names) if n not in affiliates.linked_names(restored, affiliates.usable_programs())]
+        # strict: with programs.yaml unreadable (a typo) or missing, nothing would look linked and every
+        # program would be opted out for good; leave the opt-outs alone instead (the restore stands)
+        programs = affiliates.default_programs() if names else []
+        if names and not programs:
+            raise affiliates.ProgramError(["no affiliate programs loaded"])
+        gone = [n for n in sorted(names) if n not in affiliates.linked_names(restored, programs)]
         if gone:
             affiliates.add_skip(skip, url, gone, "rolled back", day=today)
             result.detail += f"; affiliate links to {', '.join(gone)} will not be added again"

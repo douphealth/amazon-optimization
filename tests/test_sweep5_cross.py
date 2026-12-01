@@ -68,3 +68,22 @@ def test_the_dashboard_never_reads_a_skipped_run_as_the_last_run():
     from pathlib import Path
     js = (Path(__file__).resolve().parents[1] / "ace" / "dashboard" / "app.js").read_text()
     assert 'r.status === "completed" && !r.skipped_work' in js
+
+
+def test_a_rollback_never_opts_out_programs_when_programs_yaml_does_not_load(tmp_path, monkeypatch, capsys):
+    from ace import affiliates, rollback
+
+    def broken(*a, **k):
+        raise affiliates.ProgramError(["brand is not a valid regex"])
+    monkeypatch.setattr(affiliates, "engine_linked", lambda rows, url, runs: {"Frase"})
+    monkeypatch.setattr(affiliates, "default_programs", broken)
+    monkeypatch.setattr(rollback.ledger, "load", lambda path: [])
+    added = []
+    monkeypatch.setattr(affiliates, "add_skip", lambda *a, **k: added.append(a))
+    result = types.SimpleNamespace(detail="")
+    rollback._opt_out(tmp_path / "edits.csv", tmp_path / "skip.json", "https://x.com/a/",
+                      '<a href="https://www.frase.io/?via=alexios70">Frase</a>', {"2026-11-30"}, "2026-12-01", result)
+    assert added == [] and "could not be updated" in capsys.readouterr().out
+    monkeypatch.setattr(affiliates, "default_programs", lambda *a, **k: [])
+    rollback._opt_out(tmp_path / "edits.csv", tmp_path / "skip.json", "https://x.com/a/", "<p>x</p>", {"2026-11-30"}, "2026-12-01", result)
+    assert added == []

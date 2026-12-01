@@ -34,10 +34,12 @@ LATE, VERY_LATE = 0.30, 0.50
 THIN_WORDS = 300
 DEMAND_BING_IMPRESSIONS = 20
 # URL Inspection states that describe the page as Google last fetched it. When the live page is now a
-# normal indexable 200, the verdict is out of date rather than a problem with the page.
+# normal indexable 200, the verdict is out of date rather than a problem with the page. Only states the
+# crawl actually re-checks belong here: it ignores robots.txt Disallow rules and fetches with a browser
+# User-Agent (a firewall can still 403 or 4xx Googlebot), and a soft 404 is a 200 by definition, so those
+# verdicts may still hold and stay reported as not in Google.
 OUTDATED_IF_INDEXABLE = {
-    "Excluded by \u2018noindex\u2019 tag", "Not found (404)", "Soft 404", "Page with redirect", "Server error (5xx)",
-    "Blocked by robots.txt", "Blocked due to access forbidden (403)", "Blocked due to other 4xx issue",
+    "Excluded by \u2018noindex\u2019 tag", "Not found (404)", "Page with redirect", "Server error (5xx)",
 }  # four weeks of Bing impressions that count as search demand on their own        # below this an article is unlikely to satisfy a search
 
 

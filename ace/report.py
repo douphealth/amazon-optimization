@@ -39,7 +39,7 @@ ISSUE_TEXT = {
     "low_bing_ctr": "Bing shows it but few people click (title/description)",
     "demand_page_not_in_google": "has search demand (visits, Amazon clicks or 20+ Bing impressions) but is not in Google's index",
     "not_in_google": "not in Google's index (URL Inspection)",
-    "google_verdict_outdated": "Google's verdict is out of date: the page was noindex, missing or redirecting when Google last crawled it",
+    "google_verdict_outdated": "Google's verdict is out of date: the page was noindex, missing, redirecting or erroring when Google last crawled it",
     "google_canonical_mismatch": "Google indexed a different URL as the canonical for this page",
     "bing_crawl_error": "Bing could not crawl it (error, timeout or blocked)",
     "no_meta_description": "no meta description",

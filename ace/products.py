@@ -403,6 +403,10 @@ def auto_entry(url: str, title: str) -> PlanEntry | None:
             must = tuple(stem(w) for w in words if len(w) > 1)
             if len(must) < 2 and not _product_noun(head):
                 return None  # "INK Review", "Canva Review": a brand alone names nothing to search Amazon for
+            if len(must) >= 2:
+                avoid = MODEL_AVOID  # "Theragun Prime Review" names the gun, as in _vs_entry: not its spare heads
+        # "Screen Protector Review", "Theragun Replacement Heads Review": the accessory is the product itself
+        avoid = tuple(a for a in avoid if not has_term(head, a))
     else:
         must = (stem(words[-1]),)
     if not must or (len(must[-1]) < 3 and not re.search(r"\d", must[-1])):

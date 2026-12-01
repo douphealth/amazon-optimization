@@ -54,7 +54,7 @@ COLUMNS = {
     "items_ordered": ("total items ordered", "items ordered", "ordered items", "qty", "quantity"),
     "items_shipped": ("total items shipped", "items shipped", "shipped items"),
     "revenue": ("total revenue", "revenue", "shipped revenue", "ordered revenue"),
-    "earnings": ("total earnings", "earnings", "ad fees", "advertising fees", "total ad fees", "commission", "commissions"),
+    "earnings": ("total earnings", "total ad fees", "earnings", "ad fees", "advertising fees", "commission", "commissions"),
     "title": ("name", "product name", "product title", "title", "item name", "item"),
     "asin": ("asin", "asin/isbn", "asin isbn"),
     "price": ("price", "item price"),

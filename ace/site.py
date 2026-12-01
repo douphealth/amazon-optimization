@@ -598,7 +598,49 @@ def _run_order(name: str) -> list:
     return [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", name)]
 
 
-FIX_SOURCES = ("weekly", "daily refresh", "dashboard action")  # same-day order: a later source is the newer change
+# Same-day order when the ledger cannot tell: the schedules (the daily refresh at 03:41 UTC, the weekly
+# run on Mondays at 05:17 UTC), then a dashboard action, which someone starts by hand later.
+FIX_SOURCES = ("daily refresh", "weekly", "dashboard action")
+
+
+def _source_of(folder: Path) -> str:
+    """The FIX_SOURCES kind of a report folder, from its name."""
+    return ("daily refresh" if DAILY_REFRESH.match(folder.name) else "dashboard action"
+            if folder.name.startswith("control-") else "weekly")
+
+
+def _ledger_order(items: list, folder_of, edits: list[dict] | None) -> list:
+    """`items` (sorted oldest first by date, then a fallback rule) with the same-day ones that wrote to
+    the edit ledger reordered by when they did: by their last ledger row (`run` = the folder name; the
+    save date, then ledger order within a day, as load_edits keeps it). The schedules alone cannot tell
+    which same-day run came later (on a Monday the daily refresh runs before the weekly one; catch-up
+    runs move either), so the fallback rule (FIX_SOURCES) only orders folders the ledger has no row for."""
+    last: dict[str, tuple] = {}
+    for i, e in enumerate(edits or []):
+        run = e.get("run") or ""
+        if run and (e.get("date") or "", i) > last.get(run, ("", -1)):
+            last[run] = (e.get("date") or "", i)
+    out = list(items)
+    for day in {_folder_date(folder_of(it)) for it in out}:
+        slots = [i for i, it in enumerate(out) if _folder_date(folder_of(it)) == day and folder_of(it).name in last]
+        for i, it in zip(slots, sorted((out[i] for i in slots), key=lambda it: last[folder_of(it).name])):
+            out[i] = it
+    return out
+
+
+# Fix-log "changes" keys of a run that only took the engine's box down (every product gone, or the plan
+# withdrew it), with the disclosure that may follow: the page lost its box, nothing was fixed on it.
+BOX_TAKEN_DOWN_CHANGES = {"box_removed_no_product", "box_withdrawn_by_plan"}
+BOX_TAKEN_DOWN = "box_taken_down"
+
+
+def _took_box_down(changes: str) -> bool:
+    keys = set()
+    for c in (changes or "").split(" | ")[0].split(","):
+        k, _, v = c.partition("=")
+        if k.strip() and v.strip() != "0":
+            keys.add(k.strip())
+    return bool(keys & BOX_TAKEN_DOWN_CHANGES) and keys <= BOX_TAKEN_DOWN_CHANGES | {"disclosure_added"}
 
 
 def all_fixes(dirs: list[Path], refreshes: list[Path] | None = None, edits: list[dict] | None = None,
@@ -606,10 +648,13 @@ def all_fixes(dirs: list[Path], refreshes: list[Path] | None = None, edits: list
     """Every page change the engine made, from every report, every daily box refresh and every
     dashboard action (control.yml), newest first; one row per page (its most recent change). With the
     edit ledger (`edits`, as dashdata.load_edits returns it), a page rolled back on or after its most
-    recent change is left out."""
-    folders = sorted([(d, "weekly") for d in dirs] + [(d, "daily refresh") for d in refreshes or []]
-                     + [(d, "dashboard action") for d in controls or []],
-                     key=lambda f: (_folder_date(f[0]), FIX_SOURCES.index(f[1]), _run_order(f[0].name)))
+    recent change is left out, and same-day runs are ordered by when they wrote to it. A change that
+    only took the engine's box down has status BOX_TAKEN_DOWN (`saved_status` keeps the fixer's):
+    it is the page's newest change, but not a fix."""
+    folders = _ledger_order(sorted([(d, "weekly") for d in dirs] + [(d, "daily refresh") for d in refreshes or []]
+                                   + [(d, "dashboard action") for d in controls or []],
+                                   key=lambda f: (_folder_date(f[0]), FIX_SOURCES.index(f[1]), _run_order(f[0].name))),
+                            lambda f: f[0], edits)
     rolled = _rolled_back(edits or [])
     seen, out = set(), []
     for folder, source in reversed(folders):
@@ -618,7 +663,10 @@ def all_fixes(dirs: list[Path], refreshes: list[Path] | None = None, edits: list
                 seen.add(r["url"])
                 if rolled.get(norm_url(r["url"]), "") >= _folder_date(folder):
                     continue  # undone by `ace rollback`
-                out.append({**r, "report": folder.name, "date": _folder_date(folder), "source": source})
+                row = {**r, "report": folder.name, "date": _folder_date(folder), "source": source}
+                if _took_box_down(r.get("changes", "")):
+                    row.update(status=BOX_TAKEN_DOWN, saved_status=r.get("status"))
+                out.append(row)
     return out
 
 
@@ -645,13 +693,16 @@ def _box_outcome(r: dict) -> str:
     return ""
 
 
-def box_blocked(folders: list[Path]) -> dict[str, str]:
+def box_blocked(folders: list[Path], edits: list[dict] | None = None) -> dict[str, str]:
     """{url: status} for pages whose newest fix-log row says the planned box will not be placed by the
     next run either: fixer.NOT_PLACED (a hand-written box is there, or the intro has no safe spot),
-    not_in_wordpress, or box_no_product (the box run left the post unchanged: no product to show)."""
+    not_in_wordpress, or box_no_product (the box run left the post unchanged: no product to show).
+    Same-day runs are ordered by the edit ledger (`edits`) where it has their rows, as in all_fixes."""
     seen: set[str] = set()
     out: dict[str, str] = {}
-    for folder in sorted(folders, key=lambda d: (_folder_date(d), _run_order(d.name)), reverse=True):
+    ordered = _ledger_order(sorted(folders, key=lambda d: (_folder_date(d), FIX_SOURCES.index(_source_of(d)), _run_order(d.name))),
+                            lambda d: d, edits)
+    for folder in reversed(ordered):
         for r in _csv(folder / "fix-log.csv"):
             url = r.get("url") or ""
             if url and url not in seen:
@@ -781,7 +832,7 @@ def build_data(cfg=None, reports: Path = Path("reports"), docs: Path = Path("doc
         "last_refresh": dashdata.load_last_refresh(),
         "drafts": _box_files(report / "fixes", known, by_site), "boxes": _box_files(Path("boxes"), known, by_site),
         "product_boxes": _product_boxes(), "box_plan": _box_plan(),
-        "box_blocked": box_blocked(dirs + refresh_dirs(reports) + control_dirs(reports)),
+        "box_blocked": box_blocked(dirs + refresh_dirs(reports) + control_dirs(reports), edits),
         "sites": sites, "cols": COLS, "pages": [_page_row(r, index) for r in rows],
         "issues": {
             c: {

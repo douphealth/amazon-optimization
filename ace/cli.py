@@ -536,7 +536,8 @@ def cmd_alerts(cfg, args) -> None:
         print("No GITHUB_TOKEN or repository: alerts not published")
         return
     try:
-        result = alerts.publish(found, checked, gh, hosts, webhook=os.environ.get("ALERT_WEBHOOK_URL", ""), issues=issues)
+        result = alerts.publish(found, checked, gh, hosts, webhook=os.environ.get("ALERT_WEBHOOK_URL", ""), issues=issues,
+                                raised={push_failed.key} if push_failed else ())
     except alerts.GitHubError as exc:
         raise SystemExit(f"publishing alerts failed: {exc}")
     print(", ".join(f"{len(v)} {k}" for k, v in result.items()))

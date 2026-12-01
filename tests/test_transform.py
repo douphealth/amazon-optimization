@@ -306,7 +306,9 @@ def test_verify_checks_the_change(tmp_path, monkeypatch):
     assert action.status == "saved_but_live_page_unchanged" and "box_not_live" in action.remaining
 
     log = (tmp_path / "reports" / "2026-11-30" / "fix-log.csv").read_text()
-    assert ",fixed," in log  # a later, weaker result never overwrites the record of a live fix
+    # Each run here is a fresh save: the latest save's row replaces the earlier one (sweep 7), so the
+    # log and the purge queue describe what is live now.
+    assert ",saved_but_live_page_unchanged," in log and ",fixed," not in log
 
 
 def test_verify_without_html_checks_the_box_asins_are_linked():

@@ -193,6 +193,11 @@ function buildFixed(fixes, edits) {
     fixed.set(e.url, { url: e.url, site: e.site, status: "fixed", changes: e.change + (e.asins ? " | " + e.asins : ""), date: e.date, source: "ledger" }));
   return fixed;
 }
+// A fix-log row that only took the engine's box down (site.all_fixes: every product gone, or the plan
+// withdrew it) is the page's newest change but no fix: its gap is open again.
+const TAKEN_DOWN = "box_taken_down";
+// The fixer's own status of a fix row, i.e. whether the save showed on the live page (a taken-down box keeps it in saved_status).
+const savedStatus = f => f.saved_status || f.status;
 const engineFixed = p => FIXED.get(p.url)?.status === "fixed" && !REGRESS.has(p.url);
 const handled = p => engineFixed(p) || !!DONE[p.url];
 
@@ -1163,7 +1168,7 @@ const nextStep = p => {
   const live = boxLine(p);
   if (live && (liveBoxes()[p.url] || removedBoxes()[p.url])) return live;
   const done = FIXED.get(p.url);
-  if (done) return done.status === "fixed" ? status("good", "Fixed by the engine") : status("warning", "Saved, not visible on the live page") + (hiddenCause(done.status) ? `<span class="sub">${hiddenCause(done.status)} when the save was checked.</span>` : "");
+  if (done && done.status !== TAKEN_DOWN) return done.status === "fixed" ? status("good", "Fixed by the engine") : status("warning", "Saved, not visible on the live page") + (hiddenCause(done.status) ? `<span class="sub">${hiddenCause(done.status)} when the save was checked.</span>` : "");
   const gap = ["no_amazon_links", "first_link_very_late", "first_link_late"].find(c => p.codes.includes(c));
   if (!gap && p.codes.includes("demand_page_not_in_google")) return esc(issue("demand_page_not_in_google").action);
   if (!gap) return `<span class="muted">First Amazon link is already near the top. Nothing to change.</span>`;
@@ -1228,7 +1233,7 @@ function openPageNow(url) {
       <div class="row">${ext(p.url, "Open page", "btn primary")}${inspect}<button class="btn" type="button" data-copy="${esc(p.url)}">${icon("copy")}Copy URL</button></div></div>
     <div class="dr-body">
       <section class="dr-acts" aria-labelledby="dr-acts-h"><h3 id="dr-acts-h">Fix this page</h3><div class="acts" data-acts>${!s.wordpress ? "" : liveBoxes()[p.url] ? slot("rebuild-box", p.url) : boxPlan()[p.url] !== undefined && !removedBoxes()[p.url] ? slot("rebuild-box", p.url, "Add product box now") : ""}${liveBoxes()[p.url] ? slot("remove-box", p.url) : ""}${done || D.edits.some(e => e.url === p.url) ? slot("undo-change", p.url) : ""}${slot("purge-page", p.url)}${slot("resubmit-page", p.url)}</div>${roNote()}</section>
-      ${done ? `<p>${status(done.status === "fixed" ? "good" : "warning", done.status === "fixed" ? "The engine changed this page" : "The engine saved a change that does not show on the live page")} <span class="muted">${esc(done.changes.replace(/_/g, " ").replace(/=/g, ": "))}</span></p>` : ""}
+      ${done ? `<p>${done.status === TAKEN_DOWN ? status("warning", "The engine took this page's product box down") : status(done.status === "fixed" ? "good" : "warning", done.status === "fixed" ? "The engine changed this page" : "The engine saved a change that does not show on the live page")} <span class="muted">${esc(done.changes.replace(/_/g, " ").replace(/=/g, ": "))}</span></p>` : ""}
       <dl class="stats">${stat("Amazon clicks", num(p.aclicks))}${stat("Organic sessions", num(p.sessions))}${stat("Priority", p.score ? p.score.toFixed(1) : "–")}
         ${stat("Google clicks", num(p.gclicks))}${stat("Google impressions", num(p.gimpr))}${stat("Google position", p.gpos ?? "–")}
         ${stat("Bing clicks", num(p.bclicks))}${stat("Bing impressions", num(p.bimpr))}${stat("Bing position", p.bpos ?? "–")}
@@ -1399,7 +1404,7 @@ function fixTable(rows, showSite = true) {
     const when = f.date || f.report;
     return `<tr class="row" data-open="${esc(f.url)}" tabindex="0"><td><span class="path">${esc(pathOf(f.url))}</span>${showSite ? `<span class="sub">${esc(siteName(f.site))}</span>` : ""}</td>
       <td>${esc(String(f.changes || f.fixes || "").replace(/_/g, " ").replace(/=/g, ": ").replace(/;/g, ", "))}${when ? `<span class="sub">${day(when)}${f.source === "daily refresh" ? " · daily box refresh" : ""}</span>` : ""}</td>
-      <td>${f.status === "fixed" ? status("good", "Live") : status("warning", "Saved, not visible on the live page")}${f.still_failing_on_live_page ? `<span class="sub">Still found: ${esc(f.still_failing_on_live_page.split(" ").map(c => issue(c).label).join(", "))}</span>` : ""}</td>${D.lift ? `<td>${liftChip(liftFor(f.url, f.date))}</td>` : ""}</tr>`;
+      <td>${f.status === "fixed" ? status("good", "Live") : f.status === TAKEN_DOWN ? status("warning", "Product box taken down") + (savedStatus(f) !== "fixed" ? `<span class="sub">Not visible on the live page when checked${hiddenCause(savedStatus(f)) ? ": " + esc(hiddenCause(savedStatus(f)).toLowerCase()) : ""}</span>` : "") : status("warning", "Saved, not visible on the live page")}${f.still_failing_on_live_page ? `<span class="sub">Still found: ${esc(f.still_failing_on_live_page.split(" ").map(c => issue(c).label).join(", "))}</span>` : ""}</td>${D.lift ? `<td>${liftChip(liftFor(f.url, f.date))}</td>` : ""}</tr>`;
   }).join("")}</tbody></table></div>`;
 }
 /* The edit ledger (data/edits.csv): every live save, weekly fixes and daily box refreshes alike. */
@@ -1428,7 +1433,7 @@ function removedCard() {
 const HIDDEN_CAUSE = [["live_stale_cache", "A cache still served the old copy"], ["saved_but_live_page_unchanged", "Another plugin rewrites the page at display time"], ["live_unverified", "The page did not load"]];
 const hiddenCause = st => (HIDDEN_CAUSE.find(c => c[0] === st) || [])[1] || "";
 const hiddenNote = fixes => {
-  const parts = HIDDEN_CAUSE.map(([st, why]) => [fixes.filter(f => f.status === st).length, why]).filter(([n]) => n);
+  const parts = HIDDEN_CAUSE.map(([st, why]) => [fixes.filter(f => (f.saved_status || f.status) === st).length, why]).filter(([n]) => n);
   return parts.length ? parts.map(([n, why]) => `${why}: ${num(n)}`).join(" · ") + " (checked when saved)" : "";
 };
 function activity() {
@@ -1436,7 +1441,8 @@ function activity() {
     const s = D.sites.find(x => x.domain === r.site), okay = r.status === "submitted" || r.status === "nothing_new";
     return `<tr><td><a href="#/site/${esc(r.site)}">${esc(s?.name || r.site)}</a></td><td class="n">${num(+r.urls_new_or_changed || 0)}</td><td class="n">${num(+r.urls_unchanged || 0)}</td><td class="n">${num(r.total)}</td><td>${status(okay ? "good" : "warning", r.detail || r.status.replace(/_/g, " "))}</td></tr>`;
   }).join("")}</tbody></table></div>` : `<p class="muted">No submission was recorded in this report.</p>`;
-  const live = D.fixes.filter(f => f.status === "fixed").length, ledger = D.edits.length > 0;
+  // a taken-down box is a page change too: live or not as its save was (saved_status)
+  const live = D.fixes.filter(f => (f.saved_status || f.status) === "fixed").length, ledger = D.edits.length > 0;
   const changes = () => ledger
     ? card("Changes made to pages", editTable(D.edits), "Every live save from the edit ledger, newest first, including the daily box refresh")
     : card("Changes made to pages", D.fixes.length ? fixTable(D.fixes) : `<p class="muted">No page was changed in this report.</p>`, "WordPress keeps the previous version of each page as a revision");

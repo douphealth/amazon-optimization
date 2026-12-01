@@ -1,10 +1,15 @@
 # Amazon Commission Engine
 
-Finds where a portfolio of content sites loses Amazon Associates commission, ranks the pages by
-how many Amazon clicks they waste, and drafts the fixes.
+An autonomous affiliate engine for a portfolio of WordPress sites. Every week it crawls every URL in
+each site's sitemaps, reads every Amazon and partner-program link, joins that with Search Console,
+Bing and Analytics data, and ranks the pages by the commission they lose. It then applies the fixes
+switched on in `sites.yaml` through the WordPress REST API: real-product Amazon boxes, tracking-ID and
+`rel` fixes, disclosures, and links to the owner's other affiliate programs. Every save is backed up,
+verified on the live page, logged in the edit ledger, purged from the CDN and submitted to IndexNow,
+and can be undone from the dashboard. Every day it re-checks each live box against Amazon.
 
-It crawls every URL in each site's sitemaps, reads every Amazon link, joins that with Search
-Console data, and writes one report. It never changes a website: every fix is a draft file.
+**Owner? Start with [docs/START-HERE.md](docs/START-HERE.md)**: the dashboard, what runs on its own,
+the buttons, the alerts and the few things only you can do.
 
 ## What one run produces
 
@@ -456,7 +461,12 @@ Locally, `python -m ace alerts` only writes the JSON.
 
 Both workflows commit through `tools/push.sh MESSAGE PATH...`: it rebases onto the remote branch,
 retries with backoff and **exits non-zero** if it cannot push, so the job fails and the backups and
-`data/products/boxes.json` are kept as a workflow artifact instead of being dropped.
+`data/products/boxes.json` are kept as a workflow artifact instead of being dropped. The artifact
+holds the run's commit as `unpushed.bundle`: restore it with `git fetch unpushed.bundle HEAD:restore
+&& git checkout restore && PUSH_REPLAY=1 PUSH_BRANCH=main tools/push.sh "restore" data reports backups`,
+which rebases it onto main through the merge drivers below (`PUSH_REPLAY` keeps main's newer run
+records, health and alerts, so an old `data/last-run.json` does not make the weekly run look overdue). Never copy the artifact's data files over a
+checkout: they are whole-file snapshots and would drop what later runs pushed.
 `data/products/boxes.json` is merged by page URL (`ace/registry_merge.py`: union of both sides, the
 newer `checked`/`run` wins for the same page, `removed_by_editor` is never dropped), through the
 `ace-registry` merge driver named in `.gitattributes`. Git does not store driver settings, so

@@ -515,7 +515,9 @@ def _write_log(out: Path, actions: list[Action], overwrite: set[str] = frozenset
     for a in actions:
         new = dict(zip(LOG_FIELDS, [a.row.site.domain, a.row.page.url, a.post_id or "", " ".join(a.fixes), a.status, a.detail, " ".join(a.remaining)]))
         old = rows.get(new["url"])
-        if old and old["status"] in verification.SAVED and a.status != "fixed" and new["url"] not in overwrite:
+        # An earlier save's row gives way only to a row that records a save too (a later save of the
+        # page into the same report must replace it, or the purge queue expects the old box).
+        if old and old["status"] in verification.SAVED and a.status not in verification.SAVED and new["url"] not in overwrite:
             continue
         rows[new["url"]] = new
         written.add(new["url"])

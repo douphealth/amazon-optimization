@@ -48,14 +48,15 @@ def test_the_final_status_replaces_the_row_written_when_the_save_went_live(tmp_p
     assert _log(tmp_path) == {URL: "saved_but_live_page_unchanged"}
 
 
-def test_an_earlier_fixed_row_in_the_same_report_is_still_kept(tmp_path, monkeypatch):
+def test_an_earlier_fixed_row_in_the_same_report_gives_way_to_a_later_save(tmp_path, monkeypatch):
+    # Sweep 7: a later save of the page must replace the earlier row (its changes are what is live now).
     _unchanged(monkeypatch)
     path = tmp_path.joinpath(*LOG)
     path.parent.mkdir(parents=True)
     path.write_text(",".join(fixer.LOG_FIELDS) + f"\nexample.com,{URL},7,rel,fixed,,\n")
     acts = _run(tmp_path, {URL: boxed_post()})
     assert acts[0].status != "fixed" and ledger.saved(acts[0].status)
-    assert _log(tmp_path) == {URL: "fixed"}
+    assert _log(tmp_path) == {URL: "saved_but_live_page_unchanged"}
     assert not list(path.parent.glob(".fix-log.csv.*.tmp"))
 
 

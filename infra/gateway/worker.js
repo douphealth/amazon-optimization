@@ -13,7 +13,8 @@
 //
 // Every 10 minutes (cron trigger) it also purges, from Cloudflare's cache, the pages the engine
 // saved that visitors may not see yet (data/purge-queue.json in the repository, see
-// ace/purgequeue.py) and checks each live page for the change.
+// ace/purgequeue.py) and checks each live page for the change, and starts the daily refresh or the
+// weekly audit when GitHub has not started its scheduled run within an hour (SCHEDULES).
 //
 // Settings (Worker variables): ACCESS_TEAM_DOMAIN, ACCESS_AUD, ORIGIN (the dashboard's address),
 // GITHUB_REPO (owner/name), SITE_DOMAINS (comma list of the sites in sites.yaml), optional
@@ -160,6 +161,8 @@ async function status(env, identity) {
   const canAct = Boolean(env.GITHUB_TOKEN && env.GITHUB_REPO);
   const out = { ok: true, user: identity.email || "", can_act: canAct && Boolean(identity.email), runs: [], purge: { checked: null, purged: 0, fresh: 0, stale: [] } };
   const purge = await kvGet(env, "purge:last");
+  const caught = await kvGet(env, "start:last");
+  if (caught) out.catch_up = { workflow: caught.workflow, slot: caught.slot, started: caught.started };
   if (purge) out.purge = { checked: purge.checked ?? null, purged: purge.purged | 0, fresh: purge.fresh | 0, stale: purge.stale || [], ...(purge.unchecked ? { unchecked: purge.unchecked } : {}), ...(purge.pending ? { pending: purge.pending } : {}), ...(purge.error ? { error: purge.error } : {}) };
   if (!canAct) {
     out.runs_error = "The gateway has no GitHub access configured (GITHUB_TOKEN, GITHUB_REPO), so runs cannot be shown or started.";
@@ -339,6 +342,67 @@ export async function runPurge(env, { now = Date.now(), sleep = ms => new Promis
   return record({ checked, purged, fresh, unchecked, stale, pending: pending.length - batch.length });
 }
 
+// ---------- scheduled catch-up ----------
+// GitHub starts scheduled workflows late, sometimes by 10 hours or more (daily refresh 2026-11-29/30),
+// which lets Amazon product data get older than a day. Every 10 minutes the gateway checks each
+// schedule's latest slot: when no run of that workflow has been created within START_GRACE_MS of it,
+// it starts one (workflow_dispatch with catch_up=true), once per slot. The workflow's guard job then
+// skips GitHub's own late run of that slot, so the work is done once.
+export const SCHEDULES = [
+  { file: "daily-boxes.yml", cron: "41 3 * * *" },   // must match the workflow's schedule (tested)
+  { file: "weekly-audit.yml", cron: "17 5 * * 1" },
+];
+export const START_GRACE_MS = 60 * 60 * 1000;        // GitHub gets an hour to start it itself
+export const START_WINDOW_MS = 12 * 3600 * 1000;     // older slots are left to the next one (and the 8-day weekly watchdog)
+export const START_TRIES = 3;
+
+// The latest time at or before `now` that a "M H * * D" or "M H * * *" line fires (UTC), else null.
+export function lastSlot(cron, now) {
+  const [m, h, , , dow] = String(cron).trim().split(/\s+/);
+  if (!/^\d+$/.test(m) || !/^\d+$/.test(h)) return null;
+  for (let back = 0; back < 8; back++) {
+    const d = new Date(now - back * 86400000);
+    const slot = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), +h, +m);
+    if (slot <= now && (dow === "*" || (/^\d+$/.test(dow) && new Date(slot).getUTCDay() === +dow % 7))) return slot;
+  }
+  return null;
+}
+
+export async function runStarter(env, { now = Date.now() } = {}) {
+  const started = [];
+  if (!env.GITHUB_TOKEN || !env.GITHUB_REPO) return started;
+  for (const s of SCHEDULES) {
+    try {
+      const slot = lastSlot(s.cron, now);
+      if (slot === null || now - slot < START_GRACE_MS || now - slot > START_WINDOW_MS) continue;
+      const iso = new Date(slot).toISOString(), key = `start:${s.file}`;
+      const seen = (await kvGet(env, key)) || {};
+      if (seen.slot === iso && (seen.done || (seen.tries | 0) >= START_TRIES)) continue;
+      const tries = seen.slot === iso ? (seen.tries | 0) + 1 : 1;
+      const ttl = 8 * 86400;
+      const list = await github(env, `/repos/${env.GITHUB_REPO}/actions/workflows/${s.file}/runs?per_page=10`);
+      if (!list.ok) { await kvPut(env, key, { slot: iso, tries }, ttl); continue; }
+      const runs = (await list.json()).workflow_runs || [];
+      if (runs.some(r => Date.parse(r.created_at) >= slot && r.conclusion !== "cancelled")) {
+        await kvPut(env, key, { slot: iso, done: "ran" }, ttl);   // GitHub started it (or a person did)
+        continue;
+      }
+      const d = await github(env, `/repos/${env.GITHUB_REPO}/actions/workflows/${s.file}/dispatches`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ref: "main", inputs: { catch_up: "true" } }),
+      });
+      if (d.status === 204) {
+        const at = new Date(now).toISOString();
+        await kvPut(env, key, { slot: iso, done: "started", at }, ttl);
+        await kvPut(env, "start:last", { workflow: s.file, slot: iso, started: at });
+        started.push(s.file);
+      } else {
+        await kvPut(env, key, { slot: iso, tries }, ttl);
+      }
+    } catch { /* GitHub unreachable: the next run tries again (START_TRIES per slot) */ }
+  }
+  return started;
+}
+
 // Basic credentials as UTF-8, the way the dashboard (functions/_middleware.js) decodes them: btoa alone
 // takes Latin-1 and throws on any character above U+00FF.
 export function basicAuth(user, password) {
@@ -386,6 +450,6 @@ export default {
   },
 
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(runPurge(env));
+    ctx.waitUntil(Promise.all([runPurge(env), runStarter(env)]));
   },
 };

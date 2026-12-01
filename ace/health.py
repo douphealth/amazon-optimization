@@ -197,11 +197,15 @@ def _legacy(state: str) -> str:
     return state
 
 
+# A catch-up run (started by the gateway when GitHub had not started the scheduled one) is that slot's run.
+SCHEDULED = ("schedule", "catch_up")
+
+
 def run_record(health: dict, previous: dict | None, run_number=None, url: str = "", finished: str = "") -> dict:
     """data/last-run.json (weekly) or data/last-refresh.json (daily)."""
     run = health["run"]
     finished = finished or health["generated"]
-    last_scheduled = finished if run["event"] == "schedule" else (previous or {}).get("last_scheduled")
+    last_scheduled = finished if run["event"] in SCHEDULED else (previous or {}).get("last_scheduled")
     record = {"run_number": run_number, "url": url, "event": run["event"], "workflow": run["workflow"], "finished": finished}
     record.update({name: _legacy(state) for name, state in run["steps"].items()})
     record.update({"steps": run["steps"], "did_work": health["did_work"], "last_scheduled": last_scheduled})

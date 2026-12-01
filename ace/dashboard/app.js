@@ -326,7 +326,7 @@ function paintRuns() {
       : !RUNS.length ? `<p class="muted">The engine has not run on GitHub yet.</p>`
       : `<div class="scroll"><table><thead><tr><th>Run</th><th>Started</th><th>Trigger</th><th>Result</th></tr></thead><tbody>${RUNS.map(r => {
           const s = runState(r);
-          return `<tr><td><a href="${esc(r.html_url)}" target="_blank" rel="noopener">#${r.run_number}</a></td><td>${esc(when(new Date(r.created_at)))}<span class="sub">${ago(r.created_at)}</span></td><td>${r.event === "schedule" ? "Weekly schedule" : r.event === "workflow_dispatch" ? "Started by hand" : esc(r.event)}</td><td>${status(s[0], s[1])}</td></tr>`;
+          return `<tr><td><a href="${esc(r.html_url)}" target="_blank" rel="noopener">#${r.run_number}</a></td><td>${esc(when(new Date(r.created_at)))}<span class="sub">${ago(r.created_at)}</span></td><td>${r.event === "schedule" ? "Weekly schedule" : r.event === "catch_up" || (r.event === "workflow_dispatch" && /\(catch-up\)/.test(r.display_title || "")) ? "Weekly schedule (started by the gateway)" : r.event === "workflow_dispatch" ? "Started by hand" : esc(r.event)}</td><td>${status(s[0], s[1])}</td></tr>`;
         }).join("")}</tbody></table></div>`;
   });
 }

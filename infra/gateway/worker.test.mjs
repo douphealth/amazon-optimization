@@ -119,7 +119,7 @@ function fakeKV() {
 
 const GATE = "https://gateway.example.workers.dev";
 const SECRETS = ["ghs_SECRET_token_value", "cf_SECRET_purge_value", "pw"];
-const github = { calls: [], dispatches: [], dispatchStatus: 204, runsStatus: 200, queue: { entries: [] }, queueStatus: 200 };
+const github = { wfRuns: {}, wfRunsStatus: 200, wfDispatches: [], wfDispatchStatus: 204, calls: [], dispatches: [], dispatchStatus: 204, runsStatus: 200, queue: { entries: [] }, queueStatus: 200 };
 const cloudflare = { zoneLookups: [], purges: [], refuse: false, refuseCalls: 0, zoneAnswer: "ok" };
 const site = { gets: [], pages: {} };  // url -> function(purgeCount) -> html
 outside = async (url, init = {}) => {
@@ -134,6 +134,15 @@ outside = async (url, init = {}) => {
         { path: ".github/workflows/weekly-audit.yml", display_title: "Weekly commission audit", name: "Weekly commission audit", status: "completed", conclusion: "success", created_at: "2026-11-30T05:17:00Z", updated_at: "2026-11-30T07:00:00Z", html_url: "https://github.com/o/r/actions/runs/1" },
         { path: ".github/workflows/someone-elses.yml", display_title: "Other", status: "completed", conclusion: "success", created_at: "x", updated_at: "x", html_url: "x" },
       ] }));
+    }
+    const wf = u.pathname.match(/^\/repos\/o\/r\/actions\/workflows\/(daily-boxes|weekly-audit)\.yml\/(runs|dispatches)$/);
+    if (wf && wf[2] === "runs") {
+      if (github.wfRunsStatus !== 200) return new Response("{}", { status: github.wfRunsStatus });
+      return new Response(JSON.stringify({ workflow_runs: github.wfRuns[wf[1]] || [] }));
+    }
+    if (wf && init.method === "POST") {
+      github.wfDispatches.push({ workflow: wf[1], body: JSON.parse(init.body) });
+      return new Response(null, { status: github.wfDispatchStatus });
     }
     if (u.pathname === "/repos/o/r/actions/workflows/control.yml/dispatches" && init.method === "POST") {
       github.dispatches.push(JSON.parse(init.body));
@@ -390,6 +399,51 @@ let waited = null;
 await gateway.scheduled({ cron: "*/10 * * * *" }, apiEnv, { waitUntil: p => { waited = p; } });
 ok(waited instanceof Promise, "scheduled() runs the purge in waitUntil");
 await waited;
+
+// ---------------------------------------------------------------- the scheduled catch-up
+{
+  const at = s => Date.parse(s);
+  eq(new Date(mod.lastSlot("41 3 * * *", at("2026-12-01T12:00:00Z"))).toISOString(), "2026-12-01T03:41:00.000Z", "daily slot today");
+  eq(new Date(mod.lastSlot("41 3 * * *", at("2026-12-01T03:00:00Z"))).toISOString(), "2026-11-30T03:41:00.000Z", "daily slot yesterday before 03:41");
+  eq(new Date(mod.lastSlot("17 5 * * 1", at("2026-12-03T12:00:00Z"))).toISOString(), "2026-11-30T05:17:00.000Z", "weekly slot: last Monday");
+  eq(mod.lastSlot("*/10 * * * *", at("2026-12-01T12:00:00Z")), null, "only simple lines");
+
+  const kv = fakeKV(), e = { ...apiEnv, ACE_KV: kv };
+  github.wfDispatches = []; github.wfRuns = {}; github.wfRunsStatus = 200; github.wfDispatchStatus = 204;
+  // 04:30 Tuesday: GitHub still has an hour for the 03:41 refresh; Monday's weekly slot is past the window
+  eq(await mod.runStarter(e, { now: at("2026-12-01T04:30:00Z") }), [], "inside the grace hour nothing starts");
+  eq(github.wfDispatches.length, 0, "no dispatch inside the grace hour");
+  // 04:45: no run since 03:41, so the refresh is started once, as a catch-up on main
+  eq(await mod.runStarter(e, { now: at("2026-12-01T04:45:00Z") }), ["daily-boxes.yml"], "the late refresh is started");
+  eq(github.wfDispatches, [{ workflow: "daily-boxes", body: { ref: "main", inputs: { catch_up: "true" } } }], "dispatch body");
+  eq(await mod.runStarter(e, { now: at("2026-12-01T04:55:00Z") }), [], "once per slot");
+  eq(github.wfDispatches.length, 1, "no second dispatch");
+  // the status shows the last catch-up
+  body = await (await gateway.fetch(new Request(GATE + "/api/status", { headers: signed }), e)).json();
+  eq(body.catch_up, { workflow: "daily-boxes.yml", slot: "2026-12-01T03:41:00.000Z", started: "2026-12-01T04:45:00.000Z" }, "/api/status shows the catch-up");
+
+  // Monday 06:30: GitHub started the weekly audit itself (and the refresh); nothing is started
+  github.wfRuns = { "weekly-audit": [{ created_at: "2026-12-07T05:40:00Z", conclusion: null }], "daily-boxes": [{ created_at: "2026-12-07T03:50:00Z", conclusion: "success" }] };
+  eq(await mod.runStarter(e, { now: at("2026-12-07T06:30:00Z") }), [], "runs GitHub started are left alone");
+  eq(JSON.parse(kv.store.get("start:weekly-audit.yml")).done, "ran", "the slot is marked as run");
+  // a cancelled run does not count; a refused dispatch is retried START_TRIES times, then left
+  const kv2 = fakeKV(), e2 = { ...apiEnv, ACE_KV: kv2 };
+  github.wfRuns = { "daily-boxes": [{ created_at: "2026-12-08T03:45:00Z", conclusion: "cancelled" }] };
+  github.wfDispatchStatus = 403; github.wfDispatches = [];
+  for (let i = 0; i < mod.START_TRIES + 2; i++) await mod.runStarter(e2, { now: at("2026-12-08T05:00:00Z") + i * 600000 });
+  eq(github.wfDispatches.length, mod.START_TRIES, "a refused dispatch is tried START_TRIES times per slot");
+  eq(kv2.store.get("start:last"), undefined, "nothing recorded as started");
+  github.wfDispatchStatus = 204;
+  // GitHub unreachable: counted as a try, nothing thrown
+  github.wfRunsStatus = 500; github.wfDispatches = [];
+  eq(await mod.runStarter({ ...apiEnv, ACE_KV: fakeKV() }, { now: at("2026-12-09T05:00:00Z") }), [], "listing failure starts nothing");
+  eq(github.wfDispatches.length, 0, "no dispatch without a run list");
+  github.wfRunsStatus = 200;
+  // without GitHub access the gateway never calls GitHub for this
+  const before = github.calls.length;
+  eq(await mod.runStarter({ ...apiEnv, GITHUB_TOKEN: "" }, { now: at("2026-12-09T05:00:00Z") }), [], "no token, no catch-up");
+  eq(github.calls.length, before, "no GitHub call without a token");
+}
 
 ok(mod.shows("<b data-ace-box>", "data-ace-box") && mod.shows("<b>", "!data-ace-box") && !mod.shows("<b data-ace-box>", "!data-ace-box"), "marker present / absent");
 console.log(`gateway control: ${checks} checks passed`);

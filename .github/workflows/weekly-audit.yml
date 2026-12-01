@@ -1,4 +1,5 @@
 name: Weekly commission audit
+run-name: ${{ inputs.catch_up && 'Weekly commission audit (catch-up)' || 'Weekly commission audit' }}
 
 on:
   schedule:
@@ -13,6 +14,10 @@ on:
         description: "Submit new and changed pages to search engines"
         type: boolean
         default: true
+      catch_up:
+        description: "Started because GitHub had not started the scheduled run (counts as the scheduled run)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write   # commit the report, the backups and the box registry
@@ -24,7 +29,37 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # GitHub starts scheduled runs late; the gateway Worker starts a catch-up run when a slot passes
+  # without one (infra/gateway/worker.js, SCHEDULES). GitHub's own late run of that slot then skips its
+  # work here (tools/schedule_guard.py). Manual and catch-up runs always do their work.
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      skip: ${{ steps.check.outputs.skip }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+        if: github.event_name == 'schedule'
+        with:
+          sparse-checkout: |
+            tools/schedule_guard.py
+            .github/workflows/weekly-audit.yml
+          sparse-checkout-cone-mode: false
+      - name: Skip if this slot already ran
+        id: check
+        if: github.event_name == 'schedule'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/weekly-audit.yml/runs?per_page=20" > "$RUNNER_TEMP/runs.json"
+          skip=$(python3 tools/schedule_guard.py --workflow .github/workflows/weekly-audit.yml --runs "$RUNNER_TEMP/runs.json" --run-id "$GITHUB_RUN_ID")
+          echo "skip=$skip" >> "$GITHUB_OUTPUT"
+          if [ "$skip" = true ]; then echo "::notice::This slot already ran (a catch-up run started it); nothing to do."; fi
+
   audit:
+    needs: guard
+    if: ${{ !cancelled() && needs.guard.outputs.skip != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 240   # the first runs place hundreds of product boxes at one Amazon call a second
     steps:
@@ -173,7 +208,7 @@ jobs:
           S_FIX: "${{ steps.fix.outcome }}:${{ steps.fix.outputs.skip || (github.event_name == 'workflow_dispatch' && !inputs.apply_fixes && 'not requested (apply_fixes was off for this manual run)' || '') }}"
           S_SUBMIT: "${{ steps.submit.outcome }}:${{ steps.submit.outputs.skip || (github.event_name == 'workflow_dispatch' && !inputs.submit && 'not requested (submit was off for this manual run)' || '') }}"
         run: >-
-          python -m ace health --record data/last-run.json
+          python -m ace health --record data/last-run.json --event "${{ inputs.catch_up && 'catch_up' || github.event_name }}"
           --step "audit=$S_AUDIT" --step "shortlinks=$S_SHORTLINKS" --step "affiliates=$S_AFFILIATES" --step "pull=$S_PULL" --step "rank=$S_RANK"
           --step "plan=$S_PLAN" --step "fix=$S_FIX" --step "submit=$S_SUBMIT"
 

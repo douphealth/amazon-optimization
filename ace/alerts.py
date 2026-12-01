@@ -403,10 +403,13 @@ def last_slot(cron: str, before: datetime) -> datetime | None:
 def _scheduled_runs(runs) -> list[datetime]:
     """When each scheduled run that really ran was created (its slot time as GitHub saw it). A
     cancelled or skipped run did no work (e.g. a pending run the concurrency group replaced), and a
-    re-run moves `run_started_at` to the re-run, so neither counts."""
+    re-run moves `run_started_at` to the re-run, so neither counts. A catch-up run (the gateway starts one
+    when GitHub has not started the slot's run within an hour; run-name "... (catch-up)") counts."""
     items = runs.get("workflow_runs", []) if isinstance(runs, dict) else (runs or [])
     times = [_parse_time(r.get("created_at") or r.get("run_started_at")) for r in items
-             if isinstance(r, dict) and r.get("event") == "schedule" and r.get("conclusion") not in ("cancelled", "skipped")]
+             if isinstance(r, dict) and (r.get("event") == "schedule" or (r.get("event") == "workflow_dispatch"
+                                         and "(catch-up)" in str(r.get("display_title") or "")))
+             and r.get("conclusion") not in ("cancelled", "skipped")]
     return sorted(t for t in times if t)
 
 
@@ -443,10 +446,12 @@ def schedule_alerts(last_run: dict | None, last_refresh: dict | None, now: datet
                                "drops scheduled runs; check Actions > Weekly commission audit."))
         elif runs is not None and weekly_cron:
             slot = last_slot(weekly_cron, last)
-            if slot and last - slot > timedelta(hours=LATE_HOURS):
+            # the slot's first run: GitHub's own late run after a catch-up skips its work (tools/schedule_guard.py)
+            first = min((t for t in times if slot and t >= slot), default=last)
+            if slot and first - slot > timedelta(hours=LATE_HOURS):
                 out.append(Alert("schedule:weekly", "info", "The weekly audit started late",
-                                 f"The last scheduled run started {last:%Y-%m-%d %H:%M} UTC, "
-                                 f"{(last - slot).total_seconds() / 3600:.1f} hours after its slot ({weekly_cron} UTC)."))
+                                 f"The last scheduled run started {first:%Y-%m-%d %H:%M} UTC, "
+                                 f"{(first - slot).total_seconds() / 3600:.1f} hours after its slot ({weekly_cron} UTC)."))
     if last_refresh is not None:
         checked.append("schedule:daily")
         last = _parse_time(last_refresh.get("last_scheduled") or last_refresh.get("finished"))

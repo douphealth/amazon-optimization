@@ -196,7 +196,7 @@ async function status(env, identity) {
   const purge = await kvGet(env, "purge:last");
   const caught = await kvGet(env, "start:last");
   if (caught) out.catch_up = { workflow: caught.workflow, slot: caught.slot, started: caught.started };
-  if (purge) out.purge = { checked: purge.checked ?? null, purged: purge.purged | 0, fresh: purge.fresh | 0, stale: purge.stale || [], ...(purge.unchecked ? { unchecked: purge.unchecked } : {}), ...(purge.pending ? { pending: purge.pending } : {}), ...(purge.error ? { error: purge.error } : {}) };
+  if (purge) out.purge = { checked: purge.checked ?? null, ...(purge.purged_at ? { purged_at: purge.purged_at } : {}), purged: purge.purged | 0, fresh: purge.fresh | 0, stale: purge.stale || [], ...(purge.unchecked ? { unchecked: purge.unchecked } : {}), ...(purge.pending ? { pending: purge.pending } : {}), ...(purge.error ? { error: purge.error } : {}) };
   if (!canAct) {
     out.runs_error = "The gateway has no GitHub access configured (GITHUB_TOKEN, GITHUB_REPO), so runs cannot be shown or started.";
     return json(200, out);
@@ -344,7 +344,8 @@ export async function runPurge(env, { now = Date.now(), sleep = ms => new Promis
     problems.push(`${n} queued page${n === 1 ? " is" : "s are"} on sites the gateway does not know (${[...unknown.keys()].slice(0, 5).join(", ")}), so ${n === 1 ? "it was" : "they were"} not purged: run infra/deploy_gateway.py again so its SITE_DOMAINS lists every site.`);
   }
   const problem = () => problems.length ? problems.join(" ") : undefined;
-  if (!pending.length) return record({ ...previous, checked, pending: 0, error: problem() });
+  // nothing to do: keep the last purge's counts, and when that purge ran (purged_at), so they are not read as this run's
+  if (!pending.length) return record({ ...previous, checked, purged_at: previous.purged_at || previous.checked || null, pending: 0, error: problem() });
 
   const batch = pending.slice(0, PURGE_PER_RUN);
   const zones = {};

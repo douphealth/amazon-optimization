@@ -572,6 +572,18 @@ await waited;
   eq(github.calls.length, before, "no GitHub call without a token");
 }
 
+// ---------------------------------------------------------------- a run with nothing to purge keeps the last purge's time
+{
+  const kv = fakeKV(), e = { ...apiEnv, ACE_KV: kv };
+  await kv.put("purge:last", JSON.stringify({ checked: "2026-12-01T13:20:00.000Z", purged: 29, fresh: 8, stale: [] }));
+  await kv.put("purge:done", JSON.stringify({}));
+  github.queue = { entries: [] };
+  const r = await mod.runPurge(e, { now: Date.parse("2026-12-01T20:10:00Z"), sleep });
+  eq([r.checked, r.purged_at, r.purged], ["2026-12-01T20:10:00.000Z", "2026-12-01T13:20:00.000Z", 29], "an idle run keeps when pages were last cleared");
+  const r2 = await mod.runPurge(e, { now: Date.parse("2026-12-01T20:20:00Z"), sleep });
+  eq([r2.checked, r2.purged_at], ["2026-12-01T20:20:00.000Z", "2026-12-01T13:20:00.000Z"], "and keeps it across idle runs");
+}
+
 // ---------------------------------------------------------------- runs whose work the schedule guard skipped
 {
   github.jobs = { 11: [{ name: "guard", conclusion: "success" }, { name: "audit", conclusion: "skipped" }],

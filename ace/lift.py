@@ -31,7 +31,9 @@ Hard rules, independent of statistics, make an edit a `regression` at once:
     lost_index          Google's verdict was PASS on or before the edit day and a later URL
                         inspection is not (data/gsc/<site>/index_history.csv)
     amazon_links_gone   the page had Amazon links in the report on or before the edit day and
-                        none in a later report
+                        none in a later report. Not for edits that take links down on purpose
+                        (box_removed, rollback, restored), and only up to the next such edit of
+                        the page: a deliberate removal is never another edit's regression.
 
 An edit's status is that of its longest window with a verdict; with none it is `pending` while a
 window can still complete, else `insufficient_data`.
@@ -313,15 +315,28 @@ def _around(entries, day: str):
     return before, after
 
 
-def hard_rules(url: str, edit: str, reports, history: dict[str, list[dict]], noindex_ok: str = "") -> list[str]:
+# Ledger changes that take a page's Amazon links down on purpose (ledger.CHANGES/STATUS_CHANGES).
+REMOVALS = {"box_removed", "rollback", "restored"}
+
+
+def hard_rules(url: str, edit: str, reports, history: dict[str, list[dict]], noindex_ok: str = "",
+               change: str = "", removed_on: str = "") -> list[str]:
+    """The hard rules this edit broke. `change` is the ledger's change type; `removed_on` the day of
+    the page's next edit that takes Amazon links down on purpose (REMOVALS), if any: a loss of links
+    seen only after that day is that edit's doing, not this one's."""
     key = norm_url(url)
     rules = []
-    before, after = _around([(d, pages[key]) for d, pages in reports if key in pages], edit)
+    seen = [(d, pages[key]) for d, pages in reports if key in pages]
+    before, after = _around(seen, edit)
     if before and after and str(before["status"]) == "200" and str(after["status"]) == "200":
         allowed = noindex_ok and re.search(noindex_ok, urlsplit(url).path or "/")
         if "noindex" not in before["issues"] and "noindex" in after["issues"] and not allowed:
             rules.append("noindex")
-        if _num(before["amazon_links"]) > 0 and _num(after["amazon_links"]) == 0:
+    if change not in REMOVALS:
+        # the report dated on the removal day still shows the page before it (the audit runs first)
+        _, gone = _around([(d, p) for d, p in seen if not removed_on or d <= removed_on], edit)
+        if (before and gone and str(before["status"]) == "200" and str(gone["status"]) == "200"
+                and _num(before["amazon_links"]) > 0 and _num(gone["amazon_links"]) == 0):
             rules.append("amazon_links_gone")
     verdicts = [(h.get("date", ""), h.get("verdict", "")) for h in history.get(key, []) if h.get("verdict") not in ("", "ERROR")]
     was, now = _around(verdicts, edit)
@@ -399,9 +414,12 @@ def build(cfg, edits: list[dict], today: date | None = None, data_root: Path = P
     history = {d: gsc.load_index_history(d, Path(data_root) / "gsc") for d in domains}
     reports = load_reports(reports_root)
     by_url: dict[str, list[str]] = {}
+    removals: dict[str, list[str]] = {}  # url -> days of its edits that took links down on purpose
     for e in edits:
         if e.get("url") and e.get("date"):
             by_url.setdefault(norm_url(e["url"]), []).append(e["date"])
+            if e.get("change") in REMOVALS:
+                removals.setdefault(norm_url(e["url"]), []).append(e["date"].strip())
     entries, skipped = [], 0
     for e in edits:
         url, day, site = (e.get("url") or "").strip(), (e.get("date") or "").strip(), (e.get("site") or "").strip()
@@ -418,7 +436,9 @@ def build(cfg, edits: list[dict], today: date | None = None, data_root: Path = P
         if series is None:  # a site no longer in sites.yaml: still measured from whatever data it has
             series = series_by_site.setdefault(site, load_site_series(site, data_root, today))
         windows = {str(d): evaluate_window(series, key, edit_day, d) for d in WINDOWS}
-        rules = hard_rules(url, day, reports, history.get(site) or gsc.load_index_history(site, Path(data_root) / "gsc"), allow.get(site, ""))
+        removed_on = min((d for d in removals.get(key, []) if d >= day), default="")
+        rules = hard_rules(url, day, reports, history.get(site) or gsc.load_index_history(site, Path(data_root) / "gsc"),
+                           allow.get(site, ""), change=e.get("change", ""), removed_on=removed_on)
         entry = {"url": url, "site": site, "date": day, "change": e.get("change", ""), "status": edit_status(windows, rules),
                  "windows": windows}
         if rules:

@@ -43,7 +43,7 @@ REQUIRED = {"generated": str, "sites": list, "cols": list, "pages": list, "issue
             "fixes": list, "submissions": list, "notes": list, "history": list}
 OPTIONAL = {"previous": str, "repository": str, "auto_fix": list, "trend": dict, "coverage_advice": dict,
             "last_run": dict, "pull_status": dict, "drafts": dict, "boxes": dict, "product_boxes": dict,
-            "box_plan": dict, "alerts": dict, "health": dict, "lift": dict, "edits": list,
+            "box_plan": dict, "box_blocked": dict, "alerts": dict, "health": dict, "lift": dict, "edits": list,
             "removed_boxes": dict, "action_packs": list, "last_refresh": dict, "affiliates": dict}
 
 

@@ -130,6 +130,27 @@ def _needs_disclosure(html: str) -> bool:
     return links and not AFFILIATE_NOTICE.search(htmlscan.visible_text(html))
 
 
+# Why a planned box was not placed (fix-log "changes" keys; the post is left as it is). Each also
+# names the fixer status when nothing else changed, so the page does not read "nothing to change".
+NOT_PLACED = {"hand_box_present": "box_not_placed_hand_box_present",
+              "box_no_safe_place": "box_not_placed_no_safe_place"}
+_PROBE_BOX = f'<div class="{transform.BOX_CLASS}"></div>'
+
+
+def _not_placed(html: str, probe: bool = False) -> dict[str, int]:
+    """{reason: 1} when a box cannot go into this post: it already holds a box the engine does not
+    own (a hand-written one), or it has no safe place for one (no intro paragraph before the first H2,
+    or that spot is inside a comment). `probe`: test the post with an empty box first, so the caller
+    can skip the product search; {} when a box would fit or the engine's own box is already there."""
+    if transform.find_box(html):
+        return {}
+    if transform.BOX_CLASS in html:
+        return {"hand_box_present": 1}
+    if probe and transform.insert_box(html, _PROBE_BOX)[1]:
+        return {}
+    return {"box_no_safe_place": 1}
+
+
 def transform_post(cfg: Config, action: Action, raw: str, picker=None, programs=None) -> tuple[str, Counter]:
     """Run the planned edits over a post body."""
     site, counts, html = action.row.site, Counter(), raw
@@ -147,6 +168,7 @@ def transform_post(cfg: Config, action: Action, raw: str, picker=None, programs=
         curated = fixes.curated(action.row)
         if curated:
             html, counts["box_added"] = transform.insert_box(html, curated)
+            counts.update({} if counts["box_added"] else _not_placed(html))
         elif picker is not None and not (site_tag or cfg.default_tag):
             counts["no_tracking_id"] = 1  # never place an untagged box
         elif picker is not None:
@@ -155,7 +177,9 @@ def transform_post(cfg: Config, action: Action, raw: str, picker=None, programs=
             current = transform.find_box(html)
             withdrawn = picker.withdrawn(url)
             editor_removed = url in picker.left_out or (url in picker.registered and not transform.find_box(html, any_box=True))
-            box, chosen = ("", []) if editor_removed or withdrawn else picker.box(
+            # A page with no engine box where none can go: say why, and spend no product searches on it.
+            unplaceable = {} if current or editor_removed or withdrawn else _not_placed(html, probe=True)
+            box, chosen = ("", []) if editor_removed or withdrawn or unplaceable else picker.box(
                 url, products.own_asins(transform.remove_box(html)[0]), site_tag or cfg.default_tag, site.name, title)
             if withdrawn:
                 if current and 'data-ace-box="' in current:  # only ever the engine's own product box
@@ -166,6 +190,9 @@ def transform_post(cfg: Config, action: Action, raw: str, picker=None, programs=
                 counts["box_removed_by_editor_left_out"] = 1  # someone took the box out: respect that
                 chosen, box = [], ""
                 picker.left_out.add(url)
+            elif unplaceable:
+                counts.update(unplaceable)
+                chosen, box = [], ""
             elif picker.failed:
                 counts["amazon_unavailable_left_as_is"] = 1  # never trade a good box for one built during an outage
             elif box and current:
@@ -174,6 +201,7 @@ def transform_post(cfg: Config, action: Action, raw: str, picker=None, programs=
             elif box and not transform.find_box(html, any_box=True):
                 html, counts["box_added"] = transform.insert_box(html, box)
                 action.products = chosen if counts["box_added"] else []
+                counts.update({} if counts["box_added"] else _not_placed(html))
             elif not box and current and 'data-ace-box="' in current:
                 html, _ = transform.remove_box(html)  # every product is gone: no box beats dead links
                 counts["box_removed_no_product"] = 1
@@ -184,6 +212,7 @@ def transform_post(cfg: Config, action: Action, raw: str, picker=None, programs=
         else:
             box = fixes.box(action.row, cfg.blocked_asins) or ""
             html, counts["box_added"] = transform.insert_box(html, box)
+            counts.update({} if counts["box_added"] or not box else _not_placed(html))
     if (counts["box_removed_no_product"] or counts["box_withdrawn_by_plan"]) and "disclosure" not in action.fixes and _needs_disclosure(html):
         # The removed box carried the page's only Amazon disclosure, and the post still links Amazon.
         if "disclosure" in cfg.auto_fix:
@@ -294,7 +323,7 @@ def run(
             if action.linked:  # and which affiliate programs were linked
                 action.detail += " | programs: " + ", ".join(p.name for p in action.linked)
             if new == post["raw"]:
-                action.status = "nothing_to_change_in_post_body"
+                action.status = next((NOT_PLACED[k] for k in NOT_PLACED if counts.get(k)), "nothing_to_change_in_post_body")
                 if apply and action.products and registry is not None and transform.find_box(new):
                     record_box(registry, action, out.name)  # a box that is already current
                 continue

@@ -157,6 +157,28 @@ def _key(row: dict) -> tuple:
     return (row["date"], row["site"], row["url"], row["change"])
 
 
+def _run_keys(row: dict) -> set[tuple]:
+    """The same change in the same run, whatever the date: a run's fix-log folder is named after
+    the day it started, while the fixer dates each row on the day of the save."""
+    run = row.get("run", "")
+    if not run or run == "backup":
+        return set()
+    return {(row["site"], ident, row["change"], run) for ident in (row.get("url", ""), row.get("post_id", "")) if ident}
+
+
+def _saves(rows: list[dict]) -> dict[tuple[str, str, str], int]:
+    """(day, site, post id) -> how many saves of that post the rows record for that day's run. A backup
+    file is named after the run (<post id>-<run date>.html) while a ledger row is dated the day of the
+    save, so a row counts under its run's date (its own date when the run names none, e.g. "backup").
+    One save writes one row per kind of change, so the most rows of one kind is the count."""
+    per_change = Counter((d, r["site"], r["post_id"], r["change"]) for r in rows if r.get("post_id")
+                         for d in [run_date(r.get("run", "")) or r["date"]] if d)
+    out: dict[tuple[str, str, str], int] = {}
+    for (d, site, post_id, _), n in per_change.items():
+        out[(d, site, post_id)] = max(out.get((d, site, post_id), 0), n)
+    return out
+
+
 def run_date(run: str) -> str:
     """The date in a report folder name: "2026-11-28" or "refresh-2026-11-29" -> that date."""
     m = DATE.search(run or "")
@@ -168,7 +190,7 @@ def backfill(path: Path = EDITS, reports: Path = Path("reports"), backups: Path 
     """Add rows for edits made before the ledger existed. Returns the rows added."""
     existing = load(path)
     seen = {_key(r) for r in existing}
-    saved_posts = {(r["date"], r["site"], r["post_id"]) for r in existing}
+    same_run = set().union(*(_run_keys(r) for r in existing))
     urls: dict[tuple[str, str], str] = {}  # (site, post id) -> url, to name the page behind a backup
     found: list[dict] = []
     for log in sorted(Path(reports).glob("*/fix-log.csv")):
@@ -185,22 +207,25 @@ def backfill(path: Path = EDITS, reports: Path = Path("reports"), backups: Path 
     if registry is not None and Path(registry).exists():
         for url, rec in json.loads(Path(registry).read_text()).items():
             urls.setdefault((rec.get("site", ""), str(rec.get("post_id", ""))), url)
-    saved_posts |= {(r["date"], r["site"], r["post_id"]) for r in found}
+    saves = _saves(existing)
+    for k, n in _saves(found).items():  # fix-log rows repeat ledger rows: the larger count, not the sum
+        saves[k] = max(saves.get(k, 0), n)
     for folder in sorted(p for p in Path(backups).glob("*") if p.is_dir() and "." in p.name):
         for file in sorted(folder.glob("*.html")):
             m = BACKUP_NAME.match(file.name)
             if not m:
                 continue
             post_id, day, suffix = m.groups()
-            if not suffix and (day, folder.name, post_id) in saved_posts:
-                continue  # the fix log already records this save
+            nth = 1 if not suffix else int(suffix) if suffix.isdigit() else 0  # <id>-<run>-<n>.html: the run's nth save
+            if nth and nth <= saves.get((day, folder.name, post_id), 0):
+                continue  # the ledger or a fix log already records this save
             note = f"backup {file.name}" + ("" if suffix else "; the change was not logged")
             found.append({"date": day, "site": folder.name, "url": urls.get((folder.name, post_id), ""), "post_id": post_id,
                           "change": "edited", "asins": "", "run": "backup", "detail": note})
     added = []
     for row in sorted(found, key=lambda r: (r["date"], r["site"], r["url"], r["change"])):
-        if _key(row) in seen:
-            continue
+        if _key(row) in seen or _run_keys(row) & same_run:
+            continue  # already in the ledger (from this run, possibly dated the day of the save)
         seen.add(_key(row))
         added.append(row)
     record(path, added)

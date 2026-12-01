@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import csv
 import json
+import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from pathlib import Path
@@ -41,6 +42,7 @@ INSPECT_DAILY_CAP = 1900   # stay under the 2,000-per-property daily quota
 INSPECT_REFRESH_DAYS = 7
 INSPECT_WORKERS = 12       # each call takes ~6 s; Google allows 600 per minute per property
 INSPECT_SAVE_EVERY = 100   # write results as they come, so an interrupted run keeps its work
+INSPECT_RETRY_PAUSE = 2.0  # seconds before retrying a 5xx, doubled on the second retry
 WEEKLY_FIELDS = ["page", "week_start", "clicks", "impressions", "position"]
 HISTORY_FIELDS = ["url", "date", "verdict", "coverage"]
 INDEX_FIELDS = ["url", "inspected", "verdict", "coverage", "indexing_state", "robots_txt", "page_fetch",
@@ -343,6 +345,7 @@ def _inspect_site(site, urls, available, root, pool, today, refresh_days, cap, w
                 stop["quota"] = True
                 return None
             if resp.status_code >= 500 and attempt < 2:
+                time.sleep(INSPECT_RETRY_PAUSE * 2 ** attempt)  # a short 5xx spike: give it a moment
                 continue
             if not resp.ok:
                 return {"url": url, "inspected": today.isoformat(), "verdict": "ERROR", "coverage": f"HTTP {resp.status_code}"}
@@ -352,13 +355,17 @@ def _inspect_site(site, urls, available, root, pool, today, refresh_days, cap, w
                 return None
         return None
 
-    results = []
+    results, errors = [], 0
     path = Path(root) / site.domain / "index.csv"
     with ThreadPoolExecutor(workers) as ex:
         for r in ex.map(one, todo):
             if not r:
                 continue
             results.append(r)
+            if r["verdict"] == "ERROR":
+                errors += 1
+                if known.get(norm_url(r["url"]), {}).get("verdict", "") not in ("", "ERROR"):
+                    continue  # a failed inspection says nothing new: keep the page's last real verdict
             known[norm_url(r["url"])] = r
             if len(results) % INSPECT_SAVE_EVERY == 0:
                 _write(path, INDEX_FIELDS, sorted(known.values(), key=lambda x: x["url"]))
@@ -369,5 +376,6 @@ def _inspect_site(site, urls, available, root, pool, today, refresh_days, cap, w
     indexed = sum(1 for r in known.values() if r.get("verdict") == "PASS")
     log(f"[{site.domain}] URL inspection: {len(results)} pages checked now; {indexed} of {len(known)} known pages are in Google's index"
         + (f"; {changed} verdict change(s) recorded" if changed else "")
+        + (f"; {errors} inspection(s) failed, last known verdicts kept" if errors else "")
         + (" (daily quota reached, the rest next run)" if stop["quota"] else ""))
     return done

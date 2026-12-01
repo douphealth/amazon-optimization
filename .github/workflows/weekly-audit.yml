@@ -70,18 +70,20 @@ jobs:
       - run: |
           pip install -r requirements.txt
           echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
-          echo "RUN_REPORT=reports/$(date -u +%F)" >> "$GITHUB_ENV"   # the folder the ace steps write today
+          # Fixed once per run and passed to every ace step with --out: each process would otherwise take
+          # its own date, and a run that passes midnight UTC would look for the audit in a folder without one.
+          echo "RUN_REPORT=reports/$(date -u +%F)" >> "$GITHUB_ENV"
 
       - name: Crawl and audit every site
         id: audit
-        run: python -m ace audit
+        run: python -m ace audit --out "$RUN_REPORT"
 
       # Where each amzn.to short link leads (product and tracking ID only), for the tag audit and the
       # product box. Re-checks links after 30 days; stops quietly if Amazon rate-limits the runner.
       - name: Resolve Amazon short links
         id: shortlinks
         continue-on-error: true
-        run: python -m ace resolve-short
+        run: python -m ace resolve-short --out "$RUN_REPORT"
 
       # The owner's other affiliate programs (data/affiliates/, committed with the report): where each
       # is linked, links without rel="sponsored", pages that name a program without linking it, and
@@ -107,7 +109,7 @@ jobs:
 
       - name: Score pages and write the report
         id: rank
-        run: python -m ace rank
+        run: python -m ace rank --out "$RUN_REPORT"
 
       # Clicks before and after each ledger edit (7, 14 and 28 days) from the weekly series the pull
       # step just refreshed, plus the hard rules (noindex, lost from the index, Amazon links gone)
@@ -127,7 +129,7 @@ jobs:
         env:
           AMAZON_CREATORS_CREDENTIAL_ID: ${{ secrets.AMAZON_CREATORS_CREDENTIAL_ID }}
           AMAZON_CREATORS_CREDENTIAL_SECRET: ${{ secrets.AMAZON_CREATORS_CREDENTIAL_SECRET }}
-        run: python -m ace plan-new --verify
+        run: python -m ace plan-new --verify --out "$RUN_REPORT"
 
       # Makes only the fixes listed under auto_fix in sites.yaml, and only on sites whose
       # WP_AUTH_<DOMAIN> secret exists. With no such secret this step skips (and says so in the run
@@ -163,7 +165,7 @@ jobs:
             echo "skip=no time left before the job limit (the earlier steps used it)" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          python -m ace fix --apply --only-with-login --max-minutes "$budget"
+          python -m ace fix --apply --only-with-login --out "$RUN_REPORT" --max-minutes "$budget"
 
       # Pages saved this run that visitors may not see yet (the CDN served the old copy): queued in
       # data/purge-queue.json; the gateway Worker purges them from Cloudflare within 10 minutes of
@@ -186,7 +188,7 @@ jobs:
           INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
         run: |
           if [ -n "$INDEXNOW_KEY" ]; then
-            python -m ace submit --apply
+            python -m ace submit --apply --out "$RUN_REPORT"
           else
             echo "No INDEXNOW_KEY secret: skipping"
             echo "skip=no INDEXNOW_KEY secret" >> "$GITHUB_OUTPUT"

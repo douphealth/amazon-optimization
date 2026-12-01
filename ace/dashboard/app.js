@@ -14,13 +14,15 @@ const pct = x => (x == null ? "–" : Math.round(x * 100) + "%");
 const signed = n => (n > 0 ? "+" : n < 0 ? "−" : "") + num(Math.abs(n));
 const plural = (n, one, many) => `${num(n)} ${n === 1 ? one : many || one + "s"}`;
 const day = (iso, short) => {
-  const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(iso || "");
+  const m = /(\d{4})-(\d\d)-(\d\d)/.exec(iso || "");
   return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(short ? {} : { year: "numeric" }), timeZone: "UTC" }) : esc(iso || "–");
 };
 const ago = iso => {
   const s = Math.max(0, (Date.now() - new Date(iso)) / 1000);
   return s < 90 ? "just now" : s < 3600 ? `${Math.round(s / 60)} min ago` : s < 129600 ? `${Math.round(s / 3600)} h ago` : `${Math.round(s / 86400)} days ago`;
 };
+/* The automated daily box check writes run=refresh-<date>; an editor rewrite such as refresh-content-<date> is not one. */
+const dailyRun = run => /^refresh-\d{4}-\d{2}-\d{2}$/.test(run || "");
 const sum = (list, f) => list.reduce((a, x) => a + (f(x) || 0), 0);
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
@@ -111,7 +113,7 @@ let DONE = store.get("ace-queue-done", {});
 const DEFAULTS = {
   generated: "", previous: null, repository: "", repository_public: null, auto_fix: [], box_min_clicks: 1, schedule: "",
   history: [], trend: {}, coverage_advice: {}, last_run: null, pull_status: null, drafts: {}, boxes: {},
-  product_boxes: {}, box_plan: {}, sites: [], cols: [], pages: [], issues: {}, attention: [], fixes: [], submissions: [], notes: [],
+  product_boxes: {}, box_plan: {}, box_blocked: {}, sites: [], cols: [], pages: [], issues: {}, attention: [], fixes: [], submissions: [], notes: [],
   alerts: null, health: null, lift: null, edits: [], removed_boxes: {}, action_packs: [], last_refresh: null, affiliates: null,
 };
 const SITE_DEFAULTS = {
@@ -672,7 +674,7 @@ function liveRunsCard() {
   }).join("");
   const pu = API.purge;
   const purge = !pu ? `<p class="muted small">No cache check has been recorded yet.</p>`
-    : `<p class="kv">${pu.checked ? `<span>Checked <b>${esc(ago(pu.checked))}</b></span>` : ""}<span><b>${num(pu.purged || 0)}</b> pages cleared</span><span><b>${num(pu.fresh || 0)}</b> already up to date</span>${pu.unchecked ? `<span><b>${num(pu.unchecked)}</b> cleared without a check</span>` : ""}${pu.pending ? `<span><b>${num(pu.pending)}</b> waiting for the next run</span>` : ""}<span>${(pu.stale || []).length ? status("warning", `${plural(pu.stale.length, "page")} still showing an old copy`) : status("good", "No old copies left")}</span></p>` +
+    : `<p class="kv">${pu.checked ? `<span>Checked <b>${esc(ago(pu.checked))}</b></span>` : ""}<span><b>${num(pu.purged || 0)}</b> pages cleared</span><span><b>${num(pu.fresh || 0)}</b> already up to date</span>${pu.unchecked ? `<span><b>${num(pu.unchecked)}</b> cleared without a check</span>` : ""}${pu.pending ? `<span><b>${num(pu.pending)}</b> waiting for the next run</span>` : ""}<span>${pu.error ? status("serious", `Cache clearing failed: ${pu.error}`) : (pu.stale || []).length ? status("warning", `${plural(pu.stale.length, "page")} still showing an old copy`) : status("good", "No old copies left")}</span></p>` +
       ((pu.stale || []).length ? `<ul class="plain-list">${pu.stale.slice(0, 8).map(u => `<li><a href="#" data-open="${esc(u)}">${esc(shortUrl(u))}</a> ${slot("purge-page", u, "Clear cache", "sm")}</li>`).join("")}</ul>` : "");
   return card("Live runs", (rows ? `<div class="scroll"><table><thead><tr><th>What</th><th>Status</th><th>Started</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="muted">No runs in the last few days.</p>`) +
     `<h3 style="margin:18px 0 8px">Page cache</h3>${purge}`, `Updated ${API.runs.some(r => r.status !== "completed") ? "every 15 seconds while something runs" : "every 2 minutes"}`,
@@ -814,7 +816,7 @@ function didCard() {
     const stale = /live_stale_cache/.test(e.detail || "");
     const tone = EDIT_TONE[e.change] || "info";
     return `<li><span class="dot tone-${tone}" aria-hidden="true"></span><div class="dd-t"><b>${esc(PLAIN_EDIT[e.change] || String(e.change).replace(/_/g, " "))}</b>
-        <a href="#" data-open="${esc(e.url)}">${esc(shortUrl(e.url))}</a><span class="sub">${esc(siteName(e.site))} · ${day(e.date, 1)}${/refresh/.test(e.run || "") ? " · daily check" : ""}${stale ? " · visitors may still see the old copy" : ""}</span></div>
+        <a href="#" data-open="${esc(e.url)}">${esc(shortUrl(e.url))}</a><span class="sub">${esc(siteName(e.site))} · ${day(e.date, 1)}${dailyRun(e.run) ? " · daily check" : ""}${stale ? " · visitors may still see the old copy" : ""}</span></div>
       <div class="td-a">${stale ? slot("purge-page", e.url, "Clear cache", "sm") : ""}${UNDOABLE.has(e.change) && newest.get(e.url) === i ? slot("undo-change", e.url, "Undo", "sm") : ""}</div></li>`;
   }).join("");
   return card("What the engine did", `<p class="did-sum"><b>${plural(week.length, "change")}</b> to ${plural(pages, "page")} in the week to ${day(latest, 1)}</p><div class="chips-row">${summary}</div><ul class="did">${rows}</ul>`,
@@ -849,8 +851,12 @@ function progressCard() {
     const last = weeks.slice(-4), prev = weeks.slice(-8, -4);
     const a = last.length === 4 ? sum(last, w => w.v) : now28, b = prev.length === 4 ? sum(prev, w => w.v) : null;
     const d = b ? (a - b) / b : null;
+    // The weekly sums end on the last day every engine reported, so name that window: it can differ from the
+    // engine's own 28-day page window that the Overview and site cards use. A week with a missing day is
+    // dropped, so only print the dates when the four weeks are back to back.
+    const span = last.length === 4 && Date.parse(last[3].d) - Date.parse(last[0].d) === 21 * 864e5 ? `${day(new Date(Date.parse(last[0].d) - 6 * 864e5).toISOString(), 1)} to ${day(last[3].d, 1)}` : "4 weeks";
     const trendTxt = d == null ? "Too little history to compare yet" : Math.abs(d) < 0.03 ? "About the same as the 4 weeks before" : `${d > 0 ? "Up" : "Down"} ${Math.round(Math.abs(d) * 100)}% on the 4 weeks before`;
-    return `<div class="pm"><div class="pm-top"><span>${name} clicks · 4 weeks</span><b>${num(a)}</b></div>${spark(weeks.slice(-12).map(w => ({ d: w.d, v: w.v })), `${name} clicks per week`, "weeks", 320)}
+    return `<div class="pm"><div class="pm-top"><span>${name} clicks · ${span}</span><b>${num(a)}</b></div>${spark(weeks.slice(-12).map(w => ({ d: w.d, v: w.v })), `${name} clicks per week`, "weeks", 320)}
       <p class="small ${d == null ? "muted" : d >= 0.03 ? "up" : d <= -0.03 ? "down" : "muted"}">${trendTxt}</p></div>`;
   };
   return card("Progress", `<div class="pms">
@@ -1062,10 +1068,10 @@ const withSite = p => `<span class="path">${esc(p.path)}</span><span class="sub"
 const worstChip = p => (p.codes.length ? status(SEVS[p.sev], p.codes.length === 1 ? issue(p.codes[0]).label : `${p.codes.length} findings`) : status("good", "Clean"));
 const PAGE_COLS = [
   { key: "url", label: "Page", cls: "page", cell: withSite, sort: p => p.url },
-  { key: "sev", label: "Findings", cls: "fit", cell: worstChip, sort: p => p.sev * 100 - p.codes.length },
-  { key: "gidx", label: "Google index", cls: "fit", cell: indexChip, sort: p => (p.gidx ? (p.indexed ? 2 : 0) : 1) },
+  { key: "sev", label: "Findings", cls: "fit", cell: worstChip, sort: p => (4 - p.sev) * 100 + p.codes.length },
+  { key: "gidx", label: "Google index", cls: "fit", cell: indexChip, sort: p => (p.gidx ? (p.indexed ? 0 : 2) : 1) },
   { key: "links", label: "Links", n: 1, cell: p => num(p.links), sort: p => p.links },
-  { key: "depth", label: "First link", n: 1, cell: p => pct(p.depth), sort: p => p.depth ?? 9 },
+  { key: "depth", label: "First link", n: 1, cell: p => pct(p.depth), sort: p => p.depth ?? -1 },
   { key: "aclicks", label: "Amazon clicks", n: 1, cell: p => num(p.aclicks), sort: p => p.aclicks ?? -1 },
   { key: "sessions", label: "Sessions", n: 1, cell: p => num(p.sessions), sort: p => p.sessions ?? -1 },
   { key: "gclicks", label: "Google clicks", n: 1, cell: p => num(p.gclicks), sort: p => p.gclicks ?? -1 },
@@ -1086,6 +1092,8 @@ const boxLine = p => {
   if (gone) return status("info", "Removed by an editor - not re-added") + `<span class="sub">The engine noticed the box was taken out${gone.removed ? ` (${esc(day(gone.removed))})` : ""} and leaves this page alone.</span>`;
   const b = liveBoxes()[p.url];
   if (b) return status("good", "Product box live") + `<span class="sub">${(b.asins || []).map((a, i) => `<a href="https://www.amazon.com/dp/${esc(a)}" target="_blank" rel="noopener">${esc(a)}</a>${b.sources?.[i] === "search" ? " (found)" : ""}`).join(" · ")} · placed ${esc(day(b.run))}</span>`;
+  const blocked = (D && D.box_blocked || {})[p.url];
+  if (boxPlan()[p.url] !== undefined && blocked) return status("warning", "Product box planned - cannot be placed automatically") + `<span class="sub">${blocked === "box_not_placed_hand_box_present" ? "The post already has a hand-written product box; the engine leaves it alone" : "The intro has no safe spot for the box (e.g. it opens with a list, table or embed); place it by hand"}.</span>`;
   if (boxPlan()[p.url] !== undefined) return status("info", "Product box planned") + `<span class="sub">Placed automatically on the next run${boxPlan()[p.url] ? `: picks for ${esc(boxPlan()[p.url])}` : ""}</span>`;
   return "";
 };
@@ -1342,7 +1350,7 @@ const LEDGER_MAX = 300;
 function editTable(rows) {
   const shown = rows.slice(0, LEDGER_MAX);
   return `<div class="scroll"><table><thead><tr><th>Date</th><th>Page</th><th>Change</th>${LIFT_HEAD()}</tr></thead><tbody>${shown.map(e =>
-    `<tr class="row" data-open="${esc(e.url)}" tabindex="0"><td class="fit">${day(e.date)}${/refresh/.test(e.run || "") ? `<span class="sub">daily refresh</span>` : ""}</td><td><span class="path">${esc(pathOf(e.url))}</span><span class="sub">${esc(siteName(e.site))}</span></td>
+    `<tr class="row" data-open="${esc(e.url)}" tabindex="0"><td class="fit">${day(e.date)}${dailyRun(e.run) ? `<span class="sub">daily refresh</span>` : ""}</td><td><span class="path">${esc(pathOf(e.url))}</span><span class="sub">${esc(siteName(e.site))}</span></td>
       <td>${esc(EDIT_LABEL[e.change] || String(e.change || "").replace(/_/g, " "))}${e.asins ? `<span class="sub">${esc(e.asins)}</span>` : ""}${e.detail ? `<span class="sub">${esc(e.detail)}</span>` : ""}</td>${D.lift ? `<td>${liftChip(liftFor(e.url, e.date))}</td>` : ""}</tr>`).join("")}</tbody></table></div>` +
     (rows.length > shown.length ? `<p class="small muted" style="margin-top:10px">Showing the newest ${num(shown.length)} of ${num(rows.length)} edits. ${gh("") ? ext(gh("/blob/main/data/edits.csv"), "Full ledger", "") : "The full ledger is data/edits.csv."}</p>` : "");
 }

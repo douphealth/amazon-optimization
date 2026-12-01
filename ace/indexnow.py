@@ -17,6 +17,7 @@ import json
 import os
 from collections import defaultdict
 from dataclasses import dataclass, field
+from datetime import date
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -126,7 +127,7 @@ def run(
             state = load_state(batch.domain, root)
             state.update({u: prints[batch.domain][u] for u in batch.urls})
             root.mkdir(parents=True, exist_ok=True)
-            (root / f"{batch.domain}.json").write_text(json.dumps({"last_submission": out.name, "submitted": state}, indent=0, sort_keys=True))
+            (root / f"{batch.domain}.json").write_text(json.dumps({"last_submission": date.today().isoformat(), "submitted": state}, indent=0, sort_keys=True))
     write_log(out, batches)
     return batches
 

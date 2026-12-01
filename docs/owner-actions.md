@@ -16,7 +16,7 @@ repository secret:
 | `GSC_SERVICE_ACCOUNT_JSON` | Search Console (pages, queries, daily trend, sitemaps, URL Inspection) and Google Analytics |
 | `BING_API_KEY` | Bing Webmaster clicks, impressions, queries and crawl errors |
 | `INDEXNOW_KEY` | Submitting new and changed pages to Bing and the other IndexNow engines |
-| `WP_AUTH_<SITE>` (one per WordPress site) | The fixes switched on in `sites.yaml`, every Monday |
+| `WP_AUTH_<DOMAIN>`, the domain upper-cased with dots as underscores, one per WordPress site: `WP_AUTH_PLANTASTICHAVEN_COM`, `WP_AUTH_GEARUPTOFIT_COM`, `WP_AUTH_MICEGONEGUIDE_COM`, `WP_AUTH_GEARUPTOGROW_COM`, `WP_AUTH_AFFILIATEMARKETINGFORSUCCESS_COM`, `WP_AUTH_FRENCHYFAB_COM`, `WP_AUTH_MYSTICALDIGITS_COM`, `WP_AUTH_EFFICIENTGPTPROMPTS_COM`. Value: `username:xxxx xxxx xxxx xxxx xxxx xxxx` (a WordPress Application Password) | The fixes switched on in `sites.yaml`, every Monday |
 | `AMAZON_CREATORS_CREDENTIAL_ID`, `AMAZON_CREATORS_CREDENTIAL_SECRET` | Real-product boxes: placed every Monday, checked and kept current every day |
 | `CF_PURGE_TOKEN` (optional; Cloudflare API token with Zone > Cache Purge and Zone > Zone Read) | `ace purge --apply` by hand only. The workflows no longer purge: the gateway Worker does, with its own copy of the token (`GATEWAY_CF_PURGE_TOKEN` when deploying it, see README > Remote control) |
 
@@ -83,7 +83,8 @@ Optional, only you can do these (this session was not allowed to delete them):
    > Workers & Pages > amazon-optimization > Deployments > for each deployment older than the
    password commit: ... > Delete deployment.
 2. If you change the `DASHBOARD_PASSWORD` secret on the Pages project, run
-   `python infra/deploy_gateway.py --owner-emails` again with the new password, or the email-code
+   `python infra/deploy_gateway.py --owner-emails` again with the new password (and `CF_API_TOKEN`
+   with Access, Workers Scripts and Workers KV Storage edit on the account), or the email-code
    address answers "update the DASHBOARD_PASSWORD secret".
 
 `infra/setup_access.py` (protecting the Pages address directly with Access) stays for the day the

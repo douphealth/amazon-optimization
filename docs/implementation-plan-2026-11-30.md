@@ -78,7 +78,7 @@ OneLink/alerting/CI and dashboard integration. Every claim below was checked aga
 
 - **Already defined, missing in Actions** (the reason CI does nothing): `AMAZON_CREATORS_CREDENTIAL_ID`,
   `AMAZON_CREATORS_CREDENTIAL_SECRET`, `GSC_SERVICE_ACCOUNT_JSON`, `BING_API_KEY`, `INDEXNOW_KEY`,
-  `WP_AUTH_<SITE>`. They are all in the prepared private secrets file with a one-command upload.
+  `WP_AUTH_<DOMAIN>` (for example `WP_AUTH_PLANTASTICHAVEN_COM`). They are all in the prepared private secrets file with a one-command upload.
 - **New, optional:** `CF_PURGE_TOKEN` (Zone Cache Purge + Zone Read) for P2-2; `ALERT_WEBHOOK_URL`
   for push alerts.
 - **Owner data:** Associates exports, per-site OneLink ad instance and regional tags, GA4 access

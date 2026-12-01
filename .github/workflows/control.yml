@@ -183,3 +183,19 @@ jobs:
             data/purge-queue.json
             ${{ env.RUN_REPORT }}
           retention-days: 90   # alerts.ARTIFACT_DAYS
+
+      # A critical push-failed:<workflow> issue naming the artifact (a remove-box or rebuild-box run
+      # has already edited the live post). Named after this run from data/control-health.json. The
+      # issue stays open until a person has restored the work. The weekly runs are read as the daily
+      # pass reads them, so the schedule alert is judged the same way and not closed here.
+      - name: Alert that the push failed
+        if: ${{ failure() && steps.push.outcome == 'failure' }}
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+          ARTIFACT: unpushed-work-${{ github.run_id }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/weekly-audit.yml/runs?per_page=30" > "$RUNNER_TEMP/runs.json" || rm -f "$RUNNER_TEMP/runs.json"
+          python -m ace alerts --publish --push-failed "$ARTIFACT" --health-in data/control-health.json --runs "$RUNNER_TEMP/runs.json"

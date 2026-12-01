@@ -229,8 +229,19 @@ def report_dirs(root: Path) -> list[Path]:
 
 
 def refresh_dirs(root: Path) -> list[Path]:
-    """Daily box-refresh folders (reports/refresh-<date>/), oldest first. They hold a fix log only."""
-    return sorted(d for d in root.glob("refresh-*") if d.is_dir() and (d / "fix-log.csv").exists()) if root.exists() else []
+    """Daily box-refresh folders (reports/refresh-<date>/), oldest first. They hold a fix log only.
+    Other refresh-* folders (an editor's refresh-content-<date> run) are not the daily refresh."""
+    return sorted(d for d in root.glob("refresh-*") if d.is_dir() and DAILY_REFRESH.match(d.name)
+                  and (d / "fix-log.csv").exists()) if root.exists() else []
+
+
+DAILY_REFRESH = re.compile(r"^refresh-\d{4}-\d{2}-\d{2}$")
+
+
+def control_dirs(root: Path) -> list[Path]:
+    """Dashboard-action folders (reports/control-<date>-<run id>/, written by control.yml), oldest
+    first. Like the daily refresh, they hold a fix log only."""
+    return sorted(d for d in root.glob("control-*") if d.is_dir() and (d / "fix-log.csv").exists()) if root.exists() else []
 
 
 def repository_public(slug: str) -> bool | None:
@@ -484,15 +495,24 @@ def _product_boxes() -> dict:
     """Live product boxes (data/products/boxes.json): page URL -> product names and where each came from."""
     path = Path("data/products/boxes.json")
     reg = json.loads(path.read_text()) if path.exists() else {}
-    return {url: {"asins": r.get("asins", []), "sources": r.get("sources", []), "run": r.get("run", "")}
+    return {url: {"asins": r.get("asins", []), "sources": r.get("sources", []), "run": r.get("run", ""), "placed": r.get("placed", "")}
             for url, r in reg.items() if not r.get("removed_by_editor") and not r.get("withdrawn_by_plan")}
 
 
 def _box_plan() -> dict:
-    """How many pages the product plan gives a box, and each such page's topic."""
-    path = Path("data/products/plan.json")
+    """How many pages the product plan gives a box, and each such page's topic. The reviewed plan
+    (plan.json) comes first; the planner's critic-passed entries (plan-auto.json) add the pages it
+    does not cover, as products.Picker does when it places boxes. A page plan.json covers without a
+    box (withdrawn, or box: false) stays out."""
+    from . import products
+    path = products.PLAN
     plan = json.loads(path.read_text()) if path.exists() else {}
-    return {e["url"]: e.get("topic", "") for e in plan.values() if e.get("box")}
+    out = {e["url"]: e.get("topic", "") for e in plan.values() if e.get("box")}
+    covered = {norm_url(k) for k in plan} | {norm_url(e.get("url") or k) for k, e in plan.items()}
+    for key, e in products.load_auto_plan().items():
+        if e.box and norm_url(key) not in covered and norm_url(e.url) not in covered:
+            out.setdefault(e.url, e.topic)
+    return out
 
 
 def _box_files(root: Path, urls: set[str], by_site: dict[str, list[dict]]) -> dict[str, str]:
@@ -572,12 +592,24 @@ def _rolled_back(edits: list[dict]) -> dict[str, str]:
     return {k: date for k, (date, _, change) in newest.items() if change == "rollback"}
 
 
-def all_fixes(dirs: list[Path], refreshes: list[Path] | None = None, edits: list[dict] | None = None) -> list[dict]:
-    """Every page change the engine made, from every report and every daily box refresh, newest
-    first; one row per page (its most recent change). With the edit ledger (`edits`, as
-    dashdata.load_edits returns it), a page rolled back on or after its most recent change is left out."""
-    folders = sorted([(d, "weekly") for d in dirs] + [(d, "daily refresh") for d in refreshes or []],
-                     key=lambda f: (_folder_date(f[0]), f[1] == "daily refresh"))
+def _run_order(name: str) -> list:
+    """Sort key for same-day folders of one kind: numbers compare as numbers, so run 9 comes before
+    run 123456 (control-<date>-<GitHub run id>, ids grow with time)."""
+    return [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", name)]
+
+
+FIX_SOURCES = ("weekly", "daily refresh", "dashboard action")  # same-day order: a later source is the newer change
+
+
+def all_fixes(dirs: list[Path], refreshes: list[Path] | None = None, edits: list[dict] | None = None,
+              controls: list[Path] | None = None) -> list[dict]:
+    """Every page change the engine made, from every report, every daily box refresh and every
+    dashboard action (control.yml), newest first; one row per page (its most recent change). With the
+    edit ledger (`edits`, as dashdata.load_edits returns it), a page rolled back on or after its most
+    recent change is left out."""
+    folders = sorted([(d, "weekly") for d in dirs] + [(d, "daily refresh") for d in refreshes or []]
+                     + [(d, "dashboard action") for d in controls or []],
+                     key=lambda f: (_folder_date(f[0]), FIX_SOURCES.index(f[1]), _run_order(f[0].name)))
     rolled = _rolled_back(edits or [])
     seen, out = set(), []
     for folder, source in reversed(folders):
@@ -587,6 +619,22 @@ def all_fixes(dirs: list[Path], refreshes: list[Path] | None = None, edits: list
                 if rolled.get(norm_url(r["url"]), "") >= _folder_date(folder):
                     continue  # undone by `ace rollback`
                 out.append({**r, "report": folder.name, "date": _folder_date(folder), "source": source})
+    return out
+
+
+def box_blocked(folders: list[Path]) -> dict[str, str]:
+    """{url: status} for pages whose newest fix-log row says the planned box cannot be placed
+    automatically (fixer.NOT_PLACED: a hand-written box is there, or the intro has no safe spot)."""
+    from .fixer import NOT_PLACED
+    blocked, seen = set(NOT_PLACED.values()), set()
+    out: dict[str, str] = {}
+    for folder in sorted(folders, key=lambda d: (_folder_date(d), _run_order(d.name)), reverse=True):
+        for r in _csv(folder / "fix-log.csv"):
+            url = r.get("url") or ""
+            if url and url not in seen:
+                seen.add(url)
+                if r.get("status") in blocked:
+                    out[url] = r["status"]
     return out
 
 
@@ -687,6 +735,7 @@ def build_data(cfg=None, reports: Path = Path("reports"), docs: Path = Path("doc
         "last_refresh": dashdata.load_last_refresh(),
         "drafts": _box_files(report / "fixes", known, by_site), "boxes": _box_files(Path("boxes"), known, by_site),
         "product_boxes": _product_boxes(), "box_plan": _box_plan(),
+        "box_blocked": box_blocked(dirs + refresh_dirs(reports) + control_dirs(reports)),
         "sites": sites, "cols": COLS, "pages": [_page_row(r, index) for r in rows],
         "issues": {
             c: {
@@ -696,7 +745,7 @@ def build_data(cfg=None, reports: Path = Path("reports"), docs: Path = Path("doc
             } for c in codes
         },
         "attention": attention(sites, rows),
-        "fixes": all_fixes(dirs, refresh_dirs(reports), edits),
+        "fixes": all_fixes(dirs, refresh_dirs(reports), edits, control_dirs(reports)),
         "submissions": [{**r, "total": sites[index[r["site"]]]["submitted"]} for r in _csv(report / "indexnow-log.csv") if r["site"] in index],
         "notes": notes,
         # Optional signals: absent files give these empty values, and the dashboard shows nothing extra.

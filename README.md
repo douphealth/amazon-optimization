@@ -76,8 +76,8 @@ The email-code address is a Cloudflare Worker (`infra/gateway/worker.js`) behind
 It checks Access's signed sign-in token itself as well, then fetches the dashboard with the
 password, so the password never reaches the browser. It serves the dashboard read-only (GET and HEAD)
 plus the remote control under `/api/` (see Remote control). Deploy or update
-it with `python infra/deploy_gateway.py --owner-emails` (needs `CF_API_TOKEN` with Access and
-Workers edit on the account, and `DASHBOARD_PASSWORD`). If the password secret on the Pages project
+it with `python infra/deploy_gateway.py --owner-emails` (needs `CF_API_TOKEN` with Access, Workers
+Scripts and Workers KV Storage edit on the account, and `DASHBOARD_PASSWORD`). If the password secret on the Pages project
 changes, run it again with the new one. Allowed addresses: Zero Trust > Access > Applications >
 Commission Engine dashboard > Policies. The exact address is printed by the deploy script and shown
 under Workers & Pages > commission-engine.
@@ -134,7 +134,7 @@ refuses is tried again on the next run. A weekly run's ~1,000 saves clear in abo
 `DASHBOARD_PASSWORD`, `GATEWAY_GITHUB_TOKEN` (a fine-grained token on this repository: Actions read
 and write, Contents read) and `GATEWAY_CF_PURGE_TOKEN` (Zone > Cache Purge and Zone > Zone Read on
 the sites' zones). It binds the KV namespace `ace-gateway` (rate limits, purge state),
-`GITHUB_REPO`, `SITE_DOMAINS` (from `sites.yaml`) and the 30-minute cron. A secret whose variable is
+`GITHUB_REPO`, `SITE_DOMAINS` (from `sites.yaml`) and the 10-minute cron. A secret whose variable is
 empty is left as it is on the Worker; without `GATEWAY_GITHUB_TOKEN` ever set the buttons stay off.
 
 ## What it checks on every page
@@ -184,8 +184,9 @@ page and `webmarketingbooks.com` now shows an unrelated business.
 
 ## The fixer
 
-`python -m ace fix` plans edits from the latest audit and shows what it would change.
-`python -m ace fix --apply` saves them through the WordPress REST API.
+`python -m ace fix` plans edits from today's audit (`reports/<today>/audit.json`; run `ace audit` or
+`ace run` first the same day, or pass `--out reports/<date>`) and shows what it would change.
+`python -m ace fix --apply` saves them through the WordPress REST API. `ace submit` without `--url` reads the same file.
 
 - It edits only the post body, keeps a copy in `backups/<site>/<post id>-<date>.html` (committed, by the weekly run too), relies on WordPress
   revisions for rollback, and re-audits the live page after every save.
@@ -291,7 +292,7 @@ only to accounts with 10 qualifying sales in the last 30 days; new credentials g
 ## Run it
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirements.txt pytest   # pytest only for the last line
 python -m ace run                      # crawl + score + fix drafts, 1-3 minutes
 python -m ace run --site plantastichaven.com
 python -m ace rank --out reports/2026-11-26   # re-score a saved crawl after adding data (2 seconds)
@@ -400,8 +401,8 @@ page's affiliate links in its detail panel.
    `--verify` calls the Creators API to check that real products pass each entry's checks.
 8. `ace fix --apply`: writes to live posts (see Safety).
 9. `ace purge-queue --from-log`: queues every page this run saved in `data/purge-queue.json` (also
-   the ones a visitor fetch already showed fresh: other edge servers can keep the old page for hours); the gateway Worker purges them from Cloudflare within 30
-   minutes of the commit and checks they now see the change (see Remote control).
+   the ones a visitor fetch already showed fresh: other edge servers can keep the old page for hours); the gateway Worker purges them from Cloudflare within about
+   10 minutes of the commit and checks they now see the change (see Remote control).
 10. `ace submit --apply`: sends new and changed URLs to IndexNow.
 11. `ace health`: records what each step really did.
 12. `ace alerts --publish`: opens, updates and closes GitHub issues.

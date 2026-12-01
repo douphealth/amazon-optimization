@@ -508,6 +508,7 @@ def test_deploy_main_uploads_with_kv_vars_secrets_and_schedules_the_purge(monkey
     monkeypatch.setattr(dg.sa, "ensure_app", lambda cf, host, otp: {"id": "app1", "aud": "AUD1"})
     monkeypatch.setattr(dg.sa, "ensure_policy", lambda cf, app, emails: None)
     monkeypatch.setattr(dg.sa, "access_enforced", lambda host, team: True)
+    monkeypatch.setattr(dg, "password_accepted", lambda origin, password: True)  # no network in tests
     uploads = []
 
     class Resp:

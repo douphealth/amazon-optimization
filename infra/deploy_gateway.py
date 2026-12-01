@@ -117,6 +117,18 @@ def upload_worker(token: str, account: str, name: str, bindings: list[dict], put
         raise sa.CloudflareError("upload: " + "; ".join(f"{e.get('code')}: {e.get('message')}" for e in body.get("errors", [])))
 
 
+def password_accepted(origin: str, password: str, session=requests) -> bool | None:
+    """Whether the dashboard at `origin` accepts the gateway's password (True/False), or None when it
+    could not be asked. A refused password would make the gateway answer every visitor with a 502."""
+    import base64
+    auth = "Basic " + base64.b64encode(("gateway:" + password).encode("utf-8")).decode("ascii")
+    try:
+        resp = session.get(origin.rstrip("/") + "/data.json", headers={"Authorization": auth}, allow_redirects=False, timeout=30)
+    except requests.RequestException:
+        return None
+    return resp.status_code == 200
+
+
 def main(argv: list[str]) -> int:
     token, password = os.environ.get("CF_API_TOKEN"), os.environ.get("DASHBOARD_PASSWORD")
     if not token or not password:
@@ -125,6 +137,13 @@ def main(argv: list[str]) -> int:
     account = os.environ.get("CF_ACCOUNT_ID", "5dc0401c38d9de0c6947fee40a210937")
     origin = os.environ.get("ORIGIN", "https://amazon-optimization.pages.dev")
     name = os.environ.get("WORKER_NAME", "commission-engine")
+    if "\n" in password or password != password.strip():
+        print("DASHBOARD_PASSWORD has spaces or line breaks around it: give the password alone.")
+        return 2
+    if password_accepted(origin, password) is False:  # unknown (network) is not refused: deploy goes on
+        print(f"The dashboard at {origin} refuses this DASHBOARD_PASSWORD: nothing deployed. Use the value of the "
+              "DASHBOARD_PASSWORD secret on the Pages project.")
+        return 2
     cf = sa.Client(token, account)
     emails = owner_emails(cf) if "--owner-emails" in argv else [a.strip().lower() for a in argv if "@" in a]
     if not emails:

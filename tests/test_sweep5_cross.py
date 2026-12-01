@@ -87,3 +87,40 @@ def test_a_rollback_never_opts_out_programs_when_programs_yaml_does_not_load(tmp
     monkeypatch.setattr(affiliates, "default_programs", lambda *a, **k: [])
     rollback._opt_out(tmp_path / "edits.csv", tmp_path / "skip.json", "https://x.com/a/", "<p>x</p>", {"2026-11-30"}, "2026-12-01", result)
     assert added == []
+
+
+def test_the_gateway_deploy_checks_the_password_first():
+    import importlib.util
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    spec = importlib.util.spec_from_file_location("deploy_gateway_pw", root / "infra" / "deploy_gateway.py")
+    dg = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(dg)
+    seen = {}
+
+    class S:
+        def __init__(self, code):
+            self.code = code
+
+        def get(self, url, headers, allow_redirects, timeout):
+            seen.update(url=url, auth=headers["Authorization"])
+            return types.SimpleNamespace(status_code=self.code)
+    assert dg.password_accepted("https://dash.pages.dev/", "pw", S(200)) is True
+    assert seen["url"] == "https://dash.pages.dev/data.json" and seen["auth"] == "Basic Z2F0ZXdheTpwdw=="
+    assert dg.password_accepted("https://dash.pages.dev", "pw", S(401)) is False
+
+
+def test_the_gateway_deploy_refuses_a_password_the_dashboard_rejects(monkeypatch, capsys):
+    import importlib.util
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    spec = importlib.util.spec_from_file_location("deploy_gateway_pw2", root / "infra" / "deploy_gateway.py")
+    dg = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(dg)
+    monkeypatch.setenv("CF_API_TOKEN", "t")
+    monkeypatch.setattr(dg, "password_accepted", lambda origin, password: False)
+    monkeypatch.setattr(dg.sa, "Client", lambda *a: (_ for _ in ()).throw(AssertionError("must not reach Cloudflare")))
+    monkeypatch.setenv("DASHBOARD_PASSWORD", "wrong")
+    assert dg.main(["owner@example.com"]) == 2 and "refuses" in capsys.readouterr().out
+    monkeypatch.setenv("DASHBOARD_PASSWORD", "Commission Engine dashboard\nPassword: x")
+    assert dg.main(["owner@example.com"]) == 2 and "line breaks" in capsys.readouterr().out

@@ -39,3 +39,5 @@ data/amazon/
 
 # agent worktrees and session state
 /.claude/
+# half-written files left by a killed run (atomic writes: temp file, then rename)
+*.tmp

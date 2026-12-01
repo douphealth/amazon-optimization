@@ -202,6 +202,26 @@ def pull_site(client: Client, site, site_url: str, root: Path, weeks: int = WEEK
     _write(folder / "queries.csv", ["query", "clicks", "impressions", "position"],
            sorted(({"query": k, **v} for k, v in queries.items()), key=lambda r: (-r["clicks"], -r["impressions"])))
 
+    # A weekly bucket dated D covers the seven days D-7 to D-1 (Friday to Thursday, labelled with the
+    # following Friday). Checked against the complete daily totals on all nine sites: it is the only
+    # offset under which a week's page clicks never exceed the site's clicks for that week.
+    first, last = (min(window) - timedelta(days=7), max(window) - timedelta(days=1)) if window else (None, None)
+    days_in_window = [d for d in daily if first and first.isoformat() <= d["date"] <= last.isoformat()]
+    site_clicks = sum(d["clicks"] for d in days_in_window)
+    page_clicks = sum(p["clicks"] for p in page_list)
+    meta = {
+        "site_url": site_url, "pulled": today.isoformat(), "weeks": len(window),
+        "start": first.isoformat() if first else None, "end": last.isoformat() if last else None,
+        "daily_start": daily[0]["date"] if daily else None, "daily_end": daily[-1]["date"] if daily else None,
+        "site_clicks_in_window": site_clicks, "page_clicks_in_window": page_clicks,
+        "page_share_of_clicks": round(page_clicks / site_clicks, 2) if site_clicks else None,
+        "note": "Bing Webmaster API. Pages and queries are weekly and omit low-volume rows; daily totals are complete.",
+    }
+    if weekly_cover:
+        meta["page_weekly"] = weekly_cover
+    # Written now, with the files it describes: the per-page and crawl calls below can still fail.
+    (folder / "meta.json").write_text(json.dumps(meta, indent=1))
+
     # Top queries for each page Bing reported, busiest pages first.
     targets = [p["page"] for p in page_list if p["impressions"]][:MAX_PAGE_QUERY_CALLS]
 
@@ -235,24 +255,6 @@ def pull_site(client: Client, site, site_url: str, root: Path, weeks: int = WEEK
               for r in client.get("GetCrawlIssues", siteUrl=site_url) or []]
     _write(folder / "crawl_issues.csv", ["url", "http_code", "issues", "in_links"], issues)
 
-    # A weekly bucket dated D covers the seven days D-7 to D-1 (Friday to Thursday, labelled with the
-    # following Friday). Checked against the complete daily totals on all nine sites: it is the only
-    # offset under which a week's page clicks never exceed the site's clicks for that week.
-    first, last = (min(window) - timedelta(days=7), max(window) - timedelta(days=1)) if window else (None, None)
-    days_in_window = [d for d in daily if first and first.isoformat() <= d["date"] <= last.isoformat()]
-    site_clicks = sum(d["clicks"] for d in days_in_window)
-    page_clicks = sum(p["clicks"] for p in page_list)
-    meta = {
-        "site_url": site_url, "pulled": today.isoformat(), "weeks": len(window),
-        "start": first.isoformat() if first else None, "end": last.isoformat() if last else None,
-        "daily_start": daily[0]["date"] if daily else None, "daily_end": daily[-1]["date"] if daily else None,
-        "site_clicks_in_window": site_clicks, "page_clicks_in_window": page_clicks,
-        "page_share_of_clicks": round(page_clicks / site_clicks, 2) if site_clicks else None,
-        "note": "Bing Webmaster API. Pages and queries are weekly and omit low-volume rows; daily totals are complete.",
-    }
-    if weekly_cover:
-        meta["page_weekly"] = weekly_cover
-    (folder / "meta.json").write_text(json.dumps(meta, indent=1))
     errors = sum(1 for i in issues if set(i["issues"].split()) & CRAWL_ERRORS)
     log(f"[{site.domain}] Bing: {len(page_list)} pages, {page_clicks} of {site_clicks} clicks attributed to pages "
         f"({meta['start']} to {meta['end']}), {len(pq)} page queries, {len(issues)} crawl-issue URLs ({errors} errors)")

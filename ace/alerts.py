@@ -20,9 +20,12 @@ Conditions (each has a stable key; one open issue per key):
                             lost its Amazon links, or a whole group of edits down 25% or more
     schedule:weekly|daily   the scheduled run did not happen (weekly: none in 8 days; daily: none
                             in 2 days) or started late (with the run list from GitHub)
-    push-failed:<workflow>  the run could not push its work (`ace alerts --push-failed ARTIFACT`,
+    push-failed:<workflow>:<run id>
+                            the run could not push its work (`ace alerts --push-failed ARTIFACT`,
                             run by the workflow after a failed push): its live edits are only in
                             that artifact. It never closes itself; a person restores the work.
+                            The failed run cannot push data/alerts.json, so every later
+                            `--publish` run rebuilds these alerts from the open issues.
 
 `ace alerts --publish` keeps one open issue per key (label `ace-alert`, the key in a hidden HTML
 comment), rewrites its body when the condition changes and closes it when the condition clears.
@@ -31,6 +34,9 @@ missing input never closes an issue. Both workflows share data/alerts.json: an a
 could not check (the other workflow's run-* alerts, link loss without two reports ...) is carried
 over unchanged, with its `since` date and body. With ALERT_WEBHOOK_URL set, each change is also
 POSTed there.
+
+data/alerts.json is merged key by key when two runs' pushes meet (`python -m ace.alerts merge`,
+tools/push.sh): the replayed run's alerts win within the scopes it checked, the branch's elsewhere.
 
 The repository is public: titles and bodies hold only the sites' own public URLs, counts and the
 *names* of secrets. Everything published passes `public_safe`, which removes other links (Amazon
@@ -413,11 +419,13 @@ def _scheduled_runs(runs) -> list[datetime]:
     return sorted(t for t in times if t)
 
 
-def push_failed_alert(workflow: str, artifact: str, run_url: str = "") -> Alert:
+def push_failed_alert(workflow: str, artifact: str, run_url: str = "", run_id: str = "") -> Alert:
     """The run's commit could not be pushed: the work it did (live edits included) exists only in the
-    workflow artifact. Its key is never in a checked scope, so only a person closes the issue."""
+    workflow artifact. One key per run, so a second failure opens its own issue instead of rewriting
+    the first one's (and dropping its artifact's name). Only a person closes the issue."""
     where = f" ({run_url})" if run_url else ""
-    return Alert(f"push-failed:{slug(workflow)}", "critical", f"{workflow}: the run could not push its work",
+    key = f"push-failed:{slug(workflow)}" + (f":{slug(run_id)}" if run_id else "")
+    return Alert(key, "critical", f"{workflow}: the run could not push its work",
                  "tools/push.sh could not push this run's commit after all its attempts, and the commit was only on "
                  "the runner. Edits the run made to live posts are therefore missing from data/products/boxes.json, "
                  "data/edits.csv and the saved fingerprints on the main branch, so later runs do not know about them, "
@@ -467,8 +475,10 @@ def schedule_alerts(last_run: dict | None, last_refresh: dict | None, now: datet
 def compute(cfg, h: dict | None = None, reports_root: Path = Path("reports"), data_root: Path = Path("data"),
             last_run: dict | None = None, last_refresh: dict | None = None, runs=None, previous: dict | None = None,
             now: datetime | None = None, workflows: Path = Path(".github/workflows"),
-            push_failed: Alert | None = None) -> tuple[list[Alert], list[str]]:
-    """All current alerts, and the key scopes this run could check."""
+            push_failed: Alert | None = None, open_issues: list[dict] | None = None) -> tuple[list[Alert], list[str]]:
+    """All current alerts, and the key scopes this run could check. With `open_issues` (the open
+    ace-alert issues), the push-failed alerts are exactly those issues: a failed run could not push
+    its alert, and one a person closed (the work restored) leaves data/alerts.json."""
     now = now or datetime.now(timezone.utc).replace(microsecond=0)
     alerts: list[Alert] = []
     checked: list[str] = []
@@ -499,10 +509,14 @@ def compute(cfg, h: dict | None = None, reports_root: Path = Path("reports"), da
     checked += scope
     if push_failed is not None:  # not a checked scope: a later run's push does not restore this run's work
         alerts.append(push_failed)
+    if open_issues is not None:
+        have = {a.key for a in alerts}
+        alerts += [a for a in issue_alerts(open_issues, PUSH_FAILED) if a.key not in have]
+        checked.append(PUSH_FAILED)
     old = [a for a in (previous or {}).get("alerts", []) if isinstance(a, dict) and a.get("key")]
     since = {a["key"]: a.get("since") for a in old}
     for a in alerts:
-        a.since = since.get(a.key) or now.date().isoformat()
+        a.since = since.get(a.key) or a.since or now.date().isoformat()
     # An alert this run could not check (e.g. the other workflow's run-failed) is still true as far
     # as anyone knows: keep it as it was, so the file, the dashboard and the issue stay unchanged.
     have = {a.key for a in alerts}
@@ -512,6 +526,53 @@ def compute(cfg, h: dict | None = None, reports_root: Path = Path("reports"), da
             have.add(a["key"])
     alerts.sort(key=lambda a: (SEVERITY_ORDER.get(a.severity, 9), a.key))
     return alerts, checked
+
+
+PUSH_FAILED = "push-failed"
+SINCE = re.compile(r"^\*\*(\w+)\*\* · since (\S*)$")
+
+
+def issue_alerts(issues: list[dict], scope: str) -> list[Alert]:
+    """The alerts behind the open issues whose key is in `scope`, read back from what `render` wrote."""
+    out: dict[str, Alert] = {}
+    for issue in sorted(issues or [], key=lambda i: i.get("number", 0)):
+        text = issue.get("body") or ""
+        m = MARKER.search(text)
+        if not m or not in_scope(m.group(1), [scope]) or m.group(1) in out:
+            continue
+        lines = text.splitlines()
+        head = SINCE.match(lines[1]) if len(lines) > 1 else None
+        end = max((i for i, line in enumerate(lines) if line == "---"), default=len(lines))
+        body = "\n".join(lines[3:end]).strip()
+        out[m.group(1)] = Alert(m.group(1), head.group(1).lower() if head else "critical",
+                                str(issue.get("title") or m.group(1)), body, since=head.group(2) if head else "")
+    return list(out.values())
+
+
+def merge_alert_files(upstream: dict | None, mine: dict | None) -> dict:
+    """data/alerts.json from two runs: this run's alerts for the scopes it checked (an alert it found
+    gone is gone), the branch's for every other key (e.g. the other workflow's run-failed)."""
+    upstream, mine = upstream or {}, mine or {}
+    checked = list(mine.get("checked") or [])
+    ours = [a for a in mine.get("alerts") or [] if isinstance(a, dict) and a.get("key")]
+    keys = {a["key"] for a in ours}
+    ours += [a for a in upstream.get("alerts") or [] if isinstance(a, dict) and a.get("key")
+             and a["key"] not in keys and not in_scope(a["key"], checked)]
+    ours.sort(key=lambda a: (SEVERITY_ORDER.get(str(a.get("severity")), 9), a["key"]))
+    return {"generated": mine.get("generated") or upstream.get("generated"), "alerts": ours, "checked": checked}
+
+
+def merge_files(base, ours, theirs) -> int:
+    """git merge driver convention: write the merge of `ours` (the branch) and `theirs` (this run) into `ours`."""
+    import sys
+    try:
+        read = lambda p: json.loads(Path(p).read_text() or "{}")
+        merged = merge_alert_files(read(ours), read(theirs))
+    except (OSError, ValueError, TypeError, AttributeError) as exc:
+        print(f"ace.alerts merge: {exc}", file=sys.stderr)
+        return 1
+    Path(ours).write_text(json.dumps(merged, indent=1) + "\n")
+    return 0
 
 
 def hosts_for(cfg) -> set[str]:
@@ -576,12 +637,13 @@ class GitHub:
 
 
 def publish(alerts: list[Alert], checked: list[str], gh: GitHub, hosts: set[str], today: str = "",
-            webhook: str = "", session=None, log=print, env=None) -> dict[str, list[str]]:
-    """Make the open `ace-alert` issues match `alerts`. Returns {"opened", "updated", "closed", "unchanged"}: keys."""
+            webhook: str = "", session=None, log=print, env=None, issues: list[dict] | None = None) -> dict[str, list[str]]:
+    """Make the open `ace-alert` issues match `alerts` (`issues`: the open ones, if already read).
+    Returns {"opened", "updated", "closed", "unchanged"}: keys."""
     today = today or date.today().isoformat()
     result: dict[str, list[str]] = {"opened": [], "updated": [], "closed": [], "unchanged": []}
     by_key: dict[str, list[dict]] = {}
-    for issue in sorted(gh.open_issues(), key=lambda i: i["number"]):
+    for issue in sorted(gh.open_issues() if issues is None else issues, key=lambda i: i["number"]):
         m = MARKER.search(issue.get("body") or "")
         if m:
             by_key.setdefault(m.group(1), []).append(issue)
@@ -636,3 +698,15 @@ def summarize(alerts: list[Alert]) -> str:
     if not alerts:
         return "no alerts"
     return "\n".join(f"[{a.severity}] {a.key}: {a.title}" for a in alerts)
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) >= 4 and argv[0] == "merge":
+        return merge_files(*argv[1:4])
+    print("usage: python -m ace.alerts merge BASE OURS THEIRS", file=__import__("sys").stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    import sys
+    sys.exit(main(sys.argv[1:]))

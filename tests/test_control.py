@@ -87,7 +87,8 @@ def test_single_page_commands_refuse_other_sites(project):
 
 # ---------------------------------------------------------------- the purge queue
 
-def test_purge_queue_from_log_takes_every_save_with_the_right_marker(project):
+def test_purge_queue_from_log_takes_every_save_with_the_right_marker(project, monkeypatch):
+    monkeypatch.delenv("GITHUB_RUN_ATTEMPT", raising=False)  # a re-run of this CI job would suffix the run id
     log = project / "reports" / "2026-11-30" / "fix-log.csv"
     log.parent.mkdir(parents=True)
     log.write_text(LOG_HEAD +
@@ -246,7 +247,7 @@ def test_withdraw_apply_marks_the_plan_and_takes_the_box_down_without_amazon(pro
     monkeypatch.setenv("ACE_REQUESTED_BY", "owner@example.com")
     cli.main(["withdraw", "--apply", "--url", "https://www.example.com/best-trowels", "--out", str(project / "reports" / "control-1")])
     entry = json.loads(plan.read_text())["example.com/best-trowels"]
-    assert entry["box"] is False and entry["withdrawn"] is True and entry["why"] == "removed from the dashboard by owner@example.com"
+    assert entry["box"] is False and entry["withdrawn"] is True and entry["why"] == "removed from the dashboard by the owner"  # never the email
     assert entry["topic"] == "trowels" and entry["picks"]   # the rest of the reviewed entry is kept
     assert json.loads(plan.read_text())["example.com/keep"]["box"] is True
     assert plan.read_text().endswith("}\n")
@@ -348,7 +349,7 @@ def test_control_workflow_never_pastes_inputs_into_a_script_and_checks_the_page_
     writes = [i for i, s in enumerate(steps) if "--apply" in s.get("run", "") or "dispatches" in s.get("run", "")]
     assert writes and min(writes) > ids.index("check")
     act = steps[ids.index("act")]
-    assert act["env"]["ACE_REQUESTED_BY"] == "${{ inputs.requested_by }}" and act["env"]["GH_TOKEN"] == "${{ github.token }}"
+    assert "ACE_REQUESTED_BY" not in act["env"] and act["env"]["GH_TOKEN"] == "${{ github.token }}"
     assert "secrets.AMAZON_CREATORS_CREDENTIAL_ID" in act["env"]["AMAZON_CREATORS_CREDENTIAL_ID"]
     weekly_logins = {k for s in _steps(_wf("weekly-audit.yml")) for k in (s.get("env") or {}) if k.startswith("WP_AUTH_")}
     assert {k for k in act["env"] if k.startswith("WP_AUTH_")} == weekly_logins

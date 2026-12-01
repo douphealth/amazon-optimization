@@ -470,9 +470,16 @@ def latest_report(reports: Path = Path("reports"), out: Path | None = None) -> P
     return dated[-1] if dated else None
 
 
+class CsvPages(dict):
+    """Pages rebuilt from pages.csv + links.csv. They carry no titles, headings or final URLs, so
+    plan_new keeps the plan-auto entry a full audit made for such a page rather than replan it."""
+    partial = True
+
+
 def load_pages(folder: Path) -> dict[str, list[Page]]:
     """Pages by site from audit.json, or from pages.csv + links.csv when the audit itself (not kept
-    in the repository) is gone. The CSVs carry no titles: the URL stands in for one."""
+    in the repository) is gone. The CSVs carry no titles: the URL stands in for one. Sitemap URLs
+    that redirect are left out, as plan_new leaves them out of an audit."""
     from .report import load_audit
     if (folder / "audit.json").exists():
         return load_audit(folder)[0]
@@ -484,6 +491,8 @@ def load_pages(folder: Path) -> dict[str, list[Page]]:
             except ValueError:
                 status = 0
             issues = (row.get("issues") or "").split()
+            if "redirects" in issues:  # the audit's final_url, which the CSV does not keep
+                continue
             pages.setdefault(row["site"], {})[row["url"]] = Page(url=row["url"], status=status, noindex="noindex" in issues)
     links = folder / "links.csv"
     if links.exists():
@@ -494,16 +503,22 @@ def load_pages(folder: Path) -> dict[str, list[Page]]:
                     page.links.append(Link(href=row["href"], kind=row["kind"], tag=row.get("tag") or "", asin=row.get("asin") or "",
                                            rel_ok=row.get("rel_ok") == "1", in_chrome=row.get("in_site_chrome") == "1",
                                            text=row.get("name") or ""))
-    return {d: list(ps.values()) for d, ps in pages.items()}
+    return CsvPages({d: list(ps.values()) for d, ps in pages.items()})
 
 
 def plan_new(cfg: Config, pages_by_site: dict[str, list[Page]], reviewed: dict, previous: dict | None = None,
              sites: list[str] | None = None, lexicon_path: Path = LEXICON,
-             query_roots: tuple[Path, ...] = (Path("data/gsc"), Path("data/bing"))) -> dict[str, dict]:
+             query_roots: tuple[Path, ...] = (Path("data/gsc"), Path("data/bing")),
+             keep_previous: bool | None = None) -> dict[str, dict]:
     """plan-auto.json content: a candidate entry for every live page of the chosen sites that the
     reviewed plan does not cover. Entries of other sites are kept; pages the reviewed plan now
-    covers are dropped."""
-    out = {k: v for k, v in (previous or {}).items()
+    covers are dropped. With keep_previous (by default: when the pages came from the CSVs, which
+    lack titles and headings) a live page already in `previous` keeps that entry, verify verdict
+    included, and only pages new to plan-auto.json are planned."""
+    previous = previous or {}
+    if keep_previous is None:
+        keep_previous = getattr(pages_by_site, "partial", False)
+    out = {k: v for k, v in previous.items()
            if k not in reviewed and sites and k.split("/", 1)[0] not in sites}
     known = {s.domain: s for s in cfg.sites}
     for domain, pages in sorted(pages_by_site.items()):
@@ -516,6 +531,9 @@ def plan_new(cfg: Config, pages_by_site: dict[str, list[Page]], reviewed: dict, 
             if key in reviewed or key in out or page.status != 200:
                 continue
             if page.final_url and norm_url(page.final_url) != key:
+                continue
+            if keep_previous and key in previous:
+                out[key] = previous[key]
                 continue
             out[key] = plan_page(page, known.get(domain), lexicon, queries.get(key, []))
     return dict(sorted(out.items()))

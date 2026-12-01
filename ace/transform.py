@@ -303,13 +303,17 @@ CHROME_TAGS = {"header", "footer", "nav", "aside", "form"}
 
 def _intro_spot(html: str) -> int | None:
     """Where a box goes when it names no place: after the first paragraph before the first H2 that
-    is nested no deeper than the H2 and not inside chrome, else just before the H2 when the post
-    has an intro. Both come from htmlscan's tokens, so a </p> or <h2> inside a comment, a
+    is nested no deeper than the H2, not inside chrome and not the engine's disclosure line, else
+    just before the H2 when the post has an intro. Both come from htmlscan's tokens, so a </p> or <h2> inside a comment, a
     <style>/<script> or a shortcode attribute is never a candidate."""
     depth = chrome = 0
+    disclosure = False  # inside the engine's own disclosure line, which is never the intro
     ends: list[tuple[int, int, int]] = []  # (offset after </p>, container depth, chrome depth)
     for tok in htmlscan.scan(html):
         if isinstance(tok, htmlscan.StartTag):
+            if tok.name == "p":
+                cls = tok.attr("class")
+                disclosure = bool(cls and cls.value and DISCLOSURE_CLASS in cls.value.split())
             if tok.name == "h2":
                 for at, d, c in ends:
                     if d <= depth and not c:
@@ -320,7 +324,9 @@ def _intro_spot(html: str) -> int | None:
             chrome += tok.name in CHROME_TAGS
         elif isinstance(tok, htmlscan.EndTag):
             if tok.name == "p":
-                ends.append((tok.end, depth, chrome))
+                if not disclosure:
+                    ends.append((tok.end, depth, chrome))
+                disclosure = False
             depth -= tok.name in CONTAINER_TAGS
             chrome -= tok.name in CHROME_TAGS
     return None
@@ -354,8 +360,13 @@ def add_disclosure(html: str, site_name: str) -> tuple[str, int]:
     return f"{line}\n\n{html}", 1
 
 
+# The box never nests a <div>, so its first </div> closes it: never reach past that to a later one.
+_BOX_DIV = r"<div class=\"" + BOX_CLASS + r"\"(?:(?!</?div\b).)*</div>"
+# The box with its own HTML block wrapper, or the bare div. The wrapper's two comments go together
+# or not at all: a bare box placed last inside another HTML block (e.g. the disclosure's) must never
+# take that block's closing comment with it.
 GENERATED_BOX = re.compile(
-    r"(?:<!-- wp:html -->\s*)?<div class=\"" + BOX_CLASS + r"\"(?:(?!<div\b).)*?</div>\s*(?:<!-- /wp:html -->\s*)?", re.S)
+    r"<!-- wp:html -->\s*" + _BOX_DIV + r"\s*<!-- /wp:html -->\s*|" + _BOX_DIV + r"\s*", re.S)
 
 
 # Boxes this engine wrote: the current product box, and the old text box (ace/fixes.py BOX_DIV).

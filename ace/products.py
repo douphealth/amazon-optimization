@@ -16,6 +16,7 @@ from __future__ import annotations
 import html
 import json
 import math
+import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -580,5 +581,15 @@ def load_registry(path: Path = REGISTRY) -> dict:
 
 
 def save_registry(registry: dict, path: Path = REGISTRY) -> None:
+    """Replace the registry in one step (temp file + rename), so a killed run leaves the old file or
+    the new one, never an empty or half-written one."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(dict(sorted(registry.items())), indent=1, ensure_ascii=False) + "\n")
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    try:
+        with tmp.open("w") as f:
+            f.write(json.dumps(dict(sorted(registry.items())), indent=1, ensure_ascii=False) + "\n")
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)

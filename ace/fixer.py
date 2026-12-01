@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import csv
 import fcntl
+import os
 import re
 import time
 from contextlib import contextmanager
@@ -267,6 +268,7 @@ def run(
     if apply:  # a damaged fingerprint file stops the run before its first live save, not after it
         saves.check(fingerprint_file)
     untracked = False  # the fingerprint file became unreadable mid-run: make no further saves
+    logged: set[str] = set()  # pages whose fix-log row this run wrote as soon as the save went live
     for action in actions:
         site, url = action.row.site, action.row.page.url
         if untracked:
@@ -339,7 +341,13 @@ def run(
                 per_site[site.domain] += 1
                 continue
             backup = _backup_file(backups / site.domain, post["id"], out.name, transform.backup_copy(post["raw"]))
-            stored = wp.save(post["kind"], post["id"], new)
+            try:
+                stored = wp.save(post["kind"], post["id"], new)
+            except NoAccess:
+                raise
+            except Exception as exc:  # a timeout or 5xx can arrive after WordPress applied the save
+                stored = _stored_despite(wp, post, url, new, exc)
+                log(f"[{site.domain}] {url}: the save answered {type(exc).__name__}, but the post holds the new body: recorded as saved")
             if stored == post["raw"]:
                 action.status = "save_had_no_effect"
                 continue
@@ -357,6 +365,12 @@ def run(
                 log(f"[{site.domain}] 5 errors in a row, skipping the rest of this site: {action.detail}")
             continue
         errors_in_a_row[site.domain] = 0
+        # The save is live: log it now, so a run killed before its end still queues the page for the cache purge.
+        action.status = verification.UNVERIFIED
+        try:
+            logged |= write_log(out, [action])
+        except OSError as exc:  # the final write_log tries again
+            log(f"[{site.domain}] could not write the fix log: {exc}")
         # What the engine saved, so a rollback can tell whether someone edited the post since.
         try:
             saves.record(fingerprint_file, url, site.domain, post["id"], out.name, stored, str(backup), before=post["raw"])
@@ -400,8 +414,20 @@ def run(
                 reg = products.load_registry(registry)
                 if reg.pop(url, None) is not None:
                     products.save_registry(reg, registry)
-    write_log(out, actions)
+    write_log(out, actions, overwrite=logged)
     return actions
+
+
+def _stored_despite(wp, post: dict, url: str, new: str, exc: Exception) -> str:
+    """After a save that raised (timeout, 5xx), re-read the post: the body WordPress stored when it
+    is the one sent (the save applied), else `exc` is raised again. A failed re-read raises `exc` too."""
+    try:
+        again = wp.find_by_id(post["id"], url)
+    except Exception:
+        again = None
+    if again is None or saves.fingerprint(again["raw"]) != saves.fingerprint(new):
+        raise exc
+    return again["raw"]
 
 
 def _backup_file(folder: Path, post_id: int, run: str, copy: str) -> Path:
@@ -459,30 +485,40 @@ def _record_box(path: Path, action: Action, run: str) -> None:
 LOG_FIELDS = ["site", "url", "post_id", "fixes", "status", "changes", "still_failing_on_live_page"]
 
 
-def write_log(out: Path, actions: list[Action]) -> None:
+def write_log(out: Path, actions: list[Action], overwrite: set[str] = frozenset()) -> set[str]:
     """Write fix-log.csv, keeping earlier rows from the same report. A later run that finds
-    nothing left to do on a page must not erase the record that the page was fixed."""
+    nothing left to do on a page must not erase the record that the page was fixed. `overwrite`:
+    URLs whose row this run wrote itself (as each save went live), replaced by its final status.
+    Returns the URLs whose row was written."""
     out.mkdir(parents=True, exist_ok=True)
     with locked(out / "fix-log.csv"):
-        _write_log(out, actions)
+        return _write_log(out, actions, overwrite)
 
 
-def _write_log(out: Path, actions: list[Action]) -> None:
+def _write_log(out: Path, actions: list[Action], overwrite: set[str] = frozenset()) -> set[str]:
     path = out / "fix-log.csv"
     rows: dict[str, dict] = {}
+    written: set[str] = set()
     if path.exists():
         with path.open() as f:
             rows = {r["url"]: r for r in csv.DictReader(f)}
     for a in actions:
         new = dict(zip(LOG_FIELDS, [a.row.site.domain, a.row.page.url, a.post_id or "", " ".join(a.fixes), a.status, a.detail, " ".join(a.remaining)]))
         old = rows.get(new["url"])
-        if old and old["status"] in verification.SAVED and a.status != "fixed":
+        if old and old["status"] in verification.SAVED and a.status != "fixed" and new["url"] not in overwrite:
             continue
         rows[new["url"]] = new
-    with path.open("w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=LOG_FIELDS)
-        w.writeheader()
-        w.writerows(rows.values())
+        written.add(new["url"])
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")  # replaced in one step: a killed run never leaves half a log
+    try:
+        with tmp.open("w", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=LOG_FIELDS)
+            w.writeheader()
+            w.writerows(rows.values())
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
+    return written
 
 
 def summarize(actions: list[Action]) -> str:

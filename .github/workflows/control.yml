@@ -31,7 +31,10 @@ on:
         type: string
         default: ""
       requested_by:
-        description: "Who asked (the dashboard fills in the signed-in email address)"
+        # The gateway sends the signed-in address. The repository is public, and a step's env and
+        # script are printed in its log, so no step reads this value: the run records only whether
+        # the request came from the dashboard.
+        description: "Who asked (filled in by the dashboard; never logged or committed)"
         type: string
         default: ""
 
@@ -49,7 +52,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
+      # The branch tip, not github.sha: a run that waited in the group, or a re-run, would otherwise
+      # build on the commit from before the earlier run's push, and its files would clash with it.
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+        with:
+          ref: ${{ github.ref_name }}
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5.6.0
         with:
           python-version: "3.12"
@@ -64,9 +71,9 @@ jobs:
         env:
           ACTION: ${{ inputs.action }}
           URL: ${{ inputs.url }}
-          REQUESTED_BY: ${{ inputs.requested_by }}
+          REQUESTED_FROM: ${{ inputs.requested_by != '' && 'the dashboard' || 'the Actions tab' }}
         run: |
-          echo "Requested by: ${REQUESTED_BY:-someone in the Actions tab}"
+          echo "Requested from: $REQUESTED_FROM"
           case "$ACTION" in
             rebuild-box|remove-box|undo-change|purge-page|resubmit-page)
               python -m ace check-url "$URL" ;;
@@ -79,7 +86,6 @@ jobs:
         env:
           ACTION: ${{ inputs.action }}
           URL: ${{ inputs.url }}
-          ACE_REQUESTED_BY: ${{ inputs.requested_by }}
           GH_TOKEN: ${{ github.token }}
           AMAZON_CREATORS_CREDENTIAL_ID: ${{ secrets.AMAZON_CREATORS_CREDENTIAL_ID }}
           AMAZON_CREATORS_CREDENTIAL_SECRET: ${{ secrets.AMAZON_CREATORS_CREDENTIAL_SECRET }}
@@ -184,7 +190,7 @@ jobs:
             ${{ env.RUN_REPORT }}
           retention-days: 90   # alerts.ARTIFACT_DAYS
 
-      # A critical push-failed:<workflow> issue naming the artifact (a remove-box or rebuild-box run
+      # A critical push-failed:<workflow>:<run id> issue naming the artifact (a remove-box or rebuild-box run
       # has already edited the live post). Named after this run from data/control-health.json. The
       # issue stays open until a person has restored the work. The weekly runs are read as the daily
       # pass reads them, so the schedule alert is judged the same way and not closed here.

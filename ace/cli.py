@@ -251,8 +251,16 @@ def cmd_refresh_boxes(cfg, args) -> None:
         raise SystemExit(f"refresh-boxes: {unknown} of {len(live_boxes)} boxes could not be checked")
 
 
+def requester_label(who: str | None) -> str:
+    """Who asked, as it may be written to the plan (committed to a public repository) and the log:
+    never an email address. The dashboard sends the signed-in person's; it becomes "the owner"."""
+    who = " ".join((who or "").split())
+    return "the owner" if not who or "@" in who else who
+
+
 def withdraw_in_plan(url: str, who: str, path: Path | None = None) -> dict:
     """Mark the page's reviewed-plan entry box:false + withdrawn:true; returns the new entry."""
+    who = requester_label(who)
     path = path or products.PLAN
     plan = json.loads(path.read_text()) if path.exists() else {}
     key = norm_url(url)
@@ -272,7 +280,7 @@ def cmd_withdraw(cfg, args) -> None:
     urls = _single_urls(cfg, args.url)
     if not urls:
         raise SystemExit("withdraw needs --url")
-    who = args.requested_by or os.environ.get("ACE_REQUESTED_BY") or "the owner"
+    who = requester_label(args.requested_by or os.environ.get("ACE_REQUESTED_BY"))
     picker = _picker(cfg, need_client=False)  # taking a box down needs no Amazon call
     reviewed = json.loads(products.PLAN.read_text()) if products.PLAN.exists() else {}
     for url in urls:
@@ -480,10 +488,18 @@ def cmd_alerts(cfg, args) -> None:
     push_failed = None
     if args.push_failed:
         workflow = ((h or {}).get("run") or {}).get("workflow") or os.environ.get("GITHUB_WORKFLOW", "run")
-        push_failed = alerts.push_failed_alert(workflow, args.push_failed, _env_run_url())
+        push_failed = alerts.push_failed_alert(workflow, args.push_failed, _env_run_url(), os.environ.get("GITHUB_RUN_ID", ""))
+    token, repo = os.environ.get("GITHUB_TOKEN", ""), os.environ.get("GITHUB_REPOSITORY") or cfg.repository
+    gh = alerts.GitHub(repo, token) if args.publish and token and repo else None
+    issues = None
+    if gh is not None:  # the push-failed alerts live in the open issues: the failed run could not push them
+        try:
+            issues = gh.open_issues()
+        except alerts.GitHubError as exc:
+            print(f"reading the open alert issues failed ({exc}): push-failed alerts carried over from {args.alerts_out}")
     found, checked = alerts.compute(cfg, h=h, last_run=health._read_json(Path("data/last-run.json")),
                                     last_refresh=health._read_json(Path("data/last-refresh.json")), runs=runs, previous=previous,
-                                    push_failed=push_failed)
+                                    push_failed=push_failed, open_issues=issues)
     hosts = alerts.hosts_for(cfg)
     found = [alerts.safe_alert(a, hosts) for a in found]
     alerts.write(found, checked, args.alerts_out)
@@ -491,12 +507,11 @@ def cmd_alerts(cfg, args) -> None:
     if not args.publish:
         print(f"alerts: {args.alerts_out}  (not published; add --publish)")
         return
-    token, repo = os.environ.get("GITHUB_TOKEN", ""), os.environ.get("GITHUB_REPOSITORY") or cfg.repository
-    if not token or not repo:
+    if gh is None:
         print("No GITHUB_TOKEN or repository: alerts not published")
         return
     try:
-        result = alerts.publish(found, checked, alerts.GitHub(repo, token), hosts, webhook=os.environ.get("ALERT_WEBHOOK_URL", ""))
+        result = alerts.publish(found, checked, gh, hosts, webhook=os.environ.get("ALERT_WEBHOOK_URL", ""), issues=issues)
     except alerts.GitHubError as exc:
         raise SystemExit(f"publishing alerts failed: {exc}")
     print(", ".join(f"{len(v)} {k}" for k, v in result.items()))
@@ -517,7 +532,7 @@ def _ci_alert_flags(choices) -> None:
     a.add_argument("--health-in", type=Path, default=Path("data/health.json"))
     a.add_argument("--alerts-out", type=Path, default=Path("data/alerts.json"))
     a.add_argument("--push-failed", metavar="ARTIFACT", help="alerts: the run's push failed; its work is kept as this "
-                   "workflow artifact (adds a critical push-failed:<workflow> alert)")
+                   "workflow artifact (adds a critical push-failed:<workflow>:<run id> alert)")
 
 
 def cmd_rollback(cfg, args) -> None:
@@ -678,6 +693,14 @@ def cmd_purge(cfg, args) -> None:
         raise SystemExit(f"purge: {sum(len(a['urls']) for a in alerts)} URL(s) still stale")
 
 
+def _with_attempt(run: str) -> str:
+    """The purge-queue run id for this attempt. A re-run ("Re-run jobs") keeps GITHUB_RUN_ID, so its
+    saves would look like re-queued copies of attempt 1's (same run and expect) and never be purged."""
+    import os
+    attempt = os.environ.get("GITHUB_RUN_ATTEMPT", "")
+    return f"{run}-attempt{attempt}" if run and attempt.isdigit() and int(attempt) > 1 else run
+
+
 def cmd_purge_queue(cfg, args) -> None:
     """Queue pages for the gateway Worker's purge (data/purge-queue.json): every live_stale_cache or
     live_unverified save in --from-log, and each --url (what to expect from the box registry)."""
@@ -686,14 +709,14 @@ def cmd_purge_queue(cfg, args) -> None:
     if args.from_log:
         if not args.from_log.exists():
             print(f"purge-queue: no fix log at {args.from_log} (nothing was saved)")
-        new += purgequeue.from_log(cfg, args.from_log, run=args.run or "")
+        new += purgequeue.from_log(cfg, args.from_log, run=_with_attempt(args.run or args.from_log.parent.name))
     urls = _single_urls(cfg, args.url)
     registry = products.load_registry() if urls else {}
     for url in urls:
         rec = registry.get(url)
         expect = args.expect if args.expect is not None else (
             "" if rec is None else ("!" if rec.get("removed_by_editor") or rec.get("withdrawn_by_plan") else "") + purgequeue.MARKER)
-        new.append(purgequeue.entry(cfg, url, expect, args.run or args.out.name))
+        new.append(purgequeue.entry(cfg, url, expect, _with_attempt(args.run or args.out.name)))
     added = purgequeue.add(new, args.queue)
     for e in added:
         print(f"queued {e['url']}" + (f" (expect {e['expect']})" if e["expect"] else ""))

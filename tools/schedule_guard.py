@@ -5,7 +5,9 @@ GitHub starts scheduled workflows late, sometimes by many hours. The gateway Wor
 (infra/gateway/worker.js, runStarter) starts a catch-up run when a schedule slot passes without a run,
 and GitHub's own run of that slot may still arrive afterwards. That late run skips its work when
 another run of the same workflow was created between the slot and this run and did not fail or get
-cancelled: the work of that slot is done (or being done) already.
+cancelled: the work of that slot is done (or being done) already. Only a scheduled run or a catch-up run
+(its run-name ends in "(catch-up)") counts: a manual run may leave fixes and submissions off
+(weekly-audit's apply_fixes and submit inputs), so it never stands in for the slot.
 
     python3 tools/schedule_guard.py --workflow .github/workflows/daily-boxes.yml \
         --runs runs.json --run-id "$GITHUB_RUN_ID"
@@ -23,6 +25,11 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 DONE = (None, "success")   # still running, or finished well: the slot's work is covered
+
+
+def covers_slot(run: dict) -> bool:
+    """A scheduled run or a gateway catch-up run does a slot's full work; a manual run may not."""
+    return run.get("event") == "schedule" or "(catch-up)" in str(run.get("display_title") or "")
 
 
 def cron_of(workflow_text: str) -> str:
@@ -59,7 +66,8 @@ def should_skip(cron: str, runs: list[dict], run_id) -> bool:
         return False
     for r in runs:
         when = _time(r.get("created_at"))
-        if str(r.get("id")) != str(run_id) and when and slot <= when < mine and r.get("conclusion") in DONE:
+        if str(r.get("id")) != str(run_id) and when and slot <= when < mine and r.get("conclusion") in DONE \
+                and covers_slot(r):
             return True
     return False
 

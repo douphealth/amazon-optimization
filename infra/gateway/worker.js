@@ -202,7 +202,7 @@ async function action(request, env, identity, now) {
   try {
     r = await github(env, `/repos/${env.GITHUB_REPO}/actions/workflows/control.yml/dispatches`, {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ref: env.GITHUB_BRANCH || "main", inputs: { action: name, url: url || "", requested_by: identity.email } }),
+      body: JSON.stringify({ ref: env.GITHUB_BRANCH || "main", inputs: { action: name, url: url || "", requested_by: "dashboard" } }),   // never the email: Actions logs are public
     });
   } catch { return fail(502, "GitHub could not be reached. Nothing was started; try again in a minute."); }
   if (r.status !== 204 && r.status !== 200) return fail(502, githubProblem(r.status));
@@ -347,7 +347,9 @@ export async function runPurge(env, { now = Date.now(), sleep = ms => new Promis
 // which lets Amazon product data get older than a day. Every 10 minutes the gateway checks each
 // schedule's latest slot: when no run of that workflow has been created within START_GRACE_MS of it,
 // it starts one (workflow_dispatch with catch_up=true), once per slot. The workflow's guard job then
-// skips GitHub's own late run of that slot, so the work is done once.
+// skips GitHub's own late run of that slot, so the work is done once. All writing workflows share the
+// wordpress-writes concurrency group, where a newly queued run cancels the pending one, so a started or
+// queued run is looked at again on later ticks and a cancelled catch-up is dispatched again (START_TRIES).
 export const SCHEDULES = [
   { file: "daily-boxes.yml", cron: "41 3 * * *" },   // must match the workflow's schedule (tested)
   { file: "weekly-audit.yml", cron: "17 5 * * 1" },
@@ -368,6 +370,13 @@ export function lastSlot(cron, now) {
   return null;
 }
 
+// A run that does a slot's whole work: GitHub's scheduled run or a catch-up run (its run-name says so,
+// as tools/schedule_guard.py reads it). A manual run may leave fixes and submissions off, so it never
+// stands in for the slot.
+export function coversSlot(r) {
+  return r.event === "schedule" || String(r.display_title || "").includes("(catch-up)");
+}
+
 export async function runStarter(env, { now = Date.now() } = {}) {
   const started = [];
   if (!env.GITHUB_TOKEN || !env.GITHUB_REPO) return started;
@@ -377,26 +386,32 @@ export async function runStarter(env, { now = Date.now() } = {}) {
       if (slot === null || now - slot < START_GRACE_MS || now - slot > START_WINDOW_MS) continue;
       const iso = new Date(slot).toISOString(), key = `start:${s.file}`;
       const seen = (await kvGet(env, key)) || {};
-      if (seen.slot === iso && (seen.done || (seen.tries | 0) >= START_TRIES)) continue;
-      const tries = seen.slot === iso ? (seen.tries | 0) + 1 : 1;
+      const prev = seen.slot === iso ? seen : {}, tries = prev.tries | 0;
+      if (prev.done === "ran" || tries >= START_TRIES) continue;
       const ttl = 8 * 86400;
       const list = await github(env, `/repos/${env.GITHUB_REPO}/actions/workflows/${s.file}/runs?per_page=10`);
-      if (!list.ok) { await kvPut(env, key, { slot: iso, tries }, ttl); continue; }
-      const runs = (await list.json()).workflow_runs || [];
-      if (runs.some(r => Date.parse(r.created_at) >= slot && r.conclusion !== "cancelled")) {
-        await kvPut(env, key, { slot: iso, done: "ran" }, ttl);   // GitHub started it (or a person did)
+      if (!list.ok) { if (!prev.done) await kvPut(env, key, { slot: iso, tries: tries + 1 }, ttl); continue; }
+      const runs = ((await list.json()).workflow_runs || []).filter(r => Date.parse(r.created_at) >= slot && coversSlot(r));
+      const live = runs.filter(r => r.conclusion !== "cancelled");
+      if (live.some(r => r.conclusion)) {
+        await kvPut(env, key, { slot: iso, done: "ran" }, ttl);   // GitHub ran it (or the catch-up did)
         continue;
       }
+      if (live.length) continue;   // queued or running: it can still be cancelled, so look again next tick
+      // the catch-up is not listed yet (only a run created since the dispatch can be it; a minute for clock skew)
+      const since = Date.parse(prev.at) - 60000 || slot;
+      if (prev.done === "started" && !runs.some(r => Date.parse(r.created_at) >= since)) continue;
+      // nothing ran the slot, or every run of it was cancelled: (re)start it
       const d = await github(env, `/repos/${env.GITHUB_REPO}/actions/workflows/${s.file}/dispatches`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ref: "main", inputs: { catch_up: "true" } }),
       });
       if (d.status === 204) {
         const at = new Date(now).toISOString();
-        await kvPut(env, key, { slot: iso, done: "started", at }, ttl);
+        await kvPut(env, key, { slot: iso, done: "started", at, tries: tries + 1 }, ttl);
         await kvPut(env, "start:last", { workflow: s.file, slot: iso, started: at });
         started.push(s.file);
       } else {
-        await kvPut(env, key, { slot: iso, tries }, ttl);
+        await kvPut(env, key, { ...prev, slot: iso, tries: tries + 1 }, ttl);
       }
     } catch { /* GitHub unreachable: the next run tries again (START_TRIES per slot) */ }
   }
@@ -429,8 +444,15 @@ export default {
     }
     if (request.method !== "GET" && request.method !== "HEAD") return text(405, "This dashboard is read-only.");
 
+    // Never resolve the path against the dashboard's address: "//evil.example/x" (or "/\\evil.example/x",
+    // which the URL parser turns into it) would name another host, and the password would go there.
     const origin = new URL(env.ORIGIN);
-    const target = new URL(url.pathname + url.search, origin);
+    if (url.pathname.startsWith("//") || url.pathname.includes("\\")) return text(400, "This address is not on the dashboard.");
+    const target = new URL(origin.href);
+    target.pathname = url.pathname;
+    target.search = url.search;
+    target.hash = "";
+    if (target.origin !== origin.origin) return text(400, "This address is not on the dashboard.");
     const upstream = await fetch(target, {
       method: request.method,
       headers: { Authorization: basicAuth("gateway", env.DASHBOARD_PASSWORD), Accept: request.headers.get("Accept") || "*/*" },

@@ -103,6 +103,9 @@ def main(argv: list[str] | None = None) -> int:
     except ValueError as exc:  # not JSON (e.g. conflict markers): let git report a conflict
         print(f"registry merge: {exc}", file=sys.stderr)
         return 1
+    if base and (not ours or not theirs):  # an emptied side is a broken write, never "every box removed"
+        print("registry merge: one side is empty while the base is not; leaving it to git as a conflict", file=sys.stderr)
+        return 1
     out_path.write_text(dumps(merge(base, ours, theirs)), encoding="utf-8")
     return 0
 

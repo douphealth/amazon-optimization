@@ -83,6 +83,23 @@ for (const pw of ["p\u00e4ss\u00a3", "\u20ac-\u5bc6\u7801"]) {
 }
 assert.equal(mod.basicAuth("gateway", "pw"), "Basic " + btoa("gateway:pw"), "an ASCII password is encoded as before");
 
+// A path that reads as another host ("//host/..." or "/\\host/...") is refused: the gateway never fetches
+// (and never sends the password to) anything but ORIGIN.
+{
+  const offsite = [], saved = outside, n = upstream.length;
+  outside = async (u) => { offsite.push(u); return new Response("<script>evil</script>", { headers: { "Content-Type": "text/html" } }); };
+  for (const p of ["//evil.example/x", "/\\evil.example/x", "//evil.example", "///evil.example/x", "//evil.example:443/x?y=1"]) {
+    r = await call(p, signed);
+    assert.equal(r.status, 400, p);
+  }
+  assert.deepEqual(offsite, [], "no request left for another host");
+  assert.equal(upstream.length, n, "nothing fetched for an off-site path");
+  r = await call("/a//b.json", signed);
+  assert.equal(r.status, 200, "a double slash later in the path stays on the dashboard");
+  assert.equal(upstream.at(-1).url, "https://dash.pages.dev/a//b.json");
+  outside = saved;
+}
+
 // Refused before the dashboard is ever asked.
 const before = upstream.length;
 const refusals = [
@@ -100,7 +117,7 @@ const refusals = [
 for (const [name, res, status] of refusals) assert.equal(res.status, status, name);
 assert.equal(upstream.length, before, "a refused request reached the dashboard");
 
-console.log(`gateway: ${refusals.length + 6} checks passed`);
+console.log(`gateway: ${refusals.length + 7} checks passed`);
 
 
 // ---------------------------------------------------------------- the remote control (/api) and the scheduled purge
@@ -220,7 +237,8 @@ res = await post({ action: "rebuild-box", url: "https://www.example.com/best-tro
 eq(res.status, 202, "an allowed action is accepted");
 body = await noSecrets(res, "action");
 eq(body, { ok: true, queued: "rebuild-box", url: "https://www.example.com/best-trowels/", runs_url: "https://github.com/o/r/actions/workflows/control.yml" }, "the contract's answer");
-eq(github.dispatches.at(-1), { ref: "main", inputs: { action: "rebuild-box", url: "https://www.example.com/best-trowels/", requested_by: "owner@example.com" } }, "control.yml is dispatched with the person's email");
+eq(github.dispatches.at(-1), { ref: "main", inputs: { action: "rebuild-box", url: "https://www.example.com/best-trowels/", requested_by: "dashboard" } }, "control.yml is dispatched without the person's email");
+ok(!JSON.stringify(github.dispatches).includes("owner@example.com"), "no email in any dispatch");
 ok(github.calls.at(-1).auth === "Bearer ghs_SECRET_token_value" && github.calls.at(-1).method === "POST", "dispatched with the GitHub token");
 res = await post({ action: "run-weekly", url: "https://evil.example/" });
 body = await res.json();
@@ -423,8 +441,11 @@ await waited;
   eq(body.catch_up, { workflow: "daily-boxes.yml", slot: "2026-12-01T03:41:00.000Z", started: "2026-12-01T04:45:00.000Z" }, "/api/status shows the catch-up");
 
   // Monday 06:30: GitHub started the weekly audit itself (and the refresh); nothing is started
-  github.wfRuns = { "weekly-audit": [{ created_at: "2026-12-07T05:40:00Z", conclusion: null }], "daily-boxes": [{ created_at: "2026-12-07T03:50:00Z", conclusion: "success" }] };
+  github.wfRuns = { "weekly-audit": [{ created_at: "2026-12-07T05:40:00Z", conclusion: null, event: "schedule" }], "daily-boxes": [{ created_at: "2026-12-07T03:50:00Z", conclusion: "success", event: "schedule" }] };
   eq(await mod.runStarter(e, { now: at("2026-12-07T06:30:00Z") }), [], "runs GitHub started are left alone");
+  eq(kv.store.get("start:weekly-audit.yml"), undefined, "a run still queued or running is looked at again (it can be cancelled)");
+  github.wfRuns["weekly-audit"][0].conclusion = "success";
+  eq(await mod.runStarter(e, { now: at("2026-12-07T06:40:00Z") }), [], "a finished run is left alone");
   eq(JSON.parse(kv.store.get("start:weekly-audit.yml")).done, "ran", "the slot is marked as run");
   // a cancelled run does not count; a refused dispatch is retried START_TRIES times, then left
   const kv2 = fakeKV(), e2 = { ...apiEnv, ACE_KV: kv2 };
@@ -439,6 +460,42 @@ await waited;
   eq(await mod.runStarter({ ...apiEnv, ACE_KV: fakeKV() }, { now: at("2026-12-09T05:00:00Z") }), [], "listing failure starts nothing");
   eq(github.wfDispatches.length, 0, "no dispatch without a run list");
   github.wfRunsStatus = 200;
+  // A manual run (a weekly preview with fixes and submits off) does not stand in for the slot: the catch-up starts
+  github.wfRuns = { "daily-boxes": [{ created_at: "2026-12-14T03:50:00Z", conclusion: "success", event: "schedule" }], "weekly-audit": [{ created_at: "2026-12-14T05:40:00Z", conclusion: "success", event: "workflow_dispatch", display_title: "Weekly commission audit" }] };
+  github.wfDispatches = [];
+  const kv3 = fakeKV(), e3 = { ...apiEnv, ACE_KV: kv3 };
+  eq(await mod.runStarter(e3, { now: at("2026-12-14T06:20:00Z") }), ["weekly-audit.yml"], "a manual preview run does not cover the slot");
+  ok(mod.coversSlot({ event: "workflow_dispatch", display_title: "Weekly commission audit (catch-up)" }) && mod.coversSlot({ event: "schedule" }), "catch-up and scheduled runs cover a slot");
+  // The catch-up is cancelled while pending in the wordpress-writes group: it is dispatched again, at most START_TRIES times
+  const wk = github.wfRuns["weekly-audit"];
+  wk.push({ created_at: "2026-12-14T06:20:05Z", conclusion: null, event: "workflow_dispatch", display_title: "Weekly commission audit (catch-up)" });
+  eq(await mod.runStarter(e3, { now: at("2026-12-14T06:30:00Z") }), [], "a pending catch-up is waited on");
+  eq(JSON.parse(kv3.store.get("start:weekly-audit.yml")).done, "started", "still started, not marked as run");
+  wk.at(-1).conclusion = "cancelled";
+  eq(await mod.runStarter(e3, { now: at("2026-12-14T06:40:00Z") }), ["weekly-audit.yml"], "a cancelled catch-up is dispatched again");
+  eq(github.wfDispatches.length, 2, "second dispatch");
+  for (let i = 0; i < 4; i++) {
+    wk.push({ created_at: new Date(at("2026-12-14T06:40:05Z") + i * 600000).toISOString(), conclusion: "cancelled", event: "workflow_dispatch", display_title: "Weekly commission audit (catch-up)" });
+    await mod.runStarter(e3, { now: at("2026-12-14T06:50:00Z") + i * 600000 });
+  }
+  eq(github.wfDispatches.length, mod.START_TRIES, "re-dispatch is bounded by START_TRIES per slot");
+  // ... and a catch-up that finished is never dispatched again
+  const kv4 = fakeKV(), e4 = { ...apiEnv, ACE_KV: kv4 };
+  github.wfRuns = { "daily-boxes": [{ created_at: "2026-12-14T03:50:00Z", conclusion: "success", event: "schedule" }], "weekly-audit": [] }; github.wfDispatches = [];
+  eq(await mod.runStarter(e4, { now: at("2026-12-14T06:20:00Z") }), ["weekly-audit.yml"], "started");
+  eq(await mod.runStarter(e4, { now: at("2026-12-14T06:30:00Z") }), [], "not listed yet: no second dispatch");
+  github.wfRuns["weekly-audit"].push({ created_at: "2026-12-14T06:20:05Z", conclusion: "success", event: "workflow_dispatch", display_title: "Weekly commission audit (catch-up)" });
+  eq(await mod.runStarter(e4, { now: at("2026-12-14T06:40:00Z") }), [], "a finished catch-up is left alone");
+  eq(JSON.parse(kv4.store.get("start:weekly-audit.yml")).done, "ran", "marked as run");
+  eq(github.wfDispatches.length, 1, "dispatched once");
+  // GitHub's own run was cancelled, so a catch-up is started; until the catch-up is listed, the old
+  // cancelled run does not make it look cancelled too (no second dispatch)
+  const kv5 = fakeKV(), e5 = { ...apiEnv, ACE_KV: kv5 };
+  github.wfRuns = { "daily-boxes": [{ created_at: "2026-12-14T03:50:00Z", conclusion: "success", event: "schedule" }], "weekly-audit": [{ created_at: "2026-12-14T05:40:00Z", conclusion: "cancelled", event: "schedule" }] }; github.wfDispatches = [];
+  eq(await mod.runStarter(e5, { now: at("2026-12-14T06:20:00Z") }), ["weekly-audit.yml"], "a cancelled scheduled run gets a catch-up");
+  eq(await mod.runStarter(e5, { now: at("2026-12-14T06:30:00Z") }), [], "the catch-up is not listed yet: no second dispatch");
+  eq(github.wfDispatches.length, 1, "dispatched once despite the older cancelled run");
+  github.wfRuns = {}; github.wfDispatches = [];
   // without GitHub access the gateway never calls GitHub for this
   const before = github.calls.length;
   eq(await mod.runStarter({ ...apiEnv, GITHUB_TOKEN: "" }, { now: at("2026-12-09T05:00:00Z") }), [], "no token, no catch-up");

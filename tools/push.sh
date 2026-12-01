@@ -11,8 +11,11 @@
 #      `python -m ace.saves merge`), and the append-only data/edits.csv keeps both sides' rows
 #      (git's built-in union merge), data/purge-queue.json by URL ("ace-purge-queue",
 #      `python -m ace.purgequeue merge`), data/affiliates/skip.json (affiliate opt-outs) by page and
-#      program (`python -m ace.affiliates merge`). Files every run regenerates (run records, health,
-#      alerts, pull status, data/affiliates/inventory.json) keep this run's version.
+#      program (`python -m ace.affiliates merge`), data/alerts.json by alert key (`python -m
+#      ace.alerts merge`: this run's alerts within the scopes it checked, the branch's elsewhere, so
+#      the other workflow's alerts are not dropped), and a report's fix-log.csv by page URL (a saved
+#      status is never replaced by a later "nothing to do"). Files every run regenerates (run
+#      records, health, pull status, data/affiliates/inventory.json) keep this run's version.
 #      data/affiliates/programs.yaml is only edited by hand (runs never write it). Any other conflict
 #      stops the attempt;
 #   3. pushes; on failure waits (5 s, 10 s, 20 s, ...) and tries again from step 2;
@@ -64,6 +67,54 @@ if ! git diff --cached --quiet; then
   git commit -q -m "$message" || { echo "push.sh: commit failed" >&2; exit 1; }
 fi
 
+# data/alerts.json: the branch's alerts outside the scopes this run checked, this run's within them.
+# Returns 1 (and the caller keeps this run's copy, as for the other regenerated files) if it fails.
+merge_alerts() {
+  local f=$1 a
+  a=$(mktemp -d)
+  git show ":2:$f" >"$a/upstream" 2>/dev/null || : >"$a/upstream"
+  git show ":3:$f" >"$a/mine" 2>/dev/null || : >"$a/mine"
+  if ! "$python_bin" -m ace.alerts merge /dev/null "$a/upstream" "$a/mine"; then
+    rm -rf "$a"
+    return 1
+  fi
+  cp "$a/upstream" "$f"
+  rm -rf "$a"
+}
+
+# reports/<run>/fix-log.csv written by two attempts of a run (or two runs on one day): every page of
+# both, this run's row winning unless the branch saved the page and this run did not (as write_log).
+merge_fix_log() {
+  local f=$1 l
+  l=$(mktemp -d)
+  git show ":2:$f" >"$l/upstream" 2>/dev/null || : >"$l/upstream"
+  git show ":3:$f" >"$l/mine" 2>/dev/null || : >"$l/mine"
+  if ! "$python_bin" - "$l/upstream" "$l/mine" "$f" <<'PY'
+import csv, sys
+from ace.verification import SAVED
+def read(path):
+    with open(path, newline="") as fh:
+        r = csv.DictReader(fh)
+        return list(r.fieldnames or []), {row["url"]: row for row in r}
+up_fields, rows = read(sys.argv[1])
+my_fields, mine = read(sys.argv[2])
+for url, row in mine.items():
+    old = rows.get(url)
+    if not (old and old.get("status") in SAVED and row.get("status") != "fixed"):
+        rows[url] = row
+fields = my_fields or up_fields
+with open(sys.argv[3], "w", newline="") as fh:
+    w = csv.DictWriter(fh, fieldnames=fields, extrasaction="ignore")
+    w.writeheader()
+    w.writerows(rows.values())
+PY
+  then
+    rm -rf "$l"
+    return 1
+  fi
+  rm -rf "$l"
+}
+
 # Resolve the conflicts of the rebase step that just stopped. Returns 1 if one cannot be resolved.
 resolve() {
   local f conflicted
@@ -106,6 +157,11 @@ resolve() {
         return 1
       fi
       rm -rf "$tmp"
+      git add -- "$f"
+    elif [ "$f" = "data/alerts.json" ] && merge_alerts "$f"; then
+      git add -- "$f"
+    elif [[ "$f" == reports/*/fix-log.csv ]]; then
+      merge_fix_log "$f" || return 1
       git add -- "$f"
     elif [[ " $regenerated " == *" $f "* ]]; then
       # During a rebase "theirs" is the commit being replayed, i.e. this run's version.

@@ -116,7 +116,11 @@ def rollback(
     if not apply:
         result.status = "would_restore"
         return result
-    stored = wp.save(post["kind"], post["id"], restored)
+    try:
+        stored = wp.save(post["kind"], post["id"], restored)
+    except Exception as exc:  # a timeout or 5xx can still have applied: re-read before calling it failed
+        from .fixer import _stored_despite
+        stored = _stored_despite(wp, post, url, restored, exc)
     if saves.fingerprint(stored) == saves.fingerprint(post["raw"]):
         result.status = "save_had_no_effect"
         return result

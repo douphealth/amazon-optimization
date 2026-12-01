@@ -139,7 +139,7 @@ def _site_block(cfg: Config, rows: list[Row], sitemaps: dict[str, dict[str, list
         has_gsc = site.domain in gsc_meta
         lines.append(
             f"| {site.name} | {len(rs)} | {len(ok)} | {len(with_links)} | "
-            f"{sum(len(r.page.links) for r in ok)} | {_pct(median(depths)) if depths else 'n/a'} | "
+            f"{sum(len(r.page.content_links) for r in ok)} | {_pct(median(depths)) if depths else 'n/a'} | "
             f"{len(gsc_rows) if has_gsc else 'no data'} | "
             f"{int(sum(r.gsc.clicks for r in gsc_rows)) if has_gsc else 'no data'} | "
             f"{int(sum(r.bing.clicks for r in rs if r.bing)) if any(r.bing for r in rs) else 'no data'} | "

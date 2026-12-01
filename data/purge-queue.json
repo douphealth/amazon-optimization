@@ -415,12 +415,6 @@
    "run": "affiliates-2026-11-30"
   },
   {
-   "url": "https://gearuptofit.com/health/supplements/ranking-the-best-pills-to-lose-belly-fat/",
-   "expect": "",
-   "saved": "2026-12-01T11:11:55Z",
-   "run": "2026-12-01"
-  },
-  {
    "url": "https://frenchyfab.com/crate-training-french-bulldog-guide/",
    "expect": "data-asins=\"B000QFT1RC,B09SHZ791K,B07RHJWSGX\"",
    "saved": "2026-12-01T13:14:32Z",
@@ -593,6 +587,84 @@
    "expect": "data-asins=\"1984818325,0143126563,0735211299\"",
    "saved": "2026-12-01T13:14:32Z",
    "run": "refresh-2026-12-01-46653499795"
+  },
+  {
+   "url": "https://gearuptofit.com/review/garmin-venu-2-plus-review/",
+   "expect": "data-ace-box",
+   "saved": "2026-12-01T21:19:23Z",
+   "run": "2026-12-01-46744846816"
+  },
+  {
+   "url": "https://gearuptofit.com/review/garmin-instinct-3-vs-fenix-8/",
+   "expect": "data-ace-box",
+   "saved": "2026-12-01T21:19:23Z",
+   "run": "2026-12-01-46744846816"
+  },
+  {
+   "url": "https://gearuptofit.com/review/garmin-venu-sq-2/",
+   "expect": "data-ace-box",
+   "saved": "2026-12-01T21:19:23Z",
+   "run": "2026-12-01-46744846816"
+  },
+  {
+   "url": "https://gearuptofit.com/health/supplements/ranking-the-best-over-the-counter-weight-loss-pills/",
+   "expect": "data-ace-box",
+   "saved": "2026-12-01T21:19:23Z",
+   "run": "2026-12-01-46744846816"
+  },
+  {
+   "url": "https://gearuptofit.com/weight-loss/best-waist-trainer-for-weight-loss/",
+   "expect": "data-ace-box",
+   "saved": "2026-12-01T21:19:23Z",
+   "run": "2026-12-01-46744846816"
+  },
+  {
+   "url": "https://gearuptofit.com/review/best-massage-guns-for-muscle-recovery/",
+   "expect": "data-ace-box",
+   "saved": "2026-12-01T21:19:23Z",
+   "run": "2026-12-01-46744846816"
+  },
+  {
+   "url": "https://gearuptofit.com/review/garmin-fenix-8/",
+   "expect": "data-asins=\"B0DD5PTPT8\"",
+   "saved": "2026-12-01T21:19:23Z",
+   "run": "2026-12-01-46744846816"
+  },
+  {
+   "url": "https://gearuptofit.com/health/supplements/ranking-the-best-pills-to-lose-belly-fat/",
+   "expect": "",
+   "saved": "2026-12-01T21:19:23Z",
+   "run": "2026-12-01-46744846816"
+  },
+  {
+   "url": "https://mysticaldigits.com/moon-sign-compatibility/",
+   "expect": "data-ace-box",
+   "saved": "2026-12-01T21:19:23Z",
+   "run": "2026-12-01-46744846816"
+  },
+  {
+   "url": "https://mysticaldigits.com/numerology-house-number-51-meaning/",
+   "expect": "data-ace-box",
+   "saved": "2026-12-01T21:19:23Z",
+   "run": "2026-12-01-46744846816"
+  },
+  {
+   "url": "https://mysticaldigits.com/the-numerology-of-tarot-cards-how-can-tarot-cards-reveal-our-future/",
+   "expect": "data-ace-box",
+   "saved": "2026-12-01T21:19:23Z",
+   "run": "2026-12-01-46744846816"
+  },
+  {
+   "url": "https://mysticaldigits.com/angel-number-111-meaning-in-love-twin-flames-career/",
+   "expect": "data-ace-box",
+   "saved": "2026-12-01T21:19:23Z",
+   "run": "2026-12-01-46744846816"
+  },
+  {
+   "url": "https://mysticaldigits.com/angel-number-222-meaning-in-love-twin-flames-career/",
+   "expect": "data-ace-box",
+   "saved": "2026-12-01T21:19:23Z",
+   "run": "2026-12-01-46744846816"
   }
  ]
 }

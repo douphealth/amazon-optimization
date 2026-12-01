@@ -4,31 +4,30 @@
 
 | Site | Pages crawled | Loaded OK | Pages with Amazon links | Amazon links | Typical first-link depth | Pages Google showed | Google clicks | Bing clicks (pages) | In Google's index |
 |---|---|---|---|---|---|---|---|---|---|
-| GearUpToFit | 582 | 581 | 406 | 3002 | 4% | 1 | 2 | 398 | 1 of 561 inspected |
+| GearUpToFit | 584 | 583 | 407 | 2964 | 4% | 1 | 2 | 398 | 1 of 561 inspected |
 | Plantastic Haven | 161 | 161 | 137 | 1346 | 3% | 138 | 163 | 13 | 152 of 161 inspected |
 | Mice Gone Guide | 48 | 48 | 36 | 267 | 2% | 31 | 1 | 241 | 27 of 48 inspected |
 | GearUpToGrow | 111 | 109 | 48 | 301 | 4% | 38 | 6 | 1 | 38 of 109 inspected |
-| Affiliate Marketing for Success | 120 | 120 | 3 | 9 | 3% | 1 | 3 | 26 | 1 of 120 inspected |
-| FrenchyFab | 161 | 161 | 91 | 543 | 2% | 32 | 0 | 84 | 32 of 161 inspected |
-| Mystical Digits | 474 | 474 | 332 | 793 | 3% | 48 | 1 | 4 | 47 of 474 inspected |
+| Affiliate Marketing for Success | 120 | 120 | 3 | 6 | 3% | 1 | 3 | 26 | 1 of 120 inspected |
+| FrenchyFab | 161 | 161 | 91 | 536 | 2% | 32 | 0 | 84 | 32 of 161 inspected |
+| Mystical Digits | 474 | 474 | 397 | 958 | 3% | 48 | 1 | 4 | 47 of 474 inspected |
 | Outdoor Misting | 21 | 21 | 1 | 1 | 98% | 9 | 13 | 1 | 7 of 21 inspected |
 | Efficient GPT Prompts | 492 | 492 | 45 | 161 | 6% | 47 | 9 | 35 | 66 of 491 inspected |
 
 ### GearUpToFit (gearuptofit.com)
-- Tracking IDs in use: `papalex-gutf-20` (2917 links), `papalex-20` (69 links)
+- Tracking IDs in use: `papalex-gutf-20` (2899 links), `papalex-20` (73 links)
 - 535 pages: Native Shopping Ads widget with a tracking ID that is not this site's (or none)
 - 201 pages: has search demand (visits, Amazon clicks or 20+ Bing impressions) but is not in Google's index
-- 175 pages: no Amazon link in the article
-- 36 pages: uses a tracking ID that is not this site's (clicks cannot be attributed to it)
+- 176 pages: no Amazon link in the article
+- 38 pages: uses a tracking ID that is not this site's (clicks cannot be attributed to it)
 - 26 pages: Bing shows it but few people click (title/description)
 - 7 pages: produces Amazon clicks but is set to noindex, so search engines will drop it
 - 6 pages: first Amazon link is 30-50% down
 - 5 pages: amzn.to short link (tag cannot be checked)
 - 5 pages: amzn.to short link whose tracking ID is not this site's
 - 5 pages: no meta description
-- 3 pages: first Amazon link is in the bottom half
+- 4 pages: first Amazon link is in the bottom half
 - 2 pages: only Amazon search links, no product links
-- 1 pages: affiliate link (another program or network) without rel=sponsored
 - 1 sitemap URLs returned 404
 - OneLink is not set up. No page loads the OneLink script (Amazon's onejs loader with an adInstanceId), so visitors from outside the US land on amazon.com. 535 pages load the Native Shopping Ads widget, which is not OneLink. Join the regional programs (Associates Central > Tools > OneLink), add the script to the render-time snippet and record the ad instance and regional tags under `onelink:` in sites.yaml.
 
@@ -63,12 +62,12 @@
 - Tracking IDs in use: `papalex-amfs-20` (9 links)
 - 117 pages: no Amazon link in the article
 - 3 pages: has search demand (visits, Amazon clicks or 20+ Bing impressions) but is not in Google's index
-- 2 pages: no meta description
 - 2 pages: names one of the owner's affiliate programs without linking it
+- 2 pages: no meta description
 - OneLink is not set up. No page loads the OneLink script (Amazon's onejs loader with an adInstanceId), so visitors from outside the US land on amazon.com. Join the regional programs (Associates Central > Tools > OneLink), add the script to the render-time snippet and record the ad instance and regional tags under `onelink:` in sites.yaml.
 
 ### FrenchyFab (frenchyfab.com)
-- Tracking IDs in use: `papalex-ff-20` (543 links)
+- Tracking IDs in use: `papalex-ff-20` (541 links)
 - 70 pages: no Amazon link in the article
 - 57 pages: has search demand (visits, Amazon clicks or 20+ Bing impressions) but is not in Google's index
 - 9 pages: Bing shows it but few people click (title/description)
@@ -76,15 +75,14 @@
 - OneLink is not set up. No page loads the OneLink script (Amazon's onejs loader with an adInstanceId), so visitors from outside the US land on amazon.com. 3 pages load the Native Shopping Ads widget, which is not OneLink. Join the regional programs (Associates Central > Tools > OneLink), add the script to the render-time snippet and record the ad instance and regional tags under `onelink:` in sites.yaml.
 
 ### Mystical Digits (mysticaldigits.com)
-- Tracking IDs in use: `papalex-md-20` (791 links), `papalex-20` (2 links)
-- 142 pages: no Amazon link in the article
+- Tracking IDs in use: `papalex-md-20` (955 links), `papalex-20` (3 links)
+- 77 pages: no Amazon link in the article
 - 8 pages: has search demand (visits, Amazon clicks or 20+ Bing impressions) but is not in Google's index
 - 4 pages: first Amazon link is 30-50% down
 - 3 pages: Bing shows it but few people click (title/description)
-- 2 pages: only Amazon search links, no product links
 - 2 pages: no meta description
-- 1 pages: uses a tracking ID that is not this site's (clicks cannot be attributed to it)
 - 1 pages: first Amazon link is in the bottom half
+- 1 pages: uses a tracking ID that is not this site's (clicks cannot be attributed to it)
 - OneLink is not set up. No page loads the OneLink script (Amazon's onejs loader with an adInstanceId), so visitors from outside the US land on amazon.com. Join the regional programs (Associates Central > Tools > OneLink), add the script to the render-time snippet and record the ad instance and regional tags under `onelink:` in sites.yaml.
 
 ### Outdoor Misting (outdoormisting.com)
@@ -111,9 +109,17 @@
 
 | Site | Check | Before | Now | Change |
 |---|---|---|---|---|
-| gearuptofit.com | shares half or more of its text with another page on the site | 34 | 32 | -2 |
-| affiliatemarketingforsuccess.com | shares half or more of its text with another page on the site | 12 | 9 | -3 |
-| mysticaldigits.com | no Amazon link in the article | 144 | 142 | -2 |
+| gearuptofit.com | no Amazon link in the article | 175 | 176 | +1 |
+| gearuptofit.com | first Amazon link is in the bottom half | 3 | 4 | +1 |
+| gearuptofit.com | uses a tracking ID that is not this site's (clicks cannot be attributed to it) | 36 | 38 | +2 |
+| affiliatemarketingforsuccess.com | shares half or more of its text with another page on the site | 12 | 10 | -2 |
+| mysticaldigits.com | no Amazon link in the article | 144 | 77 | -67 |
+| mysticaldigits.com | only Amazon search links, no product links | 2 | 0 | -2 |
+| mysticaldigits.com | under 300 words of article text | 9 | 10 | +1 |
+
+**Pages that had Amazon links before and have none now:**
+
+- https://gearuptofit.com/fitness-and-health-calculators/calculate-your-calorie-burn-today/
 
 ## Pages that produce Amazon clicks (Google Analytics, all traffic sources)
 
@@ -234,7 +240,7 @@ Google tends to stop indexing sites where many pages are thin or near-copies of 
 | GearUpToFit | `sitemap-posts.xml` | 501 | 2 | 8 | 5 | 0 | 0 | 0 |
 | GearUpToFit | `sitemap-pages.xml` | 26 | 8 | 0 |  | 0 | 0 | 0 |
 | GearUpToFit | `sitemap-lovable.xml` | 3 | 0 | 0 |  | 1 | 0 | 1 |
-| GearUpToFit | `(not in a sitemap; seen in analytics)` | 51 | 0 | 24 | 23 | 1 | 49 | 0 |
+| GearUpToFit | `(not in a sitemap; seen in analytics)` | 53 | 0 | 26 | 25 | 1 | 51 | 0 |
 | Plantastic Haven | `post-sitemap.xml` | 134 | 0 | 0 |  | 0 | 0 | 116 |
 | Plantastic Haven | `page-sitemap.xml` | 27 | 5 | 0 |  | 0 | 0 | 22 |
 | Mice Gone Guide | `sitemap-home.xml` | 1 | 0 | 0 |  | 0 | 0 | 1 |
@@ -243,11 +249,11 @@ Google tends to stop indexing sites where many pages are thin or near-copies of 
 | Mice Gone Guide | `(not in a sitemap; seen in analytics)` | 2 | 0 | 1 | 2 | 1 | 3 | 0 |
 | GearUpToGrow | `post-sitemap.xml` | 85 | 0 | 4 | 4 | 0 | 0 | 16 |
 | GearUpToGrow | `page-sitemap.xml` | 24 | 5 | 0 |  | 0 | 0 | 22 |
-| Affiliate Marketing for Success | `post-sitemap.xml` | 102 | 0 | 9 | 7 | 0 | 0 | 0 |
+| Affiliate Marketing for Success | `post-sitemap.xml` | 102 | 0 | 10 | 4 | 0 | 0 | 0 |
 | Affiliate Marketing for Success | `page-sitemap.xml` | 18 | 0 | 0 |  | 0 | 0 | 1 |
 | FrenchyFab | `post-sitemap.xml` | 146 | 0 | 0 |  | 0 | 0 | 21 |
 | FrenchyFab | `page-sitemap.xml` | 15 | 1 | 0 |  | 0 | 0 | 11 |
-| Mystical Digits | `post-sitemap.xml` | 450 | 2 | 6 | 2 | 1 | 0 | 36 |
+| Mystical Digits | `post-sitemap.xml` | 450 | 3 | 6 | 2 | 1 | 0 | 36 |
 | Mystical Digits | `page-sitemap.xml` | 24 | 7 | 0 |  | 1 | 0 | 12 |
 | Outdoor Misting | `post-sitemap.xml` | 18 | 0 | 0 |  | 0 | 0 | 8 |
 | Outdoor Misting | `page-sitemap.xml` | 3 | 2 | 0 |  | 0 | 0 | 1 |

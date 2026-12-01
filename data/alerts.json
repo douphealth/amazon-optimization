@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-01T13:14:34+00:00",
+ "generated": "2026-12-01T21:19:31+00:00",
  "alerts": [
   {
    "key": "ga4-organic:efficientgptprompts.com",
@@ -13,19 +13,20 @@
    "key": "schedule:weekly",
    "severity": "info",
    "title": "The weekly audit started late",
-   "body": "The last scheduled run started 2026-11-30 16:56 UTC, 11.7 hours after its slot (17 5 * * 1 UTC).",
+   "body": "The last scheduled run started 2026-11-30 13:47 UTC, 8.5 hours after its slot (17 5 * * 1 UTC).",
    "urls": [],
    "since": "2026-11-30"
   }
  ],
  "checked": [
-  "breaker:daily-product-box-refresh",
+  "breaker:weekly-commission-audit",
   "ga4-organic",
   "link-loss",
   "noindex",
+  "push-failed",
   "regression",
-  "run-failed:daily-product-box-refresh",
-  "run-idle:daily-product-box-refresh",
+  "run-failed:weekly-commission-audit",
+  "run-idle:weekly-commission-audit",
   "schedule:daily",
   "schedule:weekly",
   "stale-data"

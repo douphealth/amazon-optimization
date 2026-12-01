@@ -21,7 +21,7 @@
    },
    "missing_sponsored": 0,
    "foreign_id": 0,
-   "mention_pages": 0
+   "mention_pages": 1
   },
   {
    "name": "Writesonic",
@@ -105,7 +105,7 @@
    },
    "missing_sponsored": 0,
    "foreign_id": 0,
-   "mention_pages": 1
+   "mention_pages": 0
   },
   {
    "name": "Pictory",
@@ -294,7 +294,7 @@
    "ids": {
     "tid=GEARUPTOFIT": 2
    },
-   "missing_sponsored": 2
+   "missing_sponsored": 0
   }
  ],
  "pages": {
@@ -952,12 +952,12 @@
    [
     "clickbank",
     "https://31018nljqcstt8xdbpi2zk-p20.hop.clickbank.net/?tid=GEARUPTOFIT",
-    false
+    true
    ],
    [
     "clickbank",
     "https://aa255ehncgjise1fk-nnthdtat.hop.clickbank.net/?tid=GEARUPTOFIT",
-    false
+    true
    ]
   ],
   "https://mysticaldigits.com/calculate-your-psychic-number-with-our-calculator/": [
@@ -969,13 +969,14 @@
   ]
  },
  "mentions": {
-  "https://affiliatemarketingforsuccess.com/content-strategy-guide/": [
-   "MarketMuse"
+  "https://affiliatemarketingforsuccess.com/ai/claude-ai-for-affiliate-marketers/": [
+   "Originality.ai"
   ],
   "https://affiliatemarketingforsuccess.com/recommended-tools-for-affiliate-site-builders/": [
    "WPX Hosting"
   ]
  },
+ "removed_at_render": {},
  "check": {
   "date": "2026-12-01",
   "results": {

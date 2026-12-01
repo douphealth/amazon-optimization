@@ -1,40 +1,10 @@
 {
  "gearuptofit.com/compare/adidas-adios-pro-4-vs-asics-superblast-3": {
   "url": "https://gearuptofit.com/compare/adidas-adios-pro-4-vs-asics-superblast-3/",
-  "box": true,
-  "topic": "adidas adios pro 4 vs asics superblast 3",
-  "why": "auto: from title",
-  "picks": [
-   {
-    "keywords": "adidas adios pro 4",
-    "index": "All",
-    "must": [
-     "adidas",
-     "adios",
-     "pro 4"
-    ],
-    "avoid": [
-     "compatible",
-     "replacement",
-     "protector"
-    ],
-    "role": ""
-   },
-   {
-    "keywords": "asics superblast 3",
-    "index": "All",
-    "must": [
-     "asics",
-     "superblast 3"
-    ],
-    "avoid": [
-     "compatible",
-     "replacement",
-     "protector"
-    ],
-    "role": ""
-   }
-  ],
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
   "source": "auto",
   "critic": {
    "passed": true,
@@ -250,7 +220,11 @@
      "pro",
      "hybrid"
     ],
-    "avoid": [],
+    "avoid": [
+     "compatible",
+     "replacement",
+     "protector"
+    ],
     "role": ""
    }
   ],
@@ -379,25 +353,10 @@
  },
  "gearuptofit.com/shoe-finder/shoes/brooks-cascadia-20": {
   "url": "https://gearuptofit.com/shoe-finder/shoes/brooks-cascadia-20/",
-  "box": true,
-  "topic": "brooks cascadia 20",
-  "why": "auto: from title",
-  "picks": [
-   {
-    "keywords": "Brooks Cascadia 20",
-    "index": "All",
-    "must": [
-     "brooks",
-     "cascadia 20"
-    ],
-    "avoid": [
-     "compatible",
-     "replacement",
-     "protector"
-    ],
-    "role": ""
-   }
-  ],
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
   "source": "auto",
   "critic": {
    "passed": true,
@@ -454,6 +413,30 @@
  },
  "gearuptofit.com/watch-match/compare/fitbit-air-vs-fitbit-inspire-3": {
   "url": "https://gearuptofit.com/watch-match/compare/fitbit-air-vs-fitbit-inspire-3/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/watch-match/compare/garmin-forerunner-55-vs-garmin-forerunner-70": {
+  "url": "https://gearuptofit.com/watch-match/compare/garmin-forerunner-55-vs-garmin-forerunner-70/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/watch-match/compare/garmin-forerunner-970-vs-polar-grit-x2-pro": {
+  "url": "https://gearuptofit.com/watch-match/compare/garmin-forerunner-970-vs-polar-grit-x2-pro/",
   "box": false,
   "topic": "",
   "why": "not WordPress: the engine does not edit this section",

@@ -497,11 +497,19 @@ def cmd_alerts(cfg, args) -> None:
             issues = gh.open_issues()
         except alerts.GitHubError as exc:
             print(f"reading the open alert issues failed ({exc}): push-failed alerts carried over from {args.alerts_out}")
-    found, checked = alerts.compute(cfg, h=h, last_run=health._read_json(Path("data/last-run.json")),
+    # A --push-failed run's health only names the workflow: the run's own alerts step already judged it
+    # (daily, weekly), and nothing would ever close the Control run's run-*:control alerts.
+    found, checked = alerts.compute(cfg, h=None if push_failed else h, last_run=health._read_json(Path("data/last-run.json")),
                                     last_refresh=health._read_json(Path("data/last-refresh.json")), runs=runs, previous=previous,
                                     push_failed=push_failed, open_issues=issues)
     hosts = alerts.hosts_for(cfg)
     found = [alerts.safe_alert(a, hosts) for a in found]
+    open_keys = {m.group(1) for i in issues or [] if (m := alerts.MARKER.search(i.get("body") or ""))}
+    if issues is not None and any(a.key.startswith("link-loss:") and a.key not in open_keys for a in found):
+        try:  # a link-loss issue a person closed is an accepted loss: not reopened
+            found = alerts.accepted_losses(found, gh.closed_issues((date.today() - timedelta(days=30)).isoformat()), issues)
+        except alerts.GitHubError as exc:
+            print(f"reading the closed alert issues failed ({exc}): accepted link losses not applied")
     alerts.write(found, checked, args.alerts_out)
     print(alerts.summarize(found))
     if not args.publish:

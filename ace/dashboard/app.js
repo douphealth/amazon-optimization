@@ -503,7 +503,8 @@ function affiliatesCard() {
     return `<tr><td><b>${esc(g.name)}</b><div class="small muted">${esc(g.domain)}</div></td><td>${status(sev, text)}${note}</td><td class="n">${num(g.links)}</td><td class="n">${num(g.pages)}</td><td>${sites(g.sites)}</td><td class="n">${missing(g.missing_sponsored)}</td><td class="n">${num(g.mention_pages)}</td></tr>`;
   }).join("");
   const networks = A.networks.map(n => `<tr><td><b>${esc(n.name)}</b><div class="small muted">network</div></td><td>${status("info", "Audit only")}</td><td class="n">${num(n.links)}</td><td class="n">${num(n.pages)}</td><td>${sites(n.sites)}</td><td class="n">${missing(n.missing_sponsored)}</td><td class="n">–</td></tr>`).join("");
-  const dead = A.programs.filter(g => g.status === "dead").length, unsponsored = sum([...A.programs, ...A.networks], x => x.missing_sponsored);
+  // Links to dead programs (each program row counts its links), not the number of dead programs.
+  const dead = sum(A.programs.filter(g => g.status === "dead"), g => +g.links || 0), unsponsored = sum([...A.programs, ...A.networks], x => x.missing_sponsored);
   const lead = `<p class="small muted" style="margin-bottom:10px">${plural(A.programs.length, "program")}${Object.keys(A.removed_at_render || {}).length ? `, ${plural(Object.keys(A.removed_at_render).length, "page")} where a plugin removes a link when the page is shown` : ""}${dead ? `, ${plural(dead, "dead link")}` : ""}${unsponsored ? `, ${plural(unsponsored, "link")} without rel=sponsored` : ""}. The engine links the first mention of an active program on the sites each may appear on, and marks program and network links sponsored.</p>`;
   const right = gh("") ? ext(gh("/blob/main/data/affiliates/programs.yaml"), "programs.yaml", "btn sm") : "";
   const sub = A.generated ? `Inventory ${day(A.generated, 1)}${A.checked ? ` · links checked ${day(A.checked, 1)}` : ""}` : "Inventory not built yet";
@@ -842,7 +843,8 @@ function opportunities() {
 }
 
 function progressCard() {
-  const S = D.sites, live = Object.keys(liveBoxes()).length, planned = Math.max(live, Object.keys(boxPlan()).length);
+  // As boxCounts(): planned pages without a live box are the ones still to place, each page counted once.
+  const S = D.sites, lb = liveBoxes(), live = Object.keys(lb).length, todo = Object.keys(boxPlan()).filter(u => !lb[u]).length, planned = live + todo;
   const ins = sum(S, s => s.google_inspected), idx = sum(S, s => s.google_indexed);
   const meter = (label, have, of, noteHtml) => `<div class="pm"><div class="pm-top"><span>${label}</span><b>${num(have)}<span class="of"> of ${num(of)}</span></b></div>
     <div class="progress" role="img" aria-label="${esc(label)}: ${num(have)} of ${num(of)}"><i style="width:${(of ? Math.min(1, have / of) * 100 : 0).toFixed(1)}%"></i></div><p class="small muted">${noteHtml}</p></div>`;
@@ -860,7 +862,7 @@ function progressCard() {
       <p class="small ${d == null ? "muted" : d >= 0.03 ? "up" : d <= -0.03 ? "down" : "muted"}">${trendTxt}</p></div>`;
   };
   return card("Progress", `<div class="pms">
-      ${live || planned ? meter("Product boxes live", live, planned, `${num(Math.max(0, planned - live))} more planned · checked every day`) : ""}
+      ${live || planned ? meter("Product boxes live", live, planned, `${num(todo)} more planned · checked every day`) : ""}
       ${ins ? meter("Pages in Google's index", idx, ins, `<a href="#/pages?gidx=not">See the pages Google left out</a>`) : ""}
       ${safe(() => clicks("bing", "Bing", sum(S, s => s.bing_clicks_28 ?? 0)), "")}
       ${safe(() => clicks("google", "Google", sum(S, s => s.google_clicks_28 ?? 0)), "")}
@@ -1080,11 +1082,17 @@ const PAGE_COLS = [
 ];
 // Read lazily: D is filled in only after data.json has loaded.
 const liveBoxes = () => (D && D.product_boxes) || {}, boxPlan = () => (D && D.box_plan) || {}, removedBoxes = () => (D && D.removed_boxes) || {};
+// Live boxes and planned pages without one, each page counted once: a live box can sit on a page the
+// plan no longer lists, so planned - live is not the number still to place.
+const boxCounts = () => {
+  const live = liveBoxes(), todo = Object.keys(boxPlan()).filter(u => !live[u]).length, n = Object.keys(live).length;
+  return { live: n, todo, total: n + todo };
+};
 function boxTile() {
-  const live = Object.keys(liveBoxes()).length, planned = Object.keys(boxPlan()).length, removed = Object.keys(removedBoxes()).length;
-  if (!live && !planned) return tile("Product boxes", "–", "No product plan yet");
+  const { live, total } = boxCounts(), removed = Object.keys(removedBoxes()).length;
+  if (!total) return tile("Product boxes", "–", "No product plan yet");
   const fromSearch = Object.values(liveBoxes()).filter(b => (b.sources || []).includes("search")).length;
-  return tile("Product boxes live", `${num(live)}<span class="of"> of ${num(Math.max(planned, live))}</span>`,
+  return tile("Product boxes live", `${num(live)}<span class="of"> of ${num(total)}</span>`,
     `${num(fromSearch)} with products found by the engine · checked daily${removed ? ` · ${num(removed)} removed by editors` : ""}`);
 }
 const boxLine = p => {
@@ -1093,6 +1101,8 @@ const boxLine = p => {
   const b = liveBoxes()[p.url];
   if (b) return status("good", "Product box live") + `<span class="sub">${(b.asins || []).map((a, i) => `<a href="https://www.amazon.com/dp/${esc(a)}" target="_blank" rel="noopener">${esc(a)}</a>${b.sources?.[i] === "search" ? " (found)" : ""}`).join(" · ")} · placed ${esc(day(b.run))}</span>`;
   const blocked = (D && D.box_blocked || {})[p.url];
+  if (boxPlan()[p.url] !== undefined && blocked === "box_no_product") return status("warning", "Product box planned - engine found no product") + `<span class="sub">The last run left the post as it was: no product it may show matched the plan${boxPlan()[p.url] ? ` for ${esc(boxPlan()[p.url])}` : ""}. Pick products by hand or change the plan.</span>`;
+  if (boxPlan()[p.url] !== undefined && blocked === "not_in_wordpress") return status("warning", "Product box planned - not in WordPress") + `<span class="sub">The last run could not find this post in WordPress, so no box can be placed.</span>`;
   if (boxPlan()[p.url] !== undefined && blocked) return status("warning", "Product box planned - cannot be placed automatically") + `<span class="sub">${blocked === "box_not_placed_hand_box_present" ? "The post already has a hand-written product box; the engine leaves it alone" : "The intro has no safe spot for the box (e.g. it opens with a list, table or embed); place it by hand"}.</span>`;
   if (boxPlan()[p.url] !== undefined) return status("info", "Product box planned") + `<span class="sub">Placed automatically on the next run${boxPlan()[p.url] ? `: picks for ${esc(boxPlan()[p.url])}` : ""}</span>`;
   return "";
@@ -1103,7 +1113,7 @@ const nextStep = p => {
   const live = boxLine(p);
   if (live && (liveBoxes()[p.url] || removedBoxes()[p.url])) return live;
   const done = FIXED.get(p.url);
-  if (done) return done.status === "fixed" ? status("good", "Fixed by the engine") : status("warning", "Saved, not visible on the live page");
+  if (done) return done.status === "fixed" ? status("good", "Fixed by the engine") : status("warning", "Saved, not visible on the live page") + (hiddenCause(done.status) ? `<span class="sub">${hiddenCause(done.status)} when the save was checked.</span>` : "");
   const gap = ["no_amazon_links", "first_link_very_late", "first_link_late"].find(c => p.codes.includes(c));
   if (!gap && p.codes.includes("demand_page_not_in_google")) return esc(issue("demand_page_not_in_google").action);
   if (!gap) return `<span class="muted">First Amazon link is already near the top. Nothing to change.</span>`;
@@ -1362,6 +1372,15 @@ function removedCard() {
     return `<tr class="row" data-open="${esc(url)}" tabindex="0"><td><span class="path">${esc(pg ? pg.path : pathOf(url))}</span><span class="sub">${esc(pg ? pg.s.name : "")}</span></td><td>${esc((b.asins || []).join(" · "))}</td><td>${status("info", "Removed by an editor - not re-added")}${b.removed ? `<span class="sub">noticed ${day(b.removed)}</span>` : ""}</td></tr>`;
   }).join("")}</tbody></table></div>`, "The engine never puts these back");
 }
+// Why saved changes were not seen on the live page when the save was checked, by cause: a CDN cache
+// still served the old copy (live_stale_cache; a purge usually clears it), another plugin rewrote the
+// page at display time (saved_but_live_page_unchanged), or the page did not load (live_unverified).
+const HIDDEN_CAUSE = [["live_stale_cache", "A cache still served the old copy"], ["saved_but_live_page_unchanged", "Another plugin rewrites the page at display time"], ["live_unverified", "The page did not load"]];
+const hiddenCause = st => (HIDDEN_CAUSE.find(c => c[0] === st) || [])[1] || "";
+const hiddenNote = fixes => {
+  const parts = HIDDEN_CAUSE.map(([st, why]) => [fixes.filter(f => f.status === st).length, why]).filter(([n]) => n);
+  return parts.length ? parts.map(([n, why]) => `${why}: ${num(n)}`).join(" · ") + " (checked when saved)" : "";
+};
 function activity() {
   const subs = () => D.submissions.length ? `<div class="scroll"><table><thead><tr><th>Site</th><th class="n">New or changed</th><th class="n">Unchanged</th><th class="n">Total submitted</th><th>Result</th></tr></thead><tbody>${D.submissions.map(r => {
     const s = D.sites.find(x => x.domain === r.site), okay = r.status === "submitted" || r.status === "nothing_new";
@@ -1375,7 +1394,7 @@ function activity() {
     `<div class="stack">
       <div class="tiles">
         ${part("Page changes", () => (ledger ? tile("Edits recorded", num(D.edits.length), D.edits[0] ? `Latest ${day(D.edits[0].date)}` : "") : tile("Page changes live", num(live))))}
-        ${part("Saved but not visible", () => tile("Saved but not visible", num(D.fixes.length - live), D.fixes.length - live ? "Another plugin rewrites these at display time" : ""))}
+        ${part("Saved but not visible", () => tile("Saved but not visible", num(D.fixes.length - live), hiddenNote(D.fixes)))}
         ${part("Pages sent this run", () => tile("Pages sent this run", num(sum(D.submissions, r => +r.urls_new_or_changed)), "New or changed since the last submission"))}
         ${part("Pages submitted in total", () => tile("Pages submitted in total", num(sum(D.sites, s => s.submitted))))}
       </div>

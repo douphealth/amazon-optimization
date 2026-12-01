@@ -622,19 +622,42 @@ def all_fixes(dirs: list[Path], refreshes: list[Path] | None = None, edits: list
     return out
 
 
-def box_blocked(folders: list[Path]) -> dict[str, str]:
-    """{url: status} for pages whose newest fix-log row says the planned box cannot be placed
-    automatically (fixer.NOT_PLACED: a hand-written box is there, or the intro has no safe spot)."""
+# A box run that left the post as it was because the engine has no product to put in a box: the
+# fix-log "changes" keys it may carry (none at all when the picker returned no box).
+NO_PRODUCT_CHANGES = {"no_matching_product", "old_box_kept_no_product"}
+NO_PRODUCT, NOT_IN_WORDPRESS = "box_no_product", "not_in_wordpress"
+
+
+def _box_outcome(r: dict) -> str:
+    """Why this fix-log row placed no box, when the next run would not place one either: a
+    fixer.NOT_PLACED status, the post missing from WordPress, or a box run that found no product
+    (NO_PRODUCT). "" otherwise, e.g. for a page saved, skipped for the site limit or never tried."""
     from .fixer import NOT_PLACED
-    blocked, seen = set(NOT_PLACED.values()), set()
+    status = r.get("status") or ""
+    if status in NOT_PLACED.values() or status == NOT_IN_WORDPRESS:
+        return status
+    changes = r.get("changes") or ""
+    # " | <asin> (<source>)": the run did pick products (the box was already current), so not NO_PRODUCT.
+    if status == "nothing_to_change_in_post_body" and "box" in (r.get("fixes", "box") or "").split() and " | " not in changes:
+        keys = {c.split("=")[0].strip() for c in changes.split(",") if c.strip()}
+        if keys <= NO_PRODUCT_CHANGES:
+            return NO_PRODUCT
+    return ""
+
+
+def box_blocked(folders: list[Path]) -> dict[str, str]:
+    """{url: status} for pages whose newest fix-log row says the planned box will not be placed by the
+    next run either: fixer.NOT_PLACED (a hand-written box is there, or the intro has no safe spot),
+    not_in_wordpress, or box_no_product (the box run left the post unchanged: no product to show)."""
+    seen: set[str] = set()
     out: dict[str, str] = {}
     for folder in sorted(folders, key=lambda d: (_folder_date(d), _run_order(d.name)), reverse=True):
         for r in _csv(folder / "fix-log.csv"):
             url = r.get("url") or ""
             if url and url not in seen:
                 seen.add(url)
-                if r.get("status") in blocked:
-                    out[url] = r["status"]
+                if why := _box_outcome(r):
+                    out[url] = why
     return out
 
 

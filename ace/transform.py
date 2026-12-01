@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import html as htmllib
 import re
+from bisect import bisect_right
 from urllib.parse import quote_plus
 
 from . import affiliates, htmlscan
@@ -189,14 +190,19 @@ AFFILIATE_LINE = ("This article contains affiliate links. If you buy through the
 # "you may earn a commission on every sale", a heading "How to use affiliate links"):
 #   "Affiliate disclosure: ..."  "This post contains affiliate links."  "We may earn a commission ..."
 #   "<Site> may earn a commission if you buy ..."  "... affiliate links on this page"
+#   "Some product links on this page are affiliate links."  "<Site> may earn a commission at no extra cost"
+#   "Affiliate disclosure - links below may earn us a commission."
 GENERAL_NOTICE = re.compile(
-    r"\b(?:affiliate\s+)?(?:disclosure|disclaimer)\s*[:\u2014\u2013]"
+    r"\b(?:affiliate\s+)?(?:disclosure|disclaimer)(?:\s*[:\u2014\u2013]|\s*-\s)"
     r"|\b(?:this|our)\s+(?:post|article|page|review|guide|content|site|website|comparison|list|roundup|tutorial|blog)\b"
     r"(?:\s+(?:also|may|might|can|could|will|sometimes|often))?\s+(?:contains?|includes?|contain|uses?|has|features?)"
     r"\s+(?:some\s+|a\s+few\s+|several\s+)?affiliate\s+links?"
     r"|\b(?:we|i|us)\b[^.!?]{0,40}?\b(?:earn|earns|receive|receives|get|make)\b[^.!?]{0,30}?\bcommissions?\b"
     r"|(?<!you )\bmay\s+(?:earn|receive)\s+(?:a\s+|an\s+)?(?:small\s+)?(?:affiliate\s+)?commissions?\s+(?:if|when)\s+you\b"
-    r"|\baffiliate\s+links?\s+(?:on|in)\s+this\s+(?:post|article|page|review|guide|site)\b",
+    r"|\baffiliate\s+links?\s+(?:on|in)\s+this\s+(?:post|article|page|review|guide|site)\b"
+    r"|\blinks?\s+(?:on|in)\s+this\s+(?:post|article|page|review|guide|site|website)\s+(?:are|is|may\s+be)\s+affiliate\s+links?\b"
+    r"|(?<!you )\bmay\s+(?:earn|receive)\s+(?:a\s+|an\s+)?(?:small\s+)?(?:affiliate\s+)?commissions?\s+at\s+no\s+(?:extra|additional)\s+cost"
+    r"|\bearn\s+us\s+(?:a\s+|an\s+)?(?:small\s+)?(?:affiliate\s+)?commissions?\b",
     re.I,
 )
 # Amazon's own wording discloses the Amazon relationship only: never enough for another program.
@@ -299,36 +305,107 @@ CONTAINER_TAGS = {"div", "section", "article", "aside", "nav", "header", "footer
                   "ul", "ol", "blockquote", "figure", "details"}
 # header, footer, nav, aside and form are no place for a box (e.g. an article's hero header).
 CHROME_TAGS = {"header", "footer", "nav", "aside", "form"}
+# Elements a box must never land inside unless the first H2 is inside them too: containers, and the
+# wrappers a paragraph may sit in where a box is invalid or hidden (a link card: nested anchors; a
+# closed <dialog> or <details>: not shown).
+WRAPPER_TAGS = CONTAINER_TAGS | {"a", "button", "label", "summary", "dialog", "dl", "dd", "dt", "li", "span",
+                                 "hgroup", "fieldset", "address", "center"}
+# A paragraph that is an affiliate statement, not the article's intro: the engine's own lines, or a
+# site's "Transparency: Some product links on this page are affiliate links ..." opener.
+DISCLOSURE_LEAD = re.compile(r"^\W*(?:affiliate\s+)?(?:disclosure|disclaimer|transparency)\b\s*(?:[:\u2014\u2013]|-\s)", re.I)
+# A box is never put inside these, even when the H2 is inside them too: nested links or controls,
+# or hidden while a <dialog> is closed.
+NO_BOX_TAGS = {"a", "button", "label", "summary", "dialog"}
+NOTICE_MAX_WORDS = 60  # a longer paragraph that mentions a commission is an intro that also discloses
+# Stepping out of the wrapper that holds the first paragraph (rule 2 of _intro_spot) is for a hero or
+# callout. The article itself (an <article>/<main>, or a <div>/<section> holding more than this many
+# words after the paragraph) is never stepped out of: the box would land at the end of the article.
+BODY_TAGS = {"article", "main"}
+HERO_MAX_WORDS = 300
+
+
+def _is_notice(text: str) -> bool:
+    if DISCLOSURE_LEAD.match(text):
+        return True
+    return len(text.split()) <= NOTICE_MAX_WORDS and bool(AFFILIATE_NOTICE.search(text) or GENERAL_NOTICE.search(text))
+
+
+def _in_shortcode(cuts, at: int) -> bool:
+    """True when `at` falls strictly inside a shortcode (an enclosing one includes its content)."""
+    i = bisect_right(cuts.ends, at)
+    return i < len(cuts.starts) and cuts.starts[i] < at
 
 
 def _intro_spot(html: str) -> int | None:
-    """Where a box goes when it names no place: after the first paragraph before the first H2 that
-    is nested no deeper than the H2, not inside chrome and not the engine's disclosure line, else
-    just before the H2 when the post has an intro. Both come from htmlscan's tokens, so a </p> or <h2> inside a comment, a
-    <style>/<script> or a shortcode attribute is never a candidate."""
-    depth = chrome = 0
-    disclosure = False  # inside the engine's own disclosure line, which is never the intro
-    ends: list[tuple[int, int, int]] = []  # (offset after </p>, container depth, chrome depth)
+    """Where a box goes when it names no place, before the first H2:
+    1. after the first paragraph whose open elements are all still open at the H2 (the H2's own
+       ancestors), outside chrome and enclosing shortcodes, that is not an affiliate statement (the
+       engine's disclosure lines or a site's own "Disclosure:/Transparency: ..." paragraph);
+    2. else, when the post has an intro (MIN_INTRO_WORDS, statements left out) and the H2 itself sits
+       in a sibling container (a quick-answer callout), right after the wrappers (a hero banner, a
+       callout, a link card) that hold the first such paragraph, never inside either, but still
+       inside the article body that holds them (BODY_TAGS, HERO_MAX_WORDS);
+    3. else just before the H2 when the post has an intro.
+    None (no box) when none of these is a safe place. Everything comes from htmlscan's tokens, so a
+    </p> or <h2> inside a comment, a <style>/<script> or a shortcode attribute is never a candidate."""
+    cuts = affiliates._shortcode_spans(html)
+    stack: list[tuple[str, int]] = []           # open WRAPPER_TAGS: (name, start offset)
+    closed: dict[tuple[str, int], int] = {}      # wrapper -> offset after its end tag
+    p_at, p_class = None, False
+    notice_words = 0                             # words in affiliate statements so far
+    ends: list[tuple[int, tuple]] = []           # (offset after </p>, open wrappers there)
+
+    def chrome(elements) -> bool:  # also no place for a box even when the H2 is inside it too
+        return any(name in CHROME_TAGS or name in NO_BOX_TAGS for name, _ in elements)
+
     for tok in htmlscan.scan(html):
         if isinstance(tok, htmlscan.StartTag):
             if tok.name == "p":
                 cls = tok.attr("class")
-                disclosure = bool(cls and cls.value and DISCLOSURE_CLASS in cls.value.split())
+                p_at, p_class = tok.end, bool(cls and cls.value and DISCLOSURE_CLASS in cls.value.split())
             if tok.name == "h2":
-                for at, d, c in ends:
-                    if d <= depth and not c:
+                here = tuple(stack)
+                words = len(htmlscan.visible_text(html[:tok.start]).split()) - notice_words
+                for at, opened in ends:
+                    if here[:len(opened)] == opened and not chrome(opened) and not _in_shortcode(cuts, at):
                         return at
-                words = len(htmlscan.visible_text(html[:tok.start]).split())
-                return tok.start if words >= MIN_INTRO_WORDS and not chrome else None
-            depth += tok.name in CONTAINER_TAGS
-            chrome += tok.name in CHROME_TAGS
+                if ends and words >= MIN_INTRO_WORDS:
+                    at, opened = ends[0]
+                    k = next((i for i, (a, b) in enumerate(zip(opened, here)) if a != b), min(len(opened), len(here)))
+                    if k < len(opened) and k < len(here) and not chrome(opened[:k]):
+                        for i in range(len(opened) - 1, k - 1, -1):  # step out of the hero, innermost first
+                            name, _ = opened[i]
+                            if (all(n in BODY_TAGS | {"div", "section"} for n, _ in opened[k:i + 1])
+                                    and (name in BODY_TAGS or len(htmlscan.visible_text(
+                                        html[at:closed[opened[i]]]).split()) > HERO_MAX_WORDS)):
+                                break  # the article body: the box stays in it, after the hero
+                            at = closed[opened[i]]
+                        if not _in_shortcode(cuts, at):
+                            return at
+                if words >= MIN_INTRO_WORDS and not chrome(here) and not _in_shortcode(cuts, tok.start):
+                    return tok.start
+                return None
+            if tok.name in WRAPPER_TAGS and not tok.self_closing:
+                stack.append((tok.name, tok.start))
         elif isinstance(tok, htmlscan.EndTag):
             if tok.name == "p":
-                if not disclosure:
-                    ends.append((tok.end, depth, chrome))
-                disclosure = False
-            depth -= tok.name in CONTAINER_TAGS
-            chrome -= tok.name in CHROME_TAGS
+                if p_at is not None:  # a browser's </p> closes a <span> or <label> left open inside it
+                    for element in [e for e in stack if e[1] >= p_at and e[0] in ("span", "label")]:
+                        closed[element] = tok.end
+                        stack.remove(element)
+                text = htmlscan.visible_text(html[p_at:tok.start]) if p_at is not None else ""
+                if p_class or _is_notice(text):
+                    notice_words += len(text.split())
+                elif p_at is not None:
+                    ends.append((tok.end, tuple(stack)))
+                p_at, p_class = None, False
+            elif tok.name in WRAPPER_TAGS:
+                names = [name for name, _ in stack]
+                if tok.name in names:  # end tags left out (an unclosed <li>, <span>) close with their parent
+                    k = len(names) - 1 - names[::-1].index(tok.name)
+                    for element in stack[k:]:
+                        closed[element] = tok.end
+                    del stack[k:]
     return None
 
 

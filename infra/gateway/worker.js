@@ -347,9 +347,10 @@ export async function runPurge(env, { now = Date.now(), sleep = ms => new Promis
 // which lets Amazon product data get older than a day. Every 10 minutes the gateway checks each
 // schedule's latest slot: when no run of that workflow has been created within START_GRACE_MS of it,
 // it starts one (workflow_dispatch with catch_up=true), once per slot. The workflow's guard job then
-// skips GitHub's own late run of that slot, so the work is done once. All writing workflows share the
-// wordpress-writes concurrency group, where a newly queued run cancels the pending one, so a started or
-// queued run is looked at again on later ticks and a cancelled catch-up is dispatched again (START_TRIES).
+// skips GitHub's own late run of that slot, so the work is done once. A run still queued or running is
+// looked at again on later ticks (the wordpress-writes group may cancel it while pending). Once a
+// catch-up is dispatched the slot is done for the gateway: if it gets cancelled, GitHub's own late run
+// (the guard ignores cancelled runs) or the next slot does the work. START_TRIES bounds failed calls.
 export const SCHEDULES = [
   { file: "daily-boxes.yml", cron: "41 3 * * *" },   // must match the workflow's schedule (tested)
   { file: "weekly-audit.yml", cron: "17 5 * * 1" },
@@ -370,11 +371,10 @@ export function lastSlot(cron, now) {
   return null;
 }
 
-// A run that does a slot's whole work: GitHub's scheduled run or a catch-up run (its run-name says so,
-// as tools/schedule_guard.py reads it). A manual run may leave fixes and submissions off, so it never
-// stands in for the slot.
+// A run that does (or is doing) a slot's whole work: any run not cancelled and not a weekly preview
+// (a manual run with fixes or submissions off; its run-name says so, as tools/schedule_guard.py reads it).
 export function coversSlot(r) {
-  return r.event === "schedule" || String(r.display_title || "").includes("(catch-up)");
+  return r.conclusion !== "cancelled" && !String(r.display_title || "").includes("(preview)");
 }
 
 export async function runStarter(env, { now = Date.now() } = {}) {
@@ -387,21 +387,17 @@ export async function runStarter(env, { now = Date.now() } = {}) {
       const iso = new Date(slot).toISOString(), key = `start:${s.file}`;
       const seen = (await kvGet(env, key)) || {};
       const prev = seen.slot === iso ? seen : {}, tries = prev.tries | 0;
-      if (prev.done === "ran" || tries >= START_TRIES) continue;
+      if (prev.done || tries >= START_TRIES) continue;   // ran, or a catch-up was started: done
       const ttl = 8 * 86400;
       const list = await github(env, `/repos/${env.GITHUB_REPO}/actions/workflows/${s.file}/runs?per_page=10`);
-      if (!list.ok) { if (!prev.done) await kvPut(env, key, { slot: iso, tries: tries + 1 }, ttl); continue; }
+      if (!list.ok) { await kvPut(env, key, { slot: iso, tries: tries + 1 }, ttl); continue; }
       const runs = ((await list.json()).workflow_runs || []).filter(r => Date.parse(r.created_at) >= slot && coversSlot(r));
-      const live = runs.filter(r => r.conclusion !== "cancelled");
-      if (live.some(r => r.conclusion)) {
-        await kvPut(env, key, { slot: iso, done: "ran" }, ttl);   // GitHub ran it (or the catch-up did)
+      if (runs.some(r => r.conclusion)) {
+        await kvPut(env, key, { slot: iso, done: "ran" }, ttl);   // GitHub ran it (or a manual full run did)
         continue;
       }
-      if (live.length) continue;   // queued or running: it can still be cancelled, so look again next tick
-      // the catch-up is not listed yet (only a run created since the dispatch can be it; a minute for clock skew)
-      const since = Date.parse(prev.at) - 60000 || slot;
-      if (prev.done === "started" && !runs.some(r => Date.parse(r.created_at) >= since)) continue;
-      // nothing ran the slot, or every run of it was cancelled: (re)start it
+      if (runs.length) continue;   // queued or running: it can still be cancelled, so look again next tick
+      // nothing ran the slot, or every run of it was cancelled: start it
       const d = await github(env, `/repos/${env.GITHUB_REPO}/actions/workflows/${s.file}/dispatches`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ref: "main", inputs: { catch_up: "true" } }),
       });
@@ -411,7 +407,7 @@ export async function runStarter(env, { now = Date.now() } = {}) {
         await kvPut(env, "start:last", { workflow: s.file, slot: iso, started: at });
         started.push(s.file);
       } else {
-        await kvPut(env, key, { ...prev, slot: iso, tries: tries + 1 }, ttl);
+        await kvPut(env, key, { slot: iso, tries: tries + 1 }, ttl);
       }
     } catch { /* GitHub unreachable: the next run tries again (START_TRIES per slot) */ }
   }

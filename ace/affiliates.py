@@ -426,9 +426,11 @@ class _Spans:
 
 class _Doc:
     """A post body or a rendered page, read once: its anchors, and (when a mention is looked for)
-    the text a mention may be linked in."""
+    the text a mention may be linked in. Only a rendered page (`page`, from audit_html) has an
+    article root (CONTENT_CLASSES): a post body is the article itself, so a wrapper of the same
+    class inside it never narrows it (anchors outside the wrapper still count as linked)."""
 
-    def __init__(self, html: str):
+    def __init__(self, html: str, page: bool = False):
         self.html = html
         self.tokens = list(htmlscan.scan(html))
         n, chrome, self.root = len(html), [], None
@@ -437,7 +439,7 @@ class _Doc:
                 continue
             if tok.name in CHROME:
                 chrome.append((tok.start, _close(self.tokens, k, n)))
-            if self.root is None and _classes(tok) & CONTENT_CLASSES:
+            if page and self.root is None and _classes(tok) & CONTENT_CLASSES:
                 self.root = (tok.start, _close(self.tokens, k, n))
         self.chrome = _Spans(chrome)
         self.anchors: list[tuple[str, str, bool]] = []  # (href, rel, in site chrome) of every anchor in the article
@@ -550,8 +552,8 @@ def _track(open_elements: list[str], tok) -> None:
         del open_elements[len(open_elements) - 1 - open_elements[::-1].index(tok.name):]
 
 
-def _read(html: str) -> _Doc:
-    return _Doc(html)
+def _read(html: str, page: bool = False) -> _Doc:
+    return _Doc(html, page)
 
 
 class _Cuts:
@@ -734,7 +736,7 @@ def audit_html(html: str, programs: list[Program] | None, site: str, max_program
     owner's programs carrying someone else's ID also has id_ok: false), and the programs
     link_mentions() would link on it. No article text."""
     programs = usable_programs() if programs is None else programs
-    doc = _read(html)
+    doc = _read(html, page=True)
     links = []
     for href, rel, in_chrome in doc.anchors:
         if in_chrome:

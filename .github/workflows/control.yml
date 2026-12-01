@@ -191,8 +191,9 @@ jobs:
           retention-days: 90   # alerts.ARTIFACT_DAYS
 
       # A critical push-failed:<workflow>:<run id> issue naming the artifact (a remove-box or rebuild-box run
-      # has already edited the live post). Named after this run from data/control-health.json. The
-      # issue stays open until a person has restored the work. The weekly runs are read as the daily
+      # has already edited the live post). Named after this run from data/control-health.json, which
+      # only names it: a --push-failed run raises no run-*:control alerts, since no later run checks
+      # (and closes) them. The issue stays open until a person has restored the work. The weekly runs are read as the daily
       # pass reads them, so the schedule alert is judged the same way and not closed here.
       - name: Alert that the push failed
         if: ${{ failure() && steps.push.outcome == 'failure' }}

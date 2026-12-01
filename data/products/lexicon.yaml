@@ -36,19 +36,21 @@ niches:
       training shoes: {index: Shoes, must: shoe, avoid: [kids, insole, lace]}
       running socks: {index: Apparel, must: sock}
       running belt: {index: SportsAndOutdoors, must: belt}
-      running watch: {index: Electronics, must: watch, avoid: [band, strap, protector, charger, case]}
-      smartwatch: {index: Electronics, must: watch, avoid: [band, strap, protector, charger, case]}
-      fitness tracker: {index: Electronics, must: tracker, avoid: [band, strap, protector, charger]}
+      # Watch and tracker titles name their own case and band ("Aluminum Case with Sport Band", "Dual-Band GPS"):
+      # avoid the phrases only an accessory's title carries ("Band Compatible with ...", "Strap for ...").
+      running watch: {index: Electronics, must: watch, avoid: [band for, bands for, band compatible, bands compatible, watch band, watchband, strap for, straps for, strap compatible, straps compatible, sport strap, sports strap, case for, case compatible, case with screen, replacement, protector, charger]}
+      smartwatch: {index: Electronics, must: watch, avoid: [band for, bands for, band compatible, bands compatible, watch band, watchband, strap for, straps for, strap compatible, straps compatible, sport strap, sports strap, case for, case compatible, case with screen, replacement, protector, charger]}
+      fitness tracker: {index: Electronics, must: tracker, avoid: [band for, bands for, band compatible, bands compatible, watch band, watchband, strap for, straps for, strap compatible, straps compatible, sport strap, sports strap, replacement, protector, charger, journal, notebook]}
       heart rate monitor: {index: Electronics, must: heart rate, avoid: [strap only, replacement]}
       treadmill: {index: SportsAndOutdoors, must: treadmill, avoid: [lubricant, treadmill mat, replacement]}
       treadmill mat: {index: SportsAndOutdoors, must: mat}
-      exercise bike: {index: SportsAndOutdoors, must: bike, avoid: [cover, seat cushion]}
+      exercise bike: {index: SportsAndOutdoors, must: bike, avoid: [cover, seat cushion, mat]}
       rowing machine: {index: SportsAndOutdoors, must: rowing}
       dumbbells: {index: SportsAndOutdoors, must: dumbbell, avoid: [rack]}
       kettlebell: {index: SportsAndOutdoors, must: kettlebell}
       resistance bands: {index: SportsAndOutdoors, must: band}
       yoga mat: {index: SportsAndOutdoors, must: mat}
-      exercise mat: {index: SportsAndOutdoors, must: mat}
+      exercise mat: {index: SportsAndOutdoors, must: mat, avoid: [bike, treadmill]}
       foam roller: {index: SportsAndOutdoors, must: roller}
       massage gun: {index: HealthPersonalCare, must: massage}
       compression boots: {index: HealthPersonalCare, must: boot}
@@ -70,8 +72,9 @@ niches:
       shaker bottle: {index: SportsAndOutdoors, must: shaker}
       blender: {index: HomeAndKitchen, must: blender}
       meal prep containers: {index: HomeAndKitchen, must: container}
-      headphones: {index: Electronics, must: headphone, avoid: [case, replacement, tips]}
-      earbuds: {index: Electronics, must: earbud, avoid: [case, replacement, tips]}
+      # Earbud titles list their "Charging Case": avoid only a case sold on its own.
+      headphones: {index: Electronics, must: headphone, avoid: [case for, cases for, case compatible, case cover, case only, protective case, headphone case, headphones case, replacement, tips]}
+      earbuds: {index: Electronics, must: earbud, avoid: [case for, cases for, case compatible, case cover, case only, protective case, earbud case, earbuds case, replacement, tips]}
 
   plants:
     sites: [plantastichaven.com]
@@ -118,7 +121,7 @@ niches:
       nitrile gloves: {index: HealthPersonalCare, must: nitrile}
       n95 mask: {index: All, must: n95}
       airtight container: {index: HomeAndKitchen, must: container}
-      uv flashlight: {index: ToolsAndHomeImprovement, must: uv}
+      uv flashlight: {index: ToolsAndHomeImprovement, must: uv flashlight}   # "uv" alone is under the critic's 3 letters
       peppermint oil: {index: All, must: peppermint}
 
   dogs:

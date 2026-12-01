@@ -460,25 +460,21 @@ await waited;
   eq(await mod.runStarter({ ...apiEnv, ACE_KV: fakeKV() }, { now: at("2026-12-09T05:00:00Z") }), [], "listing failure starts nothing");
   eq(github.wfDispatches.length, 0, "no dispatch without a run list");
   github.wfRunsStatus = 200;
-  // A manual run (a weekly preview with fixes and submits off) does not stand in for the slot: the catch-up starts
-  github.wfRuns = { "daily-boxes": [{ created_at: "2026-12-14T03:50:00Z", conclusion: "success", event: "schedule" }], "weekly-audit": [{ created_at: "2026-12-14T05:40:00Z", conclusion: "success", event: "workflow_dispatch", display_title: "Weekly commission audit" }] };
+  // A weekly preview (a manual run with fixes or submits off) does not stand in for the slot: the catch-up starts
+  github.wfRuns = { "daily-boxes": [{ created_at: "2026-12-14T03:50:00Z", conclusion: "success", event: "schedule" }], "weekly-audit": [{ created_at: "2026-12-14T05:40:00Z", conclusion: "success", event: "workflow_dispatch", display_title: "Weekly commission audit (preview)" }] };
   github.wfDispatches = [];
   const kv3 = fakeKV(), e3 = { ...apiEnv, ACE_KV: kv3 };
   eq(await mod.runStarter(e3, { now: at("2026-12-14T06:20:00Z") }), ["weekly-audit.yml"], "a manual preview run does not cover the slot");
   ok(mod.coversSlot({ event: "workflow_dispatch", display_title: "Weekly commission audit (catch-up)" }) && mod.coversSlot({ event: "schedule" }), "catch-up and scheduled runs cover a slot");
-  // The catch-up is cancelled while pending in the wordpress-writes group: it is dispatched again, at most START_TRIES times
+  // Once dispatched, the slot is done for the gateway: a pending or cancelled catch-up is never dispatched again
+  // (a cancel may be the owner's, or make room for a dashboard run in wordpress-writes)
   const wk = github.wfRuns["weekly-audit"];
   wk.push({ created_at: "2026-12-14T06:20:05Z", conclusion: null, event: "workflow_dispatch", display_title: "Weekly commission audit (catch-up)" });
-  eq(await mod.runStarter(e3, { now: at("2026-12-14T06:30:00Z") }), [], "a pending catch-up is waited on");
-  eq(JSON.parse(kv3.store.get("start:weekly-audit.yml")).done, "started", "still started, not marked as run");
+  eq(await mod.runStarter(e3, { now: at("2026-12-14T06:30:00Z") }), [], "a pending catch-up is left alone");
+  eq(JSON.parse(kv3.store.get("start:weekly-audit.yml")).done, "started", "the slot is started");
   wk.at(-1).conclusion = "cancelled";
-  eq(await mod.runStarter(e3, { now: at("2026-12-14T06:40:00Z") }), ["weekly-audit.yml"], "a cancelled catch-up is dispatched again");
-  eq(github.wfDispatches.length, 2, "second dispatch");
-  for (let i = 0; i < 4; i++) {
-    wk.push({ created_at: new Date(at("2026-12-14T06:40:05Z") + i * 600000).toISOString(), conclusion: "cancelled", event: "workflow_dispatch", display_title: "Weekly commission audit (catch-up)" });
-    await mod.runStarter(e3, { now: at("2026-12-14T06:50:00Z") + i * 600000 });
-  }
-  eq(github.wfDispatches.length, mod.START_TRIES, "re-dispatch is bounded by START_TRIES per slot");
+  for (let i = 0; i < 4; i++) eq(await mod.runStarter(e3, { now: at("2026-12-14T06:40:00Z") + i * 600000 }), [], "a cancelled catch-up is not dispatched again");
+  eq(github.wfDispatches.length, 1, "one dispatch per slot");
   // ... and a catch-up that finished is never dispatched again
   const kv4 = fakeKV(), e4 = { ...apiEnv, ACE_KV: kv4 };
   github.wfRuns = { "daily-boxes": [{ created_at: "2026-12-14T03:50:00Z", conclusion: "success", event: "schedule" }], "weekly-audit": [] }; github.wfDispatches = [];
@@ -486,15 +482,21 @@ await waited;
   eq(await mod.runStarter(e4, { now: at("2026-12-14T06:30:00Z") }), [], "not listed yet: no second dispatch");
   github.wfRuns["weekly-audit"].push({ created_at: "2026-12-14T06:20:05Z", conclusion: "success", event: "workflow_dispatch", display_title: "Weekly commission audit (catch-up)" });
   eq(await mod.runStarter(e4, { now: at("2026-12-14T06:40:00Z") }), [], "a finished catch-up is left alone");
-  eq(JSON.parse(kv4.store.get("start:weekly-audit.yml")).done, "ran", "marked as run");
   eq(github.wfDispatches.length, 1, "dispatched once");
-  // GitHub's own run was cancelled, so a catch-up is started; until the catch-up is listed, the old
-  // cancelled run does not make it look cancelled too (no second dispatch)
+  // GitHub's own run was cancelled, so a catch-up is started, once
   const kv5 = fakeKV(), e5 = { ...apiEnv, ACE_KV: kv5 };
   github.wfRuns = { "daily-boxes": [{ created_at: "2026-12-14T03:50:00Z", conclusion: "success", event: "schedule" }], "weekly-audit": [{ created_at: "2026-12-14T05:40:00Z", conclusion: "cancelled", event: "schedule" }] }; github.wfDispatches = [];
   eq(await mod.runStarter(e5, { now: at("2026-12-14T06:20:00Z") }), ["weekly-audit.yml"], "a cancelled scheduled run gets a catch-up");
-  eq(await mod.runStarter(e5, { now: at("2026-12-14T06:30:00Z") }), [], "the catch-up is not listed yet: no second dispatch");
+  eq(await mod.runStarter(e5, { now: at("2026-12-14T06:30:00Z") }), [], "no second dispatch");
   eq(github.wfDispatches.length, 1, "dispatched once despite the older cancelled run");
+  // Sweep 4: the owner's full manual run (dashboard "Run the engine", no inputs) covers the slot: no catch-up
+  for (const [title, conclusion] of [["Weekly commission audit", null], ["Weekly commission audit", "success"]]) {
+    github.wfRuns = { "daily-boxes": [{ created_at: "2026-12-14T03:50:00Z", conclusion: "success", event: "workflow_dispatch", display_title: "Daily product box refresh" }], "weekly-audit": [{ created_at: "2026-12-14T05:30:00Z", conclusion, event: "workflow_dispatch", display_title: title }] };
+    github.wfDispatches = [];
+    eq(await mod.runStarter({ ...apiEnv, ACE_KV: fakeKV() }, { now: at("2026-12-14T06:20:00Z") }), [], "a full manual run covers the slot");
+    eq(github.wfDispatches.length, 0, "no duplicate catch-up after a full manual run");
+  }
+  ok(!mod.coversSlot({ event: "workflow_dispatch", conclusion: "cancelled", display_title: "Weekly commission audit" }), "a cancelled run never covers");
   github.wfRuns = {}; github.wfDispatches = [];
   // without GitHub access the gateway never calls GitHub for this
   const before = github.calls.length;

@@ -8,7 +8,9 @@ Conditions (each has a stable key; one open issue per key):
     stale-data              a source the last pull skipped or failed, or data older than 10 days
     link-loss:<site>        the site lost more than 10% of its Amazon links on the pages both of
                             the latest two reports crawled; it stays open while the latest report
-                            still has that loss against the report before the loss was first seen
+                            still has that loss against the report before the loss was first seen.
+                            Boxes removed on purpose (data/edits.csv) do not count; closing the
+                            issue by hand accepts the loss
     noindex:<site>          a page with Amazon links (or recorded Amazon clicks) turned noindex
                             since the previous report; `noindex_ok` in sites.yaml (a regex of
                             paths) lists pages that are meant to be noindex. It stays open while
@@ -56,6 +58,8 @@ from urllib.parse import urlsplit
 import requests
 
 from . import data, health
+from .config import norm_url
+from .lift import REMOVALS
 
 ALERTS = Path("data/alerts.json")
 LABEL = "ace-alert"
@@ -192,12 +196,29 @@ def _int(value) -> int:
         return 0
 
 
-def link_loss_alerts(prev: dict[str, dict], cur: dict[str, dict], prev_name: str, cur_name: str) -> list[Alert]:
+def read_removals(path: Path) -> dict[str, list[str]]:
+    """{normalized url: [days]} of the ledger rows (data/edits.csv) that took a page's Amazon links down
+    on purpose (lift.REMOVALS: a box removed from the dashboard, a rollback)."""
+    out: dict[str, list[str]] = {}
+    try:
+        with path.open(newline="") as f:
+            for e in csv.DictReader(f):
+                if (e.get("change") or "").strip() in REMOVALS and e.get("url") and e.get("date"):
+                    out.setdefault(norm_url(e["url"]), []).append(e["date"].strip()[:10])
+    except OSError:
+        pass
+    return out
+
+
+def link_loss_alerts(prev: dict[str, dict], cur: dict[str, dict], prev_name: str, cur_name: str,
+                     removed: dict[str, list[str]] | None = None) -> list[Alert]:
     by_site: dict[str, list[tuple[str, int, int]]] = {}
     for url, p in prev.items():
         c = cur.get(url)
         if c is None or str(p.get("status")) != "200" or str(c.get("status")) != "200":
             continue  # only pages both crawls loaded: a failed fetch is not a lost link
+        if any(d >= prev_name for d in (removed or {}).get(norm_url(url), [])):
+            continue  # its links were taken down on purpose (the report dated that day was crawled before)
         by_site.setdefault(p["site"], []).append((url, _int(p.get("amazon_links")), _int(c.get("amazon_links"))))
     out = []
     for site, rows in sorted(by_site.items()):
@@ -210,7 +231,9 @@ def link_loss_alerts(prev: dict[str, dict], cur: dict[str, dict], prev_name: str
                          f"{site} lost {lost / before:.0%} of its Amazon links",
                          f"On the {len(rows)} pages both reports crawled, {site} had {before} Amazon links on {prev_name} "
                          f"and has {now} on {cur_name} ({lost} fewer).\n\nPages that lost the most:\n\n"
-                         + "\n".join(f"- {u}: {a} -> {b}" for u, a, b in worst),
+                         + "\n".join(f"- {u}: {a} -> {b}" for u, a, b in worst)
+                         + "\n\nPages whose box was removed on purpose (data/edits.csv) are left out. If the rest of the loss "
+                         "is intended too, close this issue: the next run takes the current links as the new baseline.",
                          urls=[u for u, _, _ in worst]))
     return out
 
@@ -243,12 +266,17 @@ def _noindex_alert(site: str, urls: list[str], prev_name: str, cur_name: str) ->
                  + "\n".join(f"- {u}" for u in urls[:25]), urls=urls[:25])
 
 
+def _not_loaded(urls, cur: dict[str, dict]) -> bool:
+    return any(str((cur.get(u) or {}).get("status")) != "200" for u in urls or [])
+
+
 def still_open(found: list[Alert], previous: dict | None, reports: list[Path], prev: dict[str, dict], cur: dict[str, dict],
-               allow: dict[str, str]) -> list[Alert]:
+               allow: dict[str, str], removed: dict[str, list[str]] | None = None) -> list[Alert]:
     """link-loss and noindex compare the two newest reports, so on their own they would close at the next
     report although nothing came back. An open one is checked again against the report before the one it
     was first seen in: it stays open (with the pages still affected) until the links return or the pages
-    are indexable again. Without that earlier report nothing can be checked, so it is kept as it was."""
+    are indexable again. Without that earlier report nothing can be checked, so it is kept as it was; so
+    is one whose pages the latest crawl could not load (a failed fetch is not a recovery)."""
     have = {a.key: a for a in found}
     pages: dict[int, dict[str, dict]] = {}
     for old in (previous or {}).get("alerts", []):
@@ -271,13 +299,28 @@ def still_open(found: list[Alert], previous: dict | None, reports: list[Path], p
             pages[base] = read_pages(reports[base])
         then, now = reports[base].name, reports[-1].name
         if kind == "link-loss":
-            again = [a for a in link_loss_alerts(pages[base], cur, then, now) if a.key == key]
-            if again and key not in have:
-                have[key] = again[0]
-                found.append(again[0])
+            again = [a for a in link_loss_alerts(pages[base], cur, then, now, removed) if a.key == key]
+            if again:
+                # base to latest covers a further loss since the last report as well: keep the worse severity
+                merged = again[0]
+                if key in have:
+                    merged.severity = min(merged.severity, have[key].severity, key=lambda s: SEVERITY_ORDER.get(s, 9))
+                    merged.urls = list(dict.fromkeys(merged.urls + have[key].urls))[:25]
+                    found[found.index(have[key])] = merged
+                else:
+                    found.append(merged)
+                have[key] = merged
+            elif key not in have and _not_loaded(old.get("urls"), cur):
+                have[key] = _from_dict(old)
+                found.append(have[key])
             continue
         urls = _turned_noindex(pages[base], cur, allow).get(site)
         if not urls:
+            pattern = allow.get(site) or ""  # a page since listed in noindex_ok no longer holds the alert open
+            pending = [u for u in old.get("urls") or [] if not (pattern and re.search(pattern, urlsplit(str(u)).path or "/"))]
+            if key not in have and _not_loaded(pending, cur):
+                have[key] = _from_dict(old)
+                found.append(have[key])
             continue
         fresh = _turned_noindex(prev, cur, allow).get(site, [])
         merged = _noindex_alert(site, fresh + [u for u in urls if u not in fresh],
@@ -296,7 +339,9 @@ def _from_dict(a: dict, today: str = "") -> Alert:
                  since=str(a.get("since") or today))
 
 
-def ga4_alerts(domains: list[str], data_root: Path = Path("data")) -> list[Alert]:
+def ga4_alerts(domains: list[str], data_root: Path = Path("data"), unchecked: list[str] | None = None) -> list[Alert]:
+    """`unchecked` collects the domains without Analytics numbers to judge by (no meta.json, a failed
+    pull): their open alert is kept as it was, not closed."""
     out = []
     for domain in domains:
         meta_path = data_root / "ga4" / domain / "meta.json"
@@ -304,16 +349,31 @@ def ga4_alerts(domains: list[str], data_root: Path = Path("data")) -> list[Alert
             meta = json.loads(meta_path.read_text()) if meta_path.exists() else None
         except ValueError:
             meta = None
-        if not meta or "organic_sessions" not in meta:
+        tags = [str(t) for t in (meta or {}).get("unreadable_tags") or []] if isinstance(meta, dict) else []
+        if not isinstance(meta, dict) or ("organic_sessions" not in meta and not tags):
+            if unchecked is not None:
+                unchecked.append(domain)
             continue
         gsc_rows, gsc_meta = data.load_gsc(domain, data_root / "gsc")
         google = sum(r.clicks for r in gsc_rows.values())
         bing_meta_path = data_root / "bing" / domain / "meta.json"
         try:
             bing = float((json.loads(bing_meta_path.read_text()) if bing_meta_path.exists() else {}).get("site_clicks_in_window") or 0)
-        except ValueError:
+        except (ValueError, AttributeError):
             bing = 0.0
-        clicks, organic = google + bing, float(meta.get("organic_sessions") or 0)
+        clicks = google + bing
+        if "organic_sessions" not in meta:  # the site's tag sends its visits to a property no one here can read
+            if clicks >= GA4_MIN_CLICKS:
+                out.append(Alert(f"ga4-organic:{domain}", "warning",
+                                 f"{domain}: Analytics cannot be read against {clicks:.0f} search clicks",
+                                 f"The site's Analytics tag ({', '.join(tags)}) belongs to a property the engine's service account "
+                                 f"cannot read, and sites.yaml lists no readable property, while Search Console reports {google:.0f} "
+                                 f"clicks ({gsc_meta.get('start', '?')} to {gsc_meta.get('end', '?')}) and Bing {bing:.0f}. Amazon "
+                                 "clicks and landing pages are not measured. Give the service account Viewer access to that "
+                                 "property (Admin > Property access management), or add the right property to `ga4_properties` "
+                                 "for the site in sites.yaml."))
+            continue
+        organic = float(meta.get("organic_sessions") or 0)
         if clicks < GA4_MIN_CLICKS or organic > GA4_ZERO:
             continue
         notes = [str(n) for n in meta.get("notes") or []]
@@ -409,12 +469,13 @@ def last_slot(cron: str, before: datetime) -> datetime | None:
 def _scheduled_runs(runs) -> list[datetime]:
     """When each scheduled run that really ran was created (its slot time as GitHub saw it). A
     cancelled or skipped run did no work (e.g. a pending run the concurrency group replaced), and a
-    re-run moves `run_started_at` to the re-run, so neither counts. A catch-up run (the gateway starts one
-    when GitHub has not started the slot's run within an hour; run-name "... (catch-up)") counts."""
+    re-run moves `run_started_at` to the re-run, so neither counts. Any other run that does the slot's full
+    work counts, whoever started it (GitHub's schedule, the gateway's catch-up, the dashboard): the same rule
+    as the gateway (worker.js coversSlot) and the guard (tools/schedule_guard.py covers_slot). A weekly
+    preview (run-name "... (preview)": fixes or submissions left off) does not."""
     items = runs.get("workflow_runs", []) if isinstance(runs, dict) else (runs or [])
     times = [_parse_time(r.get("created_at") or r.get("run_started_at")) for r in items
-             if isinstance(r, dict) and (r.get("event") == "schedule" or (r.get("event") == "workflow_dispatch"
-                                         and "(catch-up)" in str(r.get("display_title") or "")))
+             if isinstance(r, dict) and "(preview)" not in str(r.get("display_title") or "")
              and r.get("conclusion") not in ("cancelled", "skipped")]
     return sorted(t for t in times if t)
 
@@ -482,6 +543,8 @@ def compute(cfg, h: dict | None = None, reports_root: Path = Path("reports"), da
     now = now or datetime.now(timezone.utc).replace(microsecond=0)
     alerts: list[Alert] = []
     checked: list[str] = []
+    old = [a for a in (previous or {}).get("alerts", []) if isinstance(a, dict) and a.get("key")]
+    keep: set[str] = set()  # keys in checked scopes whose input this run lacked: kept as they were
     if h:
         found, scope = run_alerts(h)
         alerts += found
@@ -493,18 +556,24 @@ def compute(cfg, h: dict | None = None, reports_root: Path = Path("reports"), da
     if len(reports) >= 2:
         prev, cur = read_pages(reports[-2]), read_pages(reports[-1])
         allow = {s.domain: getattr(s, "noindex_ok", "") or "" for s in cfg.sites}
-        alerts += still_open(link_loss_alerts(prev, cur, reports[-2].name, reports[-1].name)
+        removed = read_removals(data_root / "edits.csv")
+        alerts += still_open(link_loss_alerts(prev, cur, reports[-2].name, reports[-1].name, removed)
                              + noindex_alerts(prev, cur, allow, reports[-2].name, reports[-1].name),
-                             previous, reports, prev, cur, allow)
+                             {"alerts": old}, reports, prev, cur, allow, removed)
         checked += ["link-loss", "noindex"]
-    alerts += ga4_alerts([s.domain for s in cfg.sites], data_root)
+    unread: list[str] = []
+    alerts += ga4_alerts([s.domain for s in cfg.sites], data_root, unread)
     checked.append("ga4-organic")
+    keep |= {f"ga4-organic:{d}" for d in unread}
     lift = _read_lift(data_root / "lift.json")
     if lift is not None:  # without lift.json nothing was checked, so no regression issue closes
         alerts += regression_alerts(lift)
         checked.append("regression")
     found, scope = schedule_alerts(last_run, last_refresh, now, runs, cron_of(workflows / "weekly-audit.yml"),
                                    cron_of(workflows / "daily-boxes.yml"))
+    if runs is None and not any(a.key == "schedule:weekly" for a in found):
+        # "started late" needs the run list: without it an open one stays as it was
+        keep |= {a["key"] for a in old if a["key"] == "schedule:weekly" and a.get("severity") == "info"}
     alerts += found
     checked += scope
     if push_failed is not None:  # not a checked scope: a later run's push does not restore this run's work
@@ -513,7 +582,6 @@ def compute(cfg, h: dict | None = None, reports_root: Path = Path("reports"), da
         have = {a.key for a in alerts}
         alerts += [a for a in issue_alerts(open_issues, PUSH_FAILED) if a.key not in have]
         checked.append(PUSH_FAILED)
-    old = [a for a in (previous or {}).get("alerts", []) if isinstance(a, dict) and a.get("key")]
     since = {a["key"]: a.get("since") for a in old}
     for a in alerts:
         a.since = since.get(a.key) or a.since or now.date().isoformat()
@@ -521,7 +589,7 @@ def compute(cfg, h: dict | None = None, reports_root: Path = Path("reports"), da
     # as anyone knows: keep it as it was, so the file, the dashboard and the issue stay unchanged.
     have = {a.key for a in alerts}
     for a in old:
-        if a["key"] not in have and not in_scope(a["key"], checked):
+        if a["key"] not in have and (a["key"] in keep or not in_scope(a["key"], checked)):
             alerts.append(_from_dict(a, now.date().isoformat()))
             have.add(a["key"])
     alerts.sort(key=lambda a: (SEVERITY_ORDER.get(a.severity, 9), a.key))
@@ -530,6 +598,33 @@ def compute(cfg, h: dict | None = None, reports_root: Path = Path("reports"), da
 
 PUSH_FAILED = "push-failed"
 SINCE = re.compile(r"^\*\*(\w+)\*\* · since (\S*)$")
+
+
+def accepted_losses(alerts: list[Alert], closed_issues: list[dict] | None, open_issues: list[dict] | None) -> list[Alert]:
+    """`alerts` without the link-loss ones a person accepted by closing their issue: no open issue carries
+    the key, and a closed one shows this very alert (the same reports and counts). publish closes an issue
+    only once its alert is gone, so the same loss coming back unchanged is one a person closed. The next
+    report compares against the accepted state, so a further loss opens a new issue."""
+    if not closed_issues or open_issues is None:
+        return alerts
+    open_keys = {k for k, _ in _issue_bodies(open_issues)}
+    closed = set(_issue_bodies(closed_issues))
+    return [a for a in alerts if not (a.key.startswith("link-loss:") and a.key not in open_keys
+                                      and _issue_bodies([{"body": render(a)}])[0] in closed)]
+
+
+def _issue_bodies(issues: list[dict]) -> list[tuple[str, str]]:
+    """(key, text) of each issue `render` wrote, without the severity and `since` line."""
+    out = []
+    for issue in issues:
+        text = issue.get("body") or ""
+        m = MARKER.search(text)
+        if not m:
+            continue
+        lines = text.splitlines()
+        end = max((i for i, line in enumerate(lines) if line == "---"), default=len(lines))
+        out.append((m.group(1), "\n".join(lines[3:end]).strip()))
+    return out
 
 
 def issue_alerts(issues: list[dict], scope: str) -> list[Alert]:
@@ -618,9 +713,16 @@ class GitHub:
         return r.json() if r.text else {}
 
     def open_issues(self) -> list[dict]:
+        return self._issues("open")
+
+    def closed_issues(self, since: str = "") -> list[dict]:
+        """Closed ace-alert issues updated at or after `since` (YYYY-MM-DD)."""
+        return self._issues("closed", **({"since": f"{since[:10]}T00:00:00Z"} if since else {}))
+
+    def _issues(self, state: str, **params) -> list[dict]:
         out, page = [], 1
         while True:
-            batch = self._call("GET", "/issues", params={"labels": LABEL, "state": "open", "per_page": 100, "page": page})
+            batch = self._call("GET", "/issues", params={"labels": LABEL, "state": state, "per_page": 100, "page": page, **params})
             out += [i for i in batch if "pull_request" not in i]
             if len(batch) < 100:
                 return out

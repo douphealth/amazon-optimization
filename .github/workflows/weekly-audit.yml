@@ -1,5 +1,10 @@
 name: Weekly commission audit
-run-name: ${{ inputs.catch_up && 'Weekly commission audit (catch-up)' || 'Weekly commission audit' }}
+# "(catch-up)" and "(preview)" are read by tools/schedule_guard.py and the gateway (worker.js coversSlot):
+# a preview (fixes or submissions off) does not stand in for the scheduled run.
+run-name: >-
+  ${{ inputs.catch_up && 'Weekly commission audit (catch-up)'
+  || github.event_name == 'workflow_dispatch' && (!inputs.apply_fixes || !inputs.submit) && 'Weekly commission audit (preview)'
+  || 'Weekly commission audit' }}
 
 on:
   schedule:

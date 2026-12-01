@@ -97,4 +97,7 @@ def test_an_on_time_catch_up_keeps_the_weekly_schedule_alerts_quiet():
     assert [a.key for a in out] == ["schedule:weekly"] and "9.7 hours" in out[0].body
     manual = {"workflow_runs": [run(7, "2026-12-07T06:20:00Z", event="workflow_dispatch", title="Weekly commission audit")]}
     out, _ = alerts.schedule_alerts({}, None, now, runs=manual, weekly_cron="17 5 * * 1")
-    assert [a.title for a in out] == ["The weekly audit did not run on its schedule"]   # a manual run is not the schedule
+    assert out == []                                     # a full manual run does the slot's work
+    preview = {"workflow_runs": [run(7, "2026-12-07T06:20:00Z", event="workflow_dispatch", title="Weekly commission audit (preview)")]}
+    out, _ = alerts.schedule_alerts({}, None, now, runs=preview, weekly_cron="17 5 * * 1")
+    assert [a.title for a in out] == ["The weekly audit did not run on its schedule"]   # a preview is not

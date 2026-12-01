@@ -294,6 +294,18 @@ class Candidate:
     sources: set = field(default_factory=set)
 
 
+def _outside(words: list[str], noun: Noun | None) -> list[str]:
+    """The words not inside an occurrence of the lexicon noun: "exercise" in "exercise bike" names
+    the product, while "workouts" in "exercise bike workouts" still marks an article."""
+    if not noun or not noun.tokens:
+        return words
+    norm, n, inside = [_norm(w.lower()) for w in words], len(noun.tokens), set()
+    for i in range(len(words) - n + 1):
+        if tuple(norm[i:i + n]) == noun.tokens:
+            inside.update(range(i, i + n))
+    return [w for i, w in enumerate(words) if i not in inside]
+
+
 def make_pick(phrase: str, lexicon: Lexicon, named: bool = True) -> tuple[Pick, tuple, str] | None:
     """A product type from one phrase, or None. A named model ("Nike Vaporfly 4 running shoes")
     requires its model words; a lexicon noun ("folding treadmill") requires the noun's word.
@@ -303,9 +315,9 @@ def make_pick(phrase: str, lexicon: Lexicon, named: bool = True) -> tuple[Pick, 
     if not text or re.search(r"\b(?:vs\.?|versus)\b", text, re.I):
         return None
     words = name_words(text)
-    if not 1 <= len(words) <= 8 or any(w.lower() in NOT_PRODUCTS for w in words):
-        return None
     noun = lexicon.find(text)
+    if not 1 <= len(words) <= 8 or any(w.lower() in NOT_PRODUCTS for w in _outside(words, noun)):
+        return None
     if named and any(model_token(w, i) for i, w in enumerate(words)):
         name = text
         if noun:  # "Nike Vaporfly 4 running shoes" -> the model is "Nike Vaporfly 4"

@@ -5,9 +5,9 @@ GitHub starts scheduled workflows late, sometimes by many hours. The gateway Wor
 (infra/gateway/worker.js, runStarter) starts a catch-up run when a schedule slot passes without a run,
 and GitHub's own run of that slot may still arrive afterwards. That late run skips its work when
 another run of the same workflow was created between the slot and this run and did not fail or get
-cancelled: the work of that slot is done (or being done) already. Only a scheduled run or a catch-up run
-(its run-name ends in "(catch-up)") counts: a manual run may leave fixes and submissions off
-(weekly-audit's apply_fixes and submit inputs), so it never stands in for the slot.
+cancelled: the work of that slot is done (or being done) already. Any run counts (scheduled, catch-up or
+manual) except a weekly preview: a manual run with weekly-audit's apply_fixes or submit off, whose
+run-name ends in "(preview)".
 
     python3 tools/schedule_guard.py --workflow .github/workflows/daily-boxes.yml \
         --runs runs.json --run-id "$GITHUB_RUN_ID"
@@ -28,8 +28,8 @@ DONE = (None, "success")   # still running, or finished well: the slot's work is
 
 
 def covers_slot(run: dict) -> bool:
-    """A scheduled run or a gateway catch-up run does a slot's full work; a manual run may not."""
-    return run.get("event") == "schedule" or "(catch-up)" in str(run.get("display_title") or "")
+    """Any run not cancelled does a slot's full work, except a weekly preview (as worker.js coversSlot)."""
+    return run.get("conclusion") != "cancelled" and "(preview)" not in str(run.get("display_title") or "")
 
 
 def cron_of(workflow_text: str) -> str:

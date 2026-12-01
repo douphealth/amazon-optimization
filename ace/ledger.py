@@ -37,6 +37,7 @@ CHANGES = {
     "box_added": "box_added",
     "box_updated": "box_updated",
     "box_removed_no_product": "box_removed",
+    "box_withdrawn_by_plan": "box_removed",
     "rel_added": "rel_added",
     "disclosure_added": "disclosure_added",
     "blocked_links_repointed": "blocked_repointed",

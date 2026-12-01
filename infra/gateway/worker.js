@@ -220,13 +220,19 @@ async function api(request, env, identity, path) {
 
 // ---------- scheduled purge ----------
 
+// The site's zone id; null when Cloudflare answered that it has no such zone, undefined when it could
+// not be asked (an error or a refusal, such as 429 or 5xx: the entry is tried again on the next run).
 async function zoneFor(env, host, cache) {
   const domain = host.toLowerCase().replace(/^www\./, "");
   if (cache[domain]) return cache[domain];
   const stored = await kvGet(env, `zone:${domain}`);
   if (stored) return (cache[domain] = stored);
-  const r = await fetch(`${CF_API}/zones?name=${encodeURIComponent(domain)}`, { headers: { Authorization: `Bearer ${env.CF_PURGE_TOKEN}` } });
-  const body = r.ok ? await r.json() : null;
+  let body;
+  try {
+    const r = await fetch(`${CF_API}/zones?name=${encodeURIComponent(domain)}`, { headers: { Authorization: `Bearer ${env.CF_PURGE_TOKEN}` } });
+    if (!r.ok) return undefined;
+    body = await r.json();
+  } catch { return undefined; }
   const id = body && body.result && body.result[0] && body.result[0].id;
   if (!id) return null;
   await kvPut(env, `zone:${domain}`, id, 7 * 24 * 3600);
@@ -293,16 +299,17 @@ export async function runPurge(env, { now = Date.now(), sleep = ms => new Promis
   const batch = pending.slice(0, PURGE_PER_RUN);
   const zones = {};
   const byZone = new Map();
-  const failed = [];
+  const failed = [], unasked = [];
   for (const e of batch) {
     const zone = e.zone || await zoneFor(env, new URL(e.url).hostname, zones);
+    if (zone === undefined) { unasked.push(e); continue; }  // the zone lookup failed: tried again next run
     if (!zone) { failed.push(e); continue; }
     if (!byZone.has(zone)) byZone.set(zone, []);
     byZone.get(zone).push(e);
   }
   let purged = 0, fresh = 0, unchecked = 0, checks = CHECKS_PER_RUN;
-  const stale = failed.map(e => e.url);
-  const cleared = new Set(failed);   // settled: the purge was accepted, the entry was checked, or it has no zone
+  const stale = [...failed, ...unasked].map(e => e.url);
+  const cleared = new Set(failed);   // settled: Cloudflare accepted its purge, or its site has no zone
   for (const [zone, entries] of byZone) {
     for (let i = 0; i < entries.length; i += PURGE_FILES_PER_CALL) {
       const chunk = entries.slice(i, i + PURGE_FILES_PER_CALL);
@@ -310,14 +317,17 @@ export async function runPurge(env, { now = Date.now(), sleep = ms => new Promis
     }
     const toCheck = entries.slice(0, Math.max(0, checks));
     checks -= toCheck.length;
-    toCheck.forEach(e => cleared.add(e));
     for (const e of entries.slice(toCheck.length)) if (cleared.has(e)) unchecked++; else stale.push(e.url);  // refused: tried again next run
     let left = toCheck;
     for (let attempt = 1; attempt <= PURGE_TRIES && left.length; attempt++) {
-      if (attempt > 1) await purgeFiles(env, zone, left.map(e => e.url));
+      if (attempt > 1 && await purgeFiles(env, zone, left.map(e => e.url))) {
+        for (const e of left) if (!cleared.has(e)) { cleared.add(e); purged++; }
+      }
       await sleep(2000 * 2 ** (attempt - 1));  // 2 s, 4 s, 8 s: give the edge time to drop its copy
       const still = [];
-      for (const e of left) (await looksFresh(e)) ? fresh++ : still.push(e);
+      // A page that looks fresh although no purge of it was accepted proves nothing (with no marker, any
+      // copy that loads looks fresh): it stays unsettled, shown as stale, and is tried again next run.
+      for (const e of left) if (!(await looksFresh(e))) still.push(e); else if (cleared.has(e)) fresh++; else stale.push(e.url);
       left = still;
     }
     stale.push(...left.map(e => e.url));
@@ -327,6 +337,15 @@ export async function runPurge(env, { now = Date.now(), sleep = ms => new Promis
   for (const k of Object.keys(done)) if (!live.has(k)) delete done[k];
   await kvPut(env, "purge:done", done);
   return record({ checked, purged, fresh, unchecked, stale, pending: pending.length - batch.length });
+}
+
+// Basic credentials as UTF-8, the way the dashboard (functions/_middleware.js) decodes them: btoa alone
+// takes Latin-1 and throws on any character above U+00FF.
+export function basicAuth(user, password) {
+  const bytes = new TextEncoder().encode(`${user}:${password}`);
+  let raw = "";
+  for (const b of bytes) raw += String.fromCharCode(b);
+  return "Basic " + btoa(raw);
 }
 
 export default {
@@ -350,7 +369,7 @@ export default {
     const target = new URL(url.pathname + url.search, origin);
     const upstream = await fetch(target, {
       method: request.method,
-      headers: { Authorization: "Basic " + btoa("gateway:" + env.DASHBOARD_PASSWORD), Accept: request.headers.get("Accept") || "*/*" },
+      headers: { Authorization: basicAuth("gateway", env.DASHBOARD_PASSWORD), Accept: request.headers.get("Accept") || "*/*" },
       redirect: "manual",
     });
     const out = new Response(upstream.body, upstream);

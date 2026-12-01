@@ -74,6 +74,15 @@ r = await call("/locked", signed);
 assert.equal(r.status, 502);
 assert.equal(r.headers.get("WWW-Authenticate"), null);
 
+// A password outside ASCII is sent as UTF-8, the way the dashboard decodes it (never thrown on, never mangled).
+for (const pw of ["p\u00e4ss\u00a3", "\u20ac-\u5bc6\u7801"]) {
+  r = await call("/data.json", signed, "GET", { ...env, DASHBOARD_PASSWORD: pw });
+  assert.equal(r.status, 200, "a non-ASCII password reaches the dashboard");
+  const sent = upstream.at(-1).auth;
+  assert.equal(new TextDecoder().decode(Uint8Array.from(atob(sent.slice(6)), c => c.charCodeAt(0))), "gateway:" + pw, "decoded as the middleware does");
+}
+assert.equal(mod.basicAuth("gateway", "pw"), "Basic " + btoa("gateway:pw"), "an ASCII password is encoded as before");
+
 // Refused before the dashboard is ever asked.
 const before = upstream.length;
 const refusals = [
@@ -111,7 +120,7 @@ function fakeKV() {
 const GATE = "https://gateway.example.workers.dev";
 const SECRETS = ["ghs_SECRET_token_value", "cf_SECRET_purge_value", "pw"];
 const github = { calls: [], dispatches: [], dispatchStatus: 204, runsStatus: 200, queue: { entries: [] }, queueStatus: 200 };
-const cloudflare = { zoneLookups: [], purges: [], refuse: false };
+const cloudflare = { zoneLookups: [], purges: [], refuse: false, refuseCalls: 0, zoneAnswer: "ok" };
 const site = { gets: [], pages: {} };  // url -> function(purgeCount) -> html
 outside = async (url, init = {}) => {
   const u = new URL(url);
@@ -139,9 +148,12 @@ outside = async (url, init = {}) => {
     if (u.pathname === "/client/v4/zones") {
       cloudflare.zoneLookups.push(u.searchParams.get("name"));
       ok(init.headers.Authorization === "Bearer cf_SECRET_purge_value", "zone lookup uses the purge token");
+      if (cloudflare.zoneAnswer === "error") return new Response(JSON.stringify({ success: false }), { status: 503 });
+      if (cloudflare.zoneAnswer === "none") return new Response(JSON.stringify({ result: [] }));
       return new Response(JSON.stringify({ result: [{ id: "z-" + u.searchParams.get("name") }] }));
     }
     const m = u.pathname.match(/^\/client\/v4\/zones\/([^/]+)\/purge_cache$/);
+    if (m && cloudflare.refuseCalls > 0) { cloudflare.refuseCalls--; return new Response(JSON.stringify({ success: false }), { status: 429 }); }
     if (m && cloudflare.refuse) return new Response(JSON.stringify({ success: false }), { status: 500 });
     if (m) { cloudflare.purges.push({ zone: m[1], files: JSON.parse(init.body).files }); return new Response(JSON.stringify({ success: true })); }
   }
@@ -326,9 +338,39 @@ cloudflare.refuse = true;
 result = await mod.runPurge(apiEnv, { now: T + 4.7 * hour, sleep });
 const unsettled = [`https://other.org/r${mod.CHECKS_PER_RUN}/`, `https://other.org/r${mod.CHECKS_PER_RUN + 1}/`];
 ok(result.purged === 0 && unsettled.every(u => result.stale.includes(u)), "a refused purge is reported");
+eq([result.fresh, result.stale.length], [0, mod.CHECKS_PER_RUN + 2], "a page whose purge was refused is never counted fresh, even when it loads");
 cloudflare.refuse = false;
 result = await mod.runPurge(apiEnv, { now: T + 4.8 * hour, sleep });
-eq([result.purged, result.pending], [2, 0], "the unchecked entries whose purge was refused are purged on the next run");
+eq([result.purged, result.pending], [mod.CHECKS_PER_RUN + 2, 0], "every entry whose purge was refused, checked or not, is purged on the next run");
+eq(JSON.parse(kv.store.get("purge:done"))["https://other.org/r0/|" + github.queue.entries[0].saved], "2026-11-30T16:48:00.000Z", "and settled only then");
+
+// a refused first purge that Cloudflare accepts on the re-purge (attempt 2) settles the entry
+github.queue.entries = [{ url: "https://example.com/late-ok/", expect: "data-ace-box", saved: iso(T + 4.85 * hour), run: "late" }];
+site.pages["https://example.com/late-ok/"] = n => n >= 1 ? boxed : "<p>old copy</p>";
+cloudflare.refuseCalls = 1;
+result = await mod.runPurge(apiEnv, { now: T + 4.9 * hour, sleep });
+eq([result.purged, result.fresh, result.stale], [1, 1, []], "accepted on the second try: purged and fresh");
+result = await mod.runPurge(apiEnv, { now: T + 4.95 * hour, sleep });
+eq([result.purged, result.pending], [1, 0], "and not purged again");
+
+// a zone lookup that fails (429/5xx) is tried again next run; a zone Cloudflare does not have is settled
+github.queue.entries = [{ url: "https://other.org/no-zone-yet/", expect: "", saved: iso(T + 4.96 * hour), run: "z" }];
+site.pages["https://other.org/no-zone-yet/"] = () => "<p>ok</p>";
+cloudflare.zoneAnswer = "error";
+result = await mod.runPurge(apiEnv, { now: T + 4.97 * hour, sleep });
+eq([result.purged, result.stale], [0, ["https://other.org/no-zone-yet/"]], "a failed zone lookup is reported stale");
+ok(!Object.keys(JSON.parse(kv.store.get("purge:done"))).some(k => k.includes("no-zone-yet")), "and not settled");
+cloudflare.zoneAnswer = "ok";
+result = await mod.runPurge(apiEnv, { now: T + 4.98 * hour, sleep });
+eq([result.purged, result.fresh, result.pending], [1, 1, 0], "the next run looks the zone up again and purges it");
+ok(cloudflare.purges.some(p => p.zone === "z-other.org"), "with the zone it found");
+kv.store.delete("zone:other.org");
+github.queue.entries = [{ url: "https://other.org/unknown-zone/", expect: "", saved: iso(T + 4.985 * hour), run: "z2" }];
+cloudflare.zoneAnswer = "none";
+result = await mod.runPurge(apiEnv, { now: T + 4.99 * hour, sleep });
+ok(result.stale.includes("https://other.org/unknown-zone/") && Object.keys(JSON.parse(kv.store.get("purge:done"))).some(k => k.includes("unknown-zone")),
+   "a zone Cloudflare says it does not have is reported once and settled");
+cloudflare.zoneAnswer = "ok";
 
 // missing secrets or an unreadable queue are recorded, never thrown
 result = await mod.runPurge({ ...apiEnv, CF_PURGE_TOKEN: "" }, { now: T + 5 * hour, sleep });

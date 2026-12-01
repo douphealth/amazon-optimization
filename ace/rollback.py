@@ -84,7 +84,8 @@ def rollback(
             return result
         previous = save
     wp = wp_factory(site.domain, site.user_agent)
-    post = wp.find(url)
+    # The slug lookup misses on custom permalinks the fixer reached by title: fall back to the saved post ID.
+    post = wp.find(url) or wp.find_by_id(post_id, url)
     if post is None:
         result.status, result.detail = "refused_not_in_wordpress", "no published post or page at this URL"
         return result

@@ -437,7 +437,8 @@ def test_weekly_and_daily_queue_their_saves_for_the_worker_instead_of_purging():
         ids = [s.get("id") for s in steps]
         queue = steps[ids.index("queue")]
         assert ids.index("queue") == ids.index(after) + 1, name
-        assert queue["run"] == 'python -m ace purge-queue --from-log "$RUN_REPORT/fix-log.csv"'
+        # the run id is unique per workflow run: a second save of a page on the same day is queued again
+        assert queue["run"] == 'python -m ace purge-queue --from-log "$RUN_REPORT/fix-log.csv" --run "$(basename "$RUN_REPORT")-$GITHUB_RUN_ID"'
         assert queue["if"] == "${{ always() }}" and queue["continue-on-error"] is True and "env" not in queue
         text = (WORKFLOWS / name).read_text()
         assert "CF_PURGE_TOKEN" not in text and "ace purge --apply" not in text, name

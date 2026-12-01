@@ -78,6 +78,16 @@ class WordPress:
                     return self._match(kind, item, url)
         return None
 
+    def find_by_id(self, post_id: int, url: str) -> dict | None:
+        """Return {kind, id, link, modified, raw} for post or page `post_id` when it is published at
+        `url`: for an undo, which knows the ID it saved, where the slug lookup in `find` misses."""
+        for kind in ("posts", "pages"):
+            resp = self.session.get(f"{self.base}/{kind}/{post_id}", params={"context": "edit", "_fields": self.FIELDS}, timeout=40)
+            if resp.status_code == 404:  # not of this kind (or gone)
+                continue
+            return self._match(kind, self._check(resp).json(), url)
+        return None
+
     def save(self, kind: str, post_id: int, content: str) -> str:
         """Save new content (WordPress keeps the old version as a revision). Returns what was stored."""
         resp = self._check(self.session.post(

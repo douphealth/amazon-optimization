@@ -7,10 +7,12 @@ Conditions (each has a stable key; one open issue per key):
     breaker:<workflow>      the Amazon circuit breaker tripped (health.json)
     stale-data              a source the last pull skipped or failed, or data older than 10 days
     link-loss:<site>        the site lost more than 10% of its Amazon links on the pages both of
-                            the latest two reports crawled
+                            the latest two reports crawled; it stays open while the latest report
+                            still has that loss against the report before the loss was first seen
     noindex:<site>          a page with Amazon links (or recorded Amazon clicks) turned noindex
                             since the previous report; `noindex_ok` in sites.yaml (a regex of
-                            paths) lists pages that are meant to be noindex
+                            paths) lists pages that are meant to be noindex. It stays open while
+                            such a page is still noindex in the latest report
     ga4-organic:<site>      Google Analytics records ~0 organic visits while Search Console and
                             Bing report 30 or more clicks (the tag or the property is wrong)
     regression:<site>       edits after which the page did worse (data/lift.json, ace/lift.py): a
@@ -208,6 +210,11 @@ def link_loss_alerts(prev: dict[str, dict], cur: dict[str, dict], prev_name: str
 
 
 def noindex_alerts(prev: dict[str, dict], cur: dict[str, dict], allow: dict[str, str], prev_name: str, cur_name: str) -> list[Alert]:
+    return [_noindex_alert(site, urls, prev_name, cur_name) for site, urls in sorted(_turned_noindex(prev, cur, allow).items())]
+
+
+def _turned_noindex(prev: dict[str, dict], cur: dict[str, dict], allow: dict[str, str]) -> dict[str, list[str]]:
+    """{site: [url]} earning pages indexable in `prev` that ask not to be indexed in `cur`."""
     by_site: dict[str, list[str]] = {}
     for url, p in prev.items():
         c = cur.get(url)
@@ -219,12 +226,68 @@ def noindex_alerts(prev: dict[str, dict], cur: dict[str, dict], allow: dict[str,
         pattern = allow.get(p["site"]) or ""
         if earning and not was and now and not (pattern and re.search(pattern, urlsplit(url).path or "/")):
             by_site.setdefault(p["site"], []).append(url)
-    return [Alert(f"noindex:{site}", "critical", f"{site}: {len(urls)} page(s) with Amazon links turned noindex",
-                  f"These pages carry Amazon links (or recorded Amazon clicks) and were indexable on {prev_name}; on "
-                  f"{cur_name} they ask search engines not to index them, so they will lose their search traffic. "
-                  "If that is intended, add the paths to `noindex_ok` for the site in sites.yaml.\n\n"
-                  + "\n".join(f"- {u}" for u in urls[:25]), urls=urls[:25])
-            for site, urls in sorted(by_site.items())]
+    return by_site
+
+
+def _noindex_alert(site: str, urls: list[str], prev_name: str, cur_name: str) -> Alert:
+    return Alert(f"noindex:{site}", "critical", f"{site}: {len(urls)} page(s) with Amazon links turned noindex",
+                 f"These pages carry Amazon links (or recorded Amazon clicks) and were indexable on {prev_name}; on "
+                 f"{cur_name} they ask search engines not to index them, so they will lose their search traffic. "
+                 "If that is intended, add the paths to `noindex_ok` for the site in sites.yaml.\n\n"
+                 + "\n".join(f"- {u}" for u in urls[:25]), urls=urls[:25])
+
+
+def still_open(found: list[Alert], previous: dict | None, reports: list[Path], prev: dict[str, dict], cur: dict[str, dict],
+               allow: dict[str, str]) -> list[Alert]:
+    """link-loss and noindex compare the two newest reports, so on their own they would close at the next
+    report although nothing came back. An open one is checked again against the report before the one it
+    was first seen in: it stays open (with the pages still affected) until the links return or the pages
+    are indexable again. Without that earlier report nothing can be checked, so it is kept as it was."""
+    have = {a.key: a for a in found}
+    pages: dict[int, dict[str, dict]] = {}
+    for old in (previous or {}).get("alerts", []):
+        if not isinstance(old, dict):
+            continue
+        key = str(old.get("key") or "")
+        kind, _, site = key.partition(":")
+        if kind not in ("link-loss", "noindex") or not site:
+            continue
+        seen = [i for i, r in enumerate(reports) if r.name <= str(old.get("since") or "")[:10]]
+        base = seen[-1] - 1 if seen else -1
+        if base < 0:
+            if key not in have:
+                have[key] = _from_dict(old)
+                found.append(have[key])
+            continue
+        if base == len(reports) - 2:  # the two newest reports are that comparison: already done
+            continue
+        if base not in pages:
+            pages[base] = read_pages(reports[base])
+        then, now = reports[base].name, reports[-1].name
+        if kind == "link-loss":
+            again = [a for a in link_loss_alerts(pages[base], cur, then, now) if a.key == key]
+            if again and key not in have:
+                have[key] = again[0]
+                found.append(again[0])
+            continue
+        urls = _turned_noindex(pages[base], cur, allow).get(site)
+        if not urls:
+            continue
+        fresh = _turned_noindex(prev, cur, allow).get(site, [])
+        merged = _noindex_alert(site, fresh + [u for u in urls if u not in fresh],
+                                f"{then} or {reports[-2].name}" if fresh else then, now)
+        if key in have:
+            found[found.index(have[key])] = merged
+        else:
+            found.append(merged)
+        have[key] = merged
+    return found
+
+
+def _from_dict(a: dict, today: str = "") -> Alert:
+    return Alert(key=a["key"], severity=str(a.get("severity") or "warning"), title=str(a.get("title") or a["key"]),
+                 body=str(a.get("body") or ""), urls=[str(u) for u in a.get("urls") or []],
+                 since=str(a.get("since") or today))
 
 
 def ga4_alerts(domains: list[str], data_root: Path = Path("data")) -> list[Alert]:
@@ -354,11 +417,13 @@ def push_failed_alert(workflow: str, artifact: str, run_url: str = "") -> Alert:
     return Alert(f"push-failed:{slug(workflow)}", "critical", f"{workflow}: the run could not push its work",
                  "tools/push.sh could not push this run's commit after all its attempts, and the commit was only on "
                  "the runner. Edits the run made to live posts are therefore missing from data/products/boxes.json, "
-                 "data/edits.csv and the saved fingerprints on the main branch, so later runs do not know about them.\n\n"
+                 "data/edits.csv and the saved fingerprints on the main branch, so later runs do not know about them, "
+                 "and the CDN keeps serving the old copies until their cache runs out.\n\n"
                  f"Everything the run wrote is kept as the workflow artifact `{artifact}` for {ARTIFACT_DAYS} days{where}: "
-                 "data/products/, data/edits.csv, backups/ and the run's report folder. Copy them into a checkout and "
-                 "push with tools/push.sh (it merges the registry, the fingerprints and the ledger), then close this "
-                 "issue: it does not close itself.")
+                 "data/products/, data/edits.csv, data/purge-queue.json, backups/ and the run's report folder. Copy them "
+                 "into a checkout and push with tools/push.sh (it merges the registry, the fingerprints, the ledger and "
+                 "the purge queue, so the gateway Worker purges the saved pages from the CDN), then close this issue: "
+                 "it does not close itself.")
 
 
 def schedule_alerts(last_run: dict | None, last_refresh: dict | None, now: datetime, runs=None,
@@ -413,8 +478,9 @@ def compute(cfg, h: dict | None = None, reports_root: Path = Path("reports"), da
     if len(reports) >= 2:
         prev, cur = read_pages(reports[-2]), read_pages(reports[-1])
         allow = {s.domain: getattr(s, "noindex_ok", "") or "" for s in cfg.sites}
-        alerts += link_loss_alerts(prev, cur, reports[-2].name, reports[-1].name)
-        alerts += noindex_alerts(prev, cur, allow, reports[-2].name, reports[-1].name)
+        alerts += still_open(link_loss_alerts(prev, cur, reports[-2].name, reports[-1].name)
+                             + noindex_alerts(prev, cur, allow, reports[-2].name, reports[-1].name),
+                             previous, reports, prev, cur, allow)
         checked += ["link-loss", "noindex"]
     alerts += ga4_alerts([s.domain for s in cfg.sites], data_root)
     checked.append("ga4-organic")
@@ -437,9 +503,7 @@ def compute(cfg, h: dict | None = None, reports_root: Path = Path("reports"), da
     have = {a.key for a in alerts}
     for a in old:
         if a["key"] not in have and not in_scope(a["key"], checked):
-            alerts.append(Alert(key=a["key"], severity=str(a.get("severity") or "warning"), title=str(a.get("title") or a["key"]),
-                                body=str(a.get("body") or ""), urls=[str(u) for u in a.get("urls") or []],
-                                since=str(a.get("since") or now.date().isoformat())))
+            alerts.append(_from_dict(a, now.date().isoformat()))
             have.add(a["key"])
     alerts.sort(key=lambda a: (SEVERITY_ORDER.get(a.severity, 9), a.key))
     return alerts, checked

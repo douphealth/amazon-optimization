@@ -176,7 +176,7 @@ class _Parser(HTMLParser):
             self.no_text += 1
         elif tag in CHROME:
             self.chrome += 1
-        elif tag == "title":
+        elif tag == "title" and not self.no_text:  # an inline <svg><title> is an icon label, not the page title
             self.in_title = True
         elif tag == "h1" and not p.h1:
             self.in_h1 = True

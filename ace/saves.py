@@ -78,6 +78,12 @@ def _write(path: Path, data: dict) -> None:
         tmp.unlink(missing_ok=True)
 
 
+def check(path: Path = SAVED) -> None:
+    """Raise Unreadable when the file exists but cannot be read: a writer checks before its first
+    save, so it never makes a live edit it could not record."""
+    _read(path)
+
+
 def load(path: Path = SAVED) -> dict:
     """The records; {} when the file is missing or unreadable (a reader fails safe: no record)."""
     try:

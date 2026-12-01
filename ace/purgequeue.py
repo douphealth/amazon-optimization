@@ -7,7 +7,10 @@ purged a few minutes after its save is committed, with no Cloudflare token in Gi
 
 Entry: {"url", "expect", "saved", "run"} and, when sites.yaml names it, "zone" (the Cloudflare zone
 id, so the Worker need not look it up).
-  expect  "data-ace-box"   the fresh page carries the engine's product box
+  expect  "data-ace-box"   the fresh page carries the engine's product box (added where the page had none)
+          'class="ace-quick-picks"'  a hand-written (boxes/) or text box was added: these carry no data-ace-box
+          'data-asins="A,B"'  the engine's box was rebuilt: the old page carries a box too, only its new
+                           products tell the fresh one apart
           "!data-ace-box"  the box was taken down: the fresh page must not carry it
           'via=alexios70"' links to another affiliate program were added: the fresh page carries the
                            first program's owner ID and the closing quote of its link (exact: "via=alexios"
@@ -27,16 +30,17 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .config import Config, norm_url
+from .ledger import parse_asins
 
 QUEUE = Path("data/purge-queue.json")
 MAX_ENTRIES = 2500   # a weekly run saves ~1,000 pages; the Worker purges 30 per 10 minutes
 MARKER = "data-ace-box"
+BOX_CLASS_MARKER = 'class="ace-quick-picks"'   # every box carries it: the engine's, hand-written and text boxes
 # fix-log statuses of a save that changed the post: every one is purged. A visitor fetch that shows the
 # change ("fixed") proves only that one edge cache server missed; others in the same location can keep
 # the old page for the zone's s-maxage (6 hours on affiliatemarketingforsuccess.com, seen 2026-11-30).
 PURGE_STATUSES = ("fixed", "live_stale_cache", "live_unverified", "saved_but_live_page_unchanged")
 REMOVED = ("box_withdrawn_by_plan", "box_removed")   # box_removed_by_editor_left_out, box_removed_no_product
-PLACED = ("box_added", "box_updated")
 
 
 def _now() -> str:
@@ -47,11 +51,23 @@ def expect_for(changes: str, programs=None) -> str:
     """The marker the fresh page must (or, with "!", must not) carry after this save."""
     if any(k in changes for k in REMOVED):
         return "!" + MARKER
-    if any(k in changes for k in PLACED):
-        return MARKER
+    if "box_updated" in changes:
+        # The cached old page carries the engine's box as well: only the new box's products (in the log's
+        # audit trail, in the box's order) are proof of the fresh page.
+        asins = parse_asins(changes)
+        return f'data-asins="{",".join(asins)}"' if asins else MARKER
+    if "box_added" in changes:
+        # The page had no box (transform.insert_box adds none to a page that has one). Only the engine's own
+        # box, logged with its products, carries data-ace-box; a hand-written or text box carries the class.
+        return MARKER if _lists_products(changes) else BOX_CLASS_MARKER
     if "affiliate_links_added" in changes and "programs: " in changes:
         return _program_marker(changes.split("programs: ", 1)[1].split(",")[0].strip(), programs)
     return ""
+
+
+def _lists_products(changes: str) -> bool:
+    """True when the fix-log entry lists the box's products ("box_added=1 | B0AAA (page); ...")."""
+    return any(part.strip() and not part.strip().startswith("programs: ") for part in changes.split(" | ")[1:])
 
 
 def _program_marker(name: str, programs=None) -> str:

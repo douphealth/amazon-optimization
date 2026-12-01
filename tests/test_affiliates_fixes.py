@@ -589,7 +589,7 @@ def test_an_affiliate_save_is_purged_with_the_first_programs_owner_id_as_its_mar
              Program("Jasper", "jasper.ai", "fpr", "https://jasper.ai?utm_source=partner&fpr=alexios81", r"Jasper")]
     assert purgequeue.expect_for("affiliate_links_added=2, disclosure_added=1 | programs: Jasper, Frase", progs) == 'fpr=alexios81"'
     assert purgequeue.expect_for("affiliate_links_added=1 | programs: Unknown", progs) == ""
-    assert purgequeue.expect_for("box_added=1", progs) == purgequeue.MARKER
+    assert purgequeue.expect_for("box_added=1", progs) == purgequeue.BOX_CLASS_MARKER  # no products logged: a hand-written box
     assert purgequeue.expect_for("rel_added=2", progs) == ""
 
 

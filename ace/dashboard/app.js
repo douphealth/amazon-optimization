@@ -808,7 +808,8 @@ function didCard() {
   const pages = new Set(week.map(e => e.url)).size;
   const summary = Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([c, n]) => `<span class="chip tone-${EDIT_TONE[c] || "info"}"><b>${num(n)}</b> ${esc((PLAIN_EDIT[c] || c.replace(/_/g, " ")).toLowerCase())}</span>`).join("");
   const newest = new Map();
-  E.forEach((e, i) => { if (!newest.has(e.url)) newest.set(e.url, i); });
+  // E is newest day first, ledger order within a day: as in buildFixed, the later row of a day wins
+  E.forEach((e, i) => { const n = newest.get(e.url); if (n === undefined || e.date >= E[n].date) newest.set(e.url, i); });
   const rows = E.slice(0, 7).map((e, i) => {
     const stale = /live_stale_cache/.test(e.detail || "");
     const tone = EDIT_TONE[e.change] || "info";

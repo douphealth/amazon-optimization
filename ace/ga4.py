@@ -263,12 +263,19 @@ def pull(sites, days: int = 28, root: str | Path = "data/ga4", session=None, tod
             data = data or result
             chosen = chosen or pid
         if data is None:
-            log(f"[{site.domain}] Analytics: nothing readable ({'; '.join(notes)})")
+            # props left but data None: every property raised (no access, a 5xx, a timeout). That is a failed
+            # pull, not a site without visits, and the last good meta.json stays: its 'pulled' date still dates
+            # the CSVs beside it, so the data shows as stale instead of fresh.
+            failed = bool(props)
+            log(f"[{site.domain}] Analytics pull failed: {'; '.join(notes)}" if failed
+                else f"[{site.domain}] Analytics: nothing readable ({'; '.join(notes)})")
+            out[site.domain] = {"property": None, "sessions": 0, "notes": notes, "tags": tags, **({"failed": True} if failed else {})}
+            if failed and (folder / "meta.json").exists():
+                continue
             (folder / "meta.json").parent.mkdir(parents=True, exist_ok=True)
             (folder / "meta.json").write_text(json.dumps({"property": None, "tags": tags, "unreadable_tags": unreadable, "service_account": account,
                                                           "start": start.isoformat(), "end": end.isoformat(), "pulled": today.isoformat(),
                                                           "notes": notes, "sessions": 0}, indent=1))
-            out[site.domain] = {"property": None, "sessions": 0, "notes": notes, "tags": tags}
             continue
         _write(folder / "sessions.csv", ["page", "sessions", "engaged_sessions"], data["sessions"])
         _write(folder / "amazon_clicks.csv", ["page", "amazon_clicks"], data["amazon_clicks"])

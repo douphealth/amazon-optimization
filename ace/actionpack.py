@@ -226,7 +226,7 @@ def load_copy(path: Path = COPY_CSV) -> list[dict]:
     """The human-written SEO copy. Missing file: no rows."""
     if not path.exists():
         return []
-    with path.open(newline="", encoding="utf-8") as f:
+    with path.open(newline="", encoding="utf-8-sig") as f:  # Excel's "CSV UTF-8" starts with a BOM
         return [{k: (v or "").strip() for k, v in r.items() if k} for r in csv.DictReader(f) if (r.get("url") or "").strip()]
 
 
@@ -308,10 +308,14 @@ def build(cfg: Config, rows: list[Row], out: Path = OUT, copy_csv: Path = COPY_C
     index = {"generated": now.isoformat(timespec="seconds"), "audit": audit.as_posix() if audit else "", "sites": []}
     if only and (out / "index.json").exists():
         try:
-            kept = json.loads((out / "index.json").read_text()).get("sites", [])
+            old = json.loads((out / "index.json").read_text())
         except ValueError:
-            kept = []
-        index["sites"] = [e for e in kept if e.get("domain") not in only]
+            old = {}
+        old = old if isinstance(old, dict) else {}
+        kept = [e for e in old.get("sites") or [] if isinstance(e, dict) and e.get("domain") not in only]
+        for e in kept:  # a kept pack was written by an earlier build, not this one
+            e.setdefault("generated", old.get("generated") or "")
+        index["sites"] = kept
     for site in cfg.sites:
         if only and site.domain not in only:
             continue
@@ -341,7 +345,7 @@ def build(cfg: Config, rows: list[Row], out: Path = OUT, copy_csv: Path = COPY_C
         (out / name).write_text("\n".join(lines).rstrip() + "\n")
         index["sites"].append({"domain": site.domain, "name": site.name, "file": name, "wordpress": site.wordpress,
                                "seo_plugin": plugin, "pages_with_findings": pages, "findings": findings,
-                               "seo_copy": reviewed, "seo_copy_unreviewed": waiting})
+                               "seo_copy": reviewed, "seo_copy_unreviewed": waiting, "generated": index["generated"]})
     order = {s.domain: i for i, s in enumerate(cfg.sites)}
     index["sites"].sort(key=lambda e: order.get(e.get("domain"), len(order)))
     (out / "index.json").write_text(json.dumps(index, indent=1) + "\n")

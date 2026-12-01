@@ -197,7 +197,9 @@ def parse_text(text: str, name: str = "export.csv") -> Parsed:
         return Parsed(name, None, [], None, None, has_items, 0, {}, f"unrecognised layout: {sorted(cols)}")
     preamble = " ".join(" ".join(r) for r in rows[:h])
     period = sorted(dates_in(preamble)) or sorted(dates_in(Path(name).stem.replace("_", " ")))
-    file_tag = next(iter(TAG.findall(preamble)), "") or next(iter(TAG.findall(Path(name).stem)), "")
+    # dates come out first: "2026-10-25" or "DailyTrends-10-24-2026" would otherwise read as a tracking ID
+    file_tag = (next(iter(TAG.findall(DATE_IN_TEXT.sub(" ", preamble))), "")
+                or next(iter(TAG.findall(DATE_IN_TEXT.sub(" ", Path(name).stem))), ""))
     skipped: dict[str, int] = {}
     out: list[dict] = []
     read = 0
@@ -264,7 +266,7 @@ def records_from(parsed: list[Parsed], notes: list[str]) -> tuple[list[dict], in
     days: dict[tuple[str, str, date], tuple[str, dict]] = {}
     cover: dict[tuple[str, str], list[date]] = {}
     for p in ordered:
-        if p.report_type in DATED_TYPES:
+        if p.report_type in DATED_TYPES and all(r["day"] for r in p.rows):  # undated: one period record per tag
             per_day: dict[tuple[str, date], dict] = {}
             for r in p.rows:
                 cell = per_day.setdefault((r["tag"], r["day"]), {m: 0.0 for m in METRICS})

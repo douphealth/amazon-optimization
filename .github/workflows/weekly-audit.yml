@@ -133,11 +133,14 @@ jobs:
       # Pages saved this run that visitors may not see yet (the CDN served the old copy): queued in
       # data/purge-queue.json; the gateway Worker purges them from Cloudflare within 10 minutes of
       # the push and checks the live page. No Cloudflare token is needed here.
+      # The run id is unique to this workflow run (as in control.yml): a second run on the same day
+      # writes into the same report folder, and the same run id would make its saves look like
+      # re-queued copies of the first run's, so they would never be purged.
       - name: Queue saved pages for the cache purge
         id: queue
         if: ${{ always() }}
         continue-on-error: true
-        run: python -m ace purge-queue --from-log "$RUN_REPORT/fix-log.csv"
+        run: python -m ace purge-queue --from-log "$RUN_REPORT/fix-log.csv" --run "$(basename "$RUN_REPORT")-$GITHUB_RUN_ID"
 
       # Tells Bing and the other IndexNow engines about pages that are new or changed since the
       # last run. Skipped until the INDEXNOW_KEY secret exists.
@@ -202,8 +205,8 @@ jobs:
           tools/push.sh "Weekly commission audit $(date -u +%F)" reports data backups
 
       # The commit exists only on this runner: keep everything the next runs and a person need to
-      # restore it (all of data/products/, the ledger, the backups and the report; the registry is
-      # named too, for whoever reads this list, and is uploaded once).
+      # restore it (all of data/products/, the ledger, the purge queue, the backups and the report;
+      # the registry is named too, for whoever reads this list, and is uploaded once).
       - name: Keep the work that could not be pushed (push failed)
         if: ${{ failure() && steps.push.outcome == 'failure' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
@@ -214,6 +217,7 @@ jobs:
             data/products/
             data/products/boxes.json
             data/edits.csv
+            data/purge-queue.json
             data/affiliates/
             ${{ env.RUN_REPORT }}
           retention-days: 90   # alerts.ARTIFACT_DAYS

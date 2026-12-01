@@ -234,8 +234,15 @@ def run(
     errors_in_a_row: Counter = Counter()
     # 0 (or less) minutes left means no time: start no page. None means no budget.
     deadline = time.monotonic() + max_minutes * 60 if max_minutes is not None else None
+    fingerprint_file = fingerprints or backups.parent / saves.SAVED
+    if apply:  # a damaged fingerprint file stops the run before its first live save, not after it
+        saves.check(fingerprint_file)
+    untracked = False  # the fingerprint file became unreadable mid-run: make no further saves
     for action in actions:
         site, url = action.row.site, action.row.page.url
+        if untracked:
+            action.status = "left_for_next_run_fingerprints_unreadable"
+            continue
         if site.max_fixes_per_run and per_site[site.domain] >= site.max_fixes_per_run:
             action.status = "left_for_next_run_site_limit"
             continue
@@ -322,10 +329,15 @@ def run(
             continue
         errors_in_a_row[site.domain] = 0
         # What the engine saved, so a rollback can tell whether someone edited the post since.
-        saves.record(fingerprints or backups.parent / saves.SAVED, url, site.domain, post["id"], out.name, stored, str(backup),
-                     before=post["raw"])
+        try:
+            saves.record(fingerprint_file, url, site.domain, post["id"], out.name, stored, str(backup), before=post["raw"])
+        except saves.Unreadable as exc:  # damaged since the run started: this save is live but has no fingerprint
+            untracked = True
+            log(f"[{site.domain}] {url}: saved, but not recorded for rollback, and no further saves this run: {exc}")
         time.sleep(site.fix_pause or pause)
-        targeted = set().union(*(CLEARS[f] for f in action.fixes))
+        # Taking a box down clears none of the issues adding one does: box_problems checks the old box is gone.
+        took_box_down = counts["box_withdrawn_by_plan"] or counts["box_removed_no_product"]
+        targeted = set().union(*(CLEARS[f] for f in action.fixes if not (f == "box" and took_box_down)))
         want, gone = verification.box_expectations(post["raw"], stored)
         links = [p.link for p in action.linked]
 

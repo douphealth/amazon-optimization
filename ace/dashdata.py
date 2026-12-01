@@ -333,10 +333,12 @@ def action_packs(root: Path = Path("data/actionpacks")) -> list[dict]:
         return []
     index = _json(root / "index.json")
     index = index if isinstance(index, dict) else {}
+    # actionpack.build writes {"generated", "audit", "sites": [{"domain", "generated", ...}]}
+    sites = {e.get("domain"): e for e in index.get("sites") or [] if isinstance(e, dict)}
     out = []
     for f in sorted(root.glob("*.md")):
         first = next((line for line in f.read_text(errors="replace").splitlines() if line.strip()), "")
-        meta = index.get(f.stem) if isinstance(index.get(f.stem), dict) else {}
+        meta = sites.get(f.stem) or {}
         out.append({"domain": f.stem, "path": f.as_posix(), "title": first.lstrip("# ").strip()[:160] or f.stem,
                     "generated": _str(meta.get("generated") or index.get("generated"))})
     return out

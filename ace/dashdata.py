@@ -314,7 +314,8 @@ def load_affiliates(inventory: Path = Path("data/affiliates/inventory.json"),
             pages[_str(url)] = [[_str(l[0]), _str(l[1]), bool(l[2])] for l in links if isinstance(l, list) and len(l) >= 3][:40]
     return {"generated": _str(inv.get("generated")), "checked": _str(check.get("date")), "programs": out_programs,
             "networks": networks, "pages": pages,
-            "mentions": {_str(u): [_str(n) for n in names] for u, names in (inv.get("mentions") or {}).items() if isinstance(names, list)}}
+            "mentions": {_str(u): [_str(n) for n in names] for u, names in (inv.get("mentions") or {}).items() if isinstance(names, list)},
+            "removed_at_render": {_str(u): [_str(n) for n in names] for u, names in (inv.get("removed_at_render") or {}).items() if isinstance(names, list)}}
 
 
 def removed_boxes(registry: Path = Path("data/products/boxes.json")) -> dict:

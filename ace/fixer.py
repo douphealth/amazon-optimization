@@ -271,7 +271,14 @@ def run(
                 action.fixes.remove("affiliate_links")
                 if not action.fixes:
                     opted_out = action.skip and affiliates.would_link(post["raw"], mine, site.domain)
-                    action.status = "affiliate_links_opted_out_on_page" if opted_out else "no_linkable_mention_in_post_body"
+                    shown = {l.get("program") for l in (action.row.page.affiliate_links or [])}
+                    gone = sorted(affiliates.linked_programs(post["raw"], mine, site.domain) - shown)
+                    if opted_out:
+                        action.status = "affiliate_links_opted_out_on_page"
+                    elif gone:  # the post links them, the page a reader gets does not: a render layer removes them
+                        action.status, action.detail = affiliates.RENDER_REMOVED, "programs: " + ", ".join(gone)
+                    else:
+                        action.status = "no_linkable_mention_in_post_body"
                     continue
             new, counts = transform_post(cfg, action, post["raw"], picker)
             action.detail = ", ".join(f"{k}={v}" for k, v in counts.items())

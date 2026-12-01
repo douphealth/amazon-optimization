@@ -13,7 +13,10 @@ from ace import affiliates as aff
 from ace import config
 
 ROOT = Path(__file__).resolve().parent.parent
-PROGRAMS = aff.load(ROOT / "data" / "affiliates" / "programs.yaml")
+# Statuses as of the reviewed crawl of 2026-11-30: the live inventory changes with every weekly link
+# check (MarketMuse redirected to siteimprove.com on 2026-12-01), the behaviour under test does not.
+STATUS_FIXTURE = ROOT / "tests" / "fixtures" / "affiliate-status-2026-11-30.json"
+PROGRAMS = aff.load(ROOT / "data" / "affiliates" / "programs.yaml", inventory=STATUS_FIXTURE)
 BY = {p.name: p for p in PROGRAMS}
 AMFS, EGP, MYSTIC = "affiliatemarketingforsuccess.com", "efficientgptprompts.com", "mysticaldigits.com"
 
@@ -41,7 +44,7 @@ def _entry(**over):
 
 def test_the_programs_file_holds_exactly_the_owners_links_and_loads():
     known = {s.domain for s in config.load(ROOT / "sites.yaml").sites}
-    programs = aff.load(ROOT / "data" / "affiliates" / "programs.yaml", known_sites=known)
+    programs = aff.load(ROOT / "data" / "affiliates" / "programs.yaml", known_sites=known, inventory=STATUS_FIXTURE)
     assert {p.domain: p.link for p in programs} == OWNER_LINKS
     for p in programs:
         assert AMFS in p.sites and p.status == "active"
@@ -356,7 +359,7 @@ def test_discover_writes_the_inventory_shape_without_text(tmp_path):
     out = tmp_path / "data" / "affiliates" / "inventory.json"
     inv = aff.discover(cfg, report, PROGRAMS, out=out, check={"date": "2026-12-07", "results": {}})
     assert json.loads(out.read_text()) == inv
-    assert set(inv) == {"generated", "source", "programs", "networks", "pages", "mentions", "check", "status"}
+    assert set(inv) == {"generated", "source", "programs", "networks", "pages", "mentions", "check", "status", "removed_at_render"}
     ws = next(p for p in inv["programs"] if p["name"] == "Writesonic")
     assert {k: ws[k] for k in ("links", "pages", "sites", "ids", "missing_sponsored", "status", "mention_pages")} == {
         "links": 3, "pages": 2, "sites": [AMFS], "ids": {"via=alexios32": 3}, "missing_sponsored": 1, "status": "active", "mention_pages": 0}
@@ -769,7 +772,7 @@ def test_the_committed_inventory_names_only_known_programs_and_networks():
         for name, href, ok in links:
             hit = aff.classify(href, PROGRAMS)
             assert hit is not None and hit.name == name and isinstance(ok, bool), (url, href)
-    assert set(inv) == {"generated", "source", "programs", "networks", "pages", "mentions", "check", "status"}
+    assert set(inv) - {"removed_at_render"} == {"generated", "source", "programs", "networks", "pages", "mentions", "check", "status"}
 
 
 

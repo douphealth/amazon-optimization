@@ -142,7 +142,7 @@ function prepare(data) {
   if (D.alerts) withDefaults(D.alerts, { generated: "", alerts: [] });
   if (D.health) { withDefaults(D.health, { generated: "", run: {}, did_work: true, breaker_tripped: false, stale_sources: [], creators_calls: 0 }); withDefaults(D.health.run, { workflow: "", event: "", steps: {} }); }
   if (D.lift) withDefaults(D.lift, { generated: "", data_through: {}, edits: [], cohorts: [] });
-  if (D.affiliates) withDefaults(D.affiliates, { generated: "", checked: "", programs: [], networks: [], pages: {}, mentions: {} });
+  if (D.affiliates) withDefaults(D.affiliates, { generated: "", checked: "", programs: [], networks: [], pages: {}, mentions: {}, removed_at_render: {} });
   Object.entries(D.issues).forEach(([code, i]) => { const l = String(i.label || code.replace(/_/g, " ")); i.label = l.charAt(0).toUpperCase() + l.slice(1); });
   REGRESS = new Map((D.lift ? D.lift.edits : []).filter(e => e && e.status === "regression").sort((a, b) => String(a.date).localeCompare(String(b.date))).map(e => [e.url, e]));
   P = D.pages.map(row => {
@@ -502,7 +502,7 @@ function affiliatesCard() {
   }).join("");
   const networks = A.networks.map(n => `<tr><td><b>${esc(n.name)}</b><div class="small muted">network</div></td><td>${status("info", "Audit only")}</td><td class="n">${num(n.links)}</td><td class="n">${num(n.pages)}</td><td>${sites(n.sites)}</td><td class="n">${missing(n.missing_sponsored)}</td><td class="n">–</td></tr>`).join("");
   const dead = A.programs.filter(g => g.status === "dead").length, unsponsored = sum([...A.programs, ...A.networks], x => x.missing_sponsored);
-  const lead = `<p class="small muted" style="margin-bottom:10px">${plural(A.programs.length, "program")}${dead ? `, ${plural(dead, "dead link")}` : ""}${unsponsored ? `, ${plural(unsponsored, "link")} without rel=sponsored` : ""}. The engine links the first mention of an active program on the sites each may appear on, and marks program and network links sponsored.</p>`;
+  const lead = `<p class="small muted" style="margin-bottom:10px">${plural(A.programs.length, "program")}${Object.keys(A.removed_at_render || {}).length ? `, ${plural(Object.keys(A.removed_at_render).length, "page")} where a plugin removes a link when the page is shown` : ""}${dead ? `, ${plural(dead, "dead link")}` : ""}${unsponsored ? `, ${plural(unsponsored, "link")} without rel=sponsored` : ""}. The engine links the first mention of an active program on the sites each may appear on, and marks program and network links sponsored.</p>`;
   const right = gh("") ? ext(gh("/blob/main/data/affiliates/programs.yaml"), "programs.yaml", "btn sm") : "";
   const sub = A.generated ? `Inventory ${day(A.generated, 1)}${A.checked ? ` · links checked ${day(A.checked, 1)}` : ""}` : "Inventory not built yet";
   return card("Affiliate programs", lead + `<div class="scroll"><table><thead><tr><th>Program</th><th>Status</th><th class="n">Links</th><th class="n">Pages</th><th>On sites</th><th class="n">No sponsored</th><th class="n">To link</th></tr></thead><tbody>${programs}${networks}</tbody></table></div>`, sub, right);
@@ -510,9 +510,10 @@ function affiliatesCard() {
 function affiliateLinks(p) {
   const A = D.affiliates;
   const rows = A && Array.isArray(A.pages[p.url]) ? A.pages[p.url] : [], named = A && Array.isArray(A.mentions[p.url]) ? A.mentions[p.url] : [];
-  if (!rows.length && !named.length) return "";
+  const gone = A && A.removed_at_render && Array.isArray(A.removed_at_render[p.url]) ? A.removed_at_render[p.url] : [];
+  if (!rows.length && !named.length && !gone.length) return "";
   const list = rows.length ? `<ul class="links">${rows.map(([name, href, ok]) => `<li><a href="${esc(href)}" target="_blank" rel="noopener sponsored">${esc(name)}</a><span class="chip">${esc(hostOf(href))}</span><span class="sub">${ok ? "rel=sponsored" : status("warning", "No rel=sponsored")}</span></li>`).join("")}</ul>` : "";
-  return `<section><h3>Other affiliate links</h3>${list}${named.length ? `<p class="small muted" style="margin-top:8px">Named but not linked yet: ${esc(named.join(", "))}</p>` : ""}</section>`;
+  return `<section><h3>Other affiliate links</h3>${list}${named.length ? `<p class="small muted" style="margin-top:8px">Named but not linked yet: ${esc(named.join(", "))}</p>` : ""}${gone.length ? `<p class="small" style="margin-top:8px">${status("warning", "Removed when the page is shown")} ${esc(gone.join(", "))}: linked in the post, but a plugin or snippet takes the link out of the page readers get. The engine leaves that layer alone; check the plugin (e.g. Link Whisper keyword links).</p>` : ""}</section>`;
 }
 const packFor = domain => D.action_packs.find(a => a.domain === domain);
 const packLink = (a, text, cls = "btn") => (gh("") ? ext(gh("/blob/main/" + a.path), text, cls) : `<code>${esc(a.path)}</code>`);

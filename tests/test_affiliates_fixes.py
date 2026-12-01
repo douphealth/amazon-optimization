@@ -14,7 +14,10 @@ from ace import page as pagemod
 from ace.config import Config, Site
 
 ROOT = Path(__file__).resolve().parent.parent
-PROGRAMS = aff.load(ROOT / "data" / "affiliates" / "programs.yaml")
+# Statuses as of the reviewed crawl of 2026-11-30: the live inventory changes with every weekly link
+# check (MarketMuse redirected to siteimprove.com on 2026-12-01), the behaviour under test does not.
+STATUS_FIXTURE = ROOT / "tests" / "fixtures" / "affiliate-status-2026-11-30.json"
+PROGRAMS = aff.load(ROOT / "data" / "affiliates" / "programs.yaml", inventory=STATUS_FIXTURE)
 BY = {p.name: p for p in PROGRAMS}
 AMFS, EGP = "affiliatemarketingforsuccess.com", "efficientgptprompts.com"
 AMFS_SITE = Site(domain=AMFS, name="AMFS")
@@ -450,7 +453,7 @@ def test_the_committed_programs_file_holds_no_status_and_statuses_come_from_the_
     body = text.split("programs:", 1)[1]
     assert "status:" not in body and "checked:" not in body
     inv = json.loads((ROOT / "data" / "affiliates" / "inventory.json").read_text())
-    assert set(inv["status"]) == set(BY) and all(e["status"] == "active" for e in inv["status"].values())
+    assert set(inv["status"]) == set(BY) and all(e["status"] in aff.STATUSES for e in inv["status"].values())
     assert all(p.status == "active" and p.checked == "2026-11-30" for p in PROGRAMS)
 
     folder = tmp_path / "affiliates"
@@ -648,3 +651,30 @@ def test_a_queue_past_its_cap_says_what_it_dropped(tmp_path, capsys, monkeypatch
     assert [e["url"] for e in purgequeue.load(tmp_path / "q.json")] == [f"https://a.com/p{i}/" for i in (2, 3, 4)]
     assert "2 oldest entries dropped" in capsys.readouterr().err
     assert purgequeue.add(new[:1], tmp_path / "fresh.json") and capsys.readouterr().err == ""   # under the cap: silent
+
+
+# --- a program the post links but the shown page does not (a render layer removes it) -------------
+
+def test_a_link_removed_at_render_is_reported_and_leaves_the_to_link_list(tmp_path):
+    import csv, json
+    from ace import affiliates
+    from ace.affiliates import Program
+    progs = [Program("MarketMuse", "marketmuse.com", "via", "https://www.marketmuse.com/?via=alexios", r"MarketMuse",
+                     sites=["affiliatemarketingforsuccess.com"])]
+    raw = '<p>Use <a class="wpil_keyword_link" href="https://www.marketmuse.com/?via=alexios">MarketMuse</a> daily.</p>'
+    assert affiliates.linked_programs(raw, progs, "affiliatemarketingforsuccess.com") == {"MarketMuse"}
+    url = "https://affiliatemarketingforsuccess.com/content-strategy-guide/"
+    week = tmp_path / "reports" / "2026-12-01"
+    week.mkdir(parents=True)
+    with (week / "fix-log.csv").open("w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["site", "url", "post_id", "fixes", "status", "changes", "still_failing_on_live_page"])
+        w.writerow(["affiliatemarketingforsuccess.com", url, "1", "", affiliates.RENDER_REMOVED, "programs: MarketMuse", ""])
+    (tmp_path / "reports" / "refresh-2026-12-02").mkdir()
+    (tmp_path / "reports" / "refresh-2026-12-02" / "fix-log.csv").write_text("site,url,post_id,fixes,status,changes,x\n"
+                                                                                f"a,{url},1,box,fixed,box_updated=1,\n")
+    assert affiliates.render_removed(tmp_path / "reports") == {url: ["MarketMuse"]}   # a box refresh says nothing about links
+    audit = {"pages": {"affiliatemarketingforsuccess.com": [{"url": url, "status": 200, "affiliate_links": [], "mentions": ["MarketMuse"]}]}, "sitemaps": {}}
+    (week / "audit.json").write_text(json.dumps(audit))
+    inv = affiliates.discover(None, week, progs, out=tmp_path / "inventory.json")
+    assert inv["mentions"] == {} and inv["removed_at_render"] == {url: ["MarketMuse"]}

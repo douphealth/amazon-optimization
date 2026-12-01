@@ -662,6 +662,39 @@ def _plan(html: str, programs: list[Program], site: str, max_programs: int = MAX
     return chosen
 
 
+def linked_programs(html: str, programs: list[Program], site: str) -> set[str]:
+    """Names of the programs allowed on `site` that the HTML links with an <a> (any ID)."""
+    mine = [p for p in programs if site in p.sites]
+    if not mine:
+        return set()
+    doc = _read(html)
+    return {p.name for p in mine if _linked(doc, p)}
+
+
+RENDER_REMOVED = "affiliate_link_removed_at_render"
+
+
+def render_removed(reports: str | Path = "reports") -> dict[str, list[str]]:
+    """Pages whose newest affiliate verdict in the weekly fix-logs (reports/YYYY-MM-DD/fix-log.csv) is
+    RENDER_REMOVED: the post links the program, the page a reader gets does not (a plugin or snippet
+    removes it when the page is shown). {url: [program names]}. The engine never fights that layer."""
+    import csv
+    latest: dict[str, tuple[str, list[str]]] = {}
+    for log in sorted(Path(reports).glob("*/fix-log.csv")):
+        if not DATE.match(log.parent.name):
+            continue
+        try:
+            with log.open(newline="") as f:
+                for r in csv.DictReader(f):
+                    status, url = r.get("status") or "", r.get("url") or ""
+                    if status == RENDER_REMOVED or "affiliate" in (r.get("fixes") or "") or status == "no_linkable_mention_in_post_body":
+                        names = (r.get("changes") or "").split("programs: ", 1)
+                        latest[url] = (status, [n.strip() for n in names[1].split(",") if n.strip()] if len(names) > 1 else [])
+        except (OSError, csv.Error):
+            continue
+    return {url: names for url, (status, names) in sorted(latest.items()) if status == RENDER_REMOVED}
+
+
 def would_link(html: str, programs: list[Program], site: str, max_programs: int = MAX_PROGRAMS, skip=frozenset()) -> list[Program]:
     """The programs link_mentions() would link in this post body (none: it has no linkable mention)."""
     return [p for p, _, _ in sorted(_plan(html, programs, site, max_programs, skip=skip), key=lambda c: c[1])]
@@ -890,7 +923,8 @@ def record_status(path: str | Path, results: dict[str, dict], day: str | None = 
 # ---------- inventory ----------
 
 def build_inventory(rows, programs: list[Program], mentions: dict[str, list[str]] | None = None,
-                    check: dict | None = None, source: str = "", day: str | None = None, status: dict | None = None) -> dict:
+                    check: dict | None = None, source: str = "", day: str | None = None, status: dict | None = None,
+                    removed: dict[str, list[str]] | None = None) -> dict:
     """The inventory from link rows {page, site, href, rel_ok}: per program and per network, how
     many links, on which pages and sites, which IDs, and how many lack rel="sponsored". Hrefs,
     URLs and counts only: no article text."""
@@ -926,6 +960,7 @@ def build_inventory(rows, programs: list[Program], mentions: dict[str, list[str]
                            key=lambda n: (-n["links"], n["name"])),
         "pages": dict(sorted(pages.items())),
         "mentions": {url: names for url, names in sorted((mentions or {}).items()) if names},
+        "removed_at_render": {url: names for url, names in sorted((removed or {}).items())},
         "check": check or {},
         "status": status or {},  # each program's link check: {name: {status: active|dead, checked}} (record_status)
     }
@@ -940,7 +975,8 @@ def discover(cfg, report_dir: str | Path, programs: list[Program] | None = None,
     programs = default_programs() if programs is None else programs
     payload = json.loads((report_dir / "audit.json").read_text())
     domains = {s.domain for s in cfg.sites} if cfg is not None else None
-    rows, mentions, recorded = [], {}, False
+    rows, mentions, recorded, shown_removed = [], {}, False, {}
+    removed = render_removed(Path(report_dir).parent)
     for domain, pages in payload.get("pages", {}).items():
         if (sites and domain not in sites) or (domains is not None and domain not in domains):
             continue
@@ -952,14 +988,18 @@ def discover(cfg, report_dir: str | Path, programs: list[Program] | None = None,
                 continue
             rows += [{"page": p["url"], "site": domain, "href": l["href"], "rel_ok": l["rel_ok"]} for l in p["affiliate_links"]]
             if p.get("mentions") and not utility_page(p["url"]):  # never linked there (utility_page)
-                mentions[p["url"]] = list(p["mentions"])
+                if p["url"] in removed:  # linked in the post, removed when shown: nothing to link
+                    shown_removed[p["url"]] = removed[p["url"]]
+                else:
+                    mentions[p["url"]] = list(p["mentions"])
     if not recorded:
         raise ValueError(f"{report_dir}/audit.json predates affiliate links in the audit: run `python -m ace audit` first")
     previous = load_inventory(out) or {}
     if check is None:
         check = previous.get("check") or {}
     inventory = build_inventory(rows, programs, mentions, check, source=f"{report_dir.as_posix()}/audit.json",
-                                status=previous.get("status") if isinstance(previous.get("status"), dict) else {})
+                                status=previous.get("status") if isinstance(previous.get("status"), dict) else {},
+                                removed=shown_removed)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(inventory, indent=1) + "\n")
     return inventory

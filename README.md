@@ -121,11 +121,13 @@ keeps only the newest waiting run of a group, so an older waiting one shows as c
   be `https://` on a site in `SITE_DOMAINS`; at most 6 actions per person per 10 minutes.
 
 **Cache purge.** Every 10 minutes the Worker reads `data/purge-queue.json` from the repository
-(`ace/purgequeue.py`: one entry per page, newest save wins, last 300 kept), purges each new entry
-by URL (zone id from `sites.yaml` `cloudflare_zone`, else looked up and cached), then fetches the
-page as a visitor would until the marker is there (the box, or for added affiliate links the first
-program's ID such as `via=alexios70`; for a removed box, until the box is gone), up to three
-tries with backoff. At most 8 entries per run; the rest follow on the next. The result shows in
+(`ace/purgequeue.py`: one entry per page, newest save wins, last 2,500 kept; dropping any is said
+on stderr) and purges the 30 oldest new entries by URL, in one Cloudflare call per zone (zone id from
+`sites.yaml` `cloudflare_zone`, else looked up and cached). It then fetches the first 8 of them as a
+visitor would until the marker is there (the box; for added affiliate links the first program's ID
+with the link's closing quote, such as `via=alexios70"`; for a removed box, until the box is gone),
+up to three tries with backoff; the other 22 count as cleared without a check. A purge Cloudflare
+refuses is tried again on the next run. A weekly run's ~1,000 saves clear in about 6 hours. The result shows in
 `/api/status`. No Cloudflare token is kept in GitHub any more; `ace purge --apply` still works by hand.
 
 **Setup**: `python infra/deploy_gateway.py --owner-emails` with, besides `CF_API_TOKEN` and

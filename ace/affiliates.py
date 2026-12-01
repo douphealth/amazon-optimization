@@ -55,18 +55,44 @@ REL_TOKENS = tuple(REL.split())
 MAX_PROGRAMS = 3   # a post links at most this many of the programs allowed on its site
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 # Pages about the site itself (about, contact, the disclosure, legal and editorial policies) never get
-# program links: a referral link there reads as an advert inside a trust page.
-UTILITY_START = re.compile(r"^(?:about|contact|privacy|terms|cookies?|legal|imprint|accessibility|editorial)(?:-|$)", re.I)
-UTILITY_ANY = re.compile(r"(?:^|-)(?:disclosure|disclaimer|methodology)(?:-|$)", re.I)
+# program links: a referral link there reads as an advert inside a trust page. A slug is such a page
+# when it opens with trust words (TRUST_WORDS, at least one of TRUST_CORE) and what follows is nothing,
+# the site's own name ("review-methodology-affiliate-marketing-for-success") or a person and their
+# role ("about-alexios-lead-researcher-editor"). An article that only starts with such a word
+# ("affiliate-disclosure-examples", "legal-ai-tools-for-lawyers", "about-face") is not one.
+TRUST_CORE = {"about", "contact", "privacy", "terms", "cookie", "cookies", "legal", "imprint", "accessibility",
+              "editorial", "disclosure", "disclosures", "disclaimer", "methodology", "refund", "refunds", "returns",
+              "shipping"}
+TRUST_WORDS = TRUST_CORE | {"affiliate", "amazon", "ftc", "our", "review", "reviews", "us", "me", "of", "and",
+                            "service", "use", "conditions", "policy", "policies", "notice", "statement",
+                            "guidelines", "standards", "process", "page", "info", "information"}
+ROLE_WORDS = {"us", "me", "our", "the", "team", "author", "authors", "editor", "editors", "editorial", "researcher",
+              "lead", "founder", "cofounder", "co", "owner", "writer", "writers", "staff", "chief", "in", "and", "of"}
 
 
 def utility_page(url: str) -> bool:
-    """True for a page about the site itself (about, contact, disclosure, legal, editorial policy, author archive)."""
-    parts = [p for p in urlsplit(url).path.split("/") if p]
+    """True for a page about the site itself (about, contact, disclosure, legal, editorial policy,
+    author archive); False for an article whose slug merely starts with one of those words."""
+    split = urlsplit(url)
+    parts = [p for p in split.path.lower().split("/") if p]
     if not parts:
         return False
-    last = parts[-1]
-    return parts[0] == "author" or bool(UTILITY_START.search(last) or UTILITY_ANY.search(last))
+    if parts[0] == "author":
+        return True
+    words = [w for w in parts[-1].split("-") if w]
+    site = (split.hostname or "").lower().removeprefix("www.").split(".")[0]
+    for cut in range(1, len(words) + 1):
+        head, tail = words[:cut], words[cut:]
+        if not all(w in TRUST_WORDS for w in head):
+            break
+        if not TRUST_CORE.intersection(head):
+            continue
+        if not tail or "".join(tail) == site:
+            return True
+        unknown = [w for w in tail if w not in ROLE_WORDS]
+        if len(unknown) <= 1 and len(tail) > len(unknown) and head[0] == "about":
+            return True  # about-<name>-<role>: the author's page
+    return False
 
 
 class ProgramError(ValueError):
@@ -925,7 +951,7 @@ def discover(cfg, report_dir: str | Path, programs: list[Program] | None = None,
             if p.get("status") != 200:
                 continue
             rows += [{"page": p["url"], "site": domain, "href": l["href"], "rel_ok": l["rel_ok"]} for l in p["affiliate_links"]]
-            if p.get("mentions"):
+            if p.get("mentions") and not utility_page(p["url"]):  # never linked there (utility_page)
                 mentions[p["url"]] = list(p["mentions"])
     if not recorded:
         raise ValueError(f"{report_dir}/audit.json predates affiliate links in the audit: run `python -m ace audit` first")

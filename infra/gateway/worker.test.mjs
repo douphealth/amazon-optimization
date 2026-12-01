@@ -111,7 +111,7 @@ function fakeKV() {
 const GATE = "https://gateway.example.workers.dev";
 const SECRETS = ["ghs_SECRET_token_value", "cf_SECRET_purge_value", "pw"];
 const github = { calls: [], dispatches: [], dispatchStatus: 204, runsStatus: 200, queue: { entries: [] }, queueStatus: 200 };
-const cloudflare = { zoneLookups: [], purges: [] };
+const cloudflare = { zoneLookups: [], purges: [], refuse: false };
 const site = { gets: [], pages: {} };  // url -> function(purgeCount) -> html
 outside = async (url, init = {}) => {
   const u = new URL(url);
@@ -142,6 +142,7 @@ outside = async (url, init = {}) => {
       return new Response(JSON.stringify({ result: [{ id: "z-" + u.searchParams.get("name") }] }));
     }
     const m = u.pathname.match(/^\/client\/v4\/zones\/([^/]+)\/purge_cache$/);
+    if (m && cloudflare.refuse) return new Response(JSON.stringify({ success: false }), { status: 500 });
     if (m) { cloudflare.purges.push({ zone: m[1], files: JSON.parse(init.body).files }); return new Response(JSON.stringify({ success: true })); }
   }
   if (site.pages[url]) {
@@ -282,7 +283,7 @@ eq(cloudflare.zoneLookups, ["example.com"], "one zone lookup per domain; a queue
 eq(cloudflare.purges[0], { zone: "z-example.com", files: ["https://example.com/stale-then-fresh/", "https://www.example.com/box-gone/"] }, "purged by URL, per zone");
 ok(cloudflare.purges.some(p => p.zone === "z-given"), "the queued zone is purged");
 ok(!site.gets.includes("https://example.com/too-old/") && !site.gets.some(u => u.includes("not-ours")), "old entries and other hosts are left alone");
-eq(result, { checked: "2026-11-30T12:00:00.000Z", purged: 3, fresh: 3, stale: [], pending: 0 }, "every page checked out fresh");
+eq(result, { checked: "2026-11-30T12:00:00.000Z", purged: 3, fresh: 3, unchecked: 0, stale: [], pending: 0 }, "every page checked out fresh");
 eq(sleeps, [2000, 4000, 2000], "backoff before each check (2 s, then 4 s)");
 eq(cloudflare.purges.filter(p => p.files.includes("https://example.com/stale-then-fresh/")).length, 2, "a page still stale is purged again");
 body = await (await api("/api/status", { headers: signed })).json();
@@ -304,13 +305,30 @@ eq(cloudflare.purges.filter(p => p.files.includes("https://example.com/never/"))
 const done = JSON.parse(kv.store.get("purge:done"));
 ok(!Object.keys(done).some(k => k.includes("too-old")) && Object.keys(done).length === 4, "only processed entries still in the queue are remembered");
 
-// a big queue is worked through a few entries per run
-github.queue.entries = Array.from({ length: 10 }, (_, i) => ({ url: `https://other.org/p${i}/`, expect: "", saved: iso(T + 3 * hour + i * 1000), run: "big", zone: "z-o" }));
-for (let i = 0; i < 10; i++) site.pages[`https://other.org/p${i}/`] = () => "<p>ok</p>";
+// a big queue (a weekly run saves ~1,000 pages) is purged PURGE_PER_RUN at a time, in one call per zone
+// of at most PURGE_FILES_PER_CALL URLs; only the first CHECKS_PER_RUN are fetched to check them
+const BIG = mod.PURGE_PER_RUN + 10;
+github.queue.entries = Array.from({ length: BIG }, (_, i) => ({ url: `https://other.org/p${i}/`, expect: "", saved: iso(T + 3 * hour + i * 1000), run: "big", zone: "z-o" }));
+for (let i = 0; i < BIG; i++) site.pages[`https://other.org/p${i}/`] = () => "<p>ok</p>";
+let callsBefore = cloudflare.purges.length;
 result = await mod.runPurge(apiEnv, { now: T + 4 * hour, sleep });
-eq([result.purged, result.pending], [mod.PURGE_PER_RUN, 10 - mod.PURGE_PER_RUN], "at most PURGE_PER_RUN entries per run, oldest first");
+eq([result.purged, result.fresh, result.unchecked, result.pending], [mod.PURGE_PER_RUN, mod.CHECKS_PER_RUN, mod.PURGE_PER_RUN - mod.CHECKS_PER_RUN, 10],
+   "PURGE_PER_RUN purged, CHECKS_PER_RUN checked, oldest first");
+eq(cloudflare.purges.length - callsBefore, Math.ceil(mod.PURGE_PER_RUN / mod.PURGE_FILES_PER_CALL), "one purge call per zone and chunk");
+ok(mod.PURGE_FILES_PER_CALL <= 30 && 1 + 2 * (1 + mod.PURGE_TRIES) + mod.CHECKS_PER_RUN * mod.PURGE_TRIES < 50, "a run stays inside the Worker's 50 subrequests");
 result = await mod.runPurge(apiEnv, { now: T + 4.5 * hour, sleep });
-eq([result.purged, result.pending], [10 - mod.PURGE_PER_RUN, 0], "the rest on the next run");
+eq([result.purged, result.pending], [10, 0], "the rest on the next run");
+
+// a purge Cloudflare refuses is tried again on the next run (and shows as stale meanwhile)
+github.queue.entries = Array.from({ length: mod.CHECKS_PER_RUN + 2 }, (_, i) => ({ url: `https://other.org/r${i}/`, expect: "", saved: iso(T + 4.6 * hour + i * 1000), run: "refused", zone: "z-o" }));
+for (let i = 0; i < mod.CHECKS_PER_RUN + 2; i++) site.pages[`https://other.org/r${i}/`] = () => "<p>ok</p>";
+cloudflare.refuse = true;
+result = await mod.runPurge(apiEnv, { now: T + 4.7 * hour, sleep });
+const unsettled = [`https://other.org/r${mod.CHECKS_PER_RUN}/`, `https://other.org/r${mod.CHECKS_PER_RUN + 1}/`];
+ok(result.purged === 0 && unsettled.every(u => result.stale.includes(u)), "a refused purge is reported");
+cloudflare.refuse = false;
+result = await mod.runPurge(apiEnv, { now: T + 4.8 * hour, sleep });
+eq([result.purged, result.pending], [2, 0], "the unchecked entries whose purge was refused are purged on the next run");
 
 // missing secrets or an unreadable queue are recorded, never thrown
 result = await mod.runPurge({ ...apiEnv, CF_PURGE_TOKEN: "" }, { now: T + 5 * hour, sleep });

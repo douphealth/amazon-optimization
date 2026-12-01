@@ -9,8 +9,9 @@ Entry: {"url", "expect", "saved", "run"} and, when sites.yaml names it, "zone" (
 id, so the Worker need not look it up).
   expect  "data-ace-box"   the fresh page carries the engine's product box
           "!data-ace-box"  the box was taken down: the fresh page must not carry it
-          "via=alexios70"  links to another affiliate program were added: the fresh page carries the
-                           first program's owner ID (id_param=value from data/affiliates/programs.yaml)
+          'via=alexios70"' links to another affiliate program were added: the fresh page carries the
+                           first program's owner ID and the closing quote of its link (exact: "via=alexios"
+                           alone would also match via=alexios32; every program link ends with its ID)
           ""               no marker to check: purge, then confirm the page loads
 
 Kept small: one entry per URL (the newest save wins; one purge covers the older one too), and
@@ -28,7 +29,7 @@ from pathlib import Path
 from .config import Config, norm_url
 
 QUEUE = Path("data/purge-queue.json")
-MAX_ENTRIES = 300
+MAX_ENTRIES = 2500   # a weekly run saves ~1,000 pages; the Worker purges 30 per 10 minutes
 MARKER = "data-ace-box"
 # fix-log statuses of a save that changed the post: every one is purged. A visitor fetch that shows the
 # change ("fixed") proves only that one edge cache server missed; others in the same location can keep
@@ -54,15 +55,18 @@ def expect_for(changes: str, programs=None) -> str:
 
 
 def _program_marker(name: str, programs=None) -> str:
-    """`id_param=owner_id` of the program called `name` (it survives HTML escaping of the link), else ""."""
+    """`id_param=owner_id"` of the program called `name`, else "". The closing quote makes it exact (one
+    owner ID can be the start of another's) and HTML escaping cannot touch it: every program link ends
+    with its ID parameter (checked here; a link that does not gets no marker)."""
     from . import affiliates
     try:
         programs = affiliates.default_programs() if programs is None else programs
     except Exception:  # an unreadable programs file: purge without a marker rather than not at all
         return ""
     for p in programs:
-        if p.name == name and p.owner_id:
-            return f"{p.id_param}={p.owner_id}"
+        marker = f"{p.id_param}={p.owner_id}"
+        if p.name == name and p.owner_id and p.link.endswith(marker):
+            return marker + '"'
     return ""
 
 
@@ -138,10 +142,15 @@ def from_log(cfg: Config | None, log: Path, run: str = "", saved: str | None = N
 
 
 def add(new: list[dict], path: Path = QUEUE) -> list[dict]:
-    """Append to the queue file; returns the entries that are new to it."""
+    """Append to the queue file; returns the entries that are new to it. When more than MAX_ENTRIES
+    pages are queued, the oldest drop off, and that is said on stderr (they are never purged)."""
     before = load(path)
     known = {(norm_url(e["url"]), e.get("saved")) for e in before}
-    after = combine(before, new)
+    after = combine(before, new, keep=MAX_ENTRIES)
+    dropped = len(combine(before, new, keep=0)) - len(after)
+    if dropped:
+        print(f"purge-queue: {dropped} oldest entries dropped (more than {MAX_ENTRIES} queued); "
+              "they will not be purged", file=sys.stderr)
     if after != before:
         save(after, path)
     return [e for e in after if (norm_url(e["url"]), e.get("saved")) not in known]

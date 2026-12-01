@@ -38,7 +38,13 @@ export const WORKFLOWS = {
 export const RATE_MAX = 6;                    // actions per person
 export const RATE_WINDOW_MS = 10 * 60 * 1000; // per 10 minutes
 export const MARKER = "data-ace-box";
-export const PURGE_PER_RUN = 8;               // queue entries per cron run: stays inside the Worker's subrequest limit
+// Per cron run: purge up to PURGE_PER_RUN queued pages (one Cloudflare call per zone takes up to
+// PURGE_FILES_PER_CALL URLs), and check the first CHECKS_PER_RUN of them as a visitor would, up to
+// PURGE_TRIES times each. About 1 + zones*(1+PURGE_TRIES) + CHECKS_PER_RUN*PURGE_TRIES subrequests: inside
+// the Worker's limit of 50. The rest of the batch is purged without a check (a weekly run saves ~1,000).
+export const PURGE_PER_RUN = 30;
+export const PURGE_FILES_PER_CALL = 30;
+export const CHECKS_PER_RUN = 8;
 export const PURGE_TRIES = 3;
 export const PURGE_MAX_AGE_MS = 3 * 24 * 3600 * 1000;  // older saves are past caring about
 const CF_API = "https://api.cloudflare.com/client/v4";
@@ -154,7 +160,7 @@ async function status(env, identity) {
   const canAct = Boolean(env.GITHUB_TOKEN && env.GITHUB_REPO);
   const out = { ok: true, user: identity.email || "", can_act: canAct && Boolean(identity.email), runs: [], purge: { checked: null, purged: 0, fresh: 0, stale: [] } };
   const purge = await kvGet(env, "purge:last");
-  if (purge) out.purge = { checked: purge.checked ?? null, purged: purge.purged | 0, fresh: purge.fresh | 0, stale: purge.stale || [], ...(purge.pending ? { pending: purge.pending } : {}), ...(purge.error ? { error: purge.error } : {}) };
+  if (purge) out.purge = { checked: purge.checked ?? null, purged: purge.purged | 0, fresh: purge.fresh | 0, stale: purge.stale || [], ...(purge.unchecked ? { unchecked: purge.unchecked } : {}), ...(purge.pending ? { pending: purge.pending } : {}), ...(purge.error ? { error: purge.error } : {}) };
   if (!canAct) {
     out.runs_error = "The gateway has no GitHub access configured (GITHUB_TOKEN, GITHUB_REPO), so runs cannot be shown or started.";
     return json(200, out);
@@ -294,12 +300,21 @@ export async function runPurge(env, { now = Date.now(), sleep = ms => new Promis
     if (!byZone.has(zone)) byZone.set(zone, []);
     byZone.get(zone).push(e);
   }
-  let purged = 0, fresh = 0;
+  let purged = 0, fresh = 0, unchecked = 0, checks = CHECKS_PER_RUN;
   const stale = failed.map(e => e.url);
+  const cleared = new Set(failed);   // settled: the purge was accepted, the entry was checked, or it has no zone
   for (const [zone, entries] of byZone) {
-    let left = entries;
+    for (let i = 0; i < entries.length; i += PURGE_FILES_PER_CALL) {
+      const chunk = entries.slice(i, i + PURGE_FILES_PER_CALL);
+      if (await purgeFiles(env, zone, chunk.map(e => e.url))) { purged += chunk.length; chunk.forEach(e => cleared.add(e)); }
+    }
+    const toCheck = entries.slice(0, Math.max(0, checks));
+    checks -= toCheck.length;
+    toCheck.forEach(e => cleared.add(e));
+    for (const e of entries.slice(toCheck.length)) if (cleared.has(e)) unchecked++; else stale.push(e.url);  // refused: tried again next run
+    let left = toCheck;
     for (let attempt = 1; attempt <= PURGE_TRIES && left.length; attempt++) {
-      if (await purgeFiles(env, zone, left.map(e => e.url)) && attempt === 1) purged += left.length;
+      if (attempt > 1) await purgeFiles(env, zone, left.map(e => e.url));
       await sleep(2000 * 2 ** (attempt - 1));  // 2 s, 4 s, 8 s: give the edge time to drop its copy
       const still = [];
       for (const e of left) (await looksFresh(e)) ? fresh++ : still.push(e);
@@ -307,11 +322,11 @@ export async function runPurge(env, { now = Date.now(), sleep = ms => new Promis
     }
     stale.push(...left.map(e => e.url));
   }
-  for (const e of batch) done[keyOf(e)] = checked;
+  for (const e of batch) if (cleared.has(e)) done[keyOf(e)] = checked;
   const live = new Set(queue.map(keyOf));   // forget what left the queue
   for (const k of Object.keys(done)) if (!live.has(k)) delete done[k];
   await kvPut(env, "purge:done", done);
-  return record({ checked, purged, fresh, stale, pending: pending.length - batch.length });
+  return record({ checked, purged, fresh, unchecked, stale, pending: pending.length - batch.length });
 }
 
 export default {

@@ -184,10 +184,19 @@ def fix_affiliate_rel(html: str, programs: list | None = None, stats=None) -> tu
 
 AFFILIATE_LINE = ("This article contains affiliate links. If you buy through them, {site} may earn a commission at no "
                   "extra cost to you.")
-# A general affiliate statement: it covers every program, not only Amazon.
+# A general affiliate statement: it covers every program, not only Amazon, and it is a statement about
+# this content or its publisher, not prose about affiliate links ("most bloggers use affiliate links",
+# "you may earn a commission on every sale", a heading "How to use affiliate links"):
+#   "Affiliate disclosure: ..."  "This post contains affiliate links."  "We may earn a commission ..."
+#   "<Site> may earn a commission if you buy ..."  "... affiliate links on this page"
 GENERAL_NOTICE = re.compile(
-    r"may earn (?:a |an )?(?:small )?(?:affiliate )?commissions?"
-    r"|(?:are|contains?|includes?|may contain|uses?) (?:some )?affiliate links",
+    r"\b(?:affiliate\s+)?(?:disclosure|disclaimer)\s*[:\u2014\u2013]"
+    r"|\b(?:this|our)\s+(?:post|article|page|review|guide|content|site|website|comparison|list|roundup|tutorial|blog)\b"
+    r"(?:\s+(?:also|may|might|can|could|will|sometimes|often))?\s+(?:contains?|includes?|contain|uses?|has|features?)"
+    r"\s+(?:some\s+|a\s+few\s+|several\s+)?affiliate\s+links?"
+    r"|\b(?:we|i|us)\b[^.!?]{0,40}?\b(?:earn|earns|receive|receives|get|make)\b[^.!?]{0,30}?\bcommissions?\b"
+    r"|(?<!you )\bmay\s+(?:earn|receive)\s+(?:a\s+|an\s+)?(?:small\s+)?(?:affiliate\s+)?commissions?\s+(?:if|when)\s+you\b"
+    r"|\baffiliate\s+links?\s+(?:on|in)\s+this\s+(?:post|article|page|review|guide|site)\b",
     re.I,
 )
 # Amazon's own wording discloses the Amazon relationship only: never enough for another program.

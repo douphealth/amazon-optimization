@@ -555,14 +555,19 @@ def test_the_push_failed_artifacts_keep_the_affiliate_data():
 
 def test_utility_pages_are_recognised():
     from ace.affiliates import utility_page
-    for url in ("https://a.com/about-alexios-lead-researcher-editor/", "https://a.com/affiliate-disclosure/",
-                "https://a.com/review-methodology-affiliate-marketing-for-success/", "https://a.com/privacy-policy/",
-                "https://a.com/contact/", "https://a.com/editorial-policy/", "https://a.com/author/alex/"):
-        assert utility_page(url), url
-    for url in ("https://a.com/affiliate-marketing/how-to-build-a-team/", "https://a.com/review/frase-vs-surfer/",
-                "https://a.com/affiliate-marketing/affiliate-marketing-terms-glossary/", "https://a.com/",
-                "https://a.com/blog/about-face-skincare-routine/x/"):
-        assert not utility_page(url), url
+    site = "https://affiliatemarketingforsuccess.com/"
+    for path in ("about-alexios-lead-researcher-editor/", "affiliate-disclosure/", "about-us/", "about/",
+                 "review-methodology-affiliate-marketing-for-success/", "privacy-policy/", "contact/", "contact-us/",
+                 "editorial-policy/", "cookie-policy/", "terms-and-conditions/", "disclaimer/", "refund-policy/",
+                 "author/alex/"):
+        assert utility_page(site + path), path
+    # articles that only start with such a word (the review of 2026-12-01 found the first four)
+    for path in ("affiliate-marketing/affiliate-disclosure-examples/", "legal-ai-tools-for-lawyers/",
+                 "contact-center-ai-software/", "editorial-calendar-tools/", "about-face/",
+                 "affiliate-marketing/how-to-build-a-team/", "review/frase-vs-surfer/",
+                 "affiliate-marketing/affiliate-marketing-terms-glossary/", "privacy-tools-for-bloggers/", ""):
+        assert not utility_page(site + path), path
+    assert not utility_page("https://frenchyfab.com/legal-considerations-for-french-bulldog-ownership/")
 
 
 def test_a_statement_after_a_long_lead_still_counts_when_it_precedes_the_new_link():
@@ -579,7 +584,67 @@ def test_an_affiliate_save_is_purged_with_the_first_programs_owner_id_as_its_mar
     from ace.affiliates import Program
     progs = [Program("Frase", "frase.io", "via", "https://www.frase.io/?via=alexios70", r"Frase"),
              Program("Jasper", "jasper.ai", "fpr", "https://jasper.ai?utm_source=partner&fpr=alexios81", r"Jasper")]
-    assert purgequeue.expect_for("affiliate_links_added=2, disclosure_added=1 | programs: Jasper, Frase", progs) == "fpr=alexios81"
+    assert purgequeue.expect_for("affiliate_links_added=2, disclosure_added=1 | programs: Jasper, Frase", progs) == 'fpr=alexios81"'
     assert purgequeue.expect_for("affiliate_links_added=1 | programs: Unknown", progs) == ""
     assert purgequeue.expect_for("box_added=1", progs) == purgequeue.MARKER
     assert purgequeue.expect_for("rel_added=2", progs) == ""
+
+
+
+def test_the_inventory_never_lists_mentions_on_pages_about_the_site(tmp_path):
+    import json
+    from ace import affiliates
+    from ace.affiliates import Program
+    progs = [Program("Writesonic", "writesonic.com", "via", "https://writesonic.com?via=alexios32", r"Writesonic",
+                     sites=["affiliatemarketingforsuccess.com"])]
+    site = "https://affiliatemarketingforsuccess.com/"
+    pages = [{"url": site + p, "status": 200, "affiliate_links": [], "mentions": ["Writesonic"]}
+             for p in ("affiliate-disclosure/", "about-us/", "review/writesonic-review/")]
+    (tmp_path / "audit.json").write_text(json.dumps({"pages": {"affiliatemarketingforsuccess.com": pages}, "sitemaps": {}}))
+    inv = affiliates.discover(None, tmp_path, progs, out=tmp_path / "inventory.json")
+    assert list(inv["mentions"]) == [site + "review/writesonic-review/"]
+
+
+# --- only a sentence that discloses counts as a statement (review of 2026-12-01) --------------------
+
+def test_prose_about_affiliate_links_inside_the_opening_is_not_a_statement():
+    from ace import transform
+    lead = "<p>" + "Pinterest is a visual search engine that rewards fresh pins and consistent posting. " * 9 + "</p>"
+    link = "<p>I draft with Writesonic.</p>"
+    for prose in ("Most bloggers use affiliate links to monetise their pins.",
+                  "This guide explains why posts that contain affiliate links need a clear disclosure.",
+                  "As a creator you may earn a commission on every sale you refer.",
+                  "The FTC says to state clearly above the first affiliate link that you may earn a commission."):
+        html = lead + f"<p>{prose}</p>" + link
+        assert not transform.has_general_statement(html, before=html.index("Writesonic")), prose
+    toc = lead + '<div class="toc"><ul><li>How to Use Affiliate Links on Pinterest</li></ul></div>' + link
+    assert not transform.has_general_statement(toc, before=toc.index("Writesonic"))
+    for statement in ("Affiliate disclosure: This review contains affiliate links.", "This post may contain affiliate links.",
+                      "We may earn a commission when you buy through links on our site.",
+                      "Affiliate Marketing for Success may receive a commission if you purchase through them."):
+        html = lead + f"<p>{statement}</p>" + link
+        assert transform.has_general_statement(html, before=html.index("Writesonic")), statement
+
+
+
+def test_the_affiliate_marker_is_exact_when_one_owner_id_starts_another():
+    from ace import purgequeue
+    from ace.affiliates import Program
+    progs = [Program("Copy.ai", "copy.ai", "via", "https://www.copy.ai?via=alexios", r"Copy\.ai"),
+             Program("Writesonic", "writesonic.com", "via", "https://writesonic.com?via=alexios32", r"Writesonic"),
+             Program("Odd", "odd.com", "ref", "https://odd.com/?ref=me&utm=x", r"Odd")]
+    marker = purgequeue.expect_for("affiliate_links_added=1 | programs: Copy.ai", progs)
+    stale = '<a href="https://writesonic.com?via=alexios32" rel="sponsored">Writesonic</a> and Copy.ai'
+    fresh = stale.replace("and Copy.ai", 'and <a href="https://www.copy.ai?via=alexios" rel="sponsored nofollow noopener">Copy.ai</a>')
+    assert marker not in stale and marker in fresh
+    assert purgequeue.expect_for("affiliate_links_added=1 | programs: Odd", progs) == ""  # ID not last: no exact marker
+
+
+def test_a_queue_past_its_cap_says_what_it_dropped(tmp_path, capsys, monkeypatch):
+    from ace import purgequeue
+    monkeypatch.setattr(purgequeue, "MAX_ENTRIES", 3)
+    new = [{"url": f"https://a.com/p{i}/", "expect": "", "saved": f"2026-12-01T00:00:0{i}Z", "run": "r"} for i in range(5)]
+    purgequeue.add(new, tmp_path / "q.json")
+    assert [e["url"] for e in purgequeue.load(tmp_path / "q.json")] == [f"https://a.com/p{i}/" for i in (2, 3, 4)]
+    assert "2 oldest entries dropped" in capsys.readouterr().err
+    assert purgequeue.add(new[:1], tmp_path / "fresh.json") and capsys.readouterr().err == ""   # under the cap: silent

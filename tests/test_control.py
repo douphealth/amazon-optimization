@@ -116,14 +116,14 @@ def test_purge_queue_from_log_takes_every_save_with_the_right_marker(project):
     cli.main(["purge-queue", "--from-log", str(project / "reports" / "nope" / "fix-log.csv")])
 
 
-def test_purge_queue_keeps_one_entry_per_url_and_the_last_300():
+def test_purge_queue_keeps_one_entry_per_url_and_the_last_keep():
     old = [{"url": f"https://example.com/p{i}/", "expect": "", "saved": f"2026-11-01T00:{i // 60:02d}:{i % 60:02d}Z", "run": "a"}
            for i in range(299)]
     newer = {"url": "https://example.com/p0", "expect": "!data-ace-box", "saved": "2026-11-30T00:00:00Z", "run": "b"}
-    out = purgequeue.combine(old, [newer, {"url": "https://example.com/x/", "expect": "", "saved": "2026-11-30T00:00:01Z", "run": "b"}])
+    out = purgequeue.combine(old, [newer, {"url": "https://example.com/x/", "expect": "", "saved": "2026-11-30T00:00:01Z", "run": "b"}], keep=300)
     assert len(out) == 300 and out[-2] == newer and out[-1]["url"] == "https://example.com/x/"
     assert [e["url"] for e in out].count("https://example.com/p0/") == 0  # superseded by the newer save of the same page
-    out = purgequeue.combine(out, [{"url": "https://example.com/y/", "expect": "", "saved": "2026-11-30T00:00:02Z", "run": "b"}])
+    out = purgequeue.combine(out, [{"url": "https://example.com/y/", "expect": "", "saved": "2026-11-30T00:00:02Z", "run": "b"}], keep=300)
     assert len(out) == 300 and out[0]["url"] == "https://example.com/p2/"  # the oldest falls off
 
 

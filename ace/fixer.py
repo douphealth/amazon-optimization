@@ -117,7 +117,7 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
                 wanted.append("box")  # the plan took this box back: the box step removes the engine's box
             elif fresh and (picker.wants_box(row.page.url, row.page.h1 or row.page.title) or row.page.has_box or (late and own and clicks >= cfg.box_min_clicks)):
                 wanted.append("box")
-        elif late and clicks >= cfg.box_min_clicks and fixes.box(row, cfg.blocked_asins):
+        elif late and clicks >= cfg.box_min_clicks and fixes.box(row, cfg.blocked_asins, cfg.account_tag_prefix):
             wanted.append("box")
         wanted = [f for f in wanted if f in cfg.auto_fix and (only is None or f in only)]
         if wanted:
@@ -211,7 +211,7 @@ def transform_post(cfg: Config, action: Action, raw: str, picker=None, programs=
             elif not box and picker.wants_box(url, title):
                 counts["no_matching_product"] = 1
         else:
-            box = fixes.box(action.row, cfg.blocked_asins) or ""
+            box = fixes.box(action.row, cfg.blocked_asins, cfg.account_tag_prefix) or ""
             html, counts["box_added"] = transform.insert_box(html, box)
             counts.update({} if counts["box_added"] or not box else _not_placed(html))
     if (counts["box_removed_no_product"] or counts["box_withdrawn_by_plan"]) and "disclosure" not in action.fixes and _needs_disclosure(html):
@@ -328,6 +328,8 @@ def run(
                 action.status = next((NOT_PLACED[k] for k in NOT_PLACED if counts.get(k)), "nothing_to_change_in_post_body")
                 if apply and action.products and registry is not None and transform.find_box(new):
                     record_box(registry, action, out.name)  # a box that is already current
+                elif apply and registry is not None and counts.get("box_removed_by_editor_left_out"):
+                    _mark_removed_by_editor(registry, url, out.name)  # nothing to save, but the removal is recorded
                 continue
             # The guard protects the article: the engine's own box (added, replaced or taken down)
             # is left out of both sides, so withdrawing a box from a short post is not a "shrink".
@@ -378,9 +380,11 @@ def run(
             untracked = True
             log(f"[{site.domain}] {url}: saved, but not recorded for rollback, and no further saves this run: {exc}")
         time.sleep(site.fix_pause or pause)
-        # Taking a box down clears none of the issues adding one does: box_problems checks the old box is gone.
-        took_box_down = counts["box_withdrawn_by_plan"] or counts["box_removed_no_product"]
-        targeted = set().union(*(CLEARS[f] for f in action.fixes if not (f == "box" and took_box_down)))
+        # Only a box that went live can clear what a box clears: one that was planned but not placed
+        # (no product, no safe place, no tracking ID, Amazon down) or taken down clears none of it, and
+        # box_problems checks a box taken down is gone.
+        box_live = counts["box_added"] or counts["box_updated"]
+        targeted = set().union(*(CLEARS[f] for f in action.fixes if f != "box" or box_live))
         want, gone = verification.box_expectations(post["raw"], stored)
         links = [p.link for p in action.linked]
 
@@ -398,11 +402,7 @@ def run(
         if action.products and registry is not None:
             record_box(registry, action, out.name)
         elif registry is not None and "box_removed_by_editor_left_out" in action.detail:
-            with locked(registry):
-                reg = products.load_registry(registry)
-                if url in reg and not reg[url].get("removed_by_editor"):
-                    reg[url]["removed_by_editor"] = out.name
-                    products.save_registry(reg, registry)
+            _mark_removed_by_editor(registry, url, out.name)
         elif registry is not None and "box_withdrawn_by_plan" in action.detail:
             with locked(registry):
                 reg = products.load_registry(registry)
@@ -457,6 +457,16 @@ def locked(path: Path):
             yield
         finally:
             fcntl.flock(handle, fcntl.LOCK_UN)
+
+
+def _mark_removed_by_editor(registry: Path, url: str, run: str) -> None:
+    """An editor took the engine's registered box out of the post: flag it, so refresh-boxes and the
+    dashboard stop treating it as live and the engine never puts it back."""
+    with locked(registry):
+        reg = products.load_registry(registry)
+        if url in reg and not reg[url].get("removed_by_editor"):
+            reg[url]["removed_by_editor"] = run
+            products.save_registry(reg, registry)
 
 
 def record_box(path: Path, action: Action, run: str) -> None:

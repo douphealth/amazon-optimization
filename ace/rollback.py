@@ -12,6 +12,8 @@ Backups hold the engine's product box only as a marker (no Amazon names or image
 rollback restores the article without that box and never re-renders one. When the backup had a
 box, the URL leaves the box registry: the engine places a fresh box on its next run. A box an
 editor removed (registry `removed_by_editor`) stays in the registry, so the engine never puts it back.
+Undoing the save that placed the box (the backup has none) takes the box out and flags its registry
+entry `removed_by_editor` (`rollback-<run>`): the owner's undo stands, the engine never puts it back.
 Affiliate links the undone saves added (ledger rows affiliate_link_added) are recorded in
 data/affiliates/skip.json for the page, so the weekly fix never links those programs there again.
 """
@@ -109,6 +111,10 @@ def rollback(
                      + ("it stays out: the box registry says an editor removed it" if editor_removed else "the engine re-places it"))
     elif editor_removed:
         notes.append("the box registry says an editor removed this page's box: the engine will not put one back")
+    # The undone save placed the post's product box: the box goes too, and the engine leaves it out from now on.
+    undone_box = not boxes and bool(transform.find_box(post["raw"]))
+    if undone_box and not editor_removed:
+        notes.append("the product box this save placed comes out; the engine will not put it back")
     result.detail = "; ".join(notes)
     if saves.fingerprint(restored) == saves.fingerprint(post["raw"]):
         result.status = "nothing_to_restore"
@@ -128,6 +134,8 @@ def rollback(
     saves.record(fingerprints, url, site.domain, post_id, f"rollback-{chosen['run']}", stored, today=today, before=post["raw"])
     if boxes and registry is not None:
         _forget_box(registry, url)
+    elif undone_box and registry is not None:
+        _box_undone(registry, url, f"rollback-{chosen['run']}")
     ledger_path = ledger_path or backups.parent / LEDGER
     _opt_out(ledger_path, skip or backups.parent / affiliates.SKIP, url, restored, {chosen["run"], *later}, today, result)
     _ledger(ledger_path, site.domain, url, post_id, chosen["run"], boxes, result.detail, today)
@@ -163,6 +171,19 @@ def _forget_box(registry: Path, url: str) -> None:
         keys = [k for k in reg if norm_url(k) == norm_url(url) and not reg[k].get("removed_by_editor")]
         for k in keys:
             del reg[k]
+        if keys:
+            products.save_registry(reg, registry)
+
+
+def _box_undone(registry: Path, url: str, run: str) -> None:
+    """The owner undid the save that placed the page's box: flag the entry removed_by_editor, so the
+    dashboard and refresh-boxes stop treating it as live and the engine never puts it back."""
+    from .fixer import locked
+    with locked(registry):
+        reg = products.load_registry(registry)
+        keys = [k for k in reg if norm_url(k) == norm_url(url) and not reg[k].get("removed_by_editor")]
+        for k in keys:
+            reg[k]["removed_by_editor"] = run
         if keys:
             products.save_registry(reg, registry)
 

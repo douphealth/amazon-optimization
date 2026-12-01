@@ -98,7 +98,7 @@ amazon-optimization.pages.dev there is no `/api/`, so it stays read-only and the
 | `refresh-boxes` | starts the daily box check now (same) |
 | `plan-new` | `ace plan-new --verify` |
 | `rebuild-box` (page) | `ace fix --apply --url URL`: that page only; its registered box is rebuilt now |
-| `remove-box` (page) | `ace withdraw --url URL --apply`: the reviewed plan gets `box: false, withdrawn: true` ("removed from the dashboard by <email>"), then the engine's box is taken down and never placed again |
+| `remove-box` (page) | `ace withdraw --url URL --apply`: the reviewed plan gets `box: false, withdrawn: true` ("removed from the dashboard by the owner"; the signed-in address is never written), then the engine's box is taken down and never placed again |
 | `undo-change` (page) | `ace rollback --url URL --apply`: back to before the engine's latest save |
 | `purge-page` (page) | queues the page for the Worker's next cache purge (within 10 minutes) |
 | `resubmit-page` (page) | `ace submit --apply --url URL`: IndexNow, even when unchanged |

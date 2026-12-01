@@ -18,6 +18,7 @@ import json
 import math
 import os
 import re
+import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -90,13 +91,25 @@ def load_auto_plan(path: Path = PLAN_AUTO) -> dict[str, PlanEntry]:
     return out
 
 
+MARKS = re.compile(r"[®™©℠]")
+
+
+def fold(text: str) -> str:
+    """Text as plain letters: accents dropped and trademark signs removed, so Amazon's
+    "Garmin vívoactive® 5" reads "Garmin vivoactive 5" and "fēnix" stays one word. Canonical (NFD), not
+    compatibility, decomposition: "10½" must not become "101⁄2", nor "m²" "m2"."""
+    text = unicodedata.normalize("NFD", MARKS.sub(" ", text))
+    return " ".join("".join(c for c in text if not unicodedata.combining(c)).split())
+
+
 def has_term(title: str, term: str) -> bool:
     """`term` appears in `title` at the start of a word. A short word (its last word of four letters
     or fewer) is matched whole, with an optional plural: "pen" matches "pens" and "Pen-Set", not
     "open" or "pendulum"; "mat" matches "Mats", not "Mattress". A longer stem may run on: "numerolog"
     matches "Numerology", "suppl" matches "Supplements". A number is matched whole: "enduro 3"
-    matches "Enduro 3" but not "Enduro 30" or "Enduro 3.5", and "3" does not match "30mm"."""
-    t = term.lower()
+    matches "Enduro 3" but not "Enduro 30" or "Enduro 3.5", and "3" does not match "30mm".
+    Both sides are folded first: "forerunner 165" matches "Forerunner® 165", "fenix 8" "fēnix 8"."""
+    t = fold(term).lower()
     pattern = r"(?<![a-z0-9])" + re.escape(t)
     if t[:1].isdigit():
         pattern = r"(?<![0-9][.,])" + pattern
@@ -104,7 +117,7 @@ def has_term(title: str, term: str) -> bool:
         pattern += r"(?![0-9])(?![.,][0-9])"
     elif re.search(r"(?:^|[^a-z0-9])[a-z]{1,4}$", t):
         pattern += r"(?:e?s)?(?![a-z0-9])"
-    return re.search(pattern, title.lower()) is not None
+    return re.search(pattern, fold(title).lower()) is not None
 
 
 def fits(title: str, pick: "Pick") -> bool:
@@ -169,16 +182,20 @@ def role_for(item: Item, picks: tuple[Pick, ...]) -> str:
     return ""
 
 
-def image_loads(url: str) -> bool:
-    """True when Amazon's image server answers the image URL with an image."""
+def image_loads(url: str) -> bool | None:
+    """True when Amazon's image server answers the image URL with an image, False when it answers
+    plainly that there is none (404/410, or a page that is not an image), and None when there was
+    no answer to go by (a timeout, a network error, 401/403/429 or a server error): unknown is not broken."""
     import requests
     try:
         r = requests.get(url, timeout=15, stream=True)
-        ok = r.status_code == 200 and r.headers.get("Content-Type", "").startswith("image/")
+        status, ctype = r.status_code, r.headers.get("Content-Type", "")
         r.close()
-        return ok
     except requests.RequestException:
-        return False
+        return None
+    if status == 200:
+        return ctype.startswith("image/")
+    return False if status in (404, 410) else None
 
 
 def own_asins(page_or_html, short_cache: dict | None = None) -> list[str]:
@@ -210,7 +227,8 @@ NOT_PRODUCTS = set("""time times way ways place places age day days month months
 stretch stretches tip tips idea ideas app apps website websites site sites software plugin plugins platform platforms
 program programs strategy strategies method methods technique techniques practice practices position positions sport
 sports routine routines course courses job jobs career careers niche niches network networks affiliate affiliates
-number numbers meaning meanings sign signs prompt prompts tool tools service services""".split())
+number numbers meaning meanings sign signs prompt prompts tool tools service services insurance alternative alternatives
+framework frameworks""".split())
 # Heads of informational listicles: "Top 5 Benefits of Rowing Machines" and "Top 10 Kettlebell Mistakes"
 # are articles about a product, not lists of products to buy.
 INFORMATIONAL = set("""benefits reasons mistakes facts myths uses questions signs things lessons rules habits ways tips
@@ -290,7 +308,7 @@ def model_must(words: list[str]) -> tuple[str, ...]:
 
 def name_words(text: str) -> list[str]:
     """The words of a name, keeping "Gel-Nimbus", "2.0", "X1" and "Men's" whole."""
-    return re.findall(r"[A-Za-z0-9][A-Za-z0-9'.+-]*[A-Za-z0-9+]|[A-Za-z0-9]", text)
+    return re.findall(r"[A-Za-z0-9][A-Za-z0-9'.+-]*[A-Za-z0-9+]|[A-Za-z0-9]", fold(text))
 
 
 def model_pick(name: str, role: str = "") -> Pick | None:
@@ -337,6 +355,18 @@ def _vs_entry(url: str, title: str) -> PlanEntry | None:
     return PlanEntry(url=url, box=True, topic=f"{a} vs {b}".lower()[:60], why="auto: comparison title", picks=tuple(picks))
 
 
+_NOUNS = None
+
+
+def _product_noun(text: str) -> bool:
+    """`text` names a generic product noun from the hand-reviewed lexicon ("Treadmill")."""
+    global _NOUNS
+    if _NOUNS is None:
+        from .planner import load_lexicon
+        _NOUNS = load_lexicon()
+    return _NOUNS.find(text) is not None
+
+
 def auto_entry(url: str, title: str) -> PlanEntry | None:
     """A plan for a page nobody has planned yet, from its title, only when the title plainly names a
     product to buy ("Best Compression Boots of 2026", "Top 10 Running Shoes for Flat Feet",
@@ -371,6 +401,8 @@ def auto_entry(url: str, title: str) -> PlanEntry | None:
             avoid = MODEL_AVOID
         else:
             must = tuple(stem(w) for w in words if len(w) > 1)
+            if len(must) < 2 and not _product_noun(head):
+                return None  # "INK Review", "Canva Review": a brand alone names nothing to search Amazon for
     else:
         must = (stem(words[-1]),)
     if not must or (len(must[-1]) < 3 and not re.search(r"\d", must[-1])):
@@ -387,16 +419,26 @@ class Picker:
         # Planner entries for unreviewed pages (critic passed). Read from disk only with the default plan.
         self.auto_plan = auto_plan if auto_plan is not None else (load_auto_plan() if plan is None else {})
         self.image_check = image_check if image_check is not None else image_loads
-        self._images: dict[str, bool] = {}
+        self._images: dict[str, bool | None] = {}
         self.failed = False  # the last choose() hit an Amazon outage: keep the page as it is
         self.known: set[str] = set()  # pages whose box is in the registry: the daily refresh keeps those current
         self.left_out: set[str] = set()  # pages whose registered box an editor removed: never boxed again
         self.registered: set[str] = set()  # pages with a live registered box
 
-    def image_ok(self, url: str) -> bool:
+    def image_state(self, url: str) -> bool | None:
+        """True: the image loads; False: it is broken; None: it could not be checked (an outage)."""
         if url not in self._images:
-            self._images[url] = bool(url) and self.image_check(url)
+            got = self.image_check(url) if url else False
+            self._images[url] = None if got is None else bool(got)
         return self._images[url]
+
+    def image_ok(self, url: str) -> bool:
+        """The image loads. An image that could not be checked is not used, and marks the choice
+        failed, so an image-server outage leaves a page's box as it is instead of removing it."""
+        state = self.image_state(url)
+        if state is None:
+            self.failed = True
+        return bool(state)
 
     def entry(self, url: str, title: str = "") -> PlanEntry | None:
         """The reviewed plan first, then the planner's entry (critic passed), then a plan from the

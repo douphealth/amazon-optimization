@@ -240,7 +240,7 @@ def pull(sites, days: int = 28, root: str | Path = "data/ga4", session=None, tod
         folder = Path(root) / site.domain
         if not props and not unreadable:
             continue
-        chosen, notes, data = None, [], None
+        chosen, notes, data, errored = None, [], None, False
         if tags["checked"] and not tags["ga"] and not tags["gtm"] and not tags.get("other"):
             notes.append("no Google Analytics tag in the homepage HTML (a script-loaded tag would not show)")
         if not complete and tags["ga"] and not tagged:
@@ -252,9 +252,11 @@ def pull(sites, days: int = 28, root: str | Path = "data/ga4", session=None, tod
                 result = pull_property(session, pid, site.domain, start, end)
             except PermissionError as exc:
                 notes.append(str(exc))
+                errored = True
                 continue
             except Exception as exc:
                 notes.append(f"property {pid}: {exc}")
+                errored = True
                 continue
             if result["totals"]["sessions"]:
                 chosen, data = pid, result
@@ -262,8 +264,12 @@ def pull(sites, days: int = 28, root: str | Path = "data/ga4", session=None, tod
             notes.append(f"property {pid} recorded no visits for {site.domain}")
             data = data or result
             chosen = chosen or pid
+        if errored and data is not None and not data["totals"]["sessions"]:
+            # One property raised and the rest answered with no visits: the empty answer (often an old property)
+            # must not stand in for the one that failed, or it would overwrite the CSVs and wipe page_weekly.
+            data = chosen = None
         if data is None:
-            # props left but data None: every property raised (no access, a 5xx, a timeout). That is a failed
+            # props left but data None: a property raised (no access, a 5xx, a timeout) and none had visits. That is a failed
             # pull, not a site without visits, and the last good meta.json stays: its 'pulled' date still dates
             # the CSVs beside it, so the data shows as stale instead of fresh.
             failed = bool(props)

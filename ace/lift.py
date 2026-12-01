@@ -415,11 +415,14 @@ def build(cfg, edits: list[dict], today: date | None = None, data_root: Path = P
     reports = load_reports(reports_root)
     by_url: dict[str, list[str]] = {}
     removals: dict[str, list[str]] = {}  # url -> days of its edits that took links down on purpose
+    undone_by: dict[str, list[str]] = {}  # url -> days of its rollbacks and restores
     for e in edits:
         if e.get("url") and e.get("date"):
             by_url.setdefault(norm_url(e["url"]), []).append(e["date"])
             if e.get("change") in REMOVALS:
                 removals.setdefault(norm_url(e["url"]), []).append(e["date"].strip())
+            if e.get("change") in ("rollback", "restored"):
+                undone_by.setdefault(norm_url(e["url"]), []).append(e["date"].strip())
     entries, skipped = [], 0
     for e in edits:
         url, day, site = (e.get("url") or "").strip(), (e.get("date") or "").strip(), (e.get("site") or "").strip()
@@ -443,6 +446,10 @@ def build(cfg, edits: list[dict], today: date | None = None, data_root: Path = P
                  "windows": windows}
         if rules:
             entry["hard_rules"] = rules
+        if e.get("change") not in REMOVALS:  # undone later by `ace rollback` (or a restore): no longer the engine's
+            undone = min((d for d in undone_by.get(key, []) if d >= day), default="")
+            if undone:
+                entry["undone"] = undone
         last_after = edit_day + timedelta(days=7 * (max(WINDOWS) // 7 + 1) + 6)
         later = sorted(d for d in by_url.get(key, []) if day < d <= last_after.isoformat())
         if later:

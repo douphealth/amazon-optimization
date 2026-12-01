@@ -400,7 +400,8 @@ def regression_alerts(lift: dict) -> list[Alert]:
     pages' URLs and counts."""
     by_site: dict[str, list[dict]] = {}
     for e in lift.get("edits") or []:
-        if isinstance(e, dict) and e.get("status") == "regression" and e.get("site") and e.get("url"):
+        if isinstance(e, dict) and e.get("status") == "regression" and e.get("site") and e.get("url") \
+                and not e.get("undone"):  # the owner already rolled it back
             by_site.setdefault(e["site"], []).append(e)
     groups: dict[str, list[dict]] = {}
     for c in lift.get("cohorts") or []:

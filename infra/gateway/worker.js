@@ -48,6 +48,12 @@ export const PURGE_FILES_PER_CALL = 30;
 export const CHECKS_PER_RUN = 8;
 export const PURGE_TRIES = 3;
 export const PURGE_MAX_AGE_MS = 3 * 24 * 3600 * 1000;  // older saves are past caring about
+// Runs in which an entry's purge was refused (or its zone could not be looked up) before it is settled:
+// reported stale one last time and not tried again. Refused entries go after untried ones in each batch,
+// so a zone that keeps refusing never holds back the other sites' pages. An entry is only given up in a
+// run where Cloudflare accepted some other purge: when every purge is refused (an API outage, an expired
+// or under-scoped token) nothing is given up, and the queue is purged once Cloudflare accepts again.
+export const PURGE_REFUSALS = 12;
 const CF_API = "https://api.cloudflare.com/client/v4";
 const GH_API = "https://api.github.com";
 const memory = { rate: new Map(), kv: new Map() };    // used when ACE_KV is not bound
@@ -288,6 +294,9 @@ export async function runPurge(env, { now = Date.now(), sleep = ms => new Promis
   let queue;
   try { queue = await readQueue(env); } catch (e) { return record({ ...previous, checked, error: e.message }); }
   const done = (await kvGet(env, "purge:done")) || {};
+  const refusals = (await kvGet(env, "purge:retry")) || {};   // key -> runs whose purge of it was refused
+  const refusalsBefore = JSON.stringify(refusals);
+  const tries = e => refusals[keyOf(e)] | 0;
   const allowed = new Set(siteDomains(env));
   const pending = queue.filter(e => {
     if (done[keyOf(e)]) return false;
@@ -296,7 +305,7 @@ export async function runPurge(env, { now = Date.now(), sleep = ms => new Promis
     let host;
     try { host = new URL(e.url).hostname.toLowerCase().replace(/^www\./, ""); } catch { return false; }
     return !allowed.size || allowed.has(host);  // never purge or fetch outside the engine's sites
-  }).sort((a, b) => a.saved.localeCompare(b.saved));
+  }).sort((a, b) => tries(a) - tries(b) || a.saved.localeCompare(b.saved));  // untried first, then oldest
   if (!pending.length) return record({ ...previous, checked, pending: 0, error: undefined });
 
   const batch = pending.slice(0, PURGE_PER_RUN);
@@ -335,10 +344,18 @@ export async function runPurge(env, { now = Date.now(), sleep = ms => new Promis
     }
     stale.push(...left.map(e => e.url));
   }
-  for (const e of batch) if (cleared.has(e)) done[keyOf(e)] = checked;
+  for (const e of batch) {
+    const k = keyOf(e);
+    if (cleared.has(e)) { done[k] = checked; delete refusals[k]; continue; }
+    refusals[k] = tries(e) + 1;
+    // given up (stale in this record, not retried), but only when this run proved Cloudflare purges work
+    if (refusals[k] >= PURGE_REFUSALS && purged > 0) { done[k] = checked; delete refusals[k]; }
+  }
   const live = new Set(queue.map(keyOf));   // forget what left the queue
   for (const k of Object.keys(done)) if (!live.has(k)) delete done[k];
+  for (const k of Object.keys(refusals)) if (!live.has(k)) delete refusals[k];
   await kvPut(env, "purge:done", done);
+  if (JSON.stringify(refusals) !== refusalsBefore) await kvPut(env, "purge:retry", refusals);  // spare KV writes
   return record({ checked, purged, fresh, unchecked, stale, pending: pending.length - batch.length });
 }
 

@@ -131,7 +131,9 @@ def _single_urls(cfg, urls) -> list[str]:
 
 def _rows_for_urls(cfg, urls: list[str], fetch=None) -> list:
     """Scored rows for just these pages, from the live page (the audit can be a week old). A page
-    that does not load now (e.g. a firewall challenge) falls back to its copy in the latest audit."""
+    that does not load now (e.g. a firewall challenge) falls back to its copy in the latest local
+    audit when there is one; a CI checkout has none (reports/*/audit.json is not committed), so
+    there the row keeps the failed status and _fail_single reports it."""
     fetch = fetch or crawl.audit_url
     audited = {norm_url(p.url): p for p in _latest_audit_pages()}
     pages_by_site: dict = {}
@@ -149,15 +151,22 @@ def _rows_for_urls(cfg, urls: list[str], fetch=None) -> list:
 BLOCKING = ("error", "no_access", "site_unavailable", "not_in_wordpress", "aborted_would_shrink_post", "save_had_no_effect")
 
 
-def _fail_single(actions, urls, what: str) -> None:
-    """A page the owner asked for by name ends in a clear yes or no, never a quiet nothing."""
+def _fail_single(actions, urls, what: str, rows=()) -> None:
+    """A page the owner asked for by name ends in a clear yes or no, never a quiet nothing. A page
+    that did not load is a no: the fixer skips it, so "nothing to do" would be a quiet nothing."""
     done = {a.row.page.url for a in actions}
+    unloaded = {r.page.url: r.page for r in rows if r.page.status != 200}
+    problems = []
     for url in urls:
-        if url not in done:
+        page = unloaded.get(url)
+        if page is not None and url not in done:
+            problems.append(f"{url}: the live page did not load (HTTP {page.status or '-'} {page.error}".rstrip()
+                            + "): try again later")
+        elif url not in done:
             print(f"{url}: nothing to do (no fix applies to this page)")
-    bad = [a for a in actions if a.status in BLOCKING]
-    if bad:
-        raise SystemExit(f"{what}: " + "; ".join(f"{a.row.page.url}: {a.status} {a.detail}".strip() for a in bad)[:600])
+    problems += [f"{a.row.page.url}: {a.status} {a.detail}".strip() for a in actions if a.status in BLOCKING]
+    if problems:
+        raise SystemExit(f"{what}: " + "; ".join(problems)[:600])
 
 
 def cmd_check_url(cfg, args) -> None:
@@ -185,7 +194,7 @@ def cmd_fix(cfg, args) -> None:
         print(f"Creators API calls: {picker.client.calls}")
     print(fixer.summarize(actions))
     if urls:
-        _fail_single(actions, urls, "fix")
+        _fail_single(actions, urls, "fix", rows)
     _fail_if_mostly_errors(actions, "fix")
     print(f"log: {args.out}/fix-log.csv" + ("" if args.apply else "  (dry run: nothing was changed; add --apply)"))
 
@@ -218,18 +227,24 @@ def cmd_refresh_boxes(cfg, args) -> None:
             unknown += 1
             print(f"{url}: could not check ({exc})")
             continue
-        reasons = []
+        reasons, unchecked = [], False
         for i, asin in enumerate(rec["asins"]):
             it = live.get(asin)
             if asin in picker.blocked:
                 reasons.append(f"{asin} blocked")
             elif not it or not it.available or not it.image:
                 reasons.append(f"{asin} gone")
-            elif not picker.image_ok(it.image):
+            elif (state := picker.image_state(it.image)) is None:  # image server down: not a reason to rebuild
+                unchecked = True
+            elif not state:
                 reasons.append(f"{asin} image broken")
             elif (rec.get("image_fp") or [""] * 9)[i] not in ("", products.fingerprint(it.image)) or \
                     (rec.get("name_fp") or [""] * 9)[i] not in ("", products.fingerprint(products.display_name(it))):
                 reasons.append(f"{asin} changed")
+        if unchecked and not reasons:  # unknown is not broken: leave the box, check again tomorrow
+            unknown += 1
+            print(f"{url}: could not check (product image did not answer)")
+            continue
         if reasons:
             print(f"{url}: {', '.join(reasons)}")
             site = cfg.site(rec["site"])
@@ -293,11 +308,12 @@ def cmd_withdraw(cfg, args) -> None:
         picker.plan[key] = products.entry_from_dict(key, entry)
         picker.registered.add(url)  # take down an engine box even when the registry does not list it
         print(f"{url}: plan entry {'set' if args.apply else 'would be set'} to box:false, withdrawn ({entry['why']})")
-    actions = fixer.run(cfg, _rows_for_urls(cfg, urls), args.out, apply=args.apply, picker=picker,
+    rows = _rows_for_urls(cfg, urls)
+    actions = fixer.run(cfg, rows, args.out, apply=args.apply, picker=picker,
                         registry=products.REGISTRY, pause=args.pause, edits=ledger.EDITS, only=fixer.BOX_FIXES)
     actions = [a for a in actions if "box" in a.fixes]
     print(fixer.summarize(actions))
-    _fail_single(actions, urls, "withdraw")
+    _fail_single(actions, urls, "withdraw", rows)
     print(f"log: {args.out}/fix-log.csv" + ("" if args.apply else "  (dry run: nothing was changed; add --apply)"))
 
 
@@ -331,7 +347,8 @@ def cmd_rank(cfg, args) -> None:
     rows = _score(cfg, pages_by_site, inputs)
     report.write_csvs(args.out, rows)
     report.write_summary(args.out, cfg, rows, sitemaps, gsc_meta, tag_stats, previous=changes.previous_report(args.out))
-    written = fixes.write_fixes(rows, args.out / "fixes", top=args.fixes, blocked=cfg.blocked_asins)
+    written = fixes.write_fixes(rows, args.out / "fixes", top=args.fixes, blocked=cfg.blocked_asins,
+                                prefix=cfg.account_tag_prefix)
     print(f"summary: {args.out}/summary.md | {len(written)} fix drafts in {args.out}/fixes/")
 
 
@@ -555,6 +572,9 @@ def cmd_rollback(cfg, args) -> None:
         print(f"backup: {result.backup}")
     if result.refused:
         raise SystemExit(1)
+    if result.status == "save_had_no_effect":  # the undo did not happen: fail before control.yml queues the purge
+        raise SystemExit(f"rollback: {result.url}: WordPress kept the post unchanged (a filter or plugin may "
+                         "have reverted the save); the change was not undone")
     if result.status == "would_restore":
         print("(dry run: nothing was changed; add --apply)")
 

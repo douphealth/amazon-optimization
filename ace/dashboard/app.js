@@ -146,7 +146,17 @@ function prepare(data) {
   if (D.lift) withDefaults(D.lift, { generated: "", data_through: {}, edits: [], cohorts: [] });
   if (D.affiliates) withDefaults(D.affiliates, { generated: "", checked: "", programs: [], networks: [], pages: {}, mentions: {}, removed_at_render: {} });
   Object.entries(D.issues).forEach(([code, i]) => { const l = String(i.label || code.replace(/_/g, " ")); i.label = l.charAt(0).toUpperCase() + l.slice(1); });
-  REGRESS = new Map((D.lift ? D.lift.edits : []).filter(e => e && e.status === "regression").sort((a, b) => String(a.date).localeCompare(String(b.date))).map(e => [e.url, e]));
+  // A regression edit the owner has since undone (a rollback, restore or box removal recorded after it in the
+  // ledger: a later day, or later in the ledger on the same day) no longer flags the page, even when another
+  // edit followed the undo. load_edits sorts by date and keeps the ledger's order within a day.
+  const UNDO = ["rollback", "restored", "box_removed"], rows = new Map();
+  D.edits.forEach((x, i) => { const k = normUrl(x.url); if (!rows.has(k)) rows.set(k, []); rows.get(k).push({ date: String(x.date || ""), change: x.change, i }); });
+  const undone = e => {
+    const list = rows.get(normUrl(e.url)) || [], day = String(e.date || "");
+    const own = Math.max(-1, ...list.filter(r => r.date === day && r.change === e.change).map(r => r.i));
+    return list.some(r => UNDO.includes(r.change) && (r.date > day || (r.date === day && (own < 0 || r.i > own))));
+  };
+  REGRESS = new Map((D.lift ? D.lift.edits : []).filter(e => e && e.status === "regression" && !UNDO.includes(e.change) && !undone(e)).sort((a, b) => String(a.date).localeCompare(String(b.date))).map(e => [e.url, e]));
   P = D.pages.map(row => {
     const p = {};
     D.cols.forEach((c, i) => (p[c] = row[i]));
@@ -307,7 +317,10 @@ const when = d => d.toLocaleString(undefined, { weekday: "short", day: "numeric"
 function recordedRun() {
   const r = D.last_run;
   if (!r) return null;
-  const failed = ["audit", "pull", "rank", "fix", "submit"].filter(k => r[k] === "failure" || r[k] === "cancelled");
+  // Every recorded step counts, not a fixed list: shortlinks, affiliates and plan fail without failing the run.
+  const states = r.steps && typeof r.steps === "object" ? r.steps : {};
+  const failed = [...new Set([...Object.entries(states).filter(([, v]) => /^failed/.test(String(v))).map(([k]) => k),
+                              ...Object.keys(r).filter(k => r[k] === "failure" || r[k] === "cancelled")])];
   return { run_number: r.run_number, html_url: r.url, created_at: r.finished, event: r.event, status: "completed",
            conclusion: failed.length ? "partial" : "success", recorded: true, failed };
 }
@@ -834,7 +847,7 @@ function opportunities() {
     const why = fell ? "Search clicks fell after the last change" : code ? GAP_TEXT[code] || issue(code).short || issue(code).label : "Room to earn more";
     const act = fell ? slot("undo-change", pg.url, "Undo last change", "sm")
       : liveBoxes()[pg.url] ? slot("rebuild-box", pg.url, "Rebuild box", "sm")
-      : boxPlan()[pg.url] !== undefined && pg.s.wordpress ? slot("rebuild-box", pg.url, "Add box now", "sm") : "";
+      : boxPlan()[pg.url] !== undefined && !removedBoxes()[pg.url] && pg.s.wordpress ? slot("rebuild-box", pg.url, "Add box now", "sm") : "";
     return `<li><span class="rank">${i + 1}</span><div class="dd-t"><a href="#" data-open="${esc(pg.url)}"><b>${esc(pg.path)}</b></a><span class="sub">${esc(pg.s.name)} · ${esc(why)}</span>
       <span class="sub">${plural(pg.search || 0, "search click")} · ${plural(pg.aclicks || 0, "Amazon click")} in 4 weeks</span></div>
       <div class="td-a">${act}<a class="btn sm" href="#" data-open="${esc(pg.url)}">Details</a></div></li>`;
@@ -1177,7 +1190,7 @@ function openPageNow(url) {
       <button class="x" type="button" data-close aria-label="Close">${icon("close")}</button>
       <div class="row">${ext(p.url, "Open page", "btn primary")}${inspect}<button class="btn" type="button" data-copy="${esc(p.url)}">${icon("copy")}Copy URL</button></div></div>
     <div class="dr-body">
-      <section class="dr-acts" aria-labelledby="dr-acts-h"><h3 id="dr-acts-h">Fix this page</h3><div class="acts" data-acts>${!s.wordpress ? "" : liveBoxes()[p.url] ? slot("rebuild-box", p.url) : boxPlan()[p.url] !== undefined ? slot("rebuild-box", p.url, "Add product box now") : ""}${liveBoxes()[p.url] ? slot("remove-box", p.url) : ""}${done || D.edits.some(e => e.url === p.url) ? slot("undo-change", p.url) : ""}${slot("purge-page", p.url)}${slot("resubmit-page", p.url)}</div>${roNote()}</section>
+      <section class="dr-acts" aria-labelledby="dr-acts-h"><h3 id="dr-acts-h">Fix this page</h3><div class="acts" data-acts>${!s.wordpress ? "" : liveBoxes()[p.url] ? slot("rebuild-box", p.url) : boxPlan()[p.url] !== undefined && !removedBoxes()[p.url] ? slot("rebuild-box", p.url, "Add product box now") : ""}${liveBoxes()[p.url] ? slot("remove-box", p.url) : ""}${done || D.edits.some(e => e.url === p.url) ? slot("undo-change", p.url) : ""}${slot("purge-page", p.url)}${slot("resubmit-page", p.url)}</div>${roNote()}</section>
       ${done ? `<p>${status(done.status === "fixed" ? "good" : "warning", done.status === "fixed" ? "The engine changed this page" : "The engine saved a change that does not show on the live page")} <span class="muted">${esc(done.changes.replace(/_/g, " ").replace(/=/g, ": "))}</span></p>` : ""}
       <dl class="stats">${stat("Amazon clicks", num(p.aclicks))}${stat("Organic sessions", num(p.sessions))}${stat("Priority", p.score ? p.score.toFixed(1) : "–")}
         ${stat("Google clicks", num(p.gclicks))}${stat("Google impressions", num(p.gimpr))}${stat("Google position", p.gpos ?? "–")}

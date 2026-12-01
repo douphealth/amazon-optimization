@@ -137,7 +137,7 @@ function fakeKV() {
 const GATE = "https://gateway.example.workers.dev";
 const SECRETS = ["ghs_SECRET_token_value", "cf_SECRET_purge_value", "pw"];
 const github = { wfRuns: {}, wfRunsStatus: 200, wfDispatches: [], wfDispatchStatus: 204, calls: [], dispatches: [], dispatchStatus: 204, runsStatus: 200, queue: { entries: [] }, queueStatus: 200 };
-const cloudflare = { zoneLookups: [], purges: [], refuse: false, refuseCalls: 0, zoneAnswer: "ok" };
+const cloudflare = { zoneLookups: [], purges: [], refuse: false, refuseCalls: 0, refuseZones: [], zoneAnswer: "ok" };
 const site = { gets: [], pages: {} };  // url -> function(purgeCount) -> html
 outside = async (url, init = {}) => {
   const u = new URL(url);
@@ -180,7 +180,7 @@ outside = async (url, init = {}) => {
     }
     const m = u.pathname.match(/^\/client\/v4\/zones\/([^/]+)\/purge_cache$/);
     if (m && cloudflare.refuseCalls > 0) { cloudflare.refuseCalls--; return new Response(JSON.stringify({ success: false }), { status: 429 }); }
-    if (m && cloudflare.refuse) return new Response(JSON.stringify({ success: false }), { status: 500 });
+    if (m && (cloudflare.refuse || cloudflare.refuseZones.includes(m[1]))) return new Response(JSON.stringify({ success: false }), { status: 500 });
     if (m) { cloudflare.purges.push({ zone: m[1], files: JSON.parse(init.body).files }); return new Response(JSON.stringify({ success: true })); }
   }
   if (site.pages[url]) {
@@ -398,6 +398,50 @@ result = await mod.runPurge(apiEnv, { now: T + 4.99 * hour, sleep });
 ok(result.stale.includes("https://other.org/unknown-zone/") && Object.keys(JSON.parse(kv.store.get("purge:done"))).some(k => k.includes("unknown-zone")),
    "a zone Cloudflare says it does not have is reported once and settled");
 cloudflare.zoneAnswer = "ok";
+
+// a zone that keeps refusing never starves the other sites: refused entries go after untried ones,
+// and are settled (reported stale once more, then left) after PURGE_REFUSALS refused runs
+{
+  const NA = mod.PURGE_PER_RUN + 10;
+  github.queue.entries = Array.from({ length: NA }, (_, i) => ({ url: `https://other.org/stuck${i}/`, expect: "", saved: iso(T + 4.991 * hour + i * 1000), run: "stuck", zone: "z-stuck" }));
+  github.queue.entries.push({ url: "https://example.com/other-site/", expect: "", saved: iso(T + 4.991 * hour + NA * 1000), run: "b", zone: "z-b" });  // newest: the 31st-oldest at least
+  for (const e of github.queue.entries) site.pages[e.url] = () => "<p>ok</p>";
+  cloudflare.refuseZones = ["z-stuck"];
+  let t = T + 4.993 * hour;
+  result = await mod.runPurge(apiEnv, { now: t, sleep });
+  eq([result.purged, result.pending], [0, NA + 1 - mod.PURGE_PER_RUN], "the oldest entries are refused first");
+  result = await mod.runPurge(apiEnv, { now: (t += 600000), sleep });
+  ok(cloudflare.purges.some(p => p.zone === "z-b" && p.files.includes("https://example.com/other-site/")), "the other site's page is purged on the next run");
+  ok(Object.keys(JSON.parse(kv.store.get("purge:done"))).some(k => k.includes("other-site")), "and settled");
+  // the other site keeps saving pages (each accepted purge shows Cloudflare works, so refused ones may be given up)
+  let runs = 2;
+  while (runs < 4 * mod.PURGE_REFUSALS && Object.keys(JSON.parse(kv.store.get("purge:retry") || "{}")).length) {
+    const e = { url: `https://example.com/other-site/${runs}/`, expect: "", saved: iso(t - 1000), run: "b", zone: "z-b" };
+    github.queue.entries.push(e); site.pages[e.url] = () => "<p>ok</p>";
+    result = await mod.runPurge(apiEnv, { now: (t += 600000), sleep }); runs++;
+    ok(cloudflare.purges.some(p => p.zone === "z-b" && p.files.includes(e.url)), "a new page of the other site is purged in the run after it is saved");
+  }
+  const doneNow = JSON.parse(kv.store.get("purge:done"));
+  ok(github.queue.entries.every(e => doneNow[`${e.url}|${e.saved}`]), "every refused entry is settled after a bounded number of runs");
+  eq(JSON.parse(kv.store.get("purge:retry")), {}, "and its refusals forgotten");
+  result = await mod.runPurge(apiEnv, { now: (t += 600000), sleep });
+  ok(!cloudflare.purges.some(p => p.zone === "z-stuck") && result.pending === 0, "a settled entry is not tried again");
+  cloudflare.refuseZones = [];
+
+  // when Cloudflare refuses every purge (an outage, an expired token), nothing is given up: once it accepts
+  // again, the whole queue is purged
+  github.queue.entries = Array.from({ length: 5 }, (_, i) => ({ url: `https://example.com/outage${i}/`, expect: "", saved: iso(t + i * 1000), run: "o", zone: "z-b" }));
+  for (const e of github.queue.entries) site.pages[e.url] = () => "<p>ok</p>";
+  cloudflare.purges.length = 0;
+  cloudflare.refuse = true;
+  for (let i = 0; i < 2 * mod.PURGE_REFUSALS; i++) result = await mod.runPurge(apiEnv, { now: (t += 600000), sleep });
+  const outageDone = JSON.parse(kv.store.get("purge:done"));
+  ok(github.queue.entries.every(e => !outageDone[`${e.url}|${e.saved}`]), "an outage longer than PURGE_REFUSALS runs gives nothing up");
+  cloudflare.refuse = false;
+  result = await mod.runPurge(apiEnv, { now: (t += 600000), sleep });
+  eq([result.purged, result.stale], [5, []], "and the queue is purged when Cloudflare accepts again");
+  eq(JSON.parse(kv.store.get("purge:retry")), {}, "with its refusals forgotten");
+}
 
 // missing secrets or an unreadable queue are recorded, never thrown
 result = await mod.runPurge({ ...apiEnv, CF_PURGE_TOKEN: "" }, { now: T + 5 * hour, sleep });

@@ -661,6 +661,35 @@ def box_blocked(folders: list[Path]) -> dict[str, str]:
     return out
 
 
+def _trend_total(trends: list[dict], dates: list[str], key: str, stopped_after: int = 10) -> list:
+    """The all-sites daily total for one source. A day after a site's last reported value for that
+    source is 'not reported yet' (None), not a partial sum: one late site must not read as a drop.
+    A site that never reported the source, or whose last value is more than `stopped_after` days
+    behind the freshest site's (it stopped reporting; health flags the source as stale), is left out
+    of the total altogether, so it neither blanks the chart nor shows as a cliff."""
+    from datetime import date as _date
+    lasts = [max((d for d, v in zip(tr["dates"], tr[key]) if v is not None), default=None) for tr in trends]
+    newest = max((x for x in lasts if x), default=None)
+
+    def current(last):
+        if not last:
+            return False
+        try:
+            return (_date.fromisoformat(newest) - _date.fromisoformat(last)).days <= stopped_after
+        except ValueError:
+            return True
+    keep = [(tr, last) for tr, last in zip(trends, lasts) if current(last)]
+    vals = []
+    for d in dates:
+        if any(d > last for _, last in keep):
+            vals.append(None)
+            continue
+        parts = [tr[key][tr["dates"].index(d)] for tr, _ in keep if d in tr["dates"]]
+        known = [v for v in parts if v is not None]
+        vals.append(sum(known) if known else None)
+    return vals
+
+
 def build_data(cfg=None, reports: Path = Path("reports"), docs: Path = Path("docs"), state: Path = Path("data/indexnow"),
                gsc: Path = Path("data/gsc"), ga4: Path = Path("data/ga4"), bing: Path = Path("data/bing")) -> dict:
     dirs = report_dirs(reports)
@@ -729,14 +758,8 @@ def build_data(cfg=None, reports: Path = Path("reports"), docs: Path = Path("doc
     portfolio_trend = {}
     if trends:
         all_dates = sorted({d for tr in trends for d in tr["dates"]})[-90:]
-        def total(key):
-            vals = []
-            for d in all_dates:
-                parts = [tr[key][tr["dates"].index(d)] for tr in trends if d in tr["dates"]]
-                known = [v for v in parts if v is not None]
-                vals.append(sum(known) if known else None)
-            return vals
-        portfolio_trend = {"dates": all_dates, "google": total("google"), "bing": total("bing")}
+        portfolio_trend = {"dates": all_dates, "google": _trend_total(trends, all_dates, "google"),
+                           "bing": _trend_total(trends, all_dates, "bing")}
     notes = []
     if (report / "summary.md").exists():
         notes.append({"slug": "full-report", "title": f"Full audit report, {report.name}", "html": markdown((report / "summary.md").read_text())})

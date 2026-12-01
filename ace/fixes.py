@@ -101,12 +101,26 @@ def search_label(link) -> str:
     return ""
 
 
-def box(row: Row, blocked: frozenset[str] | set[str] = frozenset()) -> str | None:
+def own_tag(tag: str, tags: list[str], prefix: str) -> str:
+    """The tracking ID a box link may carry for a page link tagged `tag`: the link's own when it is
+    the account's (one of the site's IDs, or one starting with the account prefix), else the site's
+    first ID. "" when there is none: another account's ID is never copied into a box."""
+    if tag in tags or (prefix and tag.startswith(prefix)):
+        return tag
+    if tags:
+        return tags[0]
+    return "" if prefix else tag  # no prefix and no site ID: nothing to tell a foreign ID by
+
+
+def box(row: Row, blocked: frozenset[str] | set[str] = frozenset(), prefix: str = "") -> str | None:
     """Return the box <div>, or None when the page links to nothing that can be named.
 
     Products come first, named by their link text or image alt text, else by the heading of the
     card the link sits in (only when that heading has exactly one product under it). Remaining
-    places go to the page's own Amazon searches, labelled as searches. Nothing new is linked."""
+    places go to the page's own Amazon searches, labelled as searches. Nothing new is linked.
+    `prefix`: the account's tracking-ID prefix. A link carrying another account's ID never lends
+    it to the box: products get the site's own ID, searches are left out."""
+    site_tags = list(row.site.tags or [])
     links = row.page.content_links
     under: dict[str, set[str]] = {}
     for link in links:
@@ -114,11 +128,12 @@ def box(row: Row, blocked: frozenset[str] | set[str] = frozenset()) -> str | Non
             under.setdefault(link.heading, set()).add(link.asin)
     order, tags, names = [], {}, {}
     for link in links:
-        if link.kind != "product" or link.asin in blocked or not link.tag:
+        tag = own_tag(link.tag, site_tags, prefix) if link.tag else ""
+        if link.kind != "product" or link.asin in blocked or not tag:
             continue
         if link.asin not in tags:
             order.append(link.asin)
-            tags[link.asin] = link.tag
+            tags[link.asin] = tag
         if link.asin not in names:
             name = short_name(link.name)
             if not name and BUTTON_TEXT.match(link.text.strip()) and len(under.get(link.heading, ())) == 1:
@@ -133,7 +148,8 @@ def box(row: Row, blocked: frozenset[str] | set[str] = frozenset()) -> str | Non
     for link in links:
         if len(items) == MAX_PRODUCTS:
             break
-        label = search_label(link) if link.kind == "search" and link.tag else ""
+        mine = link.tag and own_tag(link.tag, site_tags, prefix) == link.tag
+        label = search_label(link) if link.kind == "search" and mine else ""
         if label and label.lower() not in seen:
             seen.add(label.lower())
             items.append(item.format(url=html.escape(link.href), name=html.escape(label), note=' <span style="font-size:13px;color:#555">(Amazon search)</span>'))
@@ -143,9 +159,9 @@ def box(row: Row, blocked: frozenset[str] | set[str] = frozenset()) -> str | Non
     return BOX_DIV.format(heading=heading, items="\n".join(items), site=row.site.name)
 
 
-def draft(row: Row, blocked: frozenset[str] | set[str] = frozenset()) -> str | None:
+def draft(row: Row, blocked: frozenset[str] | set[str] = frozenset(), prefix: str = "") -> str | None:
     """The box plus a comment telling a human where to paste it."""
-    div = box(row, blocked)
+    div = box(row, blocked, prefix)
     if div is None:
         return None
     depth = row.page.first_link_depth or 0
@@ -153,13 +169,14 @@ def draft(row: Row, blocked: frozenset[str] | set[str] = frozenset()) -> str | N
     return comment + div
 
 
-def write_fixes(rows: list[Row], out_dir: Path, top: int = 25, blocked: set[str] | None = None) -> list[Path]:
+def write_fixes(rows: list[Row], out_dir: Path, top: int = 25, blocked: set[str] | None = None,
+                prefix: str = "") -> list[Path]:
     """Write drafts for the highest-scoring pages that have late links. Returns the files written."""
     written = []
     candidates = [r for r in rows if {"first_link_late", "first_link_very_late"} & set(r.issues)]
     candidates.sort(key=lambda r: (-r.score, -(r.page.first_link_depth or 0)))
     for row in candidates[:top]:
-        text = draft(row, blocked or set())
+        text = draft(row, blocked or set(), prefix)
         if not text:
             continue
         slug = urlsplit(row.page.url).path.strip("/").replace("/", "__") or "home"

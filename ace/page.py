@@ -207,8 +207,11 @@ class _Parser(HTMLParser):
                     link.heading = self.last_heading[0]
                 self.cur = link
             else:
-                parts = urlsplit(href)
-                same_site = parts.netloc.lower().removeprefix("www.") in ("", self.own_host)
+                try:
+                    parts = urlsplit(href)
+                except ValueError:  # a malformed href (https://[affiliate link]) is not a cloaked link
+                    parts = None
+                same_site = parts is not None and parts.netloc.lower().removeprefix("www.") in ("", self.own_host)
                 if same_site and CLOAK_PATH.match(parts.path):
                     p.cloaked_links += 1
         elif tag == "img":

@@ -11,7 +11,10 @@ post body is written; WordPress keeps the current version as a revision.
 Backups hold the engine's product box only as a marker (no Amazon names or images), so a
 rollback restores the article without that box and never re-renders one. When the backup had a
 box, the URL leaves the box registry: the engine places a fresh box on its next run. A box an
-editor removed (registry `removed_by_editor`) stays in the registry, so the engine never puts it back.
+editor removed (registry `removed_by_editor`) or the plan withdrew (registry `withdrawn_by_plan`, plan
+`withdrawn`: remove-box) stays in the registry, so the engine never puts it back.
+When the restored article links Amazon and shows no affiliate statement (the box carried the page's
+only one), the Associates disclosure is added, as the fixer does when it takes a box down.
 Undoing the save that placed the box (the backup has none) takes the box out and flags its registry
 entry `removed_by_editor` (`rollback-<run>`): the owner's undo stands, the engine never puts it back.
 Undoing a save that upgraded the engine's old text box brings that text box back: the URL leaves
@@ -54,9 +57,10 @@ class Result:
 def rollback(
     cfg: Config, url: str, run: str | None = None, apply: bool = False, backups: Path = Path("backups"),
     fingerprints: Path | None = None, registry: Path | None = None, wp_factory=WordPress,
-    ledger_path: Path | None = None, today: str | None = None, skip: Path | None = None,
+    ledger_path: Path | None = None, today: str | None = None, skip: Path | None = None, plan: Path | None = None,
 ) -> Result:
     fingerprints = fingerprints or backups.parent / saves.SAVED
+    plan = plan or backups.parent / products.PLAN
     record = saves.latest(fingerprints, url)
     if not record or not record.get("saves"):
         return Result("refused_no_record", f"no engine save is recorded for this URL in {fingerprints}", url)
@@ -101,18 +105,26 @@ def rollback(
         result.detail = f"the post changed after the engine's last save (run {history[-1]['run']}): restore it by hand from WordPress revisions"
         return result
     text = backup.read_text()
-    restored = transform.restore_body(text)
+    from .fixer import _needs_disclosure
+    unchanged = transform.restore_body(text)  # the backup as it was, before any disclosure is added
+    restored, disclosed = transform.add_disclosure(unchanged, site.name) if _needs_disclosure(unchanged) else (unchanged, 0)
     boxes = transform.backup_box_asins(text)
     later = list(dict.fromkeys(s["run"] for s in later_saves))
     notes = [f"{len(post['raw'])} -> {len(restored)} characters"]
     if later:
         notes.append(f"also undoes the engine's later saves ({', '.join(later)})")
     editor_removed = registry is not None and _removed_by_editor(registry, url)
+    withdrawn = not editor_removed and _withdrawn(registry, plan, url)
     if boxes:
         notes.append(f"the product box ({' '.join(','.join(b) for b in boxes)}) is not restored; "
-                     + ("it stays out: the box registry says an editor removed it" if editor_removed else "the engine re-places it"))
+                     + ("it stays out: the box registry says an editor removed it" if editor_removed
+                        else f"it stays out: {WITHDRAWN}" if withdrawn else "the engine re-places it"))
     elif editor_removed:
         notes.append("the box registry says an editor removed this page's box: the engine will not put one back")
+    elif withdrawn:
+        notes.append(f"the engine will not put a box back: {WITHDRAWN}")
+    if disclosed:
+        notes.append("an Amazon affiliate disclosure is added: the restored article links Amazon and shows none")
     # The undone save placed the post's product box: the box goes too, and the engine leaves it out from now on.
     # When the restored body still holds the engine's old text box (the save upgraded it), that box stays
     # live: the registry forgets the entry instead, so the engine can upgrade it again.
@@ -121,13 +133,17 @@ def rollback(
     had_box = not boxes and bool(live_box) and " ".join(live_box.split()) != " ".join(old_box.split())
     undone_box = had_box and not old_box
     text_box_back = had_box and bool(old_box)
-    if undone_box and not editor_removed:
+    if undone_box and not editor_removed and not withdrawn:
         notes.append("the product box this save placed comes out; the engine will not put it back")
-    elif text_box_back and not editor_removed:
+    elif text_box_back and not editor_removed and not withdrawn:
         notes.append("the engine's earlier text box comes back in place of this save's box; the engine may upgrade it again")
     result.detail = "; ".join(notes)
-    if saves.fingerprint(restored) == saves.fingerprint(post["raw"]):
+    # Judged on the backup itself too: a page that only lacks a disclosure is not something this undo changed.
+    if saves.fingerprint(post["raw"]) in (saves.fingerprint(unchanged), saves.fingerprint(restored)):
         result.status = "nothing_to_restore"
+        if disclosed and saves.fingerprint(post["raw"]) == saves.fingerprint(restored):
+            result.detail = ("the post already matches the backup, with the Amazon affiliate disclosure it needs "
+                             "(the article links Amazon), which stays")
         return result
     if not apply:
         result.status = "would_restore"
@@ -178,14 +194,32 @@ def _removed_by_editor(registry: Path, url: str) -> bool:
     return any(norm_url(k) == norm_url(url) and v.get("removed_by_editor") for k, v in products.load_registry(registry).items())
 
 
+WITHDRAWN = ("the reviewed plan withdrew this page's box (remove-box) and the engine never places it again; "
+             "to have one placed, set the page's entry in data/products/plan.json back to box: true (no withdrawn) "
+             "and delete the page's entry in data/products/boxes.json (it carries withdrawn_by_plan)")
+
+
+def _withdrawn(registry: Path | None, plan: Path, url: str) -> bool:
+    """The page's box was taken down for good by the plan (ace withdraw / remove-box)."""
+    if registry is not None and any(norm_url(k) == norm_url(url) and v.get("withdrawn_by_plan")
+                                    for k, v in products.load_registry(registry).items()):
+        return True
+    try:
+        entries = products.load_plan(plan)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):  # an unreadable plan must not block an undo
+        return False
+    return any(norm_url(k) == norm_url(url) and e.withdrawn for k, e in entries.items())
+
+
 def _forget_box(registry: Path, url: str) -> None:
     """Take the URL out of the box registry, so the engine treats the page as one to box afresh.
-    An entry flagged removed_by_editor stays: that flag is what keeps the engine from re-inserting
-    a box an editor deleted."""
+    An entry flagged removed_by_editor or withdrawn_by_plan stays: those flags are what keep the
+    engine from re-inserting a box an editor deleted or the plan withdrew."""
     from .fixer import locked
     with locked(registry):
         reg = products.load_registry(registry)
-        keys = [k for k in reg if norm_url(k) == norm_url(url) and not reg[k].get("removed_by_editor")]
+        keys = [k for k in reg if norm_url(k) == norm_url(url)
+                and not reg[k].get("removed_by_editor") and not reg[k].get("withdrawn_by_plan")]
         for k in keys:
             del reg[k]
         if keys:

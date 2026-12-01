@@ -25,7 +25,9 @@
 # Settings (environment): PUSH_REMOTE (origin), PUSH_BRANCH (the current branch),
 # PUSH_ATTEMPTS (5), PUSH_WAIT (5, seconds before the second attempt; doubles each time),
 # PUSH_REPLAY (set when replaying an older run's commit, e.g. from a push-failed run's unpushed.bundle:
-# on a conflict the regenerated files and data/alerts.json keep the branch's newer copy).
+# the merged files above still merge, with the branch's fix-log row winning, and any other conflicted
+# file, such as the regenerated ones, data/gsc/..., data/lift.json or a same-day report, keeps the
+# branch's newer copy).
 set -uo pipefail
 
 if [ $# -lt 2 ]; then
@@ -89,12 +91,14 @@ merge_alerts() {
 
 # reports/<run>/fix-log.csv written by two attempts of a run (or two runs on one day): every page of
 # both, this run's row winning unless the branch saved the page and this run did not (as write_log).
+# Under PUSH_REPLAY the replayed commit is the older run, so the roles swap: the branch's row wins
+# unless the replayed run saved the page and the branch did not.
 merge_fix_log() {
   local f=$1 l
   l=$(mktemp -d)
   git show ":2:$f" >"$l/upstream" 2>/dev/null || : >"$l/upstream"
   git show ":3:$f" >"$l/mine" 2>/dev/null || : >"$l/mine"
-  if ! "$python_bin" - "$l/upstream" "$l/mine" "$f" <<'PY'
+  if ! "$python_bin" - "$l/upstream" "$l/mine" "$f" "${PUSH_REPLAY:-}" <<'PY'
 import csv, sys
 from ace.verification import SAVED
 def read(path):
@@ -103,9 +107,11 @@ def read(path):
         return list(r.fieldnames or []), {row["url"]: row for row in r}
 up_fields, rows = read(sys.argv[1])
 my_fields, mine = read(sys.argv[2])
+if sys.argv[4]:  # replaying an older run: the branch's rows are the newer ones
+    up_fields, rows, my_fields, mine = my_fields, mine, up_fields, rows
 for url, row in mine.items():
     old = rows.get(url)
-    if not (old and old.get("status") in SAVED and row.get("status") != "fixed"):
+    if not (old and old.get("status") in SAVED and row.get("status") not in SAVED):
         rows[url] = row
 fields = my_fields or up_fields
 with open(sys.argv[3], "w", newline="") as fh:
@@ -176,6 +182,12 @@ resolve() {
     elif [[ " $regenerated " == *" $f "* ]]; then
       # During a rebase "theirs" is the commit being replayed, i.e. this run's version.
       git checkout --theirs -- "$f" 2>/dev/null || git rm -q -- "$f"
+      git add -- "$f" 2>/dev/null || true
+    elif [ -n "${PUSH_REPLAY:-}" ] && [ "$f" != "data/products/saved-fingerprints.json" ] && [ "$f" != "data/edits.csv" ]; then
+      # Replaying an older run: everything else it wrote (data/gsc/..., data/lift.json, a same-day
+      # report) was rewritten by a later run, so the branch's newer copy stays. The ledger and the
+      # saved fingerprints are merged by their drivers; a conflict there still stops the push.
+      git checkout --ours -- "$f" 2>/dev/null || git rm -q -- "$f"
       git add -- "$f" 2>/dev/null || true
     else
       echo "push.sh: cannot merge $f automatically" >&2

@@ -83,7 +83,13 @@ def _blocked(value) -> dict[str, str | None]:
 
 def norm_url(url: str) -> str:
     """Join key for a page: host without www, path without trailing slash, no query or fragment."""
-    parts = urlsplit(url.strip())
+    try:
+        parts = urlsplit(url.strip())
+    except ValueError:  # malformed page-supplied URL (https://[site-url]/post/): normalise by hand
+        rest = url.strip().split("#", 1)[0].split("?", 1)[0]
+        rest = rest.split("://", 1)[1] if "://" in rest else rest.removeprefix("//")
+        host, _, path = rest.partition("/")
+        return f"{host.lower().removeprefix('www.')}{('/' + path).rstrip('/') if path else ''}"
     host = parts.netloc.lower().removeprefix("www.")
     path = parts.path.rstrip("/")
     return f"{host}{path}"

@@ -146,6 +146,7 @@ outside = async (url, init = {}) => {
     if (u.pathname === "/repos/o/r/actions/runs") {
       if (github.runsStatus !== 200) return new Response(JSON.stringify({ message: "Bad credentials ghs_SECRET_token_value" }), { status: github.runsStatus });
       return new Response(JSON.stringify({ workflow_runs: [
+        ...(github.extraRuns || []),   // newest first, as GitHub lists them
         { path: ".github/workflows/control.yml", display_title: "Control: rebuild-box https://example.com/a/", name: "Control", status: "in_progress", conclusion: null, created_at: "2026-11-30T10:00:00Z", updated_at: "2026-11-30T10:01:00Z", html_url: "https://github.com/o/r/actions/runs/3" },
         { path: ".github/workflows/control.yml", display_title: "Control: run-weekly ", name: "Control", status: "queued", conclusion: null, created_at: "2026-11-30T09:59:00Z", updated_at: "2026-11-30T09:59:00Z", html_url: "https://github.com/o/r/actions/runs/2" },
         { path: ".github/workflows/weekly-audit.yml", display_title: "Weekly commission audit", name: "Weekly commission audit", status: "completed", conclusion: "success", created_at: "2026-11-30T05:17:00Z", updated_at: "2026-11-30T07:00:00Z", html_url: "https://github.com/o/r/actions/runs/1" },
@@ -327,16 +328,25 @@ eq(cloudflare.zoneLookups, ["example.com"], "one zone lookup per domain; a queue
 eq(cloudflare.purges[0], { zone: "z-example.com", files: ["https://example.com/stale-then-fresh/", "https://www.example.com/box-gone/"] }, "purged by URL, per zone");
 ok(cloudflare.purges.some(p => p.zone === "z-given"), "the queued zone is purged");
 ok(!site.gets.includes("https://example.com/too-old/") && !site.gets.some(u => u.includes("not-ours")), "old entries and other hosts are left alone");
+const unknownError = result.error;
+delete result.error;
 eq(result, { checked: "2026-11-30T12:00:00.000Z", purged: 3, fresh: 3, unchecked: 0, stale: [], pending: 0 }, "every page checked out fresh");
+// Sweep 8: a queued page on a site missing from SITE_DOMAINS is not purged, but it is reported, not dropped silently
+ok(/1 queued page is on sites the gateway does not know \(not-ours\.example\)/.test(unknownError || "") && /deploy_gateway\.py/.test(unknownError), "a page on a site the gateway does not know is reported");
 eq(sleeps, [2000, 4000, 2000], "backoff before each check (2 s, then 4 s)");
 eq(cloudflare.purges.filter(p => p.files.includes("https://example.com/stale-then-fresh/")).length, 2, "a page still stale is purged again");
 body = await (await api("/api/status", { headers: signed })).json();
-eq(body.purge, { checked: "2026-11-30T12:00:00.000Z", purged: 3, fresh: 3, stale: [] }, "/api/status shows the last purge");
+eq(body.purge, { checked: "2026-11-30T12:00:00.000Z", purged: 3, fresh: 3, stale: [], error: unknownError }, "/api/status shows the last purge");
 
 // the next run: nothing new, nothing purged, the last result kept
 const purgesSoFar = cloudflare.purges.length;
 result = await mod.runPurge(apiEnv, { now: T + hour, sleep });
 eq([cloudflare.purges.length, result.purged, result.fresh, result.checked], [purgesSoFar, 3, 3, "2026-11-30T13:00:00.000Z"], "processed entries are not purged twice");
+ok(result.error === unknownError, "Sweep 8: the unknown site is still reported when nothing else is pending");
+ok(!site.gets.some(u => u.includes("not-ours")) && !cloudflare.zoneLookups.includes("not-ours.example"), "and still never fetched or purged");
+github.queue.entries = github.queue.entries.filter(e => !e.url.includes("not-ours"));
+result = await mod.runPurge(apiEnv, { now: T + 1.5 * hour, sleep });
+eq(result.error, undefined, "the report goes once the queue no longer holds the unknown site's pages");
 
 // a page that stays stale is reported after three tries; the zone id comes from KV now
 github.queue.entries.push({ url: "https://example.com/never/", expect: "data-ace-box", saved: iso(T + hour), run: "r2" });
@@ -397,12 +407,21 @@ result = await mod.runPurge(apiEnv, { now: T + 4.98 * hour, sleep });
 eq([result.purged, result.fresh, result.pending], [1, 1, 0], "the next run looks the zone up again and purges it");
 ok(cloudflare.purges.some(p => p.zone === "z-other.org"), "with the zone it found");
 kv.store.delete("zone:other.org");
-github.queue.entries = [{ url: "https://other.org/unknown-zone/", expect: "", saved: iso(T + 4.985 * hour), run: "z2" }];
+// Sweep 8: Cloudflare lists no zone (result []) to a token that cannot reach it: never settled at once
+github.queue.entries = [1, 2].map(i => ({ url: `https://other.org/unknown-zone${i}/`, expect: "", saved: iso(T + 4.985 * hour + i), run: "z2" }));
+for (const e of github.queue.entries) site.pages[e.url] = () => "<p>ok</p>";
 cloudflare.zoneAnswer = "none";
+cloudflare.zoneLookups.length = 0;
 result = await mod.runPurge(apiEnv, { now: T + 4.99 * hour, sleep });
-ok(result.stale.includes("https://other.org/unknown-zone/") && Object.keys(JSON.parse(kv.store.get("purge:done"))).some(k => k.includes("unknown-zone")),
-   "a zone Cloudflare says it does not have is reported once and settled");
-cloudflare.zoneAnswer = "ok";
+ok(result.stale.includes("https://other.org/unknown-zone1/") && !Object.keys(JSON.parse(kv.store.get("purge:done"))).some(k => k.includes("unknown-zone")),
+   "a zone Cloudflare does not list to the token is reported stale and not settled");
+ok(/no zone for other\.org/.test(result.error || "") && /CF_PURGE_TOKEN/.test(result.error) && !result.error.includes("SECRET"), "and the record names the site the token cannot reach");
+eq(cloudflare.zoneLookups, ["other.org"], "one zone lookup per domain and run, even when none is found");
+eq(JSON.parse(kv.store.get("purge:retry"))["https://other.org/unknown-zone1/|" + github.queue.entries[0].saved], 1, "it counts as a refused run");
+cloudflare.zoneAnswer = "ok";   // the token is given the zone: the next run purges it
+result = await mod.runPurge(apiEnv, { now: T + 4.995 * hour, sleep });
+eq([result.purged, result.stale, result.error], [2, [], undefined], "once the token can see the zone, its pages are purged");
+ok(Object.keys(JSON.parse(kv.store.get("purge:done"))).some(k => k.includes("unknown-zone1")), "and settled only then");
 
 // a zone that keeps refusing never starves the other sites: refused entries go after untried ones,
 // and are settled (reported stale once more, then left) after PURGE_REFUSALS refused runs
@@ -572,6 +591,25 @@ await waited;
   github.jobCalls = 0;
   await mod.markSkipped(apiEnv, many);
   eq(github.jobCalls, mod.SKIP_CHECKS, "at most SKIP_CHECKS GitHub calls per status request");
+}
+
+// Sweep 8: a weekly preview (fixes or submits off) is never the last full run on the dashboard
+{
+  github.extraRuns = [
+    { path: ".github/workflows/weekly-audit.yml", display_title: "Weekly commission audit (preview)", status: "completed", conclusion: "success", event: "workflow_dispatch", id: 21, created_at: "2026-12-01T09:00:00Z", updated_at: "2026-12-01T09:20:00Z", html_url: "https://github.com/o/r/actions/runs/21" },
+    { path: ".github/workflows/weekly-audit.yml", display_title: "Weekly commission audit (catch-up)", status: "completed", conclusion: "failure", event: "workflow_dispatch", id: 22, created_at: "2026-11-30T06:20:00Z", updated_at: "2026-11-30T06:40:00Z", html_url: "https://github.com/o/r/actions/runs/22" },
+  ];
+  const b = await (await api("/api/status", { headers: signed })).json();
+  const weekly = b.runs.filter(r => r.workflow === "weekly");
+  eq(weekly.map(r => [r.name, Boolean(r.preview), Boolean(r.skipped_work)]), [
+    ["Weekly commission audit (preview)", true, true],
+    ["Weekly commission audit (catch-up)", false, false],
+    ["Weekly commission audit", false, false],
+  ], "a weekly preview is marked preview and skipped_work; full runs are not");
+  // the dashboard's lastWorkflowRun (ace/dashboard/app.js) skips skipped_work runs
+  const lastFull = b.runs.find(r => r.workflow === "weekly" && r.status === "completed" && !r.skipped_work);
+  eq(lastFull && lastFull.conclusion, "failure", "so the failed catch-up, not the preview, is read as the last full run");
+  github.extraRuns = [];
 }
 
 ok(mod.shows("<b data-ace-box>", "data-ace-box") && mod.shows("<b>", "!data-ace-box") && !mod.shows("<b data-ace-box>", "!data-ace-box"), "marker present / absent");

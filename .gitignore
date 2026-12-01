@@ -24,6 +24,10 @@ reports/*/audit.json
 /index.html
 /app.css
 /app.js
+/manifest.webmanifest
+/icon.svg
+/icon-*.png
+/apple-touch-icon.png
 /data.json
 /links.json
 /queries.json

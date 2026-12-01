@@ -202,7 +202,8 @@ page and `webmarketingbooks.com` now shows an unrelated business.
   `<!-- ace-box asins="A,B" removed-from-backup -->`. What each save stored is fingerprinted in
   `data/products/saved-fingerprints.json`.
 - Verification checks the page visitors get (for a box: its `data-asins`), then a cache-busted copy:
-  `live_stale_cache` means only the busted copy shows the change, `live_unverified` that the page did not load.
+  `live_stale_cache` means only the busted copy shows the change, `live_unverified` that it could not be checked
+  (the page did not load, or a rebuild with the same products leaves nothing on the page to tell the copies apart).
 - `python -m ace rollback --url URL [--run DATE] [--apply]` restores the backup (without the box; the engine
   places a fresh one). Dry run by default; it refuses when the backup is missing, the post ID differs, or the
   post was edited after the engine's save.
@@ -464,8 +465,10 @@ retries with backoff and **exits non-zero** if it cannot push, so the job fails 
 `data/products/boxes.json` are kept as a workflow artifact instead of being dropped. The artifact
 holds the run's commit as `unpushed.bundle`: restore it with `git fetch unpushed.bundle HEAD:restore
 && git checkout restore && PUSH_REPLAY=1 PUSH_BRANCH=main tools/push.sh "restore" data reports backups`,
-which rebases it onto main through the merge drivers below (`PUSH_REPLAY` keeps main's newer run
-records, health and alerts, so an old `data/last-run.json` does not make the weekly run look overdue). Never copy the artifact's data files over a
+which rebases it onto main through the merge drivers below (`PUSH_REPLAY` keeps main's newer copy of
+every other conflicted file, such as run records, health, alerts, `data/gsc/...`, `data/lift.json` or a
+same-day report, and main's fix-log row unless only the restored run saved that page, so an old
+`data/last-run.json` does not make the weekly run look overdue and a later run does not block the restore). Never copy the artifact's data files over a
 checkout: they are whole-file snapshots and would drop what later runs pushed.
 `data/products/boxes.json` is merged by page URL (`ace/registry_merge.py`: union of both sides, the
 newer `checked`/`run` wins for the same page, `removed_by_editor` is never dropped), through the

@@ -3,7 +3,8 @@
 The visitor URL is what counts: when it shows the change, the fix is live. When only the
 cache-busted URL shows it, the save worked and a cache in front of the site still serves the
 old page (live_stale_cache). When the page does not load, nothing can be said (live_unverified).
-For product boxes the check is the box itself: its data-asins must be on the page.
+For product boxes the check is the box itself: its data-asins must be on the page. A box rebuilt
+for the same products with nothing a page could tell from the old one is live_unverified, never fixed.
 """
 from __future__ import annotations
 
@@ -20,6 +21,8 @@ FIXED, STALE, UNVERIFIED, UNCHANGED = "fixed", "live_stale_cache", "live_unverif
 SAVED = (FIXED, UNCHANGED, STALE, UNVERIFIED)
 NOT_LOADED = "live page did not load"
 ASIN_LIST = re.compile(r"[A-Z0-9]+(?:,[A-Z0-9]+)*")
+# A box expectation and problem: the rebuilt box has nothing the live page could tell from the old one.
+UNTELLABLE = "box_change_not_visible_on_page"
 
 
 def live_page(url: str, site: Site) -> tuple[Page, str]:
@@ -50,6 +53,10 @@ def box_expectations(before: str, after: str) -> tuple[list[str], list[str]]:
         # A box rebuilt for the same products (new image or name): the cached old page carries the same
         # data-asins, so the parts only the new box has must show, and the parts only the old one had must not.
         want, gone = _box_markers(new, before), _box_markers(old, after)
+        if not want and not gone:
+            # Nothing on the page tells the new box from the old one (a design or role-text change): the
+            # cached old page would pass on data-asins alone, so the change cannot be confirmed live.
+            want = [UNTELLABLE]
         return [new_asins] + want, gone
     if new_asins:
         return [new_asins], ([old_asins] if old_asins else [])
@@ -57,14 +64,18 @@ def box_expectations(before: str, after: str) -> tuple[list[str], list[str]]:
 
 
 def _box_markers(box: str, other_post: str) -> list[str]:
-    """Image URLs (without the scheme, so a CDN or lazy-load rewrite still carries them) and plain alt
-    texts of `box` that appear nowhere in `other_post`: on the live page they tell this box from the other."""
+    """Image URLs (without the scheme, so a CDN or lazy-load rewrite still carries them), alt texts (as
+    written, entities and all) and the data-ace-box version of `box` that appear nowhere in `other_post`:
+    on the live page they tell this box from the other."""
     markers = []
+    version = re.search(r'\bdata-ace-box="[^"]*"', box)
+    if version and version.group(0) not in other_post:
+        markers.append(version.group(0))
     for src in re.findall(r'\bsrc="([^"]+)"', box):
         value = re.sub(r"^https?://", "", src)
         if value not in other_post and value not in markers:
             markers.append(value)
-    for alt in re.findall(r'\balt="([^"&<>]+)"', box):
+    for alt in re.findall(r'\balt="([^"<>]+)"', box):
         value = f'alt="{alt}"'
         if value not in other_post and value not in markers:
             markers.append(value)
@@ -80,15 +91,18 @@ def box_problems(page: Page, html: str | None, want: list[str], gone: list[str])
     """What is wrong with the box on a loaded live page ([] when it shows the change). Without the
     page's HTML (a verifier that returns only a parsed page) the box's ASINs must be linked."""
     problems = []
+    untellable, want = UNTELLABLE in want, [entry for entry in want if entry != UNTELLABLE]
     if html is None:
         linked = {link.asin for link in page.links}
         if any(ASIN_LIST.fullmatch(asins) and not set(asins.split(",")) <= linked for asins in want):
             problems.append("box_not_live")
-        return problems
-    if any(_box_needle(entry) not in html for entry in want):
-        problems.append("box_not_live")
-    if any(_box_needle(entry) in html for entry in gone):
-        problems.append("old_box_still_live")
+    else:
+        if any(_box_needle(entry) not in html for entry in want):
+            problems.append("box_not_live")
+        if any(_box_needle(entry) in html for entry in gone):
+            problems.append("old_box_still_live")
+    if untellable and not problems:  # the box is there, but it may be the old one: never call that fixed
+        problems.append(UNTELLABLE)
     return problems
 
 
@@ -148,10 +162,12 @@ def verify(url: str, site: Site, fetch, still_failing) -> tuple[str, list[str]]:
     visitor = outcome(fetch(url, site), still_failing)
     if visitor == []:
         return FIXED, []
+    if visitor == [UNTELLABLE]:  # all else is live; no copy of the page can show which box it carries
+        return UNVERIFIED, visitor
     busted = outcome(fetch(cache_busted(url), site), still_failing)
     if visitor is None:
         return UNVERIFIED, [NOT_LOADED]
-    if busted == []:
+    if busted in ([], [UNTELLABLE]):
         return STALE, visitor
     if busted is None:
         return UNVERIFIED, visitor

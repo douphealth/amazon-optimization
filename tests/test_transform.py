@@ -341,7 +341,8 @@ def test_rollback_is_a_dry_run_by_default_then_restores_the_article(tmp_path):
     assert dry.status == "would_restore" and WP.store[URL] == edited and WP.saves == [7]
     assert dry.run == "2026-11-30" and "not restored" in dry.detail
     done = rollback.rollback(cfg, URL, run="2026-11-30", apply=True, **kw)
-    assert done.status == "restored" and WP.store[URL] == t.remove_box(raw)[0] and WP.saves == [7, 7]
+    # The box carried the page's only disclosure and the article still links Amazon: one is added.
+    assert done.status == "restored" and WP.store[URL] == t.add_disclosure(t.remove_box(raw)[0], "Example")[0] and WP.saves == [7, 7]
     assert FAKE_NAME not in WP.store[URL] and "ace-box" not in WP.store[URL]  # no marker left in the post
     assert products.load_registry(registry) == {}  # the engine will place a fresh box
     record = saves.latest(tmp_path / "data" / "products" / "saved-fingerprints.json", URL)

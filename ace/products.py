@@ -124,6 +124,11 @@ def fits(title: str, pick: "Pick") -> bool:
     return bool(pick.must) and all(has_term(title, m) for m in pick.must)
 
 
+def covers(title: str, pick: "Pick") -> bool:
+    """The title is of the pick's product type: it has the must words and none of the avoid words."""
+    return fits(title, pick) and not any(has_term(title, a) for a in pick.avoid)
+
+
 def matches(item: Item, pick: Pick, blocked: set[str] | frozenset[str] = frozenset()) -> bool:
     return (item.available and bool(item.image) and bool(item.url) and item.asin not in blocked
             and fits(item.title, pick) and not any(has_term(item.title, a) for a in pick.avoid))
@@ -177,7 +182,7 @@ def display_name(item: Item, limit: int = 60) -> str:
 
 def role_for(item: Item, picks: tuple[Pick, ...]) -> str:
     for pick in picks:
-        if fits(item.title, pick):
+        if covers(item.title, pick):
             return pick.role
     return ""
 
@@ -493,10 +498,15 @@ class Picker:
                 item = found.get(asin)
                 # The plan's excluded words apply to the article's own products too: the box is the
                 # engine's content (e.g. a medicated product the article links stays out of the box).
-                excluded = any(has_term(item.title, a) for p in picks for a in p.avoid) if item else False
+                # A product of a planned type stays when one pick it fits accepts it: one pick's avoid
+                # word ("spray" for a chew toy) must not drop the page's own product of another pick
+                # (a bitter chew spray). A product of no planned type answers to every pick's avoid words.
+                fitting = [p for p in picks if fits(item.title, p)] if item else []
+                excluded = (not any(covers(item.title, p) for p in fitting) if fitting
+                            else any(has_term(item.title, a) for p in picks for a in p.avoid)) if item else False
                 if item and not excluded and item.available and item.image and item.url and self.image_ok(item.image):
                     own.append(Product(item, display_name(item), role_for(item, picks), "page"))
-        fits_ = lambda p, pick: fits(p.item.title, pick)
+        fits_ = lambda p, pick: covers(p.item.title, pick)
         chosen: list[Product] = []
         seen: set[str] = set()
 

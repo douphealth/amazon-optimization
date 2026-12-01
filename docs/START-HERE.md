@@ -20,7 +20,7 @@ an install icon in the address bar. It then opens in its own window with the Com
 | When (UTC) | What | Where you see it |
 |---|---|---|
 | Every day, 03:41 | **Box check**: every live product box is checked against Amazon; boxes whose product sold out, lost its image or changed are rebuilt. Amazon asks that product data be at most a day old | Activity |
-| Every Monday, 05:17 | **Full run**: crawl all 8 sites, pull Search Console, Bing and Analytics, rank pages, place new product boxes, fix tracking IDs and `rel`, add disclosures and partner-program links (AMFS, EGP), submit changed pages to IndexNow | Overview, Activity |
+| Every Monday, 05:17 | **Full run**: crawl all 9 sites, pull Search Console, Bing and Analytics, rank pages, place new product boxes, fix `rel` and blocked-product links (tracking IDs are left to the site's render-time snippet; see sites.yaml), add disclosures and partner-program links (AMFS, EGP), submit changed pages to IndexNow | Overview, Activity |
 | Every 10 minutes | **Cache purge**: every page the engine saved is cleared from Cloudflare's cache and checked live, so visitors see the change | Activity > cache card |
 | 1 hour after a missed slot | **Catch-up**: GitHub often starts scheduled runs hours late; the gateway starts the run itself, and GitHub's own late run then skips | Activity (run named "(catch-up)") |
 

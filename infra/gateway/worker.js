@@ -48,7 +48,7 @@ export const PURGE_FILES_PER_CALL = 30;
 export const CHECKS_PER_RUN = 8;
 export const PURGE_TRIES = 3;
 export const PURGE_MAX_AGE_MS = 3 * 24 * 3600 * 1000;  // older saves are past caring about
-// Runs in which an entry's purge was refused (or its zone could not be looked up) before it is settled:
+// Runs in which an entry's purge was refused (or its zone was not found) before it is settled:
 // reported stale one last time and not tried again. Refused entries go after untried ones in each batch,
 // so a zone that keeps refusing never holds back the other sites' pages. An entry is only given up in a
 // run where Cloudflare accepted some other purge: when every purge is refused (an API outage, an expired
@@ -117,10 +117,14 @@ function runOf(run) {
     const m = title.match(/^Control:\s+(\S+)(?:\s+(\S+))?/);
     if (m && Object.hasOwn(ACTIONS, m[1])) { action = m[1]; target = m[2] || null; }
   }
+  // A weekly preview (fixes or submissions off) is not a full run: marked like a run whose work was skipped,
+  // so the dashboard never reads it as the last full run (the same rule as coversSlot and schedule_guard).
+  const preview = workflow === "weekly" && !coversSlot({ display_title: title });
   return {
     workflow, name: title || workflow, status: run.status, conclusion: run.conclusion ?? null,
     created_at: run.created_at, updated_at: run.updated_at, url: run.html_url, action, target,
     ...(run.id != null ? { id: run.id } : {}), ...(run.event ? { event: run.event } : {}),
+    ...(preview ? { preview: true, skipped_work: true } : {}),
   };
 }
 
@@ -252,21 +256,23 @@ async function api(request, env, identity, path) {
 
 // ---------- scheduled purge ----------
 
-// The site's zone id; null when Cloudflare answered that it has no such zone, undefined when it could
-// not be asked (an error or a refusal, such as 429 or 5xx: the entry is tried again on the next run).
+// The site's zone id; null when Cloudflare listed no such zone to the purge token (it lists only the zones
+// the token can reach, so this may be a token not scoped to that site), undefined when it could not be
+// asked (an error or a refusal, such as 429 or 5xx). Either way the entry is tried again on the next run.
+// The answer is kept for the run, so a site's pages cost one lookup however many are queued.
 async function zoneFor(env, host, cache) {
   const domain = host.toLowerCase().replace(/^www\./, "");
-  if (cache[domain]) return cache[domain];
+  if (Object.hasOwn(cache, domain)) return cache[domain];
   const stored = await kvGet(env, `zone:${domain}`);
   if (stored) return (cache[domain] = stored);
   let body;
   try {
     const r = await fetch(`${CF_API}/zones?name=${encodeURIComponent(domain)}`, { headers: { Authorization: `Bearer ${env.CF_PURGE_TOKEN}` } });
-    if (!r.ok) return undefined;
+    if (!r.ok) return (cache[domain] = undefined);
     body = await r.json();
-  } catch { return undefined; }
+  } catch { return (cache[domain] = undefined); }
   const id = body && body.result && body.result[0] && body.result[0].id;
-  if (!id) return null;
+  if (!id) return (cache[domain] = null);
   await kvPut(env, `zone:${domain}`, id, 7 * 24 * 3600);
   return (cache[domain] = id);
 }
@@ -321,30 +327,43 @@ export async function runPurge(env, { now = Date.now(), sleep = ms => new Promis
   const refusalsBefore = JSON.stringify(refusals);
   const tries = e => refusals[keyOf(e)] | 0;
   const allowed = new Set(siteDomains(env));
+  const unknown = new Map();   // host -> queued pages on a site missing from SITE_DOMAINS
   const pending = queue.filter(e => {
     if (done[keyOf(e)]) return false;
     const saved = Date.parse(e.saved);
     if (!(saved > now - PURGE_MAX_AGE_MS)) return false;
     let host;
     try { host = new URL(e.url).hostname.toLowerCase().replace(/^www\./, ""); } catch { return false; }
-    return !allowed.size || allowed.has(host);  // never purge or fetch outside the engine's sites
+    if (!allowed.size || allowed.has(host)) return true;
+    unknown.set(host, (unknown.get(host) || 0) + 1);  // never purge or fetch outside the engine's sites,
+    return false;                                     // but say so: the site may be new in sites.yaml
   }).sort((a, b) => tries(a) - tries(b) || a.saved.localeCompare(b.saved));  // untried first, then oldest
-  if (!pending.length) return record({ ...previous, checked, pending: 0, error: undefined });
+  const problems = [];
+  if (unknown.size) {
+    const n = [...unknown.values()].reduce((a, b) => a + b, 0);
+    problems.push(`${n} queued page${n === 1 ? " is" : "s are"} on sites the gateway does not know (${[...unknown.keys()].slice(0, 5).join(", ")}), so ${n === 1 ? "it was" : "they were"} not purged: run infra/deploy_gateway.py again so its SITE_DOMAINS lists every site.`);
+  }
+  const problem = () => problems.length ? problems.join(" ") : undefined;
+  if (!pending.length) return record({ ...previous, checked, pending: 0, error: problem() });
 
   const batch = pending.slice(0, PURGE_PER_RUN);
   const zones = {};
   const byZone = new Map();
-  const failed = [], unasked = [];
+  const unasked = [], noZone = new Set();
   for (const e of batch) {
     const zone = e.zone || await zoneFor(env, new URL(e.url).hostname, zones);
-    if (zone === undefined) { unasked.push(e); continue; }  // the zone lookup failed: tried again next run
-    if (!zone) { failed.push(e); continue; }
+    // no zone found, or the lookup failed: counted as a refusal and tried again next run (a zone the
+    // purge token cannot see is listed as no zone, so it is never taken to mean there is nothing to purge)
+    if (!zone) { unasked.push(e); if (zone === null) noZone.add(new URL(e.url).hostname.toLowerCase().replace(/^www\./, "")); continue; }
     if (!byZone.has(zone)) byZone.set(zone, []);
     byZone.get(zone).push(e);
   }
+  if (noZone.size) {
+    problems.push(`Cloudflare listed no zone for ${[...noZone].join(", ")} to the purge token (CF_PURGE_TOKEN), so ${noZone.size === 1 ? "that site's" : "those sites'"} pages were not purged: give the token Zone > Cache Purge and Zone > Zone Read on ${noZone.size === 1 ? "that zone" : "those zones"} (the pages of a site not on Cloudflare at all are given up after a few runs, or once 3 days old).`);
+  }
   let purged = 0, fresh = 0, unchecked = 0, checks = CHECKS_PER_RUN;
-  const stale = [...failed, ...unasked].map(e => e.url);
-  const cleared = new Set(failed);   // settled: Cloudflare accepted its purge, or its site has no zone
+  const stale = unasked.map(e => e.url);
+  const cleared = new Set();   // settled: Cloudflare accepted its purge
   for (const [zone, entries] of byZone) {
     for (let i = 0; i < entries.length; i += PURGE_FILES_PER_CALL) {
       const chunk = entries.slice(i, i + PURGE_FILES_PER_CALL);
@@ -379,7 +398,7 @@ export async function runPurge(env, { now = Date.now(), sleep = ms => new Promis
   for (const k of Object.keys(refusals)) if (!live.has(k)) delete refusals[k];
   await kvPut(env, "purge:done", done);
   if (JSON.stringify(refusals) !== refusalsBefore) await kvPut(env, "purge:retry", refusals);  // spare KV writes
-  return record({ checked, purged, fresh, unchecked, stale, pending: pending.length - batch.length });
+  return record({ checked, purged, fresh, unchecked, stale, pending: pending.length - batch.length, ...(problems.length ? { error: problem() } : {}) });
 }
 
 // ---------- scheduled catch-up ----------

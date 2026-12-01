@@ -696,7 +696,7 @@ function roText() {
   return `${icon("lock")}<span>This copy is read-only. <a href="${GATEWAY}/${esc(location.hash)}">Open the signed-in dashboard</a> to take actions.</span>`;
 }
 function liveChip() {
-  const running = API.runs.filter(r => r.status !== "completed"), last = API.runs.find(r => r.status === "completed" && r.workflow !== "tests" && r.workflow !== "dashboard");
+  const running = API.runs.filter(r => r.status !== "completed"), last = API.runs.find(r => r.status === "completed" && !r.skipped_work && r.workflow !== "tests" && r.workflow !== "dashboard");
   if (running.length) {
     const r = running[0], what = r.action && ACTIONS[r.action] ? ACTIONS[r.action].label : WORKFLOW_NAME[r.workflow] || r.name || "A run";
     return `<a class="pill live" href="#/controls" title="See live runs"><span class="spin" aria-hidden="true"></span><span class="pill-t">Working: ${esc(what)}${running.length > 1 ? ` +${running.length - 1}` : ""}</span></a>`;
@@ -795,7 +795,8 @@ const PLAIN_EDIT = { box_added: "Product box added", box_updated: "Product box r
   disclosure_added: "Affiliate disclosure added", blocked_repointed: "Unavailable product swapped", restored: "Page restored from backup", rollback: "Change undone", edited: "Page edited",
   affiliate_link_added: "Affiliate programs linked", affiliate_rel_added: "Affiliate links marked sponsored" };
 const EDIT_TONE = { box_added: "good", box_updated: "info", box_removed: "warning", rollback: "warning", restored: "warning" };
-// A run marked skipped_work (a late scheduled run whose slot a catch-up already did) did no work: never the last run.
+// A run marked skipped_work did no full work (a late scheduled run whose slot a catch-up already did, or a weekly
+// preview with fixes or submissions off): never the last run.
 const lastWorkflowRun = wf => API.state === "on" ? API.runs.find(r => r.workflow === wf && r.status === "completed" && !r.skipped_work) : null;
 const isoDay = (iso, back) => new Date(Date.parse(iso + "T00:00:00Z") - back * 86400e3).toISOString().slice(0, 10);
 
@@ -1430,7 +1431,7 @@ function removedCard() {
 // Why saved changes were not seen on the live page when the save was checked, by cause: a CDN cache
 // still served the old copy (live_stale_cache; a purge usually clears it), another plugin rewrote the
 // page at display time (saved_but_live_page_unchanged), or the page did not load (live_unverified).
-const HIDDEN_CAUSE = [["live_stale_cache", "A cache still served the old copy"], ["saved_but_live_page_unchanged", "Another plugin rewrites the page at display time"], ["live_unverified", "The page did not load"]];
+const HIDDEN_CAUSE = [["live_stale_cache", "A cache still served the old copy"], ["saved_but_live_page_unchanged", "Another plugin rewrites the page at display time"], ["live_unverified", "Could not be checked (the page did not load, or a same-product rebuild looks identical)"]];
 const hiddenCause = st => (HIDDEN_CAUSE.find(c => c[0] === st) || [])[1] || "";
 const hiddenNote = fixes => {
   const parts = HIDDEN_CAUSE.map(([st, why]) => [fixes.filter(f => (f.saved_status || f.status) === st).length, why]).filter(([n]) => n);

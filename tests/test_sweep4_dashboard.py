@@ -108,7 +108,7 @@ def test_saved_but_not_visible_names_each_cause(tmp_path):
                         " hiddenCause('live_stale_cache')]));")
     note, none, cause = out
     assert note == ("A cache still served the old copy: 4 · Another plugin rewrites the page at display time: 2 · "
-                    "The page did not load: 1 (checked when saved)")
+                    "Could not be checked (the page did not load, or a same-product rebuild looks identical): 1 (checked when saved)")
     assert none == "" and cause == "A cache still served the old copy"
     assert "Another plugin rewrites these at display time" not in JS  # the old one-cause note is gone
     assert 'tile("Saved but not visible", num(D.fixes.length - live), hiddenNote(D.fixes))' in JS

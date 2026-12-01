@@ -419,6 +419,180 @@
    "expect": "",
    "saved": "2026-12-01T11:11:55Z",
    "run": "2026-12-01"
+  },
+  {
+   "url": "https://frenchyfab.com/crate-training-french-bulldog-guide/",
+   "expect": "data-asins=\"B000QFT1RC,B09SHZ791K,B07RHJWSGX\"",
+   "saved": "2026-12-01T13:14:32Z",
+   "run": "refresh-2026-12-01-46653499795"
+  },
+  {
+   "url": "https://frenchyfab.com/essential-vitamins-and-minerals-for-french-bulldogs/",
+   "expect": "data-asins=\"B0F3XHFJ9Y,B0GCPLJ36P\"",
+   "saved": "2026-12-01T13:14:32Z",
+   "run": "refresh-2026-12-01-46653499795"
+  },
+  {
+   "url": "https://frenchyfab.com/french-bulldog-dietary-supplements-guide/",
+   "expect": "data-asins=\"B01AMTU1ZM,B0GCPLJ36P\"",
+   "saved": "2026-12-01T13:14:32Z",
+   "run": "refresh-2026-12-01-46653499795"
+  },
+  {
+   "url": "https://frenchyfab.com/french-bulldog-puppy-care/",
+   "expect": "data-asins=\"B082GH1CHC,B000QFT1RC,B09SHZ791K\"",
+   "saved": "2026-12-01T13:14:32Z",
+   "run": "refresh-2026-12-01-46653499795"
+  },
+  {
+   "url": "https://frenchyfab.com/grooming-your-french-bulldog-complete-guide/",
+   "expect": "data-asins=\"B0DCYW46WS,B005CUTWDE,B073HFC82B\"",
+   "saved": "2026-12-01T13:14:32Z",
+   "run": "refresh-2026-12-01-46653499795"
+  },
+  {
+   "url": "https://frenchyfab.com/omega-3-supplements-french-bulldogs/",
+   "expect": "data-asins=\"B0GCPLJ36P\"",
+   "saved": "2026-12-01T13:14:32Z",
+   "run": "refresh-2026-12-01-46653499795"
+  },
+  {
+   "url": "https://frenchyfab.com/supplements-for-french-bulldogs-what-you-need-to-know/",
+   "expect": "data-asins=\"B0GHCSRWMF,B0GCPLJ36P,B0DZD89MHM\"",
+   "saved": "2026-12-01T13:14:32Z",
+   "run": "refresh-2026-12-01-46653499795"
+  },
+  {
+   "url": "https://frenchyfab.com/understanding-skin-allergies-in-french-bulldogs/",
+   "expect": "data-asins=\"B005CUTWDE,B073HFC82B\"",
+   "saved": "2026-12-01T13:14:32Z",
+   "run": "refresh-2026-12-01-46653499795"
+  },
+  {
+   "url": "https://gearuptofit.com/fitness-and-health-calculators/the-effectiveness-of-digital-blood-pressure-monitors/",
+   "expect": "data-asins=\"B01C5QS1T8,B0CHXY8WQW\"",
+   "saved": "2026-12-01T13:14:32Z",
+   "run": "refresh-2026-12-01-46653499795"
+  },
+  {
+   "url": "https://gearuptofit.com/fitness/indoor-climbing-fitness-benefits/",
+   "expect": "data-asins=\"B09M82SZRB,B087NWZDNT\"",
+   "saved": "2026-12-01T13:14:32Z",
+   "run": "refresh-2026-12-01-46653499795"
+  },
+  {
+   "url": "https://gearuptofit.com/health/supplements/ranking-the-best-supplements-to-reduce-cortisol/",
+   "expect": "data-asins=\"B094T2BZCK,B0DT1JKGPH\"",
+   "saved": "2026-12-01T13:14:32Z",
+   "run": "refresh-2026-12-01-46653499795"
+  },
+  {
+   "url": "https://gearuptofit.com/review/apple-watch-series-11-for-runners/",
+   "expect": "data-asins=\"B0DGJJCGWP,B0HJ9ZNRKT\"",
+   "saved": "2026-12-01T13:14:32Z",
+   "run": "refresh-2026-12-01-46653499795"
+  },
+  {
+   "url": "https://gearuptofit.com/review/apple-watch-series-12/",
+   "expect": "data-asins=\"B0HJ9VSGLM\"",
+   "saved": "2026-12-01T13:14:32Z",
+   "run": "refresh-2026-12-01-46653499795"
+  },
+  {
+   "url": "https://gearuptofit.com/review/apple-watch-ultra-3-vs-apple-watch-series-11/",
+   "expect": "data-asins=\"B0FQF9TJ86\"",
+   "saved": "2026-12-01T13:14:32Z",
+   "run": "refresh-2026-12-01-46653499795"
+  },
+  {
+   "url": "https://gearuptofit.com/review/apple-watch-vs-garmin/",
+   "expect": "data-asins=\"B0CWLHNT4Y,B0HJ9ZNRKT,B0CT3SGHXL\"",
+   "saved": "2026-12-01T13:14:32Z",
+   "run": "refresh-2026-12-01-46653499795"
+  },
+  {
+   "url": "https://gearuptofit.com/review/best-electrolyte-powders-for-runners/",
+   "expect": "data-asins=\"B01NBEY9HY,B0FN9RVK5J,B0CW76PLGD\"",
+   "saved": "2026-12-01T13:14:32Z",
+   "run": "refresh-2026-12-01-46653499795"
+  },
+  {
+   "url": "https://gearuptofit.com/review/best-fitness-trackers/",
+   "expect": "data-asins=\"B0DY2SWV16,B0F38GK1QZ,B0DD5S66GR\"",
+   "saved": "2026-12-01T13:14:32Z",
+   "run": "refresh-2026-12-01-46653499795"
+  },
+  {
+   "url": "https://gearuptofit.com/review/coros-pace-4/",
+   "expect": "data-asins=\"B0FYGTCX83\"",
+   "saved": "2026-12-01T13:14:32Z",
+   "run": "refresh-2026-12-01-46653499795"
+  },
+  {
+   "url": "https://gearuptofit.com/review/garmin-enduro-4-vs-enduro-3/",
+   "expect": "data-asins=\"B0HM3VQMMG,B0DG36546P,B0DD5N9G17\"",
+   "saved": "2026-12-01T13:14:32Z",
+   "run": "refresh-2026-12-01-46653499795"
+  },
+  {
+   "url": "https://gearuptofit.com/review/garmin-fenix-8-vs-enduro-3/",
+   "expect": "data-asins=\"B0DG36546P\"",
+   "saved": "2026-12-01T13:14:32Z",
+   "run": "refresh-2026-12-01-46653499795"
+  },
+  {
+   "url": "https://gearuptofit.com/review/headphones/aftershokz-trekz-air-review/",
+   "expect": "data-asins=\"B08BZF5W7N,B07PPC8SPR\"",
+   "saved": "2026-12-01T13:14:32Z",
+   "run": "refresh-2026-12-01-46653499795"
+  },
+  {
+   "url": "https://gearuptofit.com/review/hoka-speedgoat-7/",
+   "expect": "data-asins=\"B0F9R7CJVD,B0FCZMSNFD\"",
+   "saved": "2026-12-01T13:14:32Z",
+   "run": "refresh-2026-12-01-46653499795"
+  },
+  {
+   "url": "https://gearuptofit.com/review/samsung-galaxy-watch-8-classic/",
+   "expect": "data-asins=\"B0F7PS35R2\"",
+   "saved": "2026-12-01T13:14:32Z",
+   "run": "refresh-2026-12-01-46653499795"
+  },
+  {
+   "url": "https://gearuptofit.com/running/best-running-shoes-outdoor-workouts/",
+   "expect": "data-asins=\"B0FXN1Z4J8,B0FD31QTW9,B089VXHHT3\"",
+   "saved": "2026-12-01T13:14:32Z",
+   "run": "refresh-2026-12-01-46653499795"
+  },
+  {
+   "url": "https://gearuptofit.com/running/how-should-trail-running-shoes-fit/",
+   "expect": "data-asins=\"B0FD31QTW9,B089VXHHT3\"",
+   "saved": "2026-12-01T13:14:32Z",
+   "run": "refresh-2026-12-01-46653499795"
+  },
+  {
+   "url": "https://gearuptofit.com/running/return-to-running-after-injury/",
+   "expect": "data-asins=\"B0040EGNIU,B01AVDVHTI\"",
+   "saved": "2026-12-01T13:14:32Z",
+   "run": "refresh-2026-12-01-46653499795"
+  },
+  {
+   "url": "https://gearuptogrow.com/learning/active-recall/",
+   "expect": "data-asins=\"B0DSKTZBB6,B0GK1BF53F,0674729013\"",
+   "saved": "2026-12-01T13:14:32Z",
+   "run": "refresh-2026-12-01-46653499795"
+  },
+  {
+   "url": "https://gearuptogrow.com/learning/spaced-repetition/",
+   "expect": "data-asins=\"B0DSKTZBB6,B0GK1BF53F,0674729013\"",
+   "saved": "2026-12-01T13:14:32Z",
+   "run": "refresh-2026-12-01-46653499795"
+  },
+  {
+   "url": "https://gearuptogrow.com/mental-wellness/burnout-vs-stress/",
+   "expect": "data-asins=\"1984818325,0143126563,0735211299\"",
+   "saved": "2026-12-01T13:14:32Z",
+   "run": "refresh-2026-12-01-46653499795"
   }
  ]
 }

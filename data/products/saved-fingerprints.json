@@ -311,6 +311,45 @@
    }
   ]
  },
+ "frenchyfab.com/crate-training-french-bulldog-guide": {
+  "site": "frenchyfab.com",
+  "post_id": 165,
+  "saves": [
+   {
+    "run": "refresh-2026-12-01",
+    "date": "2026-12-01",
+    "sha": "fe54d1ab07a5ee755704f8dff9ec5775ab5f4f973989a192b29187f2fa25efac",
+    "before": "4255d14b365c442c83bb8e0944b52de4b1639686f8361d338094a64016b43c17",
+    "backup": "backups/frenchyfab.com/165-refresh-2026-12-01.html"
+   }
+  ]
+ },
+ "frenchyfab.com/essential-vitamins-and-minerals-for-french-bulldogs": {
+  "site": "frenchyfab.com",
+  "post_id": 191,
+  "saves": [
+   {
+    "run": "refresh-2026-12-01",
+    "date": "2026-12-01",
+    "sha": "d79ac49e2422f14a712ae2957087f2e25824c47c423d74657cb03b06b35e07c6",
+    "before": "4dcd8e7f2f6e745fa81f94abf0cce97908826a39aa44cd9344acc77c94611628",
+    "backup": "backups/frenchyfab.com/191-refresh-2026-12-01.html"
+   }
+  ]
+ },
+ "frenchyfab.com/french-bulldog-dietary-supplements-guide": {
+  "site": "frenchyfab.com",
+  "post_id": 4311,
+  "saves": [
+   {
+    "run": "refresh-2026-12-01",
+    "date": "2026-12-01",
+    "sha": "8f372b52ff6cf129d606b13d9d875c0fe2e5773016053ed283e9778d61ad8fd4",
+    "before": "e5cf62b7c927b526876774b3ca96a25939c66b6c4511bed76c66855a53400a2a",
+    "backup": "backups/frenchyfab.com/4311-refresh-2026-12-01.html"
+   }
+  ]
+ },
  "frenchyfab.com/french-bulldog-digestive-problems": {
   "site": "frenchyfab.com",
   "post_id": 12750,
@@ -360,6 +399,19 @@
     "sha": "17011239310a5349b1f1a12d7f50aa0307fd51021fb6d25ca3cd97ebc49886f0",
     "before": "32e97412dce37e7a22e09d273d71873630988714f5a56e4e45a03a5bf4169061",
     "backup": "3544-refresh-content-2026-11-30.html"
+   }
+  ]
+ },
+ "frenchyfab.com/french-bulldog-puppy-care": {
+  "site": "frenchyfab.com",
+  "post_id": 3982,
+  "saves": [
+   {
+    "run": "refresh-2026-12-01",
+    "date": "2026-12-01",
+    "sha": "3712f6a416bf4560bf51db7ff6ecc8a649b2d6dbb4e0145ab145e053fc4a987a",
+    "before": "d624f8ff2d3b7015095f130f829bc299bd71c358c5885a51c26b408adcd35233",
+    "backup": "backups/frenchyfab.com/3982-refresh-2026-12-01.html"
    }
   ]
  },
@@ -435,6 +487,19 @@
    }
   ]
  },
+ "frenchyfab.com/grooming-your-french-bulldog-complete-guide": {
+  "site": "frenchyfab.com",
+  "post_id": 8808,
+  "saves": [
+   {
+    "run": "refresh-2026-12-01",
+    "date": "2026-12-01",
+    "sha": "62828221fcbb85f05d1de6ca8f76b350d6ec2d74fb92c71f8e2e74ba217475a2",
+    "before": "22563d0fb6b4274d1a37ebdd8f155f37f3ddf2bb500ebdc8bc0bbb4adab141ac",
+    "backup": "backups/frenchyfab.com/8808-refresh-2026-12-01.html"
+   }
+  ]
+ },
  "frenchyfab.com/noise-fear-in-french-bulldogs": {
   "site": "frenchyfab.com",
   "post_id": 5228,
@@ -455,6 +520,19 @@
    }
   ]
  },
+ "frenchyfab.com/omega-3-supplements-french-bulldogs": {
+  "site": "frenchyfab.com",
+  "post_id": 7065,
+  "saves": [
+   {
+    "run": "refresh-2026-12-01",
+    "date": "2026-12-01",
+    "sha": "550fd46b139c3c95074fcf63a37b28cec0641b5f3e4f1732d39b046396e7e3b1",
+    "before": "b13f4cb6416d4854ad4b05a171b7b9ac2d3f583d1f6f7957f8132ff32b32c6d9",
+    "backup": "backups/frenchyfab.com/7065-refresh-2026-12-01.html"
+   }
+  ]
+ },
  "frenchyfab.com/recognizing-and-managing-arthritis-in-french-bulldogs": {
   "site": "frenchyfab.com",
   "post_id": 123,
@@ -465,6 +543,19 @@
     "sha": "86f04b51077d0ea00a719e7b3ac644c25d30098a75bfa866a770baf40fa9b1bb",
     "before": "e3212be5aed34134c277eecd0205bfc324e9e768db53ae9b13eb371c5cc37ccc",
     "backup": "backups/frenchyfab.com/123-2026-11-30.html"
+   }
+  ]
+ },
+ "frenchyfab.com/supplements-for-french-bulldogs-what-you-need-to-know": {
+  "site": "frenchyfab.com",
+  "post_id": 186,
+  "saves": [
+   {
+    "run": "refresh-2026-12-01",
+    "date": "2026-12-01",
+    "sha": "d1dc59a0d59b779165120c1c4c2ed91b5791c8464559349c4696c4db4e802e5f",
+    "before": "19b7b11132baa251dad1c053c900006cd6833878801c58ba1b7a751bea2c1145",
+    "backup": "backups/frenchyfab.com/186-refresh-2026-12-01.html"
    }
   ]
  },
@@ -491,6 +582,19 @@
     "sha": "4197af69b8fca2c2f120a47041ecede6741420a09e841840a563c17aa44741e3",
     "before": "a9e733a31826135033954b211f8b893dc82826e2dfe7ec08f93a2ecff52cd10d",
     "backup": "backups/frenchyfab.com/6631-refresh-2026-11-30.html"
+   }
+  ]
+ },
+ "frenchyfab.com/understanding-skin-allergies-in-french-bulldogs": {
+  "site": "frenchyfab.com",
+  "post_id": 135,
+  "saves": [
+   {
+    "run": "refresh-2026-12-01",
+    "date": "2026-12-01",
+    "sha": "2139cff34d16bf3cc1a1e24824045bfbd7cab971680ef83bdabee60389822deb",
+    "before": "7a23625768570bfe68ef714381ef592b5ff41b0d56119bdbefa4d94aa98ab482",
+    "backup": "backups/frenchyfab.com/135-refresh-2026-12-01.html"
    }
   ]
  },
@@ -543,6 +647,19 @@
     "sha": "cabdaf3c56c13fbb1f399be1c7c508f54ba76f36158eaae61df9e68dc7813c9a",
     "before": "37759a190dd75f5ccef680074172a3342ce3e44ef65154becafc1b7d3053aa13",
     "backup": "backups/gearuptofit.com/73389-2026-11-30.html"
+   }
+  ]
+ },
+ "gearuptofit.com/fitness-and-health-calculators/the-effectiveness-of-digital-blood-pressure-monitors": {
+  "site": "gearuptofit.com",
+  "post_id": 61718,
+  "saves": [
+   {
+    "run": "refresh-2026-12-01",
+    "date": "2026-12-01",
+    "sha": "e2121200f8a5fd5e73768294c771fd0a414d76c6e8ad9f232ea49e46ac2e7681",
+    "before": "cee8e77a4264fc16c6a5d6120fc2e7ba52687c409df931924fb4f1f037ab0abc",
+    "backup": "backups/gearuptofit.com/61718-refresh-2026-12-01.html"
    }
   ]
  },
@@ -660,6 +777,19 @@
     "sha": "f476be51fb1f2253cad33bc1a7c074d66d00d53f2a5e1621c49501a69cf1b56a",
     "before": "f1976e464a7516a807e4ea7b93349a5c3045a95b5bae6758bb04906cf872236b",
     "backup": "backups/gearuptofit.com/68658-refresh-2026-11-30.html"
+   }
+  ]
+ },
+ "gearuptofit.com/fitness/indoor-climbing-fitness-benefits": {
+  "site": "gearuptofit.com",
+  "post_id": 71901,
+  "saves": [
+   {
+    "run": "refresh-2026-12-01",
+    "date": "2026-12-01",
+    "sha": "4e458aff3f045366a6c5a8a3960ec8184813cc0dba9d775169f6b650ef86f9f5",
+    "before": "239b1b1aa7052ce3aa82848644d71f205980dd731fba81cbf3f80a2ee4af4db0",
+    "backup": "backups/gearuptofit.com/71901-refresh-2026-12-01.html"
    }
   ]
  },
@@ -800,6 +930,19 @@
    }
   ]
  },
+ "gearuptofit.com/health/supplements/ranking-the-best-supplements-to-reduce-cortisol": {
+  "site": "gearuptofit.com",
+  "post_id": 47479,
+  "saves": [
+   {
+    "run": "refresh-2026-12-01",
+    "date": "2026-12-01",
+    "sha": "f4ec5263b8a5100925c0f1311471e8077187ab6c84c4be803f84feedd69b7089",
+    "before": "4ec741e648cada2ffadb3191657dbafff66af5267705f7cd7023df6dfc4565e1",
+    "backup": "backups/gearuptofit.com/47479-refresh-2026-12-01.html"
+   }
+  ]
+ },
  "gearuptofit.com/nutrition/top-10-fat-burners-of-2025": {
   "site": "gearuptofit.com",
   "post_id": 6234,
@@ -904,6 +1047,58 @@
    }
   ]
  },
+ "gearuptofit.com/review/apple-watch-series-11-for-runners": {
+  "site": "gearuptofit.com",
+  "post_id": 91619,
+  "saves": [
+   {
+    "run": "refresh-2026-12-01",
+    "date": "2026-12-01",
+    "sha": "3f06b97b76b0c2fa40a50299b657a8e46bc6e90acb13e87d605fde3e43afb01c",
+    "before": "dceee4801eb59612f61a1ca7ed143da2e0ca05364be649580e2853dfec8d1196",
+    "backup": "backups/gearuptofit.com/91619-refresh-2026-12-01.html"
+   }
+  ]
+ },
+ "gearuptofit.com/review/apple-watch-series-12": {
+  "site": "gearuptofit.com",
+  "post_id": 103375,
+  "saves": [
+   {
+    "run": "refresh-2026-12-01",
+    "date": "2026-12-01",
+    "sha": "b5adf1ae545a1d23758b5b2f593d68d2e7636225831eaf94f873e2d96197068b",
+    "before": "b75f70d5778957ab2aa2fcce9c66b2bc2dfb50b461e63c85f38e2cb68825c6b5",
+    "backup": "backups/gearuptofit.com/103375-refresh-2026-12-01.html"
+   }
+  ]
+ },
+ "gearuptofit.com/review/apple-watch-ultra-3-vs-apple-watch-series-11": {
+  "site": "gearuptofit.com",
+  "post_id": 83543,
+  "saves": [
+   {
+    "run": "refresh-2026-12-01",
+    "date": "2026-12-01",
+    "sha": "b0e42bc7be25c6458adbf0c96aa72b31106368e52386b1fc0d02ce8a1ba3d6d4",
+    "before": "def2187254d0921d704c89e5e6591122329ebc9abcd7038a9bd3e52875f055d4",
+    "backup": "backups/gearuptofit.com/83543-refresh-2026-12-01.html"
+   }
+  ]
+ },
+ "gearuptofit.com/review/apple-watch-vs-garmin": {
+  "site": "gearuptofit.com",
+  "post_id": 79544,
+  "saves": [
+   {
+    "run": "refresh-2026-12-01",
+    "date": "2026-12-01",
+    "sha": "ae9f2fb9a90bfb1d4e508fa96bfed585eafef49f98cdbac844c38afaed9b52d9",
+    "before": "73f8403128276bdaf9988323466c6a90b4009a447f522cc83c9bae9dd3dd6e0f",
+    "backup": "backups/gearuptofit.com/79544-refresh-2026-12-01.html"
+   }
+  ]
+ },
  "gearuptofit.com/review/best-budget-gps-running-watch-under-200": {
   "site": "gearuptofit.com",
   "post_id": 91493,
@@ -927,6 +1122,32 @@
     "sha": "4761ef880125a182377a7eeb3f3dc0926bf088a2c0824bed0b752682256f0680",
     "before": "3c8b59da7c14a31ae314055d9df64321a1dbf91709fe98da0a32e98a80feef35",
     "backup": "backups/gearuptofit.com/65029-2026-11-30.html"
+   }
+  ]
+ },
+ "gearuptofit.com/review/best-electrolyte-powders-for-runners": {
+  "site": "gearuptofit.com",
+  "post_id": 90639,
+  "saves": [
+   {
+    "run": "refresh-2026-12-01",
+    "date": "2026-12-01",
+    "sha": "74f7505f53de5096c2cdd7f9ffb3fcf5e1feff4d27c58faff5dd60fe5b12d6f0",
+    "before": "6f7f83104d290bb2df28ecdb3569b4f6018bb6b0f8f274536d5d84a3cb878ba8",
+    "backup": "backups/gearuptofit.com/90639-refresh-2026-12-01.html"
+   }
+  ]
+ },
+ "gearuptofit.com/review/best-fitness-trackers": {
+  "site": "gearuptofit.com",
+  "post_id": 71094,
+  "saves": [
+   {
+    "run": "refresh-2026-12-01",
+    "date": "2026-12-01",
+    "sha": "ee132494b23f96f38771f1d6cd304e05b70b35e32a14a4321a6c60f1f4fc4c77",
+    "before": "4075816d7e973b3e92856362b6bb8c54510c9a804970ffc70a5c87b8ab4e46d4",
+    "backup": "backups/gearuptofit.com/71094-refresh-2026-12-01.html"
    }
   ]
  },
@@ -1021,6 +1242,45 @@
    }
   ]
  },
+ "gearuptofit.com/review/coros-pace-4": {
+  "site": "gearuptofit.com",
+  "post_id": 86757,
+  "saves": [
+   {
+    "run": "refresh-2026-12-01",
+    "date": "2026-12-01",
+    "sha": "da72cfa591bb4ab7a617d3f4c2eff76ecc06b1d85f497be3c9bec91d4fcdb2b4",
+    "before": "dacad03cfd0c77fa843683ad48621911b808e3a188c7dffacbe6cc564d79bb0f",
+    "backup": "backups/gearuptofit.com/86757-refresh-2026-12-01.html"
+   }
+  ]
+ },
+ "gearuptofit.com/review/garmin-enduro-4-vs-enduro-3": {
+  "site": "gearuptofit.com",
+  "post_id": 104354,
+  "saves": [
+   {
+    "run": "refresh-2026-12-01",
+    "date": "2026-12-01",
+    "sha": "af753529a66b5a7d2cdcf41361f1418592807517adffc9bcd1baba1b89a49e51",
+    "before": "8c24591f8a44d876555b057afd97a5f89029f8090395cba92ef8ee7b22a19bb8",
+    "backup": "backups/gearuptofit.com/104354-refresh-2026-12-01.html"
+   }
+  ]
+ },
+ "gearuptofit.com/review/garmin-fenix-8-vs-enduro-3": {
+  "site": "gearuptofit.com",
+  "post_id": 79722,
+  "saves": [
+   {
+    "run": "refresh-2026-12-01",
+    "date": "2026-12-01",
+    "sha": "bc89eef0f252264f904d082e89ba55619b87cd5803f89be19943c8cc4b8e286b",
+    "before": "b49f2cbeeddb841d07c6a8a39b562ebd5dfdb63886aef340676b6800804cbc23",
+    "backup": "backups/gearuptofit.com/79722-refresh-2026-12-01.html"
+   }
+  ]
+ },
  "gearuptofit.com/review/garmin-forerunner-165": {
   "site": "gearuptofit.com",
   "post_id": 104388,
@@ -1060,6 +1320,19 @@
    }
   ]
  },
+ "gearuptofit.com/review/headphones/aftershokz-trekz-air-review": {
+  "site": "gearuptofit.com",
+  "post_id": 48693,
+  "saves": [
+   {
+    "run": "refresh-2026-12-01",
+    "date": "2026-12-01",
+    "sha": "0d6f18eccdf8116bb6faf612dcda0fe9a7addae808c686e8f23e984e6f6ff8e7",
+    "before": "ee52b372a61b363d2ab90874d3f339867ffe597440afd9b0dcac63b5ff8fb3a9",
+    "backup": "backups/gearuptofit.com/48693-refresh-2026-12-01.html"
+   }
+  ]
+ },
  "gearuptofit.com/review/hoka-clifton-pro": {
   "site": "gearuptofit.com",
   "post_id": 91612,
@@ -1070,6 +1343,19 @@
     "sha": "07256d3f7104bb86ba1209533efb5e513aa6afdb386a1b3ff9fb4e4a68b5280f",
     "before": "5802eb3ee2f116024e92a706a5fc5f8aac3a87a0c5a53c277af04810e52497e9",
     "backup": "backups/gearuptofit.com/91612-refresh-2026-11-30.html"
+   }
+  ]
+ },
+ "gearuptofit.com/review/hoka-speedgoat-7": {
+  "site": "gearuptofit.com",
+  "post_id": 88020,
+  "saves": [
+   {
+    "run": "refresh-2026-12-01",
+    "date": "2026-12-01",
+    "sha": "7d49dd198362f2feff47e72eb20c433339def2e598f9f9c6a30a3505bcac182c",
+    "before": "7c6e92b676f8f6e5c58d795ced6b97080712e486c4d66f5823a3fc37aad95825",
+    "backup": "backups/gearuptofit.com/88020-refresh-2026-12-01.html"
    }
   ]
  },
@@ -1099,6 +1385,19 @@
    }
   ]
  },
+ "gearuptofit.com/review/samsung-galaxy-watch-8-classic": {
+  "site": "gearuptofit.com",
+  "post_id": 91618,
+  "saves": [
+   {
+    "run": "refresh-2026-12-01",
+    "date": "2026-12-01",
+    "sha": "d512259c33fc73fa327891cae5f5e50efe8586fa366677bacdca5175c8edd2a6",
+    "before": "6bca51ab0623983fa9bb7201dab0b1fd4080bc673344eaa1bf82021fe8e0001a",
+    "backup": "backups/gearuptofit.com/91618-refresh-2026-12-01.html"
+   }
+  ]
+ },
  "gearuptofit.com/review/saucony-endorphin-azura": {
   "site": "gearuptofit.com",
   "post_id": 87226,
@@ -1109,6 +1408,19 @@
     "sha": "b74e0f3ced1ba762a3594817afcbf123c1536666ba1e72663b7442035e774d5e",
     "before": "d060aebec8306a1b8522e6efb1fea7e4e36c374508b6d3990d564bb2f21738d2",
     "backup": "backups/gearuptofit.com/87226-refresh-2026-11-30.html"
+   }
+  ]
+ },
+ "gearuptofit.com/running/best-running-shoes-outdoor-workouts": {
+  "site": "gearuptofit.com",
+  "post_id": 76917,
+  "saves": [
+   {
+    "run": "refresh-2026-12-01",
+    "date": "2026-12-01",
+    "sha": "626af88f8b70fb5f8acf5c47cd9a1e43f2be619f9ccf31ca91858d4f66f3c4bb",
+    "before": "9da030a6fdeeaa4dd45c21ec9743708af9c2e873869408c905777ff3edc0ce1e",
+    "backup": "backups/gearuptofit.com/76917-refresh-2026-12-01.html"
    }
   ]
  },
@@ -1125,6 +1437,19 @@
    }
   ]
  },
+ "gearuptofit.com/running/how-should-trail-running-shoes-fit": {
+  "site": "gearuptofit.com",
+  "post_id": 56093,
+  "saves": [
+   {
+    "run": "refresh-2026-12-01",
+    "date": "2026-12-01",
+    "sha": "c75678e65a76beeb521fb360a6711a02cc6fbcf93329fcf3abaa2d3048814280",
+    "before": "52287b02a808eb861cc675c38668cbc9a2ff9ef166c231066c2d7ba1357b66b7",
+    "backup": "backups/gearuptofit.com/56093-refresh-2026-12-01.html"
+   }
+  ]
+ },
  "gearuptofit.com/running/how-to-choose-the-right-running-shoes": {
   "site": "gearuptofit.com",
   "post_id": 40708,
@@ -1135,6 +1460,19 @@
     "sha": "39586899466a18de015e6feca0887593987c2be37e2ae7f28a82f064cacdee45",
     "before": "e646fdd1e421c88940f606d729b541a1d2da7bf67666f24eccc14452bb94a034",
     "backup": "backups/gearuptofit.com/40708-2026-11-30.html"
+   }
+  ]
+ },
+ "gearuptofit.com/running/return-to-running-after-injury": {
+  "site": "gearuptofit.com",
+  "post_id": 73859,
+  "saves": [
+   {
+    "run": "refresh-2026-12-01",
+    "date": "2026-12-01",
+    "sha": "d9f7648edbf4144d0d84355b141087ad47929691bb61c1cc2fa053d7eccae4df",
+    "before": "158c2156b352f5d3e9f855cef9088c60f86f872ccc84148baa1b8b8fb2ea56a9",
+    "backup": "backups/gearuptofit.com/73859-refresh-2026-12-01.html"
    }
   ]
  },
@@ -1255,6 +1593,32 @@
    }
   ]
  },
+ "gearuptogrow.com/learning/active-recall": {
+  "site": "gearuptogrow.com",
+  "post_id": 6285,
+  "saves": [
+   {
+    "run": "refresh-2026-12-01",
+    "date": "2026-12-01",
+    "sha": "2784b702225d2bfb30e313c213f0b0452daca5912b2d8aa941887e6544fd6bdc",
+    "before": "51412227fac5b934f4e175a134cabef0157d4aee9473531c1e553078b976f176",
+    "backup": "backups/gearuptogrow.com/6285-refresh-2026-12-01.html"
+   }
+  ]
+ },
+ "gearuptogrow.com/learning/spaced-repetition": {
+  "site": "gearuptogrow.com",
+  "post_id": 6286,
+  "saves": [
+   {
+    "run": "refresh-2026-12-01",
+    "date": "2026-12-01",
+    "sha": "1b2c4909e33e09b1ee1fa0930c35f4c4f9b8781ffacf254bf10b11506c86b02a",
+    "before": "19754fcbe23ddcc868a904755cc9efba7aac2eb665c5b35cb09ed8765786b1c5",
+    "backup": "backups/gearuptogrow.com/6286-refresh-2026-12-01.html"
+   }
+  ]
+ },
  "gearuptogrow.com/mental-wellness/burnout-symptoms": {
   "site": "gearuptogrow.com",
   "post_id": 1133,
@@ -1265,6 +1629,19 @@
     "sha": "844533fd40f8550a04a4afd10be2541c185cb25e234fa51ca328697e250e2bda",
     "before": "1c5c292e4e9ffe933c78181e94867e8579389c7fe813e1ec80d075d6911d84f6",
     "backup": "backups/gearuptogrow.com/1133-2026-11-30.html"
+   }
+  ]
+ },
+ "gearuptogrow.com/mental-wellness/burnout-vs-stress": {
+  "site": "gearuptogrow.com",
+  "post_id": 6287,
+  "saves": [
+   {
+    "run": "refresh-2026-12-01",
+    "date": "2026-12-01",
+    "sha": "a50630ff35305771d339e07ba9d6fed587f77f459a6041a01d289364f2c61903",
+    "before": "3c2c5ccfcb92f11b0af09b171b6c9bc1d400a35bc065ae70567fe9b7a33e5f37",
+    "backup": "backups/gearuptogrow.com/6287-refresh-2026-12-01.html"
    }
   ]
  },

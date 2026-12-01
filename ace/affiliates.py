@@ -103,6 +103,12 @@ class ProgramError(ValueError):
         self.problems = problems
 
 
+def brand_pattern(brand: str) -> re.Pattern:
+    """The brand regex as Program matches it: whole words only, not inside a longer word, a
+    hostname, an email address or a hyphenated word."""
+    return re.compile(rf"(?<![\w./@-])(?:{brand})(?![\w@-]|\.\w)")
+
+
 @dataclass(eq=False)
 class Program:
     name: str
@@ -116,8 +122,10 @@ class Program:
     pattern: re.Pattern = field(init=False, repr=False)
 
     def __post_init__(self):
-        # Whole words only: not inside a longer word, a hostname, an email address or a hyphenated word.
-        self.pattern = re.compile(rf"(?<![\w./@-])(?:{self.brand})(?![\w@-]|\.\w)")
+        try:
+            self.pattern = brand_pattern(self.brand)
+        except re.error as exc:  # e.g. a global (?i) flag, valid alone but not inside the wrapper
+            raise ProgramError([f"{self.name}: brand is not a valid regex ({exc})"]) from exc
 
     @property
     def owner_id(self) -> str:
@@ -164,6 +172,7 @@ def check_entry(entry, known_sites: set[str] | None = None) -> list[str]:
         problems.append(f"{name}: link does not carry the program's ID parameter {param}=")
     try:
         brand = re.compile(str(entry["brand"]))
+        brand_pattern(str(entry["brand"]))  # also as Program wraps it: a global flag such as (?i) fails only there
         if brand.fullmatch("") or brand.search(""):
             problems.append(f"{name}: brand matches an empty string")
     except re.error as exc:

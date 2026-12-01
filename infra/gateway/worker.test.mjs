@@ -152,6 +152,11 @@ outside = async (url, init = {}) => {
         { path: ".github/workflows/someone-elses.yml", display_title: "Other", status: "completed", conclusion: "success", created_at: "x", updated_at: "x", html_url: "x" },
       ] }));
     }
+    const jobs = u.pathname.match(/^\/repos\/o\/r\/actions\/runs\/(\d+)\/jobs$/);
+    if (jobs) {
+      github.jobCalls = (github.jobCalls || 0) + 1;
+      return new Response(JSON.stringify({ jobs: (github.jobs || {})[jobs[1]] || [] }));
+    }
     const wf = u.pathname.match(/^\/repos\/o\/r\/actions\/workflows\/(daily-boxes|weekly-audit)\.yml\/(runs|dispatches)$/);
     if (wf && wf[2] === "runs") {
       if (github.wfRunsStatus !== 200) return new Response("{}", { status: github.wfRunsStatus });
@@ -546,6 +551,27 @@ await waited;
   const before = github.calls.length;
   eq(await mod.runStarter({ ...apiEnv, GITHUB_TOKEN: "" }, { now: at("2026-12-09T05:00:00Z") }), [], "no token, no catch-up");
   eq(github.calls.length, before, "no GitHub call without a token");
+}
+
+// ---------------------------------------------------------------- runs whose work the schedule guard skipped
+{
+  github.jobs = { 11: [{ name: "guard", conclusion: "success" }, { name: "audit", conclusion: "skipped" }],
+                  12: [{ name: "guard", conclusion: "success" }, { name: "refresh", conclusion: "success" }] };
+  github.jobCalls = 0;
+  const runs = [
+    { workflow: "weekly", event: "schedule", status: "completed", conclusion: "success", id: 11 },
+    { workflow: "daily", event: "schedule", status: "completed", conclusion: "success", id: 12 },
+    { workflow: "weekly", event: "workflow_dispatch", status: "completed", conclusion: "success", id: 13 },
+    { workflow: "control", event: "workflow_dispatch", status: "completed", conclusion: "success", id: 14 },
+    { workflow: "daily", event: "schedule", status: "in_progress", conclusion: null, id: 15 },
+  ];
+  await mod.markSkipped(apiEnv, runs);
+  eq(runs.map(r => Boolean(r.skipped_work)), [true, false, false, false, false], "only a scheduled run whose work job was skipped is marked");
+  eq(github.jobCalls, 2, "jobs are read only for finished, successful scheduled weekly/daily runs");
+  const many = Array.from({ length: 9 }, (_, i) => ({ workflow: "daily", event: "schedule", status: "completed", conclusion: "success", id: 100 + i }));
+  github.jobCalls = 0;
+  await mod.markSkipped(apiEnv, many);
+  eq(github.jobCalls, mod.SKIP_CHECKS, "at most SKIP_CHECKS GitHub calls per status request");
 }
 
 ok(mod.shows("<b data-ace-box>", "data-ace-box") && mod.shows("<b>", "!data-ace-box") && !mod.shows("<b data-ace-box>", "!data-ace-box"), "marker present / absent");

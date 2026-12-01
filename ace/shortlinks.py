@@ -169,6 +169,17 @@ def due(entry: dict | None, today: str, days: int = RECHECK_DAYS) -> bool:
     return age >= days
 
 
+TRANSIENT_ERRORS = ("ConnectionError", "SSLError", "ChunkedEncodingError", "ContentDecodingError")
+
+
+def transient(entry: dict) -> bool:
+    """An error that says nothing about where the link leads: a timeout, a dropped connection or a
+    5xx. A 4xx (the short link was deleted) or a redirect loop is an answer, not a hiccup."""
+    detail = entry.get("detail", "")
+    return entry.get("status") == "error" and (detail.startswith("timeout") or detail in TRANSIENT_ERRORS
+                                               or re.fullmatch(r"HTTP 5\d\d without a redirect", detail) is not None)
+
+
 def refresh(urls, path: Path | None = None, session=None, today: str | None = None, pause: float = PAUSE,
             log=print, sleep=time.sleep, max_hops: int = MAX_HOPS, timeout: float = TIMEOUT) -> Counter:
     """Resolve the short links that are due and save the cache. Stops at the first blocked answer
@@ -183,12 +194,16 @@ def refresh(urls, path: Path | None = None, session=None, today: str | None = No
         entry = resolve(k, session=session, today=today, max_hops=max_hops, timeout=timeout)
         counts[entry["status"]] += 1
         old = cache.get(k)
+        good = old and old.get("status") in ("resolved", "not_amazon")
         if entry["status"] == "blocked":
-            if not (old and old.get("status") in ("resolved", "not_amazon")):
+            if not good:
                 cache[k] = entry
             counts["skipped_after_block"] = len(todo) - n - 1
             log(f"{k}: blocked ({entry.get('detail', '')}); skipping the other {len(todo) - n - 1} until the next run")
             break
+        if good and transient(entry):  # a timeout or a 5xx says nothing new: keep the last good answer
+            log(f"{k}: error ({entry.get('detail', '')}); keeping the last {old['status']} entry")
+            continue
         cache[k] = entry
         log(f"{k}: {entry['status']} {entry.get('asin', '')} {entry.get('tag', '')} {entry.get('detail', '')}".rstrip())
     if todo:

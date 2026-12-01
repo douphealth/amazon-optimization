@@ -13,7 +13,7 @@
 #      `python -m ace.purgequeue merge`), data/affiliates/skip.json (affiliate opt-outs) by page and
 #      program (`python -m ace.affiliates merge`), data/alerts.json by alert key (`python -m
 #      ace.alerts merge`: this run's alerts within the scopes it checked, the branch's elsewhere, so
-#      the other workflow's alerts are not dropped), and a report's fix-log.csv by page URL (a saved
+#      the other workflow's alerts are not dropped nor ones the branch cleared revived), and a report's fix-log.csv by page URL (a saved
 #      status is never replaced by a later "nothing to do"). Files every run regenerates (run
 #      records, health, pull status, data/affiliates/inventory.json) keep this run's version.
 #      data/affiliates/programs.yaml is only edited by hand (runs never write it). Any other conflict
@@ -68,13 +68,16 @@ if ! git diff --cached --quiet; then
 fi
 
 # data/alerts.json: the branch's alerts outside the scopes this run checked, this run's within them.
-# Returns 1 (and the caller keeps this run's copy, as for the other regenerated files) if it fails.
+# The base (the file this run started from) tells an alert the run merely carried over, which the
+# branch may since have cleared, from one it raised. Returns 1 (and the caller keeps this run's
+# copy, as for the other regenerated files) if it fails.
 merge_alerts() {
   local f=$1 a
   a=$(mktemp -d)
+  git show ":1:$f" >"$a/base" 2>/dev/null || : >"$a/base"
   git show ":2:$f" >"$a/upstream" 2>/dev/null || : >"$a/upstream"
   git show ":3:$f" >"$a/mine" 2>/dev/null || : >"$a/mine"
-  if ! "$python_bin" -m ace.alerts merge /dev/null "$a/upstream" "$a/mine"; then
+  if ! "$python_bin" -m ace.alerts merge "$a/base" "$a/upstream" "$a/mine"; then
     rm -rf "$a"
     return 1
   fi

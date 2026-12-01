@@ -53,7 +53,10 @@ def expect_for(changes: str, programs=None) -> str:
         return "!" + MARKER
     if "box_updated" in changes:
         # The cached old page carries the engine's box as well: only the new box's products (in the log's
-        # audit trail, in the box's order) are proof of the fresh page.
+        # audit trail, in the box's order) are proof of the fresh page. Known limit: a daily rebuild that keeps
+        # the same products (a new image or name) leaves the same data-asins, so the worker's check cannot tell
+        # the copies apart; the purge itself still runs, and the fixer's own verification (verification.py,
+        # which compares image URLs and alt texts) already reported whether visitors got the new box.
         asins = parse_asins(changes)
         return f'data-asins="{",".join(asins)}"' if asins else MARKER
     if "box_added" in changes:

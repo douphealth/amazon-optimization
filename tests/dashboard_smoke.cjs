@@ -114,8 +114,14 @@ const { chromium } = require('playwright');
     runs = [{ workflow: 'control', name: 'Control', status: 'completed', conclusion: 'success', created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
               url: 'https://github.com/o/r/actions/runs/2', action: 'run-weekly', target: null }, ...runs];
     await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await p.waitForFunction(() => /weekly|full engine run/i.test(document.querySelector('#toasts').textContent), null, { timeout: 5000 });
+    if (/Done/.test(await p.textContent('#toasts'))) fail('signed in: "Done" when only the control run finished, not the engine run it started');
+    // the control run only starts the weekly run: "Done" comes from that run
+    runs = [{ workflow: 'weekly', name: 'Weekly', status: 'completed', conclusion: 'success', created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+              url: 'https://github.com/o/r/actions/runs/3', action: null, target: null }, ...runs];
+    await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
     await p.waitForFunction(() => /Done/.test(document.querySelector('#toasts').textContent), null, { timeout: 5000 });
-    if (!(await p.$('#toasts a[href="https://github.com/o/r/actions/runs/2"]'))) fail('signed in: the outcome does not link to the run');
+    if (!(await p.$('#toasts a[href="https://github.com/o/r/actions/runs/3"]'))) fail('signed in: the outcome does not link to the run');
   });
 
   await step('signed in: page actions in the drawer', async () => {

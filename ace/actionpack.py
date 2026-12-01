@@ -233,16 +233,20 @@ def load_copy(path: Path = COPY_CSV) -> list[dict]:
 def top_queries(domain: str, root: Path = GSC, n: int = 5) -> dict[str, list[tuple[str, float, float]]]:
     """{norm_url: [(query, clicks, impressions), ...]} from data/gsc/<domain>/queries.csv."""
     path = root / domain / "queries.csv"
-    out: dict[str, list[tuple[str, float, float]]] = {}
+    merged: dict[str, dict[str, list[float]]] = {}
     if not path.exists():
-        return out
+        return {}
     with path.open(newline="", encoding="utf-8") as f:
         for r in csv.DictReader(f):
             try:
                 clicks, impressions = float(r.get("clicks") or 0), float(r.get("impressions") or 0)
             except ValueError:
                 continue
-            out.setdefault(norm_url(r.get("page", "")), []).append((r.get("query", ""), clicks, impressions))
+            # Search Console lists #section jump links as separate pages: merge them into the page.
+            m = merged.setdefault(norm_url(r.get("page", "")), {}).setdefault(r.get("query", ""), [0.0, 0.0])
+            m[0] += clicks
+            m[1] += impressions
+    out = {k: [(q, c, i) for q, (c, i) in v.items()] for k, v in merged.items()}
     return {k: sorted(v, key=lambda q: (-q[1], -q[2], q[0]))[:n] for k, v in out.items()}
 
 

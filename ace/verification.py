@@ -8,6 +8,7 @@ For product boxes the check is the box itself: its data-asins must be on the pag
 from __future__ import annotations
 
 import html as htmllib
+import re
 import time
 
 from . import crawl, htmlscan, products, transform
@@ -18,6 +19,7 @@ FIXED, STALE, UNVERIFIED, UNCHANGED = "fixed", "live_stale_cache", "live_unverif
 # Every status that means the post body was saved (fix-log rows with these are kept).
 SAVED = (FIXED, UNCHANGED, STALE, UNVERIFIED)
 NOT_LOADED = "live page did not load"
+ASIN_LIST = re.compile(r"[A-Z0-9]+(?:,[A-Z0-9]+)*")
 
 
 def live_page(url: str, site: Site) -> tuple[Page, str]:
@@ -44,9 +46,34 @@ def box_expectations(before: str, after: str) -> tuple[list[str], list[str]]:
     if products.same_box(old, new):
         return [], []
     new_asins, old_asins = ",".join(products.box_asins(new)), ",".join(products.box_asins(old))
+    if new_asins and new_asins == old_asins:
+        # A box rebuilt for the same products (new image or name): the cached old page carries the same
+        # data-asins, so the parts only the new box has must show, and the parts only the old one had must not.
+        want, gone = _box_markers(new, before), _box_markers(old, after)
+        return [new_asins] + want, gone
     if new_asins:
-        return [new_asins], ([old_asins] if old_asins and old_asins != new_asins else [])
+        return [new_asins], ([old_asins] if old_asins else [])
     return [], ([old_asins] if old_asins else [])
+
+
+def _box_markers(box: str, other_post: str) -> list[str]:
+    """Image URLs (without the scheme, so a CDN or lazy-load rewrite still carries them) and plain alt
+    texts of `box` that appear nowhere in `other_post`: on the live page they tell this box from the other."""
+    markers = []
+    for src in re.findall(r'\bsrc="([^"]+)"', box):
+        value = re.sub(r"^https?://", "", src)
+        if value not in other_post and value not in markers:
+            markers.append(value)
+    for alt in re.findall(r'\balt="([^"&<>]+)"', box):
+        value = f'alt="{alt}"'
+        if value not in other_post and value not in markers:
+            markers.append(value)
+    return markers
+
+
+def _box_needle(entry: str) -> str:
+    """What the live HTML must contain for one box expectation: a data-asins list, or a literal marker."""
+    return f'data-asins="{entry}"' if ASIN_LIST.fullmatch(entry) else entry
 
 
 def box_problems(page: Page, html: str | None, want: list[str], gone: list[str]) -> list[str]:
@@ -55,12 +82,12 @@ def box_problems(page: Page, html: str | None, want: list[str], gone: list[str])
     problems = []
     if html is None:
         linked = {link.asin for link in page.links}
-        if any(not set(asins.split(",")) <= linked for asins in want):
+        if any(ASIN_LIST.fullmatch(asins) and not set(asins.split(",")) <= linked for asins in want):
             problems.append("box_not_live")
         return problems
-    if any(f'data-asins="{asins}"' not in html for asins in want):
+    if any(_box_needle(entry) not in html for entry in want):
         problems.append("box_not_live")
-    if any(f'data-asins="{asins}"' in html for asins in gone):
+    if any(_box_needle(entry) in html for entry in gone):
         problems.append("old_box_still_live")
     return problems
 

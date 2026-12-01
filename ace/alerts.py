@@ -645,25 +645,41 @@ def issue_alerts(issues: list[dict], scope: str) -> list[Alert]:
     return list(out.values())
 
 
-def merge_alert_files(upstream: dict | None, mine: dict | None) -> dict:
+def merge_alert_files(upstream: dict | None, mine: dict | None, base: dict | None = None) -> dict:
     """data/alerts.json from two runs: this run's alerts for the scopes it checked (an alert it found
-    gone is gone), the branch's for every other key (e.g. the other workflow's run-failed)."""
-    upstream, mine = upstream or {}, mine or {}
+    gone is gone), the branch's for every other key (e.g. the other workflow's run-failed). Outside
+    those scopes this run's copy only carries over what its checkout had, so the branch wins there:
+    an alert the branch cleared does not come back. This run's out-of-scope alert the branch lacks
+    is kept only when it is new, i.e. neither in `base` (the file this run started from) nor in a
+    scope the branch's run checked. With no branch copy at all, this run's file stands."""
+    upstream, mine, base = upstream or {}, mine or {}, base or {}
     checked = list(mine.get("checked") or [])
-    ours = [a for a in mine.get("alerts") or [] if isinstance(a, dict) and a.get("key")]
-    keys = {a["key"] for a in ours}
-    ours += [a for a in upstream.get("alerts") or [] if isinstance(a, dict) and a.get("key")
-             and a["key"] not in keys and not in_scope(a["key"], checked)]
+    valid = lambda doc: [a for a in doc.get("alerts") or [] if isinstance(a, dict) and a.get("key")]
+    if "alerts" not in upstream:
+        ours = valid(mine)
+    else:
+        theirs = valid(upstream)
+        cleared = list(upstream.get("checked") or [])
+        carried = {a["key"] for a in valid(base)} | {a["key"] for a in theirs}
+        ours = [a for a in valid(mine) if in_scope(a["key"], checked)
+                or (a["key"] not in carried and not in_scope(a["key"], cleared))]
+        keys = {a["key"] for a in ours}
+        ours += [a for a in theirs if a["key"] not in keys and not in_scope(a["key"], checked)]
     ours.sort(key=lambda a: (SEVERITY_ORDER.get(str(a.get("severity")), 9), a["key"]))
     return {"generated": mine.get("generated") or upstream.get("generated"), "alerts": ours, "checked": checked}
 
 
 def merge_files(base, ours, theirs) -> int:
-    """git merge driver convention: write the merge of `ours` (the branch) and `theirs` (this run) into `ours`."""
+    """git merge driver convention: write the merge of `ours` (the branch) and `theirs` (this run) into `ours`;
+    `base` is the file both started from (empty, missing or unreadable: unknown, so it cannot fail the merge)."""
     import sys
+    read = lambda p: json.loads(Path(p).read_text() or "{}")
     try:
-        read = lambda p: json.loads(Path(p).read_text() or "{}")
-        merged = merge_alert_files(read(ours), read(theirs))
+        old = read(base) if base else None
+    except (OSError, ValueError):
+        old = None
+    try:
+        merged = merge_alert_files(read(ours), read(theirs), old if isinstance(old, dict) else None)
     except (OSError, ValueError, TypeError, AttributeError) as exc:
         print(f"ace.alerts merge: {exc}", file=sys.stderr)
         return 1

@@ -62,3 +62,9 @@ def test_a_rolled_back_regression_raises_no_alert(monkeypatch):
     assert alerts.regression_alerts(regress) == []
     regress["edits"][0].pop("undone")
     assert len(alerts.regression_alerts(regress)) == 1
+
+
+def test_the_dashboard_never_reads_a_skipped_run_as_the_last_run():
+    from pathlib import Path
+    js = (Path(__file__).resolve().parents[1] / "ace" / "dashboard" / "app.js").read_text()
+    assert 'r.status === "completed" && !r.skipped_work' in js

@@ -540,7 +540,7 @@ const packLink = (a, text, cls = "btn") => (gh("") ? ext(gh("/blob/main/" + a.pa
    and every action button is replaced by a note pointing at the signed-in address. Buttons are drawn
    as empty slots in the views and filled in by paintApi(), so a view never waits for the API. */
 const GATEWAY = "https://commission-engine.papalexios.workers.dev";
-const API = { state: "checking", user: "", canAct: false, runs: [], purge: null, error: "", sig: "", checked: 0 };
+const API = { state: "checking", user: "", canAct: false, runs: [], runsError: "", purge: null, error: "", sig: "", checked: 0 };
 const apiStale = () => API.state === "off" && Date.now() - API.checked > 60000;  // an absent API is asked again at most once a minute
 const ACTIONS = {
   "run-weekly": { label: "Run engine now", ic: "play", go: "Run the engine", title: "Run the whole engine now?",
@@ -594,7 +594,9 @@ async function loadApi() {
   try {
     const { r, j } = await apiFetch("/api/status");
     if (r.ok && j && j.ok === true) {
-      Object.assign(API, { state: "on", user: String(j.user || ""), canAct: j.can_act !== false, error: "",
+      // runs_error: the gateway answered but could not list the runs, so an empty list means "unknown", not "none"
+      const runsError = typeof j.runs_error === "string" ? j.runs_error.trim() : "";
+      Object.assign(API, { state: "on", user: String(j.user || ""), canAct: j.can_act !== false, error: runsError, runsError,
         runs: (Array.isArray(j.runs) ? j.runs : []).filter(x => x && typeof x === "object").sort((a, b) => (Date.parse(b.created_at) || 0) - (Date.parse(a.created_at) || 0)),
         purge: j.purge && typeof j.purge === "object" ? j.purge : null });
     } else if (API.state === "on") API.error = plainError(r, j);
@@ -617,18 +619,52 @@ async function loadApi() {
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && (API.state === "on" || apiStale())) loadApi(); });
 
-/* Follows each action this browser started until its control run finishes. */
+/* Follows each action this browser started until its control run finishes. For run-weekly and
+   refresh-boxes the control run only starts the real run (or skips it when one is already going),
+   so those are followed on to the weekly or daily run itself. */
+const FOLLOWS = { "run-weekly": "weekly", "refresh-boxes": "daily" };
 function trackPending() {
   if (API.state !== "on") return;
-  const done = [];
+  const done = [], blind = Boolean(API.runsError);  // the runs could not be listed: no "has not started" verdicts
+  const runLink = (run, item) => run && run.url ? ` <a href="${esc(run.url)}" target="_blank" rel="noopener">See the run</a>` : item.runs_url ? ` <a href="${esc(item.runs_url)}" target="_blank" rel="noopener">See runs</a>` : "";
   PENDING.forEach(item => {
-    const spec = ACTIONS[item.action], where = item.url ? ` on ${esc(shortUrl(item.url))}` : "";
-    const run = API.runs.find(r => r.workflow === "control" && r.action === item.action && (r.target || "") === (item.url || "") && (Date.parse(r.created_at) || 0) >= item.at - 120000);
+    const spec = ACTIONS[item.action], where = item.url ? ` on ${esc(shortUrl(item.url))}` : "", wf = FOLLOWS[item.action];
     const t = NOTES.get(item.id) || note("", { kind: "busy", sticky: true });
     NOTES.set(item.id, t);
-    const link = run && run.url ? ` <a href="${esc(run.url)}" target="_blank" rel="noopener">See the run</a>` : item.runs_url ? ` <a href="${esc(item.runs_url)}" target="_blank" rel="noopener">See runs</a>` : "";
+    let run = item.started ? null : API.runs.find(r => r.workflow === "control" && r.action === item.action && (r.target || "") === (item.url || "") && (Date.parse(r.created_at) || 0) >= item.at - 120000);
+    if (wf && run && run.status === "completed" && run.conclusion === "success") {
+      item.started = Date.parse(run.created_at) || item.at;
+      item.finished = runAge(run) || item.started;
+      savePending();
+    }
+    if (item.started) {
+      const name = esc(WORKFLOW_NAME[wf].toLowerCase());
+      let real = API.runs.find(r => r.workflow === wf && (Date.parse(r.created_at) || 0) >= item.at - 120000), skipped = false;
+      if (!real) {  // still going when the control run ended: start() found it busy and did not start another
+        real = API.runs.find(r => r.workflow === wf && (r.status !== "completed" || runAge(r) >= item.finished));
+        skipped = Boolean(real);
+      }
+      if (real && real.url && real.url !== item.real) { item.real = real.url; savePending(); }
+      const link = runLink(real, item), pre = skipped ? `A ${name} was already running, so no new one was started. ` : "";
+      if (!real && item.real && !blind) {  // a long run can drop out of the gateway's 20 latest runs: it did start
+        t.set(`<b>${esc(spec.label)}</b>: the ${name} is no longer among the latest runs, so its outcome cannot be shown here. <a href="${esc(item.real)}" target="_blank" rel="noopener">See the run</a>`, "note");
+        done.push(item);
+      } else if (!real) {
+        // timed from the end of the control run, which can wait a long time behind another run that edits posts
+        if (!blind && Date.now() - Math.max(item.at, item.finished || 0) > 45 * 60e3) { t.set(`<b>${esc(spec.label)}</b>: the ${name} has not started after 45 minutes.${link}`, "bad"); done.push(item); }
+        else t.set(`<b>${esc(spec.label)}</b>: accepted, waiting for GitHub to start the ${name}. This updates every 15 seconds.${link}`, "busy");
+      } else if (real.status !== "completed") t.set(`<b>${esc(spec.label)}</b>: ${pre}${real.status === "queued" ? `The ${name} is queued, starting soon` : `The ${name} is running now`}.${link}`, "busy");
+      else {
+        const ok = real.conclusion === "success";
+        t.set(ok ? `<b>Done:</b> ${esc(spec.label.toLowerCase())}. ${pre}The numbers here catch up after the next dashboard update.${link}`
+                 : `<b>${esc(spec.label)}</b>: ${pre}The ${name} did not finish (${esc(real.conclusion || "stopped")}).${link}`, ok ? "good" : "bad");
+        done.push(item);
+      }
+      return;
+    }
+    const link = runLink(run, item);
     if (!run) {
-      if (Date.now() - item.at > 45 * 60e3) { t.set(`<b>${esc(spec.label)}</b>${where} has not started after 45 minutes.${link}`, "bad"); done.push(item); }
+      if (!blind && Date.now() - item.at > 45 * 60e3) { t.set(`<b>${esc(spec.label)}</b>${where} has not started after 45 minutes.${link}`, "bad"); done.push(item); }
       else t.set(`<b>${esc(spec.label)}</b>${where}: waiting for GitHub to start it. This updates every 15 seconds.${link}`, "busy");
     } else if (run.status !== "completed") t.set(`<b>${esc(spec.label)}</b>${where}: ${run.status === "queued" ? "queued, starting soon" : "running now"}.${link}`, "busy");
     else {
@@ -660,7 +696,7 @@ function liveChip() {
     const r = running[0], what = r.action && ACTIONS[r.action] ? ACTIONS[r.action].label : WORKFLOW_NAME[r.workflow] || r.name || "A run";
     return `<a class="pill live" href="#/controls" title="See live runs"><span class="spin" aria-hidden="true"></span><span class="pill-t">Working: ${esc(what)}${running.length > 1 ? ` +${running.length - 1}` : ""}</span></a>`;
   }
-  if (!last) return `<a class="pill" href="#/controls">${status("info", "No runs yet")}</a>`;
+  if (!last) return `<a class="pill" href="#/controls">${API.runsError ? status("warning", "Runs not available") : status("info", "No runs yet")}</a>`;
   const [sev, text] = runState(last);
   return `<a class="pill" href="#/controls" title="See live runs">${status(sev, `${WORKFLOW_NAME[last.workflow] || "Last run"} ${text.toLowerCase()}`)}<span class="muted">${ago(last.updated_at || last.created_at)}</span></a>`;
 }
@@ -690,7 +726,7 @@ function liveRunsCard() {
   const purge = !pu ? `<p class="muted small">No cache check has been recorded yet.</p>`
     : `<p class="kv">${pu.checked ? `<span>Checked <b>${esc(ago(pu.checked))}</b></span>` : ""}<span><b>${num(pu.purged || 0)}</b> pages cleared</span><span><b>${num(pu.fresh || 0)}</b> already up to date</span>${pu.unchecked ? `<span><b>${num(pu.unchecked)}</b> cleared without a check</span>` : ""}${pu.pending ? `<span><b>${num(pu.pending)}</b> waiting for the next run</span>` : ""}<span>${pu.error ? status("serious", `Cache clearing failed: ${pu.error}`) : (pu.stale || []).length ? status("warning", `${plural(pu.stale.length, "page")} still showing an old copy`) : status("good", "No old copies left")}</span></p>` +
       ((pu.stale || []).length ? `<ul class="plain-list">${pu.stale.slice(0, 8).map(u => `<li><a href="#" data-open="${esc(u)}">${esc(shortUrl(u))}</a> ${slot("purge-page", u, "Clear cache", "sm")}</li>`).join("")}</ul>` : "");
-  return card("Live runs", (rows ? `<div class="scroll"><table><thead><tr><th>What</th><th>Status</th><th>Started</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="muted">No runs in the last few days.</p>`) +
+  return card("Live runs", (rows ? `<div class="scroll"><table><thead><tr><th>What</th><th>Status</th><th>Started</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : API.runsError ? status("warning", API.runsError) : `<p class="muted">No runs in the last few days.</p>`) +
     `<h3 style="margin:18px 0 8px">Page cache</h3>${purge}`, `Updated ${API.runs.some(r => r.status !== "completed") ? "every 15 seconds while something runs" : "every 2 minutes"}`,
     D.repository ? ext(gh("/actions"), "All runs on GitHub", "btn sm") : "");
 }
@@ -754,7 +790,8 @@ const PLAIN_EDIT = { box_added: "Product box added", box_updated: "Product box r
   disclosure_added: "Affiliate disclosure added", blocked_repointed: "Unavailable product swapped", restored: "Page restored from backup", rollback: "Change undone", edited: "Page edited",
   affiliate_link_added: "Affiliate programs linked", affiliate_rel_added: "Affiliate links marked sponsored" };
 const EDIT_TONE = { box_added: "good", box_updated: "info", box_removed: "warning", rollback: "warning", restored: "warning" };
-const lastWorkflowRun = wf => API.state === "on" ? API.runs.find(r => r.workflow === wf && r.status === "completed") : null;
+// A run marked skipped_work (a late scheduled run whose slot a catch-up already did) did no work: never the last run.
+const lastWorkflowRun = wf => API.state === "on" ? API.runs.find(r => r.workflow === wf && r.status === "completed" && !r.skipped_work) : null;
 const isoDay = (iso, back) => new Date(Date.parse(iso + "T00:00:00Z") - back * 86400e3).toISOString().slice(0, 10);
 
 function engineStatus() {

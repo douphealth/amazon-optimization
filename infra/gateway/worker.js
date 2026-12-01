@@ -120,7 +120,30 @@ function runOf(run) {
   return {
     workflow, name: title || workflow, status: run.status, conclusion: run.conclusion ?? null,
     created_at: run.created_at, updated_at: run.updated_at, url: run.html_url, action, target,
+    ...(run.id != null ? { id: run.id } : {}), ...(run.event ? { event: run.event } : {}),
   };
+}
+
+// The work job of each workflow the schedule guard can skip (tools/schedule_guard.py).
+export const WORK_JOBS = { weekly: "audit", daily: "refresh" };
+export const SKIP_CHECKS = 4;   // GitHub calls per status request, at most
+
+// A late scheduled run whose slot a catch-up already did skips its work job and still ends "success".
+// Such runs are marked skipped_work, so the dashboard never reads one as the last full run.
+export async function markSkipped(env, runs) {
+  let calls = 0;
+  for (const run of runs) {
+    const job = WORK_JOBS[run.workflow];
+    if (!job || run.event !== "schedule" || run.status !== "completed" || run.conclusion !== "success" || run.id == null) continue;
+    if (calls++ >= SKIP_CHECKS) break;
+    try {
+      const r = await github(env, `/repos/${env.GITHUB_REPO}/actions/runs/${run.id}/jobs?per_page=10`);
+      if (!r.ok) continue;
+      const jobs = (await r.json()).jobs || [];
+      if (jobs.some(j => j.name === job && j.conclusion === "skipped")) run.skipped_work = true;
+    } catch { /* unknown: leave the run as it is */ }
+  }
+  return runs;
 }
 
 async function listRuns(env) {
@@ -174,7 +197,7 @@ async function status(env, identity) {
     out.runs_error = "The gateway has no GitHub access configured (GITHUB_TOKEN, GITHUB_REPO), so runs cannot be shown or started.";
     return json(200, out);
   }
-  try { out.runs = await listRuns(env); } catch (e) { out.runs_error = e.message || "GitHub did not answer; the runs could not be listed."; }
+  try { out.runs = await markSkipped(env, await listRuns(env)); } catch (e) { out.runs_error = e.message || "GitHub did not answer; the runs could not be listed."; }
   return json(200, out);
 }
 

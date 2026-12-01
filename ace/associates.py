@@ -50,9 +50,9 @@ TOTAL = re.compile(r"\s*(grand\s+)?totals?\s*:?\s*", re.I)   # a whole cell: "To
 COLUMNS = {
     "tag": ("tracking id", "tracking_id", "trackingid", "tag", "tracking ids", "associate tag"),
     "date": ("date shipped", "shipped date", "date", "day", "order date"),
-    "clicks": ("clicks", "total clicks"),
+    "clicks": ("total clicks", "clicks"),
     "items_ordered": ("total items ordered", "items ordered", "ordered items", "qty", "quantity"),
-    "items_shipped": ("items shipped", "shipped items", "total items shipped"),
+    "items_shipped": ("total items shipped", "items shipped", "shipped items"),
     "revenue": ("total revenue", "revenue", "shipped revenue", "ordered revenue"),
     "earnings": ("total earnings", "earnings", "ad fees", "advertising fees", "total ad fees", "commission", "commissions"),
     "title": ("name", "product name", "product title", "title", "item name", "item"),

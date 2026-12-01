@@ -524,30 +524,41 @@ def plan_new(cfg: Config, pages_by_site: dict[str, list[Page]], reviewed: dict, 
              keep_previous: bool | None = None) -> dict[str, dict]:
     """plan-auto.json content: a candidate entry for every live page of the chosen sites that the
     reviewed plan does not cover. Entries of other sites are kept; pages the reviewed plan now
-    covers are dropped. With keep_previous (by default: when the pages came from the CSVs, which
-    lack titles and headings) a live page already in `previous` keeps that entry, verify verdict
-    included, and only pages new to plan-auto.json are planned."""
+    covers are dropped. A page this audit could not read (a timeout, a 5xx) keeps its entry, and so
+    does every page of a site the audit has no live page for (its crawl failed); an entry goes only
+    when the audit saw its page redirect or answer 404/410, or crawled the site without finding it.
+    With keep_previous (by default: when the pages came from the CSVs, which lack titles and
+    headings) a live page already in `previous` keeps that entry, verify verdict included, and only
+    pages new to plan-auto.json are planned."""
     previous = previous or {}
     if keep_previous is None:
         keep_previous = getattr(pages_by_site, "partial", False)
-    out = {k: v for k, v in previous.items()
-           if k not in reviewed and sites and k.split("/", 1)[0] not in sites}
+    out = {k: v for k, v in previous.items() if k not in reviewed}
     known = {s.domain: s for s in cfg.sites}
     for domain, pages in sorted(pages_by_site.items()):
         if sites and domain not in sites:
             continue
         lexicon = load_lexicon(domain, lexicon_path)
         queries = load_queries(domain, query_roots)
+        seen: set[str] = set()
         for page in sorted(pages, key=lambda p: p.url):
             key = norm_url(page.url)
-            if key in reviewed or key in out or page.status != 200:
+            if key in reviewed or key in seen:
                 continue
-            if page.final_url and norm_url(page.final_url) != key:
+            seen.add(key)
+            if (page.final_url and norm_url(page.final_url) != key) or page.status in (404, 410):
+                out.pop(key, None)
+                continue
+            if page.status != 200:  # not read this time: keep what the last good crawl planned
                 continue
             if keep_previous and key in previous:
                 out[key] = previous[key]
                 continue
             out[key] = plan_page(page, known.get(domain), lexicon, queries.get(key, []))
+        if any(p.status == 200 for p in pages):  # the crawl reached the site: drop pages it no longer lists
+            host = domain.lower().removeprefix("www.")
+            for k in [k for k in out if k.split("/", 1)[0] == host and k not in seen]:
+                del out[k]
     return dict(sorted(out.items()))
 
 

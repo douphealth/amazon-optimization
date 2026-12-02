@@ -17,9 +17,10 @@ id, so the Worker need not look it up).
                            alone would also match via=alexios32; every program link ends with its ID).
                            A program identified by its link's path (no id_param) has the link's host and
                            path instead: 'quillbot.sjv.io/qWXYBL"'
-          '!www.marketmuse.com/?via=alexios"'  the owner's links to a retired program were taken out:
-                           the fresh page must not carry the first one's link (host, path and query, with
-                           the closing quote: a bare 'via=alexios"' is also another program's ID)
+          '!href="https://www.marketmuse.com/?via=alexios"'  the owner's links to a retired program were
+                           taken out: the fresh page must not carry the first one's link as an href (the
+                           whole link: a bare 'via=alexios"' is also another program's ID; only as an href,
+                           since the same URL in a post's JSON-LD schema is not a link readers can follow)
           ""               no marker to check: purge, then confirm the page loads
 
 Kept small: one entry per URL (the newest save wins; one purge covers the older one too), and
@@ -87,16 +88,19 @@ def _program_marker(name: str, programs=None, exact: bool = False) -> str:
     owner ID can be the start of another's) and HTML escaping cannot touch it: every program link ends
     with its ID parameter (checked here; a link that does not gets no marker). A program identified by
     its link's path has `host/path"` instead, and only when its link has no query or fragment.
-    `exact` (a removal, checked as absent): the whole link after the scheme, `host/path?query"`, since
-    an ID alone can also be another program's; none when the link holds "&" (WordPress escapes it)."""
+    `exact` (a removal, checked as absent): `href="<the whole link>"`, since an ID alone can also be
+    another program's and the same URL can sit in a JSON-LD schema block, which is no link; none when
+    the link holds "&" (WordPress escapes it)."""
     from . import affiliates
     try:
         programs = affiliates.default_programs() if programs is None else programs
     except Exception:  # an unreadable programs file: purge without a marker rather than not at all
         return ""
     for p in programs:
-        if p.name == name and (exact or not p.id_param):
-            return _link_marker(p.link, query=exact)
+        if p.name == name and exact:
+            return f'href="{p.link}"' if _link_marker(p.link, query=True) else ""
+        if p.name == name and not p.id_param:
+            return _link_marker(p.link)
         marker = f"{p.id_param}={p.owner_id}"
         if p.name == name and p.owner_id and p.link.endswith(marker):
             return marker + '"'

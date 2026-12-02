@@ -704,7 +704,7 @@
   },
   {
    "url": "https://affiliatemarketingforsuccess.com/ai/surfer-seo-alternatives/",
-   "expect": "!www.marketmuse.com/?via=alexios\"",
+   "expect": "!href=\"https://www.marketmuse.com/?via=alexios\"",
    "saved": "2026-12-02T07:56:13Z",
    "run": "2026-12-02-46834751513"
   },
@@ -716,13 +716,13 @@
   },
   {
    "url": "https://affiliatemarketingforsuccess.com/review/scalenut-review/",
-   "expect": "!www.marketmuse.com/?via=alexios\"",
+   "expect": "!href=\"https://www.marketmuse.com/?via=alexios\"",
    "saved": "2026-12-02T07:56:13Z",
    "run": "2026-12-02-46834751513"
   },
   {
    "url": "https://affiliatemarketingforsuccess.com/review/marketmuse-review/",
-   "expect": "!www.marketmuse.com/?via=alexios\"",
+   "expect": "!href=\"https://www.marketmuse.com/?via=alexios\"",
    "saved": "2026-12-02T07:56:13Z",
    "run": "2026-12-02-46834751513"
   },
@@ -758,7 +758,7 @@
   },
   {
    "url": "https://affiliatemarketingforsuccess.com/affiliate-marketing/how-to-make-money-with-affiliate-marketing/",
-   "expect": "!www.marketmuse.com/?via=alexios\"",
+   "expect": "!href=\"https://www.marketmuse.com/?via=alexios\"",
    "saved": "2026-12-02T07:56:13Z",
    "run": "2026-12-02-46834751513"
   }

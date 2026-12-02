@@ -185,11 +185,11 @@ def test_purge_markers_for_path_programs_and_retired_removals():
     assert purgequeue.expect_for("affiliate_links_added=1 | programs: Frase, Jasper", PROGRAMS) == 'via=alexios70"'
     with_query = aff.Program("NW", "neuronwriter.com", "", NW_LINK + "?x=1", "NW")
     assert purgequeue._program_marker("NW", [with_query]) == ""  # a path link with a query gets no marker
-    assert purgequeue.expect_for("affiliate_links_removed=2 | retired: MarketMuse", PROGRAMS) == '!www.marketmuse.com/?via=alexios"'
+    assert purgequeue.expect_for("affiliate_links_removed=2 | retired: MarketMuse", PROGRAMS) == '!href="https://www.marketmuse.com/?via=alexios"'
     both = "affiliate_links_removed=1, affiliate_links_added=1 | retired: MarketMuse | programs: Frase"
     assert purgequeue.expect_for(both, PROGRAMS) == 'via=alexios70"'
     retired_qb = aff.Program("QuillBot", "quillbot.com", "", QB_LINK, "QuillBot", status="retired", tracking_host="quillbot.sjv.io")
-    assert purgequeue.expect_for("affiliate_links_removed=1 | retired: QuillBot", [retired_qb]) == '!quillbot.sjv.io/qWXYBL"'
+    assert purgequeue.expect_for("affiliate_links_removed=1 | retired: QuillBot", [retired_qb]) == '!href="https://quillbot.sjv.io/qWXYBL"'
     box = "box_added=1, affiliate_links_removed=1 | retired: MarketMuse"
     assert purgequeue.expect_for(box, PROGRAMS) == purgequeue.BOX_CLASS_MARKER  # "retired: " is no product
 
@@ -326,7 +326,7 @@ def test_the_fixer_removes_the_owners_links_through_the_safe_write_path(tmp_path
     assert [(r["change"], r["detail"]) for r in rows_] == [
         ("affiliate_link_removed", "fixed; affiliate_links_removed=2; programs: MarketMuse")]
     queued = purgequeue.from_log(None, out / "fix-log.csv", run=TODAY)
-    assert [(e["url"], e["expect"]) for e in queued] == [(url, '!www.marketmuse.com/?via=alexios"')]
+    assert [(e["url"], e["expect"]) for e in queued] == [(url, '!href="https://www.marketmuse.com/?via=alexios"')]
     assert aff.engine_linked(rows_, url) == set()
 
     again = fixer.run(cfg, _rows(cfg, {url: FakeWP.store[url]}), out, apply=True, **_kw(tmp_path))
@@ -527,3 +527,11 @@ def test_a_rolled_back_removal_is_never_redone(tmp_path, monkeypatch):
     other = f"https://{AMFS}/x/"
     aff.add_skip(skip, other, ["MarketMuse"], "engine link removed from the post")
     assert aff.retired_kept(other, skip) == set()
+
+
+def test_a_retired_link_left_in_json_ld_schema_does_not_count_as_still_linked():
+    """Live 2026-12-02: the removed MarketMuse URL stayed in each post's ItemList schema (no link)."""
+    marker = purgequeue.expect_for("affiliate_links_removed=1 | retired: MarketMuse", PROGRAMS)
+    schema = '<script type="application/ld+json">{"name":"MarketMuse","url":"https://www.marketmuse.com/?via=alexios"}</script>'
+    assert marker.startswith("!") and marker[1:] not in schema
+    assert marker[1:] in '<a href="https://www.marketmuse.com/?via=alexios" rel="sponsored">MarketMuse</a>'

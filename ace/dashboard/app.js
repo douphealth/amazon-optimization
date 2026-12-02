@@ -199,12 +199,8 @@ function buildFixed(fixes, edits) {
 const TAKEN_DOWN = "box_taken_down";
 // The fixer's own status of a fix row, i.e. whether the save showed on the live page (a taken-down box keeps it in saved_status).
 const savedStatus = f => f.saved_status || f.status;
-const engineFixed = p => {
-  const f = FIXED.get(p.url);
-  if (!f || f.status !== "fixed" || REGRESS.has(p.url)) return false;
-  // A later crawl showing an actionable issue is stronger evidence than an old successful save.
-  return !(f.date && D.generated > f.date && p.codes.some(c => issue(c).to_fix));
-};
+// A later crawl showing an actionable issue is stronger evidence than an old successful save.
+const engineFixed = p => { const f = FIXED.get(p.url); return Boolean(f && f.status === "fixed" && !REGRESS.has(p.url) && !(f.date && D.generated > f.date && p.codes.some(c => issue(c).to_fix))); };
 // A manual completion is evidence for one report and one observed regression, not a permanent exemption.
 const regressionStamp = p => {
   const e = REGRESS.get(p.url);
@@ -1356,13 +1352,14 @@ pages.after = route => {
   });
   draw();
 };
+// Spreadsheet formulas must never be evaluated from externally sourced strings.
+const csvCell = value => {
+  let s = String(value ?? "");
+  if (typeof value === "string" && (/^[\s]*[=+\-@]/.test(s) || /^[\t\r\n]/.test(s))) s = "'" + s;
+  return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+};
 function exportCsv(rows) {
-  const q = v => {
-    // Prevent spreadsheet formula evaluation of externally sourced text while retaining numeric values.
-    let s = String(v ?? "");
-    if (typeof v === "string" && /^[\s]*[=+\-@\t\r]/.test(s)) s = "'" + s;
-    return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
-  };
+  const q = csvCell;
   const lines = [["site", "url", "findings", "google_index", "google_last_crawl", "amazon_links", "first_link_depth", "tracking_ids", "amazon_clicks", "organic_sessions",
                   "google_clicks", "google_impressions", "google_position", "bing_clicks", "bing_impressions", "bing_position", "priority"]]
     .concat(rows.map(p => [p.s.domain, p.url, p.codes.join(" "), p.gidx, p.gcrawl, p.links, p.depth, p.tags, p.aclicks, p.sessions, p.gclicks, p.gimpr, p.gpos, p.bclicks, p.bimpr, p.bpos, p.score]));
@@ -1387,12 +1384,17 @@ function queueHref(q) {
   const params = new URLSearchParams(Object.entries(q).filter(([k,v]) => v && !(k === "show" && v === "open") && !(k === "p" && String(v) === "1")));
   return "#/queue" + (params.size ? "?" + params.toString() : "");
 }
+const queueShow = q => ["open", "done", "all"].includes(q.show) ? q.show : "open";
+function queueScope(q) {
+  const show = queueShow(q), needle = String(q.q || "").trim().toLowerCase();
+  return QUEUE.filter(p => (show === "all" || (show === "done") === handled(p)) &&
+    (!q.site || p.s.domain === q.site) && (!q.reason || queueReason(p) === q.reason) &&
+    (!needle || p.url.toLowerCase().includes(needle)));
+}
 function queue(route) {
-  const q = route.q, show = ["open","done","all"].includes(q.show) ? q.show : "open";
+  const q = route.q, show = queueShow(q);
   const engine = QUEUE.filter(engineFixed).length, done = QUEUE.filter(handled).length;
-  const needle = String(q.q || "").trim().toLowerCase();
-  const scope = QUEUE.filter(p => (show === "all" || (show === "done") === handled(p)) &&
-    (!q.site || p.s.domain === q.site) && (!q.reason || queueReason(p) === q.reason) && (!needle || p.url.toLowerCase().includes(needle)));
+  const scope = queueScope(q);
   const pages = Math.max(1, Math.ceil(scope.length / PER));
   const current = Math.min(pages, Math.max(1, Math.floor(Number(q.p) || 1)));
   const shown = scope.slice((current - 1) * PER, current * PER);
@@ -1414,7 +1416,7 @@ function queue(route) {
 }
 queue.after = route => {
   $("#queue-filters").addEventListener("submit", e => { e.preventDefault(); const f = new FormData(e.currentTarget); location.hash = queueHref({show:route.q.show, q:String(f.get("q")||"").trim(), site:f.get("site"), reason:f.get("reason")}); });
-  $("#queue-export").addEventListener("click", () => { const q = route.q, show = ["open","done","all"].includes(q.show) ? q.show : "open", needle = String(q.q||"").trim().toLowerCase(); exportCsv(QUEUE.filter(p => (show==="all"||(show==="done")===handled(p))&&(!q.site||p.s.domain===q.site)&&(!q.reason||queueReason(p)===q.reason)&&(!needle||p.url.toLowerCase().includes(needle)))); });
+  $("#queue-export").addEventListener("click", () => exportCsv(queueScope(route.q)));
 };
 
 /* ---------- Findings ---------- */

@@ -510,3 +510,11 @@ table.q td:first-child{overflow-wrap:anywhere}
 }
 .prose{overflow-wrap:anywhere}
 .split>*{min-width:0}
+
+/* Revenue work queue: keep metrics readable and filters usable at every width. */
+.queue-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:18px}
+.queue-metrics>div{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
+.queue-metrics strong{font-size:clamp(20px,3vw,30px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;line-height:1.15}
+.queue-filters{margin-bottom:16px;flex-wrap:wrap}
+.pager a[aria-disabled="true"]{pointer-events:none;opacity:.5}
+@media(max-width:600px){.queue-metrics{grid-template-columns:1fr;gap:8px}.queue-metrics>div{padding:10px 12px}.queue-filters>input,.queue-filters>select{width:100%;min-width:0;flex:1 1 100%}.queue-filters>.btn{flex:1 1 auto;justify-content:center;min-height:44px}.pager .btn{min-height:44px}}

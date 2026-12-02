@@ -57,6 +57,19 @@ const { chromium } = require('playwright');
     if (!(await p.$eval('#palette', e => e.hidden))) fail('palette: Esc did not close it');
   });
 
+  await step('bounded queue and site filters', async () => {
+    await visit('#/queue?show=all');
+    if (await p.locator('tr.row[data-open]').count() > 50) fail('queue: more than 50 data rows rendered');
+    if (domains.length) {
+      await p.selectOption('#queue-filters select[name=site]', domains[0]);
+      await p.click('#queue-filters button[type=submit]');
+      await p.waitForFunction(d => new URLSearchParams(location.hash.split('?')[1]).get('site') === d, domains[0]);
+      await p.waitForSelector('#queue-filters select[name=site]');
+      const urls = await p.locator('tr.row[data-open]').evaluateAll(rows => rows.map(row => row.dataset.open));
+      if (urls.some(u => new URL(u).hostname.replace(/^www\./,'') !== domains[0].replace(/^www\./,''))) fail('queue: site filter returned wrong host');
+    }
+  });
+
   await step('queue tick', async () => {
     await visit('#/queue');
     const box = await p.$('input[data-done]');

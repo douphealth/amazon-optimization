@@ -141,9 +141,21 @@ const part = (title, fn) => safe(fn, e => errorCard(title, e));
 function prepare(data) {
   D = withDefaults(data, DEFAULTS);
   D.sites = D.sites.map(s => withDefaults(s, SITE_DEFAULTS));
+  prepare.siteNames = new Map(D.sites.map(s => [s.domain, s.name]));
+  prepare.issueTotals = new Map();
+  for (const s of D.sites) for (const [code, n] of Object.entries(s.issues)) prepare.issueTotals.set(code, (prepare.issueTotals.get(code) || 0) + (n || 0));
   if (D.alerts) withDefaults(D.alerts, { generated: "", alerts: [] });
   if (D.health) { withDefaults(D.health, { generated: "", run: {}, did_work: true, breaker_tripped: false, stale_sources: [], creators_calls: 0 }); withDefaults(D.health.run, { workflow: "", event: "", steps: {} }); }
   if (D.lift) withDefaults(D.lift, { generated: "", data_through: {}, edits: [], cohorts: [] });
+  // Build once per report. Preserve the first match for duplicate URL/date rows and the newest date.
+  prepare.liftByPage = new Map();
+  for (const e of D.lift?.edits || []) {
+    if (!e || !e.url) continue;
+    let entry = prepare.liftByPage.get(e.url);
+    if (!entry) { entry = { dates: new Map(), latest: null }; prepare.liftByPage.set(e.url, entry); }
+    if (!entry.dates.has(e.date)) entry.dates.set(e.date, e);
+    if (!entry.latest || String(e.date).localeCompare(String(entry.latest.date)) > 0) entry.latest = e;
+  }
   if (D.affiliates) withDefaults(D.affiliates, { generated: "", checked: "", programs: [], networks: [], pages: {}, mentions: {}, removed_at_render: {} });
   Object.entries(D.issues).forEach(([code, i]) => { const l = String(i.label || code.replace(/_/g, " ")); i.label = l.charAt(0).toUpperCase() + l.slice(1); });
   // A regression edit the owner has since undone (a rollback, restore or box removal recorded after it in the
@@ -303,7 +315,7 @@ const LEGEND = `<div class="legend"><span><i style="background:var(--data-1)"></
 const siteHealth = s => (s.to_fix ? status(SEVS[s.worst], `${plural(s.to_fix, "page")} to fix`) : status("good", "Nothing to fix"));
 
 /* Portfolio totals for a finding, now and in the previous report (same sites on both sides). */
-const total = code => sum(D.sites, s => s.issues[code]);
+const total = code => prepare.issueTotals?.get(code) || 0;
 function trend(code, sites = D.sites) {
   const both = sites.filter(s => s.prev);
   return both.length ? { now: sum(both, s => s.issues[code]), was: sum(both, s => s.prev.issues[code]) } : null;
@@ -487,9 +499,8 @@ function healthCard() {
 const LIFT_STATE = { pending: ["info", "Waiting for data"], insufficient_data: ["info", "Too little data"], no_change: ["info", "No clear change"], improved: ["good", "Improved"], regression: ["critical", "Fell after the edit"] };
 /* The lift record for an edit: same page and date when there is one, else the page's latest. */
 function liftFor(url, date) {
-  if (!D.lift) return null;
-  const all = D.lift.edits.filter(e => e.url === url);
-  return all.find(e => date && e.date === date) || all.sort((a, b) => String(b.date).localeCompare(String(a.date)))[0] || null;
+  const entry = prepare.liftByPage?.get(url);
+  return (date && entry?.dates.get(date)) || entry?.latest || null;
 }
 function liftChip(e) {
   if (!e) return `<span class="muted small">Not measured</span>`;
@@ -1316,7 +1327,7 @@ pages.after = route => {
   const state = { q: "", site: "", issue: "", gidx: "", links: "", visits: "", sort: "score", dir: "desc", p: "1", ...route.q };
   const idxMatch = p => !state.gidx || (state.gidx === "not" ? p.gidx && p.gverdict !== "ERROR" && !p.indexed : state.gidx === "yes" ? p.indexed : p.gidx === state.gidx);
   const form = $("#filters"), box = $("#results");
-  let rows = [];
+  let rows = [], pending = 0;
   const draw = () => {
     const needle = state.q.trim().toLowerCase(), si = state.site ? D.sites.findIndex(s => s.domain === state.site) : -1;
     const scope = P.filter(p => (si < 0 || p.site === si) && (!state.links || p.links > 0) && (!state.visits || p.visits > 0 || p.aclicks > 0) && idxMatch(p) && (!needle || p.url.toLowerCase().includes(needle)));
@@ -1337,12 +1348,20 @@ pages.after = route => {
     const keep = Object.entries(state).filter(([k, v]) => v && !(k === "sort" && v === "score") && !(k === "dir" && v === "desc") && !(k === "p" && v === "1"));
     history.replaceState(null, "", "#/pages" + (keep.length ? "?" + new URLSearchParams(keep) : ""));
   };
-  form.addEventListener("input", () => {
+  const flush = () => {
+    if (pending) { clearTimeout(pending); pending = 0; }
+    if (form.isConnected) draw();
+  };
+  form.addEventListener("input", e => {
     const f = new FormData(form);
     Object.assign(state, { q: f.get("q") || "", site: f.get("site") || "", issue: f.get("issue") || "", gidx: f.get("gidx") || "", links: f.get("links") ? "1" : "", visits: f.get("visits") ? "1" : "", p: "1" });
-    draw();
+    if (pending) clearTimeout(pending);
+    if (e.target.name === "q") pending = setTimeout(flush, 120);
+    else flush();
   });
   box.addEventListener("click", e => {
+    // Export and other controls must see the latest typed query, even before debounce ends.
+    if (pending) flush();
     const sort = e.target.closest("[data-sort]"), go = e.target.closest("[data-go]"), chip = e.target.closest("[data-issue]");
     if (sort) { const k = sort.dataset.sort; state.dir = state.sort === k && state.dir === "desc" ? "asc" : "desc"; state.sort = k; state.p = "1"; draw(); }
     if (go && !go.disabled) { state.p = go.dataset.go; draw(); box.scrollIntoView({ block: "start" }); }
@@ -1448,7 +1467,7 @@ function findings() {
 
 /* ---------- Activity ---------- */
 const pathOf = url => { try { return new URL(url).pathname; } catch { return url; } };
-const siteName = domain => D.sites.find(s => s.domain === domain)?.name || domain;
+const siteName = domain => prepare.siteNames?.get(domain) || domain;
 const LIFT_HEAD = () => (D.lift ? `<th>After the edit</th>` : "");
 function fixTable(rows, showSite = true) {
   return `<div class="scroll"><table><thead><tr><th>Page</th><th>Change</th><th>Result</th>${LIFT_HEAD()}</tr></thead><tbody>${rows.map(f => {

@@ -72,7 +72,7 @@ ACTION = {
     "low_bing_ctr": "Rewrite the title and description so Bing searchers choose it.",
     "short_link_untagged": "The amzn.to link leads to Amazon with no tracking ID: a sale through it earns nothing. Replace it with a full product link carrying the site's tracking ID.",
     "short_link_foreign_tag": "The amzn.to link carries a tracking ID that is not this site's. Replace it with a full product link carrying the site's own tracking ID.",
-    "native_ads_foreign_tag": "Set amzn_assoc_tracking_id in the Native Shopping Ads script to this site's tracking ID. Until then sales through the widget earn this site nothing.",
+    "native_ads_foreign_tag": "Inspect the shared Native Shopping Ads snippet and verify its tracking ID against Associates Central. An owned ID used by another site affects attribution; a missing or foreign-account ID may lose commission. Correct the shared source only after verification.",
     "onelink_config_mismatch": "The page does not load the OneLink ad instance recorded in sites.yaml. Check in Associates Central which ad instance is yours, then fix the script or the sites.yaml entry.",
     "affiliate_link_missing_sponsored": "Add rel=\"sponsored nofollow noopener\" to the affiliate link. The fixer does this when `affiliate_rel` is in auto_fix.",
     "affiliate_foreign_id": "A link to one of the owner's programs carries someone else's ID, so that affiliate earns the commission. Replace it by hand with the owner's link (data/affiliates/programs.yaml); the engine never rewrites it.",
@@ -729,13 +729,13 @@ def _trend_total(trends: list[dict], dates: list[str], key: str, stopped_after: 
             return (_date.fromisoformat(newest) - _date.fromisoformat(last)).days <= stopped_after
         except ValueError:
             return True
-    keep = [(tr, last) for tr, last in zip(trends, lasts) if current(last)]
+    keep = [(dict(zip(tr["dates"], tr[key])), last) for tr, last in zip(trends, lasts) if current(last)]
     vals = []
     for d in dates:
         if any(d > last for _, last in keep):
             vals.append(None)
             continue
-        parts = [tr[key][tr["dates"].index(d)] for tr, _ in keep if d in tr["dates"]]
+        parts = [values[d] for values, _ in keep if d in values]
         known = [v for v in parts if v is not None]
         vals.append(sum(known) if known else None)
     return vals
@@ -884,7 +884,7 @@ def build(out: Path, cfg=None, reports: Path = Path("reports"), docs: Path = Pat
         if (report / name).exists():
             shutil.copy(report / name, out / "downloads" / name)
     # Ask search engines to stay away from this working dashboard.
-    (out / "_headers").write_text("/*\n  X-Robots-Tag: noindex, nofollow\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n")
+    (out / "_headers").write_text("/*\n  X-Robots-Tag: noindex, nofollow\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n  Cache-Control: private, no-store\n  X-Frame-Options: DENY\n  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()\n")
     (out / "robots.txt").write_text("User-agent: *\nDisallow: /\n")
     # Hosting services differ in which folder they publish, so the same site can be written to several.
     for mirror in mirrors or []:

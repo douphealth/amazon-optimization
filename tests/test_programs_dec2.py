@@ -231,8 +231,10 @@ def test_retired_pages_come_from_the_inventory():
                      f"https://{AMFS}/b/": [["MarketMuse", "https://www.marketmuse.com/?via=someoneelse", True]],
                      "https://gearuptofit.com/c/": [["MarketMuse", MM_LINK, True]]}}
     assert aff.retired_pages(inv, PROGRAMS) == {f"{AMFS}/a": ["MarketMuse"]}
+    # The actual inventory changes as the fixer removes retired links. Empty is a valid result.
+    assert aff.retired_pages({"pages": {}}, PROGRAMS) == {}
     committed = aff.retired_pages(aff.load_inventory(ROOT / "data" / "affiliates" / "inventory.json"), PROGRAMS)
-    assert committed and all(names == ["MarketMuse"] for names in committed.values())
+    assert all(names == ["MarketMuse"] for names in committed.values())
 
 
 # ---------- the fixer, against a fake WordPress ----------

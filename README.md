@@ -65,8 +65,8 @@ check stops the build before anything is written, so the host keeps the last goo
 `.github/workflows/dashboard.yml` builds it and runs the browser smoke test on every push.
 
 `package.json` exists only so a static host such as Cloudflare Pages can build it: the build command
-is `npm run build`, and the site is written to `dist/` (copies go to `build/`, `public/`, `out/`,
-`_site/` and the project root, so the host's output-folder setting does not matter). The build reads
+is `npm run build`, and the site is written exclusively to `dist/`. Set the hosting output
+directory to `dist`; never publish the repository root (it contains operational files). The build reads
 files in the repository only; it never crawls. Every push, including the weekly audit's, republishes
 it. The pages ask search engines not to index them.
 

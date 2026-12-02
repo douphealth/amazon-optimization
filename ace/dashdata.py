@@ -220,6 +220,10 @@ def _lift_windows(windows) -> dict:
         kept = {k: v for k, v in w.items() if v is not None and v != ""}
         if kept.get("status") == "pending" and set(kept) <= {"status", "metric"}:
             continue
+        # The edit retains its insufficient-data status, while raw lift.json retains every window.
+        # Omit only windows with zero baseline and no completed after measurement or statistical evidence.
+        if kept.get("status") == "insufficient_data" and kept.get("before") == 0 and set(kept) <= {"status", "metric", "before"}:
+            continue
         out[days] = kept
     return out
 

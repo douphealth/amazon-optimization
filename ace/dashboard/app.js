@@ -179,7 +179,7 @@ function prepare(data) {
 const issue = code => D.issues[code] || { label: code.replace(/_/g, " "), severity: "info", action: "", group: "search" };
 const gh = path => (D.repository ? `https://github.com/${D.repository}${path}` : "");
 const slugOf = p => { try { return new URL(p.url).pathname.replace(/^\/|\/$/g, "").replace(/\//g, "__") || "home"; } catch { return "home"; } };
-const FIX_CHANGES = new Set(["box_added", "box_updated", "rel_added", "disclosure_added", "blocked_repointed", "affiliate_link_added", "affiliate_rel_added"]);
+const FIX_CHANGES = new Set(["box_added", "box_updated", "rel_added", "disclosure_added", "blocked_repointed", "affiliate_link_added", "affiliate_rel_added", "affiliate_link_removed"]);
 const normUrl = u => { try { const x = new URL(u); return x.host.toLowerCase().replace(/^www\./, "") + x.pathname.replace(/\/+$/, ""); } catch { return u; } };
 /* Pages the engine changed: the fix logs, plus the edit ledger (it also records the daily box refresh).
    A page whose newest ledger row (by date, then ledger order) is a rollback made on or after a change
@@ -508,7 +508,7 @@ function onelinkCard(s) {
   return card("OneLink and Native Shopping Ads", body, "For information");
 }
 /* The owner's other affiliate programs (data/affiliates/): status from programs.yaml, counts from the inventory. */
-const AFF_STATUS = { active: ["good", "Active"], dead: ["critical", "Dead"], paused: ["info", "Paused"] };
+const AFF_STATUS = { active: ["good", "Active"], dead: ["critical", "Dead"], paused: ["info", "Paused"], retired: ["info", "Retired"] };
 const hostOf = href => { try { return new URL(href).hostname.replace(/^www\./, ""); } catch { return href; } };
 function affiliatesCard() {
   const A = D.affiliates;
@@ -790,11 +790,11 @@ async function askAction(action, url) {
 /* ---------- Today: the owner's home ----------
    One status line, what needs the owner, what the engine did, where the next gains are, and
    progress. Plain words; every item carries the one action that resolves it, or a link. */
-const UNDOABLE = new Set(["box_added", "box_updated", "box_removed", "rel_added", "disclosure_added", "blocked_repointed", "affiliate_link_added", "affiliate_rel_added", "edited"]);
+const UNDOABLE = new Set(["box_added", "box_updated", "box_removed", "rel_added", "disclosure_added", "blocked_repointed", "affiliate_link_added", "affiliate_rel_added", "affiliate_link_removed", "edited"]);
 const PLAIN_EDIT = { box_added: "Product box added", box_updated: "Product box refreshed", box_removed: "Product box withdrawn", rel_added: "Amazon links marked sponsored",
   disclosure_added: "Affiliate disclosure added", blocked_repointed: "Unavailable product swapped", restored: "Page restored from backup", rollback: "Change undone", edited: "Page edited",
-  affiliate_link_added: "Affiliate programs linked", affiliate_rel_added: "Affiliate links marked sponsored" };
-const EDIT_TONE = { box_added: "good", box_updated: "info", box_removed: "warning", rollback: "warning", restored: "warning" };
+  affiliate_link_added: "Affiliate programs linked", affiliate_rel_added: "Affiliate links marked sponsored", affiliate_link_removed: "Retired program's links removed" };
+const EDIT_TONE = { box_added: "good", box_updated: "info", box_removed: "warning", rollback: "warning", restored: "warning", affiliate_link_removed: "info" };
 // A run marked skipped_work did no full work (a late scheduled run whose slot a catch-up already did, or a weekly
 // preview with fixes or submissions off): never the last run.
 const lastWorkflowRun = wf => API.state === "on" ? API.runs.find(r => r.workflow === wf && r.status === "completed" && !r.skipped_work) : null;
@@ -1411,7 +1411,7 @@ function fixTable(rows, showSite = true) {
 /* The edit ledger (data/edits.csv): every live save, weekly fixes and daily box refreshes alike. */
 const EDIT_LABEL = { box_added: "Product box added", box_updated: "Product box rebuilt", box_removed: "Product box removed", rel_added: "Links marked sponsored",
   disclosure_added: "Disclosure added", blocked_repointed: "Blocked product repointed", restored: "Restored from backup", rollback: "Rolled back",
-  affiliate_link_added: "Affiliate programs linked", affiliate_rel_added: "Affiliate links marked sponsored" };
+  affiliate_link_added: "Affiliate programs linked", affiliate_rel_added: "Affiliate links marked sponsored", affiliate_link_removed: "Retired program's links removed" };
 const LEDGER_MAX = 300;
 function editTable(rows) {
   const shown = rows.slice(0, LEDGER_MAX);

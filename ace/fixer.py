@@ -11,6 +11,11 @@ What it will do, and nothing else:
               per post), and add a general affiliate statement when the post has none
   affiliate_rel  add rel="sponsored nofollow noopener" to other affiliate program and network links
               (ClickBank hoplinks included) that lack "sponsored"
+  affiliate_retired  (runs with affiliate_links) take the owner's own links to a program the owner
+              retired (programs.yaml `status: retired`) out of the post: the <a> is unwrapped, its
+              text kept exactly; someone else's link to the program and a plain link to its site stay;
+              a core button keeps its <a> without the link; a link in a block another plugin owns,
+              or one the owner put back with `ace rollback`, stays
   expand_short  (optional, not in auto_fix) replace a resolved amzn.to link with the full Amazon link
               carrying the same tracking ID, only when that ID is the site's own (ace/shortlinks.py)
 
@@ -36,7 +41,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from . import affiliates, crawl, fixes, htmlscan, ledger, products, saves, shortlinks, transform, verification
-from .config import Config
+from .config import Config, norm_url
 from .page import AFFILIATE_NOTICE
 from .score import Row, page_issues
 from .wp import NoAccess, WordPress, auth_for
@@ -56,7 +61,11 @@ CLEARS = {
     "expand_short": set(),
     "affiliate_links": {"affiliate_mention_unlinked"},
     "affiliate_rel": {"affiliate_link_missing_sponsored"},
+    # Checked on the live page by verification.retired_problems instead (no audit issue names it).
+    "affiliate_retired": set(),
 }
+# Fixes that run whenever another one is in sites.yaml auto_fix (and when listed themselves).
+RIDES_WITH = {"affiliate_retired": "affiliate_links"}
 
 
 @dataclass
@@ -69,17 +78,22 @@ class Action:
     remaining: list[str] = field(default_factory=list)
     products: list = field(default_factory=list)  # what the product box holds, when it was built
     linked: list = field(default_factory=list)    # affiliate programs whose mention was linked (Program)
+    unlinked: list = field(default_factory=list)  # retired programs whose owner links were taken out (Program)
     programs: list | None = field(default=None, repr=False)  # the affiliate programs plan() used
     skip: set = field(default_factory=set)        # programs never to link again on this page (opt-outs)
+    kept: set = field(default_factory=set)        # retired programs whose removal the owner rolled back here
 
 
 def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=None, programs=None,
-         only=None) -> list[Action]:
+         only=None, inventory=None) -> list[Action]:
     """Decide which fixes each audited page needs. Reads only the audit (and the product plan),
     not WordPress or Amazon.
 
     Affiliate links are planned for pages whose site has active programs allowed on it and whose
-    audit found a mention to link; affiliate rel for pages with an affiliate link lacking "sponsored".
+    audit found a mention to link; affiliate rel for pages with an affiliate link lacking "sponsored";
+    affiliate_retired for pages on a retired program's sites that carry the owner's link to it, as the
+    audit saw the page or the affiliate inventory lists it (`inventory`, default
+    data/affiliates/inventory.json). The fixer reads the post body before it changes anything.
 
     With a product picker (Creators API credentials set), a page gets a product box when its
     product plan says so, when it links Amazon products late in the article, or when it already
@@ -87,6 +101,9 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
 
     `only`: when given, only these fixes are planned (an allow-list on top of cfg.auto_fix)."""
     programs = affiliates.usable_programs() if programs is None else programs
+    listed = {}
+    if any(p.status == "retired" for p in programs):
+        listed = affiliates.retired_pages(affiliates.load_inventory() if inventory is None else inventory, programs)
     actions = []
     for row in rows:
         if row.page.status != 200 or (sites and row.site.domain not in sites) or not row.site.wordpress:
@@ -106,6 +123,9 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
             wanted.append("affiliate_links")
         if issues & CLEARS["affiliate_rel"]:
             wanted.append("affiliate_rel")
+        if listed.get(norm_url(row.page.url)) or affiliates.retired_links(
+                (l.get("href", "") for l in row.page.affiliate_links or []), programs, row.site.domain):
+            wanted.append("affiliate_retired")
         clicks = row.visits  # real visitors from any source, not only Google
         late = issues & {"first_link_late", "first_link_very_late"}
         if fixes.curated(row):
@@ -119,7 +139,7 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
                 wanted.append("box")
         elif late and clicks >= cfg.box_min_clicks and fixes.box(row, cfg.blocked_asins, cfg.account_tag_prefix):
             wanted.append("box")
-        wanted = [f for f in wanted if f in cfg.auto_fix and (only is None or f in only)]
+        wanted = [f for f in wanted if (f in cfg.auto_fix or RIDES_WITH.get(f) in cfg.auto_fix) and (only is None or f in only)]
         if wanted:
             actions.append(Action(row=row, fixes=wanted, programs=programs))
     return actions
@@ -224,6 +244,9 @@ def transform_post(cfg: Config, action: Action, raw: str, picker=None, programs=
         html, counts["disclosure_added"] = transform.add_disclosure(html, site.name)
     if "expand_short" in action.fixes:
         html, counts["short_links_expanded"], counts["short_links_left"] = shortlinks.expand(html, site.tags, cfg.marketplace, stats=counts)
+    if "affiliate_retired" in action.fixes:
+        html, action.unlinked, counts["affiliate_links_removed"] = affiliates.unlink_retired(
+            html, programs, site.domain, skip=action.kept, stats=counts)
     if "affiliate_links" in action.fixes:
         html, action.linked = affiliates.link_mentions(html, programs, site.domain, skip=action.skip)
         counts["affiliate_links_added"] = len(action.linked)
@@ -241,18 +264,19 @@ def run(
     require_login: bool = False,
     wp_factory=WordPress, verify=verification.live_page, log=print, picker=None, registry: Path | None = None,
     max_minutes: float | None = None, fingerprints: Path | None = None, edits: Path | None = None,
-    programs=None, skip: Path | None = None, only=None,
+    programs=None, skip: Path | None = None, only=None, inventory=None,
 ) -> list[Action]:
     """Plan, apply and verify the fixes. With `edits` (the ledger, data/edits.csv), every save is
     appended to it, one row per kind of change. `programs`: the affiliate programs (default:
     data/affiliates/programs.yaml). `skip`: the affiliate opt-outs (default: affiliates/skip.json
     beside the ledger). A program link the ledger says the engine added and the post no longer has
     (an editor took it out, or a rollback undid it) is recorded there and never linked again.
-    `only`: an allow-list of fixes (single-page actions pass BOX_FIXES)."""
+    `only`: an allow-list of fixes (single-page actions pass BOX_FIXES). `inventory`: the affiliate
+    inventory plan() reads (default data/affiliates/inventory.json)."""
     programs = affiliates.usable_programs() if programs is None else programs
     skip = skip or (edits.parent / "affiliates" / "skip.json" if edits is not None else None)
     history: list | None = None  # the ledger's rows, read once, when a page needs them
-    actions = plan(cfg, rows, sites, picker, programs, only=only)
+    actions = plan(cfg, rows, sites, picker, programs, only=only, inventory=inventory)
     if require_login:  # unattended runs: leave sites alone unless their login is configured
         actions = [a for a in actions if auth_for(a.row.site.domain)]
     actions = actions[: limit or None]
@@ -318,10 +342,36 @@ def run(
                     else:
                         action.status = "no_linkable_mention_in_post_body"
                     continue
+            if "affiliate_retired" in action.fixes and skip is not None:
+                action.kept = affiliates.retired_kept(url, skip)  # the owner rolled a removal back here: leave it
+            left: Counter = Counter()
+            if "affiliate_retired" in action.fixes and not affiliates.unlink_retired(
+                    post["raw"], mine, site.domain, skip=action.kept, stats=left)[2]:
+                # The post body holds no owner link to a retired program the fix may take out. When the
+                # page a reader gets still shows one, a render layer (a plugin, a snippet) adds it: say
+                # so, never fight it. Links in a block another plugin owns, and links the owner put
+                # back with a rollback, are left for the owner.
+                action.fixes.remove("affiliate_retired")
+                if not action.fixes:
+                    kept = [p.name for p in affiliates.unlink_retired(post["raw"], mine, site.domain)[1]]
+                    shown = [n for n in affiliates.retired_links((l.get("href", "") for l in action.row.page.affiliate_links or []),
+                                                                 mine, site.domain) if n not in action.kept]
+                    if left["retired_left_in_plugin_block"]:
+                        action.status = affiliates.RETIRED_IN_PLUGIN_BLOCK
+                        action.detail = f"retired_left_in_plugin_block={left['retired_left_in_plugin_block']}"
+                    elif kept:
+                        action.status, action.detail = affiliates.RETIRED_KEPT, "programs: " + ", ".join(kept)
+                    elif shown:
+                        action.status, action.detail = affiliates.RETIRED_AT_RENDER, "programs: " + ", ".join(shown)
+                    else:
+                        action.status = "no_retired_link_in_post_body"
+                    continue
             new, counts = transform_post(cfg, action, post["raw"], picker)
             action.detail = ", ".join(f"{k}={v}" for k, v in counts.items())
             if action.products:  # the audit trail: which products the box holds and where each came from
                 action.detail += " | " + "; ".join(f"{p.item.asin} ({p.source})" for p in action.products)
+            if action.unlinked:  # which retired programs' links were taken out (before "programs: ", read last)
+                action.detail += " | retired: " + ", ".join(p.name for p in action.unlinked)
             if action.linked:  # and which affiliate programs were linked
                 action.detail += " | programs: " + ", ".join(p.name for p in action.linked)
             if new == post["raw"]:
@@ -334,6 +384,8 @@ def run(
             # The guard protects the article: the engine's own box (added, replaced or taken down)
             # is left out of both sides, so withdrawing a box from a short post is not a "shrink".
             article_before = transform.remove_box(post["raw"])[0]
+            if action.unlinked:  # an unwrapped link loses no text: compare with those links unwrapped on both sides
+                article_before = affiliates.unlink_retired(article_before, mine, site.domain, skip=action.kept)[0]
             article_after = transform.remove_box(new)[0]
             if len(article_after) < 0.9 * len(article_before):
                 action.status = "aborted_would_shrink_post"
@@ -390,7 +442,8 @@ def run(
 
         def still_failing(live, html):
             return (sorted(targeted & set(page_issues(live, site, cfg)[0])) + verification.box_problems(live, html, want, gone)
-                    + verification.affiliate_problems(live, html, links))
+                    + verification.affiliate_problems(live, html, links)
+                    + verification.retired_problems(live, html, action.unlinked, site.domain))
 
         action.status, action.remaining = verification.verify(url, site, verify, still_failing)
         if edits is not None and ledger.saved(action.status):

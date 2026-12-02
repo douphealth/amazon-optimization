@@ -258,7 +258,8 @@ def cmd_refresh_boxes(cfg, args) -> None:
     if stale:
         picker.known -= {r.page.url for r in stale}  # these are exactly the boxes to rebuild
         actions = fixer.run(cfg, stale, args.out, apply=args.apply, require_login=args.only_with_login,
-                            picker=picker, registry=products.REGISTRY, max_minutes=args.max_minutes, edits=ledger.EDITS)
+                            picker=picker, registry=products.REGISTRY, max_minutes=args.max_minutes, edits=ledger.EDITS,
+                            only=fixer.BOX_FIXES)  # the daily refresh rebuilds boxes; affiliate edits stay weekly
         _record_creators(picker.client, "refresh-boxes", args.out)
         print(fixer.summarize(actions))
         _fail_if_mostly_errors(actions, "refresh-boxes")

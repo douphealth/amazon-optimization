@@ -32,11 +32,14 @@ Hard rules, independent of statistics, make an edit a `regression` at once:
                         inspection is not (data/gsc/<site>/index_history.csv)
     amazon_links_gone   the page had Amazon links in the report on or before the edit day and
                         none in a later report. Not for edits that take links down on purpose
-                        (box_removed, rollback, restored), and only up to the next such edit of
-                        the page: a deliberate removal is never another edit's regression.
+                        (box_removed, rollback, restored, affiliate_link_removed), and only up to
+                        the page's next edit that takes Amazon links down: a deliberate removal is
+                        never another edit's regression.
 
 An edit's status is that of its longest window with a verdict; with none it is `pending` while a
-window can still complete, else `insufficient_data`.
+window can still complete, else `insufficient_data`. An edit that carries out the owner's own
+decision (affiliate_link_removed: a retired program's links taken out) is never a `regression`, nor
+is its cohort: a fall is recorded as `no_change`, the windows kept for reference.
 
 Cohorts (site x change type) add up the edits' before and after counts per window, each page
 once. One page rarely has enough clicks to show a 25% change; a cohort with at least 175 events
@@ -316,7 +319,17 @@ def _around(entries, day: str):
 
 
 # Ledger changes that take a page's Amazon links down on purpose (ledger.CHANGES/STATUS_CHANGES).
-REMOVALS = {"box_removed", "rollback", "restored"}
+AMAZON_REMOVALS = {"box_removed", "rollback", "restored"}
+# ... and every change that takes links down on purpose (the owner's links to a retired affiliate
+# program too): the hard rule amazon_links_gone never holds against the removal itself.
+REMOVALS = AMAZON_REMOVALS | {"affiliate_link_removed"}
+# The owner's decisions the engine carries out (a retired program's links taken out): measured, but
+# never a regression. A fall after one is recorded as no_change, its windows kept for reference.
+DELIBERATE = {"affiliate_link_removed"}
+
+
+def _deliberate(change: str, status: str) -> str:
+    return "no_change" if change in DELIBERATE and status == "regression" else status
 
 
 def hard_rules(url: str, edit: str, reports, history: dict[str, list[dict]], noindex_ok: str = "",
@@ -389,7 +402,7 @@ def cohorts(entries: list[dict], series_by_site: dict[str, dict[str, Series]]) -
             windows[str(days)] = {"metric": metric, "edits": counted, "before": _int(before), "after": _int(after),
                                   "ratio": round(ratio, 3) if ratio is not None else None,
                                   "p": _sig(fell if after < before else rose), "status": status}
-        status = edit_status(windows, [])
+        status = _deliberate(change, edit_status(windows, []))
         decided = next((d for d in sorted(windows, key=int, reverse=True) if windows[d]["status"] in DECIDED), None)
         detail = ""
         if decided:
@@ -419,7 +432,7 @@ def build(cfg, edits: list[dict], today: date | None = None, data_root: Path = P
     for e in edits:
         if e.get("url") and e.get("date"):
             by_url.setdefault(norm_url(e["url"]), []).append(e["date"])
-            if e.get("change") in REMOVALS:
+            if e.get("change") in AMAZON_REMOVALS:  # an affiliate link removal leaves Amazon links alone
                 removals.setdefault(norm_url(e["url"]), []).append(e["date"].strip())
             if e.get("change") in ("rollback", "restored"):
                 undone_by.setdefault(norm_url(e["url"]), []).append(e["date"].strip())
@@ -442,11 +455,12 @@ def build(cfg, edits: list[dict], today: date | None = None, data_root: Path = P
         removed_on = min((d for d in removals.get(key, []) if d >= day), default="")
         rules = hard_rules(url, day, reports, history.get(site) or gsc.load_index_history(site, Path(data_root) / "gsc"),
                            allow.get(site, ""), change=e.get("change", ""), removed_on=removed_on)
-        entry = {"url": url, "site": site, "date": day, "change": e.get("change", ""), "status": edit_status(windows, rules),
+        entry = {"url": url, "site": site, "date": day, "change": e.get("change", ""),
+                 "status": _deliberate(e.get("change", ""), edit_status(windows, rules)),
                  "windows": windows}
         if rules:
             entry["hard_rules"] = rules
-        if e.get("change") not in REMOVALS:  # undone later by `ace rollback` (or a restore): no longer the engine's
+        if e.get("change") not in AMAZON_REMOVALS:  # undone later by `ace rollback` (or a restore): no longer the engine's
             undone = min((d for d in undone_by.get(key, []) if d >= day), default="")
             if undone:
                 entry["undone"] = undone

@@ -365,26 +365,38 @@ Files can still be dropped in by hand (Search Console's Pages export as `data/gs
 
 ## Other affiliate programs
 
-Besides Amazon, the owner earns through 13 other programs (Originality.ai, Writesonic, Frase,
-Copy.ai, MarketMuse, Pictory, SpreadSimple, Bramework, WordPress.com, Blogify, WPX Hosting, Jasper,
-Elfsight). `data/affiliates/programs.yaml` lists each one, reviewed by hand: its exact affiliate link
-(as it already appears on the owner's live pages; never invent one), a case-sensitive regex of how
-articles name it, the sites it may be linked on (Affiliate Marketing for Success for all;
-Efficient GPT Prompts for the AI writing and content tools; never the plant, pet, fitness, pest or
-numerology sites), and optionally `status: paused` (the owner's choice). Only the owner edits that
-file: whether each link still works (`active` or `dead`, and the day checked) is written by the
-weekly check to `data/affiliates/inventory.json` (`status`), which the engine reads; a pause in
+Besides Amazon, the owner earns through 15 other programs (Originality.ai, Writesonic, Frase,
+Copy.ai, Pictory, SpreadSimple, Bramework, WordPress.com, Blogify, WPX Hosting, Jasper, Elfsight,
+and since 2026-12-02 NeuronWriter, Kinsta and QuillBot), and MarketMuse is retired.
+`data/affiliates/programs.yaml` lists each one, reviewed by hand: its exact affiliate link (as it
+already appears on the owner's live pages, or as the owner supplied it and it was verified to land
+on the program's site; never invent one), a case-sensitive regex of how articles name it, the sites
+it may be linked on (Affiliate Marketing for Success for all; Efficient GPT Prompts for the AI
+writing and content tools; never the plant, pet, fitness, pest or numerology sites), and optionally
+`status: paused` or `status: retired` (the owner's choice). Only the owner edits that file: whether
+each link still works (`active` or `dead`, and the day checked) is written by the weekly check to
+`data/affiliates/inventory.json` (`status`), which the engine reads; a pause or retirement in
 `programs.yaml` always wins. `ace/affiliates.py` loads and validates it: the link's host must be the
-program's domain, the link must carry the program's ID parameter and the brand regex must compile.
+program's domain (or its `tracking_host`, e.g. QuillBot's `quillbot.sjv.io`), the link must carry
+the program's ID parameter (`id_param`) or, without one, a path that identifies the owner
+(NeuronWriter's `/ar/...`, QuillBot's `/qWXYBL`: an href is the owner's when its host and path are
+the link's, someone else's when the path differs but starts the same way, or is any other path on
+the tracking host), and the brand regex must compile.
+
+Decisions of 2026-12-02: **MarketMuse** is retired (its link now lands on siteimprove.com's
+"MarketMuse is now part of Siteimprove" page); **NeuronWriter**, **Kinsta** and **QuillBot** were
+added with the owner's links; **Grammarly** is not added (the owner reports its program no longer
+works).
 
 | What | How |
 |---|---|
 | Audit | Every crawled page records its non-Amazon affiliate links (`{program, href, rel_ok}`; the owner's programs by domain and ID, and the networks by tracking host: Impact, ShareASale, Awin, CJ, Rakuten, ClickBank, Skimlinks, Sovrn, PartnerStack, AvantLink, FlexOffers, Refersion, Digistore24, eBay, Walmart, Target, Best Buy) and the programs whose mention the fixer would link. A link to one of the owner's programs carrying someone else's ID is recorded with `id_ok: false`, does not count as the owner's link and is never rewritten. No article text. Findings: `affiliate_link_missing_sponsored`, `affiliate_mention_unlinked`, `affiliate_foreign_id`. |
 | `affiliate_links` fix | For each active program allowed on the site that the post does not link yet, the first mention in paragraph, list-item or table-cell text becomes `<a href="LINK" rel="sponsored nofollow noopener" target="_blank">`. In a classic post without `<p>`, the blank-line-separated text runs count as paragraphs (as WordPress's wpautop renders them). Never in headings, links, comments, scripts, styles, code, shortcodes (an enclosing shortcode's whole content included), HTML character references, the engine's box or blocks another plugin owns; at most 3 of the site's programs per post; a second run adds nothing. A bare "Jasper" (also a crystal) never matches. When it links anything, a general statement goes at the top unless one already opens the post before the first new link ("contains affiliate links" / "may earn a commission" wording; Amazon-only wording and the product box do not count): "This article contains affiliate links. If you buy through them, {site} may earn a commission at no extra cost to you." Verified on the live page (a new link inside another link or a button is refused as `affiliate_link_inside_another_link_or_button`); ledger change `affiliate_link_added`, naming the programs. Only the weekly `ace fix` makes it: remove-box and rebuild-box change the box (and the Amazon disclosure) only. |
 | Opt-outs | A link the engine added that is gone from the post (an editor removed it, or `ace rollback` undid that save) is recorded in `data/affiliates/skip.json` as `{url, program}`; that program is never linked on that page again, and the audit stops reporting its mention there. |
+| Retired programs | `status: retired` in `programs.yaml`: the program is never linked again, its link is not checked, and the weekly `ace fix` (with `affiliate_links` in `auto_fix`) takes the owner's own links to it (the owner's ID, or a path program's link) out of the posts on the program's sites, pages found by the audit and the inventory, then confirmed in the post body: the `<a>` is unwrapped and its text kept exactly. Someone else's link to the program and a plain link to its site stay. Same safe write path as every fix: backup, fingerprint, live check that visitors no longer get the link (`retired_affiliate_link_still_live` otherwise), ledger change `affiliate_link_removed` (never a lift regression), purge-queue marker `!` plus the link. A link only a render layer adds (the post body has none) is reported as `retired_link_added_at_render` and never fought. A core button block keeps its `<a>` and loses only the link; a link inside a block another plugin owns is left for the owner (`retired_link_in_plugin_block`). After `ace rollback` of such a removal the links stay on that page for good (`skip.json`, `retired_link_kept_after_rollback`). |
 | `affiliate_rel` fix | Program and network links (ClickBank hoplinks included) without `sponsored` get `sponsored nofollow noopener` merged into their `rel`. Ledger change `affiliate_rel_added`. |
 | `ace affiliates --discover` | `data/affiliates/inventory.json` from the latest audit: per program and network, links, pages, sites, IDs seen, links missing `sponsored`, pages with a mention to link. |
-| `ace affiliates --check` | Opens each program's link: HTTP 200 on the program's domain is `active`, anything else `dead` (a bot wall, 401/403/429, leaves the status as it is; `paused` is never touched). Writes the result to `inventory.json`, never to `programs.yaml`. A dead program gets no new links. A failure of this weekly step is recorded in `data/health.json` (raising the run-failed alert), and a `programs.yaml` that does not load is written there as `affiliate_programs_error`. |
+| `ace affiliates --check` | Opens each program's link: HTTP 200 on the program's domain is `active`, anything else `dead` (a bot wall, 401/403/429, leaves the status as it is; `paused` and `retired` are never opened; a link on a tracking host must still end on the program's domain). Writes the result to `inventory.json`, never to `programs.yaml`. A dead program gets no new links. A failure of this weekly step is recorded in `data/health.json` (raising the run-failed alert), and a `programs.yaml` that does not load is written there as `affiliate_programs_error`. |
 
 ClickBank hoplinks (gearuptofit.com, mysticaldigits.com) are audited and get `rel` only; the engine
 never places new ones. The dashboard shows an "Affiliate programs" card under Overview and each

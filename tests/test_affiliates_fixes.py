@@ -439,7 +439,7 @@ def test_a_programs_file_that_does_not_load_is_written_into_health_json(tmp_path
         {"name": "NewOne", "domain": "new.example", "link": "https://new.example/?via=me", "brand": "NewOne", "sites": [AMFS]}]}))
     cli.main(["health", "--step", "audit=success:"])
     h = json.loads((tmp_path / "data" / "health.json").read_text())
-    assert "NewOne: missing id_param" in h["affiliate_programs_error"]
+    assert "NewOne: link has no id_param and no path" in h["affiliate_programs_error"]
     assert "affiliate programs OFF" in capsys.readouterr().out
     folder.joinpath("programs.yaml").write_text((ROOT / "data" / "affiliates" / "programs.yaml").read_text())
     cli.main(["health", "--step", "audit=success:"])
@@ -451,10 +451,14 @@ def test_a_programs_file_that_does_not_load_is_written_into_health_json(tmp_path
 def test_the_committed_programs_file_holds_no_status_and_statuses_come_from_the_inventory(tmp_path):
     text = (ROOT / "data" / "affiliates" / "programs.yaml").read_text()
     body = text.split("programs:", 1)[1]
-    assert "status:" not in body and "checked:" not in body
+    # The one status the owner set by hand: MarketMuse retired (2026-12-02). No other status, no checked day.
+    assert body.count("status:") == 1 and "\n    status: retired\n" in body and "checked:" not in body
     inv = json.loads((ROOT / "data" / "affiliates" / "inventory.json").read_text())
-    assert set(inv["status"]) == set(BY) and all(e["status"] in aff.STATUSES for e in inv["status"].values())
-    assert all(p.status == "active" and p.checked == "2026-11-30" for p in PROGRAMS)
+    assert set(inv["status"]) <= set(BY) and all(e["status"] in aff.STATUSES for e in inv["status"].values())
+    fixture = json.loads(STATUS_FIXTURE.read_text())["status"]
+    assert all(p.status == "retired" for p in PROGRAMS if p.name == "MarketMuse")
+    assert all(p.status == "active" and p.checked == ("2026-11-30" if p.name in fixture else "")
+               for p in PROGRAMS if p.name != "MarketMuse")  # a program the fixture does not name: active
 
     folder = tmp_path / "affiliates"
     folder.mkdir()

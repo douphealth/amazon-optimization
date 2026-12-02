@@ -20,7 +20,8 @@ PROGRAMS = aff.load(ROOT / "data" / "affiliates" / "programs.yaml", inventory=ST
 BY = {p.name: p for p in PROGRAMS}
 AMFS, EGP, MYSTIC = "affiliatemarketingforsuccess.com", "efficientgptprompts.com", "mysticaldigits.com"
 
-# The owner's links as they appear on the live pages (crawl of 2026-11-30). Nothing else may be linked.
+# The owner's links as they appear on the live pages (crawl of 2026-11-30), and the three the owner
+# supplied on 2026-12-02 (verified to land on the program's site). Nothing else may be linked.
 OWNER_LINKS = {
     "originality.ai": "https://originality.ai/ai-checker?via=alexios", "writesonic.com": "https://writesonic.com?via=alexios32",
     "frase.io": "https://www.frase.io/?via=alexios70", "copy.ai": "https://www.copy.ai?via=alexios",
@@ -29,9 +30,13 @@ OWNER_LINKS = {
     "wordpress.com": "https://wordpress.com/create/?aff=16591", "blogify.ai": "https://blogify.ai?fpr=743wm",
     "wpx.net": "https://wpx.net/?affid=2050", "jasper.ai": "https://jasper.ai?utm_source=partner&fpr=alexios81",
     "elfsight.com": "https://elfsight.com/?ref=d9f362df-f1ad-40ff-8fa4-80c8b0088105",
+    "neuronwriter.com": "https://app.neuronwriter.com/ar/f112d1bf73cd665641057acc448f2e60",
+    "kinsta.com": "https://kinsta.com?kaid=TIPIULOFLGWF", "quillbot.com": "https://quillbot.sjv.io/qWXYBL",
 }
 AI_WRITING = {"writesonic.com", "copy.ai", "jasper.ai", "frase.io", "originality.ai", "blogify.ai", "bramework.com",
-              "marketmuse.com", "pictory.ai"}
+              "marketmuse.com", "pictory.ai", "neuronwriter.com", "quillbot.com"}
+ADDED = {"NeuronWriter", "Kinsta", "QuillBot"}  # programs added on 2026-12-02
+RETIRED = {"MarketMuse"}  # the owner's decision of 2026-12-02 (programs.yaml `status: retired`)
 
 
 def _entry(**over):
@@ -47,7 +52,7 @@ def test_the_programs_file_holds_exactly_the_owners_links_and_loads():
     programs = aff.load(ROOT / "data" / "affiliates" / "programs.yaml", known_sites=known, inventory=STATUS_FIXTURE)
     assert {p.domain: p.link for p in programs} == OWNER_LINKS
     for p in programs:
-        assert AMFS in p.sites and p.status == "active"
+        assert AMFS in p.sites and p.status == ("retired" if p.name in RETIRED else "active")
         assert (EGP in p.sites) == (p.domain in AI_WRITING)
         assert not set(p.sites) & {MYSTIC, "plantastichaven.com", "frenchyfab.com", "micegoneguide.com", "gearuptofit.com", "gearuptogrow.com"}
 
@@ -63,7 +68,7 @@ def test_the_programs_file_holds_exactly_the_owners_links_and_loads():
     ({"status": "live"}, "status must be"),
     ({"checked": "yesterday"}, "YYYY-MM-DD"),
     ({"sites": ["unknown.example"]}, "not in sites.yaml"),
-    ({"id_param": ""}, "missing id_param"),
+    ({"id_param": ""}, "no id_param and no path"),
 ])
 def test_config_validation_names_each_problem(over, problem):
     with pytest.raises(aff.ProgramError) as err:
@@ -223,7 +228,7 @@ def test_link_mentions_is_idempotent_and_byte_identical_when_nothing_is_added():
 
 
 def test_link_mentions_links_at_most_three_programs_and_counts_existing_links():
-    post = "<p>Writesonic, Copy.ai, Frase, MarketMuse and Pictory.</p>"
+    post = "<p>Writesonic, Copy.ai, Frase, Kinsta and Pictory.</p>"
     out, added = aff.link_mentions(post, PROGRAMS, AMFS)
     assert [p.name for p in added] == ["Writesonic", "Copy.ai", "Frase"]  # the earliest mentioned
     assert aff.link_mentions(out, PROGRAMS, AMFS) == (out, [])  # idempotent: the cap is reached
@@ -287,7 +292,7 @@ def _getter(answers):
 
 
 def _with(program, **over):
-    fields = ("name", "domain", "id_param", "link", "brand", "sites", "status", "checked")
+    fields = ("name", "domain", "id_param", "link", "brand", "sites", "status", "checked", "tracking_host")
     return aff.Program(**{**{k: getattr(program, k) for k in fields}, **over})
 
 
@@ -299,7 +304,7 @@ def test_check_links_marks_dead_and_alive_and_leaves_bot_walls_and_paused_alone(
         cp.link: (200, "https://parked-domains.example/copy"),      # 200, but off the program's domain: dead
         mm.link: (403, "https://www.marketmuse.com/?via=alexios"),  # a bot wall: unknown, status unchanged
     })
-    got = aff.check_links([ws, fr, cp, mm, _with(pc, status="paused")], get, pause=0)
+    got = aff.check_links([ws, fr, cp, _with(mm, status="active"), _with(pc, status="paused")], get, pause=0)
     assert {n: (r["result"], r["status"]) for n, r in got.items()} == {
         "Writesonic": ("alive", "active"), "Frase": ("dead", "dead"), "Copy.ai": ("dead", "dead"),
         "MarketMuse": ("blocked", "active"), "Pictory": ("paused", "paused")}
@@ -650,7 +655,7 @@ def test_cli_discovers_and_checks_with_mocked_http(tmp_path, monkeypatch, capsys
     cli.main(["affiliates", "--discover", "--check", "--out", str(report)])
     out = capsys.readouterr().out
     assert "Elfsight         dead     HTTP 404" in out and "(status changed)" in out
-    assert set(get.calls) == {p.link for p in PROGRAMS} and get.calls.count(BY["Elfsight"].link) == 2
+    assert set(get.calls) == {p.link for p in PROGRAMS if p.name not in RETIRED} and get.calls.count(BY["Elfsight"].link) == 2
     programs = {p.name: p for p in aff.load(tmp_path / "data" / "affiliates" / "programs.yaml")}
     assert programs["Elfsight"].status == "dead" and programs["Frase"].status == "active"
     inv = json.loads((tmp_path / "data" / "affiliates" / "inventory.json").read_text())
@@ -766,12 +771,15 @@ def test_dashboard_shows_the_programs_card_and_the_pages_affiliate_links(tmp_pat
 def test_the_committed_inventory_names_only_known_programs_and_networks():
     inv = aff.load_inventory(ROOT / "data" / "affiliates" / "inventory.json")
     assert inv is not None
-    assert [p["name"] for p in inv["programs"]] == [p.name for p in PROGRAMS]
+    # The programs added on 2026-12-02 join the committed inventory with the next weekly run.
+    assert [p["name"] for p in inv["programs"]] == [p.name for p in PROGRAMS][:len(inv["programs"])]
     assert {n["name"] for n in inv["networks"]} <= {name for name, _ in aff.NETWORKS}
     for url, links in inv["pages"].items():
         for name, href, ok in links:
             hit = aff.classify(href, PROGRAMS)
-            assert hit is not None and hit.name == name and isinstance(ok, bool), (url, href)
+            # Until the next weekly run, the owner's QuillBot link (quillbot.sjv.io) is still listed as an Impact link.
+            added = hit is not None and hit.name in ADDED and name in {n for n, _ in aff.NETWORKS}
+            assert hit is not None and (hit.name == name or added) and isinstance(ok, bool), (url, href)
     assert set(inv) - {"removed_at_render"} == {"generated", "source", "programs", "networks", "pages", "mentions", "check", "status"}
 
 

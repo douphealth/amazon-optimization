@@ -14,7 +14,12 @@ id, so the Worker need not look it up).
           "!data-ace-box"  the box was taken down: the fresh page must not carry it
           'via=alexios70"' links to another affiliate program were added: the fresh page carries the
                            first program's owner ID and the closing quote of its link (exact: "via=alexios"
-                           alone would also match via=alexios32; every program link ends with its ID)
+                           alone would also match via=alexios32; every program link ends with its ID).
+                           A program identified by its link's path (no id_param) has the link's host and
+                           path instead: 'quillbot.sjv.io/qWXYBL"'
+          '!www.marketmuse.com/?via=alexios"'  the owner's links to a retired program were taken out:
+                           the fresh page must not carry the first one's link (host, path and query, with
+                           the closing quote: a bare 'via=alexios"' is also another program's ID)
           ""               no marker to check: purge, then confirm the page loads
 
 Kept small: one entry per URL (the newest save wins; one purge covers the older one too), and
@@ -28,6 +33,7 @@ import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from .config import Config, norm_url
 from .ledger import parse_asins
@@ -65,28 +71,50 @@ def expect_for(changes: str, programs=None) -> str:
         return MARKER if _lists_products(changes) else BOX_CLASS_MARKER
     if "affiliate_links_added" in changes and "programs: " in changes:
         return _program_marker(changes.split("programs: ", 1)[1].split(",")[0].strip(), programs)
+    if "affiliate_links_removed" in changes and "retired: " in changes:
+        marker = _program_marker(changes.split("retired: ", 1)[1].split("|")[0].split(",")[0].strip(), programs, exact=True)
+        return "!" + marker if marker else ""
     return ""
 
 
 def _lists_products(changes: str) -> bool:
     """True when the fix-log entry lists the box's products ("box_added=1 | B0AAA (page); ...")."""
-    return any(part.strip() and not part.strip().startswith("programs: ") for part in changes.split(" | ")[1:])
+    return any(part.strip() and not part.strip().startswith(("programs: ", "retired: ")) for part in changes.split(" | ")[1:])
 
 
-def _program_marker(name: str, programs=None) -> str:
+def _program_marker(name: str, programs=None, exact: bool = False) -> str:
     """`id_param=owner_id"` of the program called `name`, else "". The closing quote makes it exact (one
     owner ID can be the start of another's) and HTML escaping cannot touch it: every program link ends
-    with its ID parameter (checked here; a link that does not gets no marker)."""
+    with its ID parameter (checked here; a link that does not gets no marker). A program identified by
+    its link's path has `host/path"` instead, and only when its link has no query or fragment.
+    `exact` (a removal, checked as absent): the whole link after the scheme, `host/path?query"`, since
+    an ID alone can also be another program's; none when the link holds "&" (WordPress escapes it)."""
     from . import affiliates
     try:
         programs = affiliates.default_programs() if programs is None else programs
     except Exception:  # an unreadable programs file: purge without a marker rather than not at all
         return ""
     for p in programs:
+        if p.name == name and (exact or not p.id_param):
+            return _link_marker(p.link, query=exact)
         marker = f"{p.id_param}={p.owner_id}"
         if p.name == name and p.owner_id and p.link.endswith(marker):
             return marker + '"'
     return ""
+
+
+def _link_marker(link: str, query: bool = False) -> str:
+    """`host/path"` of a link (with `?query` when `query`), else "" (a fragment, a query not asked
+    for, an "&" or no path)."""
+    try:
+        parts = urlsplit(link)
+    except ValueError:
+        return ""
+    if parts.fragment or (parts.query and not query) or "&" in parts.query or not parts.hostname:
+        return ""
+    if not query and not parts.path.strip("/"):
+        return ""
+    return f"{parts.hostname}{parts.path}" + (f"?{parts.query}" if parts.query else "") + '"'
 
 
 def load(path: Path = QUEUE) -> list[dict]:

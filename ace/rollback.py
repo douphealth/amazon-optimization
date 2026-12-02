@@ -21,6 +21,9 @@ Undoing a save that upgraded the engine's old text box brings that text box back
 the registry (the box stays live, so it is not flagged), and the engine may upgrade it again.
 Affiliate links the undone saves added (ledger rows affiliate_link_added) are recorded in
 data/affiliates/skip.json for the page, so the weekly fix never links those programs there again.
+Links to a retired program the undone saves took out (ledger rows affiliate_link_removed) and the
+restored body carries again are recorded there too ("retired removal rolled back"): the weekly fix
+leaves them on that page from then on.
 """
 from __future__ import annotations
 
@@ -165,27 +168,39 @@ def rollback(
     elif text_box_back and registry is not None:
         _forget_box(registry, url)
     ledger_path = ledger_path or backups.parent / LEDGER
-    _opt_out(ledger_path, skip or backups.parent / affiliates.SKIP, url, restored, {chosen["run"], *later}, today, result)
+    _opt_out(ledger_path, skip or backups.parent / affiliates.SKIP, url, restored, {chosen["run"], *later}, today, result,
+             site=site.domain)
     _ledger(ledger_path, site.domain, url, post_id, chosen["run"], boxes, result.detail, today)
     return result
 
 
-def _opt_out(ledger_path: Path, skip: Path, url: str, restored: str, runs: set[str], today: str | None, result: Result) -> None:
+def _opt_out(ledger_path: Path, skip: Path, url: str, restored: str, runs: set[str], today: str | None, result: Result,
+             site: str = "") -> None:
     """The owner undid saves that linked affiliate programs: record the page as an opt-out for each
-    program the restored body no longer links."""
+    program the restored body no longer links. The owner undid saves that took a retired program's
+    links out: record that too (RETIRED_UNDO_WHY), for each such program whose owner link the restored
+    body carries again, so the weekly fix leaves those links on this page from now on."""
     if ledger is None:
         return
     try:
-        names = affiliates.engine_linked(ledger.load(ledger_path), url, runs)
+        rows = ledger.load(ledger_path)
+        names = affiliates.engine_linked(rows, url, runs)
+        unlinked = affiliates.engine_unlinked(rows, url, runs)
         # strict: with programs.yaml unreadable (a typo) or missing, nothing would look linked and every
         # program would be opted out for good; leave the opt-outs alone instead (the restore stands)
-        programs = affiliates.default_programs() if names else []
-        if names and not programs:
+        programs = affiliates.default_programs() if names or unlinked else []
+        if (names or unlinked) and not programs:
             raise affiliates.ProgramError(["no affiliate programs loaded"])
         gone = [n for n in sorted(names) if n not in affiliates.linked_names(restored, programs)]
         if gone:
             affiliates.add_skip(skip, url, gone, "rolled back", day=today)
             result.detail += f"; affiliate links to {', '.join(gone)} will not be added again"
+        if unlinked:
+            back = {p.name for p in affiliates.unlink_retired(restored, programs, site)[1]}
+            kept = [n for n in sorted(unlinked) if n in back]
+            if kept:
+                affiliates.add_skip(skip, url, kept, affiliates.RETIRED_UNDO_WHY, day=today)
+                result.detail += f"; links to retired {', '.join(kept)} will not be taken out again"
     except Exception as exc:  # the restore is done; an opt-out problem must not hide that
         print(f"rollback saved, but {skip} could not be updated: {exc}")
 

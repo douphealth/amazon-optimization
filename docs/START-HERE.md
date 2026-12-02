@@ -77,10 +77,11 @@ These need your own logins; the engine cannot do them. The current list, with ex
   the engine reads (546666742) only receives `G-0ZX6CKJQNF`, so it records no visits. Switch the
   site's tag to `G-0ZX6CKJQNF`, or give the engine's service account access to the property that
   owns `G-1JL0RGYKZ4` and put that property's ID in `sites.yaml` (`ga4_properties`).
-- **MarketMuse**: its affiliate link now redirects to siteimprove.com and is marked dead; decide
-  whether to keep or remove its 7 links on 4 pages.
-- **More programs**: send your affiliate links for Surfer SEO, NeuronWriter, Kinsta, Grammarly and
-  QuillBot; once they are in `data/affiliates/programs.yaml`, the next Monday run links them where
-  articles already mention them.
+- **MarketMuse**: decided 2026-12-02: retired (its link lands on siteimprove.com's "MarketMuse is
+  now part of Siteimprove" page). The next Monday run takes your MarketMuse links out of the posts
+  (7 links on 4 pages in the last inventory) and keeps the link text.
+- **More programs**: NeuronWriter, Kinsta and QuillBot were added on 2026-12-02 with your links; the
+  next Monday run links them where articles already mention them. Grammarly is not added: you
+  report its program no longer works. Surfer SEO: send your affiliate link if you have one.
 - **Narrower tokens** for the gateway Worker (its GitHub and Cloudflare tokens are broad).
 - **Amazon Associates CSV exports** and **OneLink** settings, for earnings and international links.

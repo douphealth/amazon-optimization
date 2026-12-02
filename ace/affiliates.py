@@ -1,18 +1,21 @@
 """Non-Amazon affiliate programs: the owner's programs, where they are linked, and linking mentions.
 
 data/affiliates/programs.yaml lists the owner's own programs (link, brand regex, the sites each may be
-linked on, optionally `status: paused`); only the owner edits it. Whether each program's link
+linked on, optionally `status: paused` or `status: retired`); only the owner edits it. Whether each program's link
 still works is kept in data/affiliates/inventory.json (`status`), which the weekly run rewrites.
 This module:
 
   load()           reads and validates that file (link host on the program's domain, ID parameter
                    present, brand regex compiles and never matches an empty string), with each
                    program's active/dead status from the inventory beside it
-  classify(href)   names the program (by domain and ID parameter; `foreign` when the ID is not the
-                   owner's) or the affiliate network a link belongs to, or None
+  classify(href)   names the program (by domain and ID parameter, or by the link's host and path for
+                   a program with no ID parameter; `foreign` when the ID is not the owner's) or the
+                   affiliate network a link belongs to, or None
   audit_html()     the page's affiliate links [{program, href, rel_ok}] and the programs whose
                    unlinked mentions link_mentions() would link: what the audit stores (no text)
   link_mentions()  links the first plain-text mention of each allowed program a post does not link
+  unlink_retired() takes the owner's own links to a retired program out of a post body (the
+                   link text stays)
   check_links()    is each program's link still alive? (`ace affiliates --check`; record_status()
                    writes the answer to the inventory)
   skipped()        the programs never to link again on a page (data/affiliates/skip.json): an
@@ -49,7 +52,8 @@ from .config import norm_url
 PROGRAMS = Path("data/affiliates/programs.yaml")
 INVENTORY = Path("data/affiliates/inventory.json")
 SKIP = Path("data/affiliates/skip.json")  # per page, programs the engine must never link again (opt-outs)
-STATUSES = ("active", "dead", "paused")
+STATUSES = ("active", "dead", "paused", "retired")
+OFF = ("paused", "retired")  # the owner's choice in programs.yaml: no new links, no link check
 REL = "sponsored nofollow noopener"
 REL_TOKENS = tuple(REL.split())
 MAX_PROGRAMS = 3   # a post links at most this many of the programs allowed on its site
@@ -119,6 +123,7 @@ class Program:
     sites: list[str] = field(default_factory=list)
     status: str = "active"
     checked: str = ""
+    tracking_host: str = ""   # the owner's link is on this tracking/short-link host, outside `domain`
     pattern: re.Pattern = field(init=False, repr=False)
 
     def __post_init__(self):
@@ -129,12 +134,48 @@ class Program:
 
     @property
     def owner_id(self) -> str:
-        """The owner's ID: the value of id_param in the owner's link."""
+        """The owner's ID: the value of id_param in the owner's link; with no id_param (a
+        path-identified program), the link's path (/ar/f112...)."""
+        if not self.id_param:
+            return _path(self.link)
         return (parse_qs(urlsplit(self.link).query).get(self.id_param) or [""])[0]
 
-    def owns(self, host: str) -> bool:
+    def on_domain(self, host: str) -> bool:
+        """True when host is the program's domain or a subdomain of it."""
         host = host.lower().split(":")[0]
         return host == self.domain or host.endswith("." + self.domain)
+
+    def owns(self, host: str) -> bool:
+        """True when a link on this host goes to the program: its domain, or its tracking host."""
+        return self.on_domain(host) or (bool(self.tracking_host) and host.lower().split(":")[0] == self.tracking_host)
+
+    def match(self, href: str) -> str:
+        """"owner" when href is the owner's link to the program, "foreign" when it is a link of the
+        same shape that carries someone else's ID, else "" (a plain link to the program, or none).
+
+        Query programs: the value of id_param on the program's hosts. Path programs (no id_param):
+        the owner's when its host is the link's host and its path the link's path (trailing slash and
+        query ignored); someone else's when the path differs but shares the first segment (/ar/...)
+        or, on a tracking host, is any other path but the root."""
+        try:
+            parts = urlsplit((href or "").strip())
+            host = (parts.hostname or "").lower()
+        except ValueError:
+            return ""
+        if self.id_param:
+            value = (parse_qs(parts.query).get(self.id_param) or [""])[0]
+            if not (self.owns(host) and value):
+                return ""
+            return "foreign" if value != self.owner_id else "owner"
+        if not host or host != _host(self.link):
+            return ""
+        path, mine = parts.path.rstrip("/"), self.owner_id
+        if path == mine:
+            return "owner"
+        first = lambda p: p.strip("/").split("/")[0]
+        if path and (first(path) == first(mine) or host == self.tracking_host):
+            return "foreign"
+        return ""
 
     def allowed_on(self, site: str) -> bool:
         """True when the engine may add a link to this program on `site` today."""
@@ -152,24 +193,40 @@ def _host(url: str) -> str:
         return ""
 
 
+def _path(url: str) -> str:
+    """The URL's path without its trailing slash ("" for the root)."""
+    try:
+        return urlsplit(url.strip()).path.rstrip("/")
+    except ValueError:
+        return ""
+
+
 def check_entry(entry, known_sites: set[str] | None = None) -> list[str]:
     """Problems with one programs.yaml entry ([] when it is fit to use)."""
     if not isinstance(entry, dict):
         return ["an entry is not a mapping"]
     name = str(entry.get("name") or "?")
-    problems = [f"{name}: missing {k}" for k in ("name", "domain", "id_param", "link", "brand", "sites")
+    problems = [f"{name}: missing {k}" for k in ("name", "domain", "link", "brand", "sites")
                 if not entry.get(k)]
     if problems:
         return problems
-    domain, link, param = str(entry["domain"]).lower(), str(entry["link"]), str(entry["id_param"])
+    domain, link, param = str(entry["domain"]).lower(), str(entry["link"]), str(entry.get("id_param") or "")
+    tracking = str(entry.get("tracking_host") or "").lower()
     parts = urlsplit(link)
     host = (parts.hostname or "").lower()
     if parts.scheme != "https":
         problems.append(f"{name}: link must be https")
-    if not (host == domain or host.endswith("." + domain)):
+    on_domain = host == domain or host.endswith("." + domain)
+    if tracking and (tracking == domain or tracking.endswith("." + domain)):
+        problems.append(f"{name}: tracking_host {tracking} is on {domain}: leave it out")
+    elif tracking and host != tracking:
+        problems.append(f"{name}: link host {host or '(none)'} is not the tracking_host {tracking}")
+    elif not on_domain and not tracking:
         problems.append(f"{name}: link host {host or '(none)'} is not {domain} or a subdomain of it")
-    if not (parse_qs(parts.query).get(param) or [""])[0]:
+    if param and not (parse_qs(parts.query).get(param) or [""])[0]:
         problems.append(f"{name}: link does not carry the program's ID parameter {param}=")
+    elif not param and not parts.path.strip("/"):
+        problems.append(f"{name}: link has no id_param and no path to identify the owner")
     try:
         brand = re.compile(str(entry["brand"]))
         brand_pattern(str(entry["brand"]))  # also as Program wraps it: a global flag such as (?i) fails only there
@@ -204,16 +261,16 @@ def parse_programs(raw, known_sites: set[str] | None = None) -> list[Program]:
     problems += [f"{d}: domain used twice" for d, c in domains.items() if c > 1]
     if problems:
         raise ProgramError(problems)
-    return [Program(name=str(e["name"]), domain=str(e["domain"]).lower(), id_param=str(e["id_param"]), link=str(e["link"]),
+    return [Program(name=str(e["name"]), domain=str(e["domain"]).lower(), id_param=str(e.get("id_param") or ""), link=str(e["link"]),
                     brand=str(e["brand"]), sites=list(e["sites"]), status=str(e.get("status") or "active"),
-                    checked=str(e.get("checked") or ""))
+                    checked=str(e.get("checked") or ""), tracking_host=str(e.get("tracking_host") or "").lower())
             for e in entries]
 
 
 def load(path: str | Path = PROGRAMS, known_sites: set[str] | None = None, inventory: str | Path | None = None) -> list[Program]:
     """The programs in programs.yaml ([] when the file does not exist), each with the status the
     last link check recorded in the inventory (default: inventory.json beside the file). A program
-    the owner paused in programs.yaml stays paused whatever the check says."""
+    the owner paused or retired in programs.yaml stays so whatever the check says."""
     path = Path(path)
     if not path.exists():
         return []
@@ -229,7 +286,7 @@ def apply_status(programs: list[Program], inventory: dict | None) -> None:
         return
     for program in programs:
         entry = recorded.get(program.name)
-        if program.status == "paused" or not isinstance(entry, dict) or entry.get("status") not in ("active", "dead"):
+        if program.status in OFF or not isinstance(entry, dict) or entry.get("status") not in ("active", "dead"):
             continue
         program.status = entry["status"]
         checked = str(entry.get("checked") or "")
@@ -322,8 +379,8 @@ class Hit:
 
 
 def classify(href: str, programs: list[Program] | None = None) -> Hit | None:
-    """The owner's program (its domain and ID parameter) or the affiliate network an absolute link
-    belongs to; None for any other link. A program link whose ID is not the owner's is still the
+    """The owner's program (its domain and ID parameter, or its link's host and path) or the affiliate
+    network an absolute link belongs to; None for any other link. A program link whose ID is not the owner's is still the
     program's, marked `foreign`. Amazon is handled by ace/page.py, not here."""
     try:
         parts = urlsplit((href or "").strip())
@@ -334,6 +391,11 @@ def classify(href: str, programs: list[Program] | None = None) -> Hit | None:
         return None
     query = parse_qs(parts.query)
     for program in usable_programs() if programs is None else programs:
+        if not program.id_param:  # path-identified (and tracking-host) programs
+            kind = program.match(href)
+            if kind:
+                return Hit("program", program.name, host, {"path": parts.path.rstrip("/")}, foreign=kind == "foreign")
+            continue
         value = (query.get(program.id_param) or [""])[0]
         if program.owns(host) and value:
             return Hit("program", program.name, host, {program.id_param: value}, foreign=value != program.owner_id)
@@ -634,6 +696,8 @@ def _shortcode_spans(html: str) -> _Cuts:
 
 def _foreign(href: str, program: Program) -> bool:
     """True when href is a link to the program carrying someone else's ID."""
+    if not program.id_param:
+        return program.match(href) == "foreign"
     try:
         value = (parse_qs(urlsplit(href.strip()).query).get(program.id_param) or [""])[0]
     except ValueError:
@@ -698,7 +762,8 @@ def render_removed(reports: str | Path = "reports") -> dict[str, list[str]]:
             with log.open(newline="") as f:
                 for r in csv.DictReader(f):
                     status, url = r.get("status") or "", r.get("url") or ""
-                    if status == RENDER_REMOVED or "affiliate" in (r.get("fixes") or "") or status == "no_linkable_mention_in_post_body":
+                    linking = {"affiliate_links", "affiliate_rel"} & set((r.get("fixes") or "").split())  # not affiliate_retired
+                    if status == RENDER_REMOVED or linking or status == "no_linkable_mention_in_post_body":
                         names = (r.get("changes") or "").split("programs: ", 1)
                         latest[url] = (status, [n.strip() for n in names[1].split(",") if n.strip()] if len(names) > 1 else [])
         except (OSError, csv.Error):
@@ -757,6 +822,104 @@ def audit_html(html: str, programs: list[Program] | None, site: str, max_program
     return links, mentions
 
 
+# ---------- retired programs: the owner's own links taken out ----------
+
+RETIRED_AT_RENDER = "retired_link_added_at_render"
+# The owner rolled back the engine's removal of a retired program's links on this page: never again.
+RETIRED_KEPT = "retired_link_kept_after_rollback"
+RETIRED_UNDO_WHY = "retired removal rolled back"
+
+
+def retired(programs: list[Program], site: str) -> list[Program]:
+    """The programs the owner retired (programs.yaml `status: retired`) that may be linked on `site`."""
+    return [p for p in programs if p.status == "retired" and site in p.sites]
+
+
+def _owner_program(href: str, programs: list[Program]) -> Program | None:
+    return next((p for p in programs if p.match(href) == "owner"), None)
+
+
+RETIRED_IN_PLUGIN_BLOCK = "retired_link_in_plugin_block"
+_LINK_ATTRS = ("href", "rel", "target")
+
+
+def _button(tag) -> bool:
+    """The anchor is a core/button block's own link (the block saves an <a class="wp-block-button__link">
+    with or without a url)."""
+    return bool(tag.blocks) and tag.blocks[-1] in ("button", "core/button")
+
+
+def unlink_retired(html: str, programs: list[Program], site: str, skip=(), stats=None) -> tuple[str, list[Program], int]:
+    """Unwrap every <a> of the post body that is the owner's own link (the owner's ID, or a path
+    program's link path) to a program retired on `site`: the start and end tags go, the inner HTML
+    stays exactly as it was. A link carrying someone else's ID and a plain link to the program's site
+    are left alone, and so are programs named in `skip` (the owner rolled their removal back on
+    this page). Returns (html, programs whose links were removed, links removed); the html is
+    returned as it was when there is nothing to remove.
+
+    The block editor's own markup stays valid: a core/button block's link loses only its href (and
+    the rel and target that came with it), since the block always saves an <a>; a link inside a
+    block another plugin owns is left as it is (editing that HTML makes the editor reject the block,
+    or the plugin re-render over it) and counted in stats["retired_left_in_plugin_block"]."""
+    gone = [p for p in retired(programs, site) if p.name not in set(skip or ())]
+    if not gone:
+        return html, [], 0
+    edits, hit, removed = [], [], 0
+    for tag, inner_start, inner_end, close_end in htmlscan.anchors(html):
+        href = tag.attr("href")
+        program = _owner_program(htmllib.unescape(href.value or "") if href is not None else "", gone)
+        if program is None:
+            continue
+        if tag.in_foreign_block:
+            if stats is not None:
+                stats["retired_left_in_plugin_block"] += 1
+            continue
+        if _button(tag):
+            for attr in (a for a in tag.attrs if a.name in _LINK_ATTRS):
+                start = attr.start
+                while start > tag.start and html[start - 1].isspace():
+                    start -= 1
+                edits.append((start, attr.end, ""))
+        else:
+            edits.append((tag.start, close_end, html[inner_start:inner_end]))
+        removed += 1
+        if program not in hit:
+            hit.append(program)
+    out = html
+    for start, end, text in sorted(edits, reverse=True):
+        out = out[:start] + text + out[end:]
+    return out, hit, removed
+
+
+def retired_links(links, programs: list[Program], site: str) -> list[str]:
+    """Names of the retired programs (on `site`) whose owner link is among these hrefs, in order."""
+    gone, names = retired(programs, site), []
+    for href in links:
+        program = _owner_program(htmllib.unescape(str(href or "")), gone)
+        if program is not None and program.name not in names:
+            names.append(program.name)
+    return names
+
+
+def retired_on_page(html: str, programs: list[Program], site: str) -> list[str]:
+    """Names of the retired programs whose owner link a rendered page still carries in its article
+    (site chrome left out, as the audit does)."""
+    return retired_links((href for href, _, in_chrome in _read(html, page=True).anchors if not in_chrome), programs, site)
+
+
+def retired_pages(inventory: dict | None, programs: list[Program]) -> dict[str, list[str]]:
+    """{page url: [retired program names]} for the pages data/affiliates/inventory.json lists with an
+    owner link to a program retired on the page's site."""
+    out: dict[str, list[str]] = {}
+    pages = (inventory or {}).get("pages")
+    for url, links in (pages.items() if isinstance(pages, dict) else ()):
+        hrefs = [l[1] for l in links if isinstance(l, list) and len(l) >= 2] if isinstance(links, list) else []
+        names = retired_links(hrefs, programs, _host(url).removeprefix("www."))
+        if names:
+            out[norm_url(url)] = names
+    return out
+
+
 # ---------- opt-outs: links the engine added that someone took out ----------
 
 _PROGRAMS_NOTE = re.compile(r"programs: ([^|;]+)")
@@ -811,6 +974,28 @@ def _write_skip(path: Path, entries: list[dict]) -> None:
         tmp.unlink(missing_ok=True)
 
 
+def retired_kept(url: str, path: str | Path = SKIP) -> set[str]:
+    """The retired programs whose removal the owner rolled back on this page (skip.json entries
+    `ace rollback` wrote with RETIRED_UNDO_WHY): their links stay."""
+    return {str(e["program"]) for e in load_skip(path)
+            if e.get("why") == RETIRED_UNDO_WHY and norm_url(str(e["url"])) == norm_url(url)}
+
+
+def engine_unlinked(ledger_rows, url: str, runs: set[str] | None = None) -> set[str]:
+    """The retired programs the edit ledger says the engine took the owner's links to out of this
+    page (affiliate_link_removed rows; only in these runs, when given)."""
+    names: set[str] = set()
+    for row in ledger_rows:
+        if row.get("change") != "affiliate_link_removed" or norm_url(row.get("url", "")) != norm_url(url):
+            continue
+        if runs is not None and row.get("run") not in runs:
+            continue
+        note = _PROGRAMS_NOTE.search(row.get("detail") or "")
+        if note:
+            names.update(n.strip() for n in note.group(1).split(",") if n.strip())
+    return names
+
+
 def add_skip(path: str | Path, url: str, programs, why: str, day: str | None = None) -> list[str]:
     """Record that these programs must never be linked again on this page. Returns the names new to the file."""
     path, names = Path(path), [str(getattr(p, "name", p)) for p in programs]
@@ -851,8 +1036,9 @@ def linked_names(html: str, programs: list[Program]) -> set[str]:
 
 def removed_links(ledger_rows, url: str, raw: str, programs: list[Program]) -> list[str]:
     """Programs the engine linked on this page (per the ledger) that the post body no longer links:
-    an editor took the link out, or a rollback restored the body from before it. Opt-outs."""
-    names = engine_linked(ledger_rows, url)
+    an editor took the link out, or a rollback restored the body from before it. Opt-outs. A retired
+    program is not one: the engine took its links out itself, and never links it again anyway."""
+    names = engine_linked(ledger_rows, url) - {p.name for p in programs if p.status == "retired"}
     if not names:
         return []
     return sorted(names - linked_names(raw, programs))
@@ -877,16 +1063,16 @@ BLOCKED = {401, 403, 429}  # a bot wall, not proof the link is dead: the status 
 
 
 def check_links(programs: list[Program], get, tries: int = 2, pause: float = 1.0) -> dict[str, dict]:
-    """{program name: {result, code, final_host, status}} for each program that is not paused.
+    """{program name: {result, code, final_host, status}} for each program that is not paused or retired.
 
-    alive: HTTP 200 after redirects, ending on the program's domain -> status active
+    alive: HTTP 200 after redirects, ending on the program's domain (a tracking host is not enough) -> status active
     dead:  any other answer (an error page, a redirect off the program's domain, no answer) -> dead
     blocked: 401/403/429 (a bot wall) -> status left as it is
     `get(url)` returns a response with .status_code and .url (requests.get with redirects on)."""
     out: dict[str, dict] = {}
     for program in programs:
-        if program.status == "paused":
-            out[program.name] = {"result": "paused", "code": None, "final_host": "", "status": "paused"}
+        if program.status in OFF:
+            out[program.name] = {"result": program.status, "code": None, "final_host": "", "status": program.status}
             continue
         code, final, error = None, "", ""
         for attempt in range(tries):
@@ -901,7 +1087,7 @@ def check_links(programs: list[Program], get, tries: int = 2, pause: float = 1.0
                 time.sleep(pause)
         if code in BLOCKED:
             result, status = "blocked", program.status
-        elif code == 200 and program.owns(final):
+        elif code == 200 and program.on_domain(final):
             result, status = "alive", "active"
         else:
             result, status = "dead", "dead"

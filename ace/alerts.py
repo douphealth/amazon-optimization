@@ -59,7 +59,7 @@ import requests
 
 from . import data, health
 from .config import norm_url
-from .lift import REMOVALS
+from .lift import AMAZON_REMOVALS as REMOVALS
 
 ALERTS = Path("data/alerts.json")
 LABEL = "ace-alert"
@@ -198,7 +198,7 @@ def _int(value) -> int:
 
 def read_removals(path: Path) -> dict[str, list[str]]:
     """{normalized url: [days]} of the ledger rows (data/edits.csv) that took a page's Amazon links down
-    on purpose (lift.REMOVALS: a box removed from the dashboard, a rollback)."""
+    on purpose (lift.AMAZON_REMOVALS: a box removed from the dashboard, a rollback)."""
     out: dict[str, list[str]] = {}
     try:
         with path.open(newline="") as f:

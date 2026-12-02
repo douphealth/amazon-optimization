@@ -12,7 +12,7 @@ import html as htmllib
 import re
 import time
 
-from . import crawl, htmlscan, products, transform
+from . import affiliates, crawl, htmlscan, products, transform
 from .config import Site
 from .page import Page, parse
 
@@ -145,6 +145,21 @@ def affiliate_problems(page: Page, html: str | None, links: list[str]) -> list[s
                 open_button = max(0, open_button - 1)
     problems = ["affiliate_link_not_live"] if any(link not in hrefs for link in links) else []
     return problems + ([NESTED] if nested else [])
+
+
+RETIRED_LIVE = "retired_affiliate_link_still_live"
+
+
+def retired_problems(page: Page, html: str | None, programs: list, site: str) -> list[str]:
+    """[RETIRED_LIVE] when the page visitors get still carries, in its article, an owner link to one
+    of these retired programs whose links the engine just took out of the post (a cache, or a render
+    layer that adds it back: never fought, see ace/fixer.py), else []. Without the HTML, the page's
+    recorded affiliate links are compared."""
+    if not programs:
+        return []
+    if html is None:
+        return [RETIRED_LIVE] if affiliates.retired_links([l.get("href", "") for l in page.affiliate_links], programs, site) else []
+    return [RETIRED_LIVE] if affiliates.retired_on_page(html, programs, site) else []
 
 
 def outcome(result, still_failing) -> list[str] | None:

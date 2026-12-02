@@ -95,14 +95,10 @@
     "affiliatemarketingforsuccess.com",
     "efficientgptprompts.com"
    ],
-   "links": 7,
-   "pages": 4,
-   "sites": [
-    "affiliatemarketingforsuccess.com"
-   ],
-   "ids": {
-    "via=alexios": 7
-   },
+   "links": 0,
+   "pages": 0,
+   "sites": [],
+   "ids": {},
    "missing_sponsored": 0,
    "foreign_id": 0,
    "mention_pages": 0
@@ -280,17 +276,17 @@
     "affiliatemarketingforsuccess.com",
     "efficientgptprompts.com"
    ],
-   "links": 16,
-   "pages": 8,
+   "links": 17,
+   "pages": 9,
    "sites": [
     "affiliatemarketingforsuccess.com"
    ],
    "ids": {
-    "path=/ar/f112d1bf73cd665641057acc448f2e60": 16
+    "path=/ar/f112d1bf73cd665641057acc448f2e60": 17
    },
    "missing_sponsored": 0,
    "foreign_id": 0,
-   "mention_pages": 2
+   "mention_pages": 0
   },
   {
    "name": "Kinsta",
@@ -300,17 +296,17 @@
    "allowed_sites": [
     "affiliatemarketingforsuccess.com"
    ],
-   "links": 3,
-   "pages": 2,
+   "links": 7,
+   "pages": 6,
    "sites": [
     "affiliatemarketingforsuccess.com"
    ],
    "ids": {
-    "kaid=TIPIULOFLGWF": 3
+    "kaid=TIPIULOFLGWF": 7
    },
    "missing_sponsored": 0,
    "foreign_id": 0,
-   "mention_pages": 5
+   "mention_pages": 1
   },
   {
    "name": "QuillBot",
@@ -321,17 +317,17 @@
     "affiliatemarketingforsuccess.com",
     "efficientgptprompts.com"
    ],
-   "links": 7,
-   "pages": 2,
+   "links": 8,
+   "pages": 3,
    "sites": [
     "affiliatemarketingforsuccess.com"
    ],
    "ids": {
-    "path=/qWXYBL": 7
+    "path=/qWXYBL": 8
    },
    "missing_sponsored": 0,
    "foreign_id": 0,
-   "mention_pages": 2
+   "mention_pages": 1
   }
  ],
  "networks": [
@@ -359,8 +355,20 @@
   ],
   "https://affiliatemarketingforsuccess.com/affiliate-marketing/affiliate-marketing-strategies/": [
    [
+    "Kinsta",
+    "https://kinsta.com?kaid=TIPIULOFLGWF",
+    true
+   ],
+   [
     "WPX Hosting",
     "https://wpx.net/?affid=2050",
+    true
+   ]
+  ],
+  "https://affiliatemarketingforsuccess.com/affiliate-marketing/affiliate-marketing-tools/": [
+   [
+    "QuillBot",
+    "https://quillbot.sjv.io/qWXYBL",
     true
    ]
   ],
@@ -456,11 +464,6 @@
     "Frase",
     "https://www.frase.io/?via=alexios70",
     true
-   ],
-   [
-    "MarketMuse",
-    "https://www.marketmuse.com/?via=alexios",
-    true
    ]
   ],
   "https://affiliatemarketingforsuccess.com/affiliate-marketing/how-to-promote-affiliate-products-without-a-website/": [
@@ -555,11 +558,6 @@
     true
    ],
    [
-    "MarketMuse",
-    "https://www.marketmuse.com/?via=alexios",
-    true
-   ],
-   [
     "NeuronWriter",
     "https://app.neuronwriter.com/ar/f112d1bf73cd665641057acc448f2e60",
     true
@@ -577,6 +575,13 @@
     true
    ]
   ],
+  "https://affiliatemarketingforsuccess.com/blogging/monetize-your-blog-proven-strategies/": [
+   [
+    "Kinsta",
+    "https://kinsta.com?kaid=TIPIULOFLGWF",
+    true
+   ]
+  ],
   "https://affiliatemarketingforsuccess.com/blogging/start-affiliate-marketing-blog/": [
    [
     "WordPress.com",
@@ -586,6 +591,11 @@
    [
     "WPX Hosting",
     "https://wpx.net/?affid=2050",
+    true
+   ],
+   [
+    "Kinsta",
+    "https://kinsta.com?kaid=TIPIULOFLGWF",
     true
    ]
   ],
@@ -597,6 +607,11 @@
    ]
   ],
   "https://affiliatemarketingforsuccess.com/how-to-start/how-to-choose-a-web-host/": [
+   [
+    "Kinsta",
+    "https://kinsta.com?kaid=TIPIULOFLGWF",
+    true
+   ],
    [
     "WPX Hosting",
     "https://wpx.net/?affid=2050",
@@ -764,6 +779,11 @@
   ],
   "https://affiliatemarketingforsuccess.com/review/inkforall-review-2024/": [
    [
+    "NeuronWriter",
+    "https://app.neuronwriter.com/ar/f112d1bf73cd665641057acc448f2e60",
+    true
+   ],
+   [
     "Frase",
     "https://www.frase.io/?via=alexios70",
     true
@@ -788,23 +808,8 @@
   ],
   "https://affiliatemarketingforsuccess.com/review/marketmuse-review/": [
    [
-    "MarketMuse",
-    "https://www.marketmuse.com/?via=alexios",
-    true
-   ],
-   [
     "NeuronWriter",
     "https://app.neuronwriter.com/ar/f112d1bf73cd665641057acc448f2e60",
-    true
-   ],
-   [
-    "MarketMuse",
-    "https://www.marketmuse.com/?via=alexios",
-    true
-   ],
-   [
-    "MarketMuse",
-    "https://www.marketmuse.com/?via=alexios",
     true
    ],
    [
@@ -815,11 +820,6 @@
    [
     "Frase",
     "https://www.frase.io/?via=alexios70",
-    true
-   ],
-   [
-    "MarketMuse",
-    "https://www.marketmuse.com/?via=alexios",
     true
    ]
   ],
@@ -920,11 +920,6 @@
    [
     "Frase",
     "https://www.frase.io/?via=alexios70",
-    true
-   ],
-   [
-    "MarketMuse",
-    "https://www.marketmuse.com/?via=alexios",
     true
    ]
   ],
@@ -1116,37 +1111,25 @@
   ]
  },
  "mentions": {
-  "https://affiliatemarketingforsuccess.com/affiliate-marketing/affiliate-marketing-strategies/": [
+  "https://affiliatemarketingforsuccess.com/affiliate-marketing/how-to-make-money-with-affiliate-marketing/": [
    "Kinsta"
-  ],
-  "https://affiliatemarketingforsuccess.com/affiliate-marketing/affiliate-marketing-tools/": [
-   "QuillBot"
   ],
   "https://affiliatemarketingforsuccess.com/ai/claude-ai-for-affiliate-marketers/": [
    "Originality.ai",
    "QuillBot"
-  ],
-  "https://affiliatemarketingforsuccess.com/blogging/monetize-your-blog-proven-strategies/": [
-   "Kinsta"
-  ],
-  "https://affiliatemarketingforsuccess.com/blogging/start-affiliate-marketing-blog/": [
-   "Kinsta"
-  ],
-  "https://affiliatemarketingforsuccess.com/faq/": [
-   "NeuronWriter"
-  ],
-  "https://affiliatemarketingforsuccess.com/how-to-start/how-to-choose-a-web-host/": [
-   "Kinsta"
-  ],
-  "https://affiliatemarketingforsuccess.com/review/inkforall-review-2024/": [
-   "NeuronWriter"
-  ],
-  "https://affiliatemarketingforsuccess.com/seo/": [
-   "Kinsta"
   ]
  },
  "removed_at_render": {
+  "https://affiliatemarketingforsuccess.com/faq/": [
+   "NeuronWriter"
+  ],
   "https://affiliatemarketingforsuccess.com/recommended-tools-for-affiliate-site-builders/": [
+   "NeuronWriter",
+   "QuillBot",
+   "WordPress.com"
+  ],
+  "https://affiliatemarketingforsuccess.com/seo/": [
+   "Kinsta",
    "WordPress.com"
   ]
  },

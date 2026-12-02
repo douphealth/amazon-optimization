@@ -1,17 +1,17 @@
 {
  "command": "fix",
  "run": "2026-12-02",
- "run_id": "46834751513",
+ "run_id": "46903486585",
  "date": "2026-12-02",
- "written": "2026-12-02T07:56:12+00:00",
+ "written": "2026-12-02T14:45:40+00:00",
  "credentials": true,
- "creators_calls": 40,
+ "creators_calls": 39,
  "failures_in_a_row": 0,
  "breaker_tripped": false,
  "commands": {
   "plan-new": {
    "credentials": true,
-   "creators_calls": 11,
+   "creators_calls": 10,
    "failures_in_a_row": 0,
    "breaker_tripped": false
   },

@@ -1,7 +1,7 @@
 {
  "pulled": "2026-12-02",
  "sources": {
-  "gsc": "ok",
+  "gsc": "problems: [gearuptofit.com] Search Console weekly page series failed: HTTPSConnectionPool(host='www.googleapis.com', port=443): Read timed out. (read timeout=120)",
   "bing": "ok",
   "ga4": "ok",
   "inspect": "ok"

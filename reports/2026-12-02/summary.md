@@ -4,7 +4,7 @@
 
 | Site | Pages crawled | Loaded OK | Pages with Amazon links | Amazon links | Typical first-link depth | Pages Google showed | Google clicks | Bing clicks (pages) | In Google's index |
 |---|---|---|---|---|---|---|---|---|---|
-| GearUpToFit | 584 | 583 | 407 | 2996 | 4% | 1 | 2 | 398 | 1 of 561 inspected |
+| GearUpToFit | 585 | 584 | 408 | 2996 | 4% | 1 | 2 | 398 | 1 of 561 inspected |
 | Plantastic Haven | 161 | 161 | 137 | 1346 | 3% | 138 | 152 | 13 | 152 of 161 inspected |
 | Mice Gone Guide | 48 | 48 | 36 | 267 | 2% | 31 | 1 | 241 | 27 of 48 inspected |
 | GearUpToGrow | 111 | 109 | 48 | 301 | 4% | 38 | 6 | 1 | 38 of 109 inspected |
@@ -15,11 +15,11 @@
 | Efficient GPT Prompts | 492 | 492 | 45 | 161 | 6% | 50 | 9 | 35 | 66 of 491 inspected |
 
 ### GearUpToFit (gearuptofit.com)
-- Tracking IDs in use: `papalex-gutf-20` (2931 links), `papalex-20` (73 links)
-- 535 pages: Native Shopping Ads widget with a tracking ID that is not this site's (or none)
+- Tracking IDs in use: `papalex-gutf-20` (2927 links), `papalex-20` (77 links)
+- 533 pages: Native Shopping Ads widget with a tracking ID that is not this site's (or none)
 - 201 pages: has search demand (visits, Amazon clicks or 20+ Bing impressions) but is not in Google's index
 - 176 pages: no Amazon link in the article
-- 38 pages: uses a tracking ID that is not this site's (clicks cannot be attributed to it)
+- 40 pages: uses a tracking ID that is not this site's (clicks cannot be attributed to it)
 - 26 pages: Bing shows it but few people click (title/description)
 - 7 pages: produces Amazon clicks but is set to noindex, so search engines will drop it
 - 5 pages: first Amazon link is 30-50% down
@@ -29,7 +29,7 @@
 - 2 pages: first Amazon link is in the bottom half
 - 2 pages: only Amazon search links, no product links
 - 1 sitemap URLs returned 404
-- OneLink is not set up. No page loads the OneLink script (Amazon's onejs loader with an adInstanceId), so visitors from outside the US land on amazon.com. 535 pages load the Native Shopping Ads widget, which is not OneLink. Join the regional programs (Associates Central > Tools > OneLink), add the script to the render-time snippet and record the ad instance and regional tags under `onelink:` in sites.yaml.
+- OneLink is not set up. No page loads the OneLink script (Amazon's onejs loader with an adInstanceId), so visitors from outside the US land on amazon.com. 533 pages load the Native Shopping Ads widget, which is not OneLink. Join the regional programs (Associates Central > Tools > OneLink), add the script to the render-time snippet and record the ad instance and regional tags under `onelink:` in sites.yaml.
 
 ### Plantastic Haven (plantastichaven.com)
 - Tracking IDs in use: `papalex-ph-20` (1338 links), `papalex-20` (8 links)
@@ -61,7 +61,7 @@
 ### Affiliate Marketing for Success (affiliatemarketingforsuccess.com)
 - Tracking IDs in use: `papalex-amfs-20` (9 links)
 - 117 pages: no Amazon link in the article
-- 10 pages: names one of the owner's affiliate programs without linking it
+- 5 pages: names one of the owner's affiliate programs without linking it
 - 4 pages: has search demand (visits, Amazon clicks or 20+ Bing impressions) but is not in Google's index
 - 2 pages: no meta description
 - OneLink is not set up. No page loads the OneLink script (Amazon's onejs loader with an adInstanceId), so visitors from outside the US land on amazon.com. Join the regional programs (Associates Central > Tools > OneLink), add the script to the render-time snippet and record the ad instance and regional tags under `onelink:` in sites.yaml.
@@ -110,12 +110,14 @@
 | Site | Check | Before | Now | Change |
 |---|---|---|---|---|
 | gearuptofit.com | first Amazon link is in the bottom half | 4 | 2 | -2 |
-| affiliatemarketingforsuccess.com | shares half or more of its text with another page on the site | 10 | 11 | +1 |
+| gearuptofit.com | uses a tracking ID that is not this site's (clicks cannot be attributed to it) | 38 | 40 | +2 |
+| gearuptofit.com | shares half or more of its text with another page on the site | 34 | 37 | +3 |
+| affiliatemarketingforsuccess.com | shares half or more of its text with another page on the site | 10 | 12 | +2 |
 | mysticaldigits.com | no Amazon link in the article | 77 | 72 | -5 |
 
 **Pages that had Amazon links before and have none now:**
 
-- https://gearuptofit.com/running/heart-rate-training-for-runners/
+- https://gearuptofit.com/running/vo2-max-calculator/
 
 ## Pages that produce Amazon clicks (Google Analytics, all traffic sources)
 
@@ -235,10 +237,10 @@ Google tends to stop indexing sites where many pages are thin or near-copies of 
 
 | Site | Sitemap | Pages | Thin | Near-duplicates | Largest duplicate group | Duplicate titles | Redirect / noindex / other canonical | Pages Google showed |
 |---|---|---|---|---|---|---|---|---|
-| GearUpToFit | `sitemap-posts.xml` | 501 | 2 | 8 | 5 | 0 | 0 | 0 |
+| GearUpToFit | `sitemap-posts.xml` | 501 | 2 | 8 | 4 | 0 | 0 | 0 |
 | GearUpToFit | `sitemap-pages.xml` | 26 | 8 | 0 |  | 0 | 0 | 0 |
 | GearUpToFit | `sitemap-lovable.xml` | 3 | 0 | 0 |  | 1 | 0 | 1 |
-| GearUpToFit | `(not in a sitemap; seen in analytics)` | 53 | 0 | 26 | 25 | 1 | 51 | 0 |
+| GearUpToFit | `(not in a sitemap; seen in analytics)` | 54 | 0 | 29 | 27 | 2 | 52 | 0 |
 | Plantastic Haven | `post-sitemap.xml` | 134 | 0 | 0 |  | 0 | 0 | 116 |
 | Plantastic Haven | `page-sitemap.xml` | 27 | 5 | 0 |  | 0 | 0 | 22 |
 | Mice Gone Guide | `sitemap-home.xml` | 1 | 0 | 0 |  | 0 | 0 | 1 |
@@ -247,7 +249,7 @@ Google tends to stop indexing sites where many pages are thin or near-copies of 
 | Mice Gone Guide | `(not in a sitemap; seen in analytics)` | 2 | 0 | 1 | 2 | 1 | 3 | 0 |
 | GearUpToGrow | `post-sitemap.xml` | 85 | 0 | 4 | 4 | 0 | 0 | 16 |
 | GearUpToGrow | `page-sitemap.xml` | 24 | 5 | 0 |  | 0 | 0 | 22 |
-| Affiliate Marketing for Success | `post-sitemap.xml` | 102 | 0 | 11 | 5 | 0 | 0 | 0 |
+| Affiliate Marketing for Success | `post-sitemap.xml` | 102 | 0 | 12 | 6 | 0 | 0 | 0 |
 | Affiliate Marketing for Success | `page-sitemap.xml` | 18 | 0 | 0 |  | 0 | 0 | 1 |
 | FrenchyFab | `post-sitemap.xml` | 146 | 0 | 0 |  | 0 | 0 | 21 |
 | FrenchyFab | `page-sitemap.xml` | 15 | 1 | 0 |  | 0 | 0 | 11 |

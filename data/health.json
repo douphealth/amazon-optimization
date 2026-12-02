@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-02T07:56:19+00:00",
+ "generated": "2026-12-02T14:45:45+00:00",
  "run": {
   "workflow": "Weekly commission audit",
   "event": "workflow_dispatch",
@@ -7,7 +7,7 @@
    "audit": "ran",
    "shortlinks": "ran",
    "affiliates": "ran",
-   "pull": "ran",
+   "pull": "failed: the step failed",
    "rank": "ran",
    "plan": "ran",
    "fix": "ran",
@@ -16,6 +16,8 @@
  },
  "did_work": true,
  "breaker_tripped": false,
- "stale_sources": [],
- "creators_calls": 40
+ "stale_sources": [
+  "gsc"
+ ],
+ "creators_calls": 39
 }

@@ -11,11 +11,11 @@
    "reasons": []
   }
  },
- "gearuptofit.com/fitness-and-health-calculators/weight-loss-calculation-tool": {
-  "url": "https://gearuptofit.com/fitness-and-health-calculators/weight-loss-calculation-tool/",
+ "gearuptofit.com/compare/adidas-boston-13-vs-adidas-adios-pro-4": {
+  "url": "https://gearuptofit.com/compare/adidas-boston-13-vs-adidas-adios-pro-4/",
   "box": false,
   "topic": "",
-  "why": "auto: calculator page",
+  "why": "not WordPress: the engine does not edit this section",
   "picks": [],
   "source": "auto",
   "critic": {
@@ -23,11 +23,11 @@
    "reasons": []
   }
  },
- "gearuptofit.com/fitness/cardio-vs-strength-training": {
-  "url": "https://gearuptofit.com/fitness/cardio-vs-strength-training/",
+ "gearuptofit.com/fitness-and-health-calculators/weight-loss-calculation-tool": {
+  "url": "https://gearuptofit.com/fitness-and-health-calculators/weight-loss-calculation-tool/",
   "box": false,
   "topic": "",
-  "why": "auto: the title, links and searches name no product",
+  "why": "auto: calculator page",
   "picks": [],
   "source": "auto",
   "critic": {
@@ -324,35 +324,20 @@
    "reasons": []
   }
  },
- "gearuptofit.com/review/hoka-skyward-x-2": {
-  "url": "https://gearuptofit.com/review/hoka-skyward-x-2/",
-  "box": true,
-  "topic": "hoka skyward x 2",
-  "why": "auto: from title",
-  "picks": [
-   {
-    "keywords": "HOKA Skyward X 2",
-    "index": "All",
-    "must": [
-     "hoka",
-     "skyward x 2"
-    ],
-    "avoid": [
-     "compatible",
-     "replacement",
-     "protector"
-    ],
-    "role": ""
-   }
-  ],
+ "gearuptofit.com/shoe-finder/shoes/brooks-cascadia-20": {
+  "url": "https://gearuptofit.com/shoe-finder/shoes/brooks-cascadia-20/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
   "source": "auto",
   "critic": {
    "passed": true,
    "reasons": []
   }
  },
- "gearuptofit.com/shoe-finder/shoes/brooks-cascadia-20": {
-  "url": "https://gearuptofit.com/shoe-finder/shoes/brooks-cascadia-20/",
+ "gearuptofit.com/watch-match/compare/amazfit-active-max-vs-amazfit-balance-2": {
+  "url": "https://gearuptofit.com/watch-match/compare/amazfit-active-max-vs-amazfit-balance-2/",
   "box": false,
   "topic": "",
   "why": "not WordPress: the engine does not edit this section",
@@ -449,6 +434,18 @@
  },
  "gearuptofit.com/watch-match/compare/garmin-lily-2-active-vs-garmin-venu-sq-2": {
   "url": "https://gearuptofit.com/watch-match/compare/garmin-lily-2-active-vs-garmin-venu-sq-2/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/watch-match/compare/garmin-lily-2-active-vs-garmin-vivoactive-5": {
+  "url": "https://gearuptofit.com/watch-match/compare/garmin-lily-2-active-vs-garmin-vivoactive-5/",
   "box": false,
   "topic": "",
   "why": "not WordPress: the engine does not edit this section",

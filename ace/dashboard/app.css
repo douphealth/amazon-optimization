@@ -518,3 +518,11 @@ table.q td:first-child{overflow-wrap:anywhere}
 .queue-filters{margin-bottom:16px;flex-wrap:wrap}
 .pager a[aria-disabled="true"]{pointer-events:none;opacity:.5}
 @media(max-width:600px){.queue-metrics{grid-template-columns:1fr;gap:8px}.queue-metrics>div{padding:10px 12px}.queue-filters>input,.queue-filters>select{width:100%;min-width:0;flex:1 1 100%}.queue-filters>.btn{flex:1 1 auto;justify-content:center;min-height:44px}.pager .btn{min-height:44px}}
+
+/* Monetization intelligence: responsive, native dashboard tokens. */
+.money-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:16px}
+.money-score{display:flex;align-items:baseline;gap:8px;margin:10px 0}.money-score strong{font-size:clamp(38px,6vw,64px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}.money-score span{color:var(--ink-2)}
+.money-pillar{display:grid;gap:5px;margin-bottom:13px}.money-pillar>div:first-child{display:flex;justify-content:space-between;gap:10px}.money-bar{height:8px;background:var(--surface-3);border-radius:8px;overflow:hidden}.money-bar i{display:block;height:100%;background:var(--data-1);border-radius:8px}
+.money-levers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,152px),1fr));gap:10px;margin-bottom:12px}.money-lever{display:flex;flex-direction:column;gap:5px;padding:14px;border:1px solid var(--line);border-radius:12px;color:var(--ink);min-width:0}.money-lever.selected{border-color:var(--accent);background:var(--accent-soft)}.money-lever strong{font-size:26px;font-variant-numeric:tabular-nums}.money-lever small{color:var(--ink-2)}
+.money-inputs,.money-diagnosis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}.money-inputs label,.money-diagnosis>div{display:grid;gap:5px}.money-inputs input{width:100%;min-width:0;min-height:44px;padding:9px;border:1px solid var(--line-2);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit}.money-diagnosis>div{padding:10px;border:1px solid var(--line);border-radius:9px}.money-diagnosis b{font-size:20px}.money-estimate{display:block;padding:12px;background:var(--surface-2);border-radius:10px;font-weight:600;margin:12px 0}
+@media(max-width:700px){.money-hero{grid-template-columns:1fr}.money-inputs{grid-template-columns:1fr}.money-lever{min-height:90px}}

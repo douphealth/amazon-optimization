@@ -29,7 +29,7 @@ const { chromium } = require('playwright');
   const step = async (name, fn) => { try { await fn(); } catch (e) { fail(`${name}: ${e.message.split('\n')[0]}`); } };
 
   if ((await visit('')) !== 'Today') fail('the home view is not Today');
-  for (const hash of ['#/overview', '#/queue', '#/findings', '#/pages', '#/activity', '#/notes', '#/controls']) await visit(hash);
+  for (const hash of ['#/overview', '#/money', '#/queue', '#/findings', '#/pages', '#/activity', '#/notes', '#/controls']) await visit(hash);
   const domains = await p.evaluate(() => fetch('data.json').then(r => r.json()).then(d => (d.sites || []).map(s => s.domain))).catch(() => []);
   if (domains.length) await visit('#/site/' + domains[0]);
   else fail('data.json lists no site');
@@ -63,11 +63,26 @@ const { chromium } = require('playwright');
     if (domains.length) {
       await p.selectOption('#queue-filters select[name=site]', domains[0]);
       await p.click('#queue-filters button[type=submit]');
-      await p.waitForFunction(d => new URLSearchParams(location.hash.split('?')[1]).get('site') === d, domains[0]);
+      await p.waitForFunction(d => document.querySelector('#queue-filters')?.dataset.renderSite === d, domains[0]);
       await p.waitForSelector('#queue-filters select[name=site]');
       const urls = await p.locator('tr.row[data-open]').evaluateAll(rows => rows.map(row => row.dataset.open));
-      if (urls.some(u => new URL(u).hostname.replace(/^www\./,'') !== domains[0].replace(/^www\./,''))) fail('queue: site filter returned wrong host');
+      const valid = await p.evaluate(async d => { const x = await fetch('data.json').then(r => r.json()); const si = x.sites.findIndex(s => s.domain === d); return x.pages.filter(row => row[x.cols.indexOf('site')] === si).map(row => row[x.cols.indexOf('url')]); }, domains[0]);
+      if (urls.some(u => !valid.includes(u))) fail('queue: site filter returned wrong site');
     }
+  });
+
+  await step('monetization scenario', async () => {
+    await visit('#/money');
+    if (!await p.$('#money-scenario')) return; // older snapshot
+    await p.fill('#money-scenario input[name=amazonRate]', '12');
+    const out = await p.textContent('#money-estimate');
+    if (!out.includes('illustrative upside')) fail('money: calculator did not update');
+    await p.fill('#money-scenario input[name=otherRate]', '100');
+    if (!(await p.textContent('#money-estimate')).includes('valid assumptions')) fail('money: invalid combined rates accepted');
+    await p.fill('#money-scenario input[name=otherRate]', '2');
+    await p.setViewportSize({ width: 390, height: 844 });
+    if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 2)) fail('money: mobile viewport overflows');
+    await p.setViewportSize({ width: 1280, height: 720 });
   });
 
   await step('queue tick', async () => {

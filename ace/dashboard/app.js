@@ -64,6 +64,7 @@ const ICON = {
   info: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6m0-9.5v.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
 };
 const LINE = {
+  money: '<circle cx="12" cy="12" r="9"/><path d="M12 6v12m3-9H10a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H9"/>',
   overview: '<path d="M4 13h6V4H4zm10 7h6v-9h-6zM4 20h6v-4H4zM14 4v4h6V4z"/>',
   queue: '<path d="M4 6h16M4 12h10M4 18h6"/><path d="m16 16 2.5 2.5L22 14"/>',
   findings: '<path d="M5 21V4h11l-1.5 4L16 12H5"/>',
@@ -114,7 +115,7 @@ const DEFAULTS = {
   generated: "", previous: null, repository: "", repository_public: null, auto_fix: [], box_min_clicks: 1, schedule: "",
   history: [], trend: {}, coverage_advice: {}, last_run: null, pull_status: null, drafts: {}, boxes: {},
   product_boxes: {}, box_plan: {}, box_blocked: {}, sites: [], cols: [], pages: [], issues: {}, attention: [], fixes: [], submissions: [], notes: [],
-  alerts: null, health: null, lift: null, edits: [], removed_boxes: {}, action_packs: [], last_refresh: null, affiliates: null,
+  alerts: null, health: null, lift: null, edits: [], removed_boxes: {}, action_packs: [], last_refresh: null, affiliates: null, intelligence: null,
 };
 const SITE_DEFAULTS = {
   domain: "", name: "", pages: 0, ok: 0, with_links: 0, links: 0, early: 0, late: 0, to_fix: 0, ga_clicks: 0, issues: {},
@@ -247,8 +248,8 @@ function parse() {
   try { arg = decodeURIComponent(rest.join("/")); } catch { /* malformed URL: show the default view */ }
   return { name, arg, q: Object.fromEntries(new URLSearchParams(query)) };
 }
-const VIEWS = { today, overview, site, pages, queue, findings, activity, notes, controls };
-const NAV = [["today", "Today"], ["overview", "Overview"], ["queue", "Work queue"], ["findings", "Findings"], ["pages", "Pages"], ["activity", "Activity"], ["notes", "Notes"], ["controls", "Controls"]];
+const VIEWS = { today, money, overview, site, pages, queue, findings, activity, notes, controls };
+const NAV = [["today", "Today"], ["money", "Monetization"], ["overview", "Overview"], ["queue", "Work queue"], ["findings", "Findings"], ["pages", "Pages"], ["activity", "Activity"], ["notes", "Notes"], ["controls", "Controls"]];
 
 function nav(route) {
   const count = { queue: QUEUE.filter(p => !handled(p)).length, findings: Object.keys(D.issues).filter(c => issue(c).to_fix && total(c)).length, pages: P.length, activity: D.edits.length || D.fixes.length };
@@ -1265,6 +1266,7 @@ function openPageNow(url) {
         ${stat("Google clicks", num(p.gclicks))}${stat("Google impressions", num(p.gimpr))}${stat("Google position", p.gpos ?? "–")}
         ${stat("Bing clicks", num(p.bclicks))}${stat("Bing impressions", num(p.bimpr))}${stat("Bing position", p.bpos ?? "–")}
         ${stat("Amazon links", num(p.links))}${stat("First link at", pct(p.depth))}${stat("Words", num(p.words))}</dl>
+      ${safe(() => pageDiagnosis(p))}
       <section><h3>Google index</h3>${indexDetail(p)}</section>
       <section><h3>Findings</h3>${findings}</section>
       <section><h3>Search queries</h3><div id="dr-queries"><p class="muted small">Loading…</p></div></section>
@@ -1390,6 +1392,59 @@ function exportCsv(rows) {
   toast(`${plural(rows.length, "page")} exported`);
 }
 
+/* ---------- Monetization intelligence ---------- */
+const MONEY_PILLARS = [["tracking","Tracking integrity"],["placement","Early link placement"],["ctr","Search CTR attainment"],["indexation","Google index capture"],["commercial","Commercial link coverage"]];
+const MONEY_LEVERS = [["tracking","Tracking integrity","pages","Recorded demand"],["ctr","SERP CTR recovery","pages","Modeled additional clicks"],["indexation","Indexation recovery","pages","Observed Bing clicks"],["outbound","Outbound tracking and CTA review","pages","Organic landing sessions"],["commercial","Commercial link review","pages","Recorded demand"]];
+function money(route) {
+  const i = D.intelligence;
+  if (!i || !i.portfolio || !i.leaders) return head("Monetization", "Evidence-based opportunities from the current audit.") + card("Not available", "<p>Rebuild the dashboard from the latest audit to compute monetization intelligence.</p>");
+  const p = i.portfolio, kind = MONEY_LEVERS.some(l => l[0] === route.q.kind) ? route.q.kind : "tracking";
+  const lever = MONEY_LEVERS.find(l => l[0] === kind);
+  const bars = MONEY_PILLARS.map(([key,label]) => {
+    const v = p.pillars[key] || {}, known = Number.isFinite(v.score);
+    return `<div class="money-pillar"><div><span>${label}</span><b>${known ? num(v.score)+"%" : "Not measured"}</b></div><div class="money-bar" role="img" aria-label="${label}: ${known ? v.score+" percent" : "not measured"}"><i style="width:${known ? Math.max(0,Math.min(100,v.score)) : 0}%"></i></div><small class="muted">Basis: ${num(v.basis)} ${key === "ctr" ? "modeled clicks" : "pages"}</small></div>`;
+  }).join("");
+  const levers = MONEY_LEVERS.map(([key,label,unit]) => `<a class="money-lever${key === kind ? " selected" : ""}" href="#/money?kind=${key}"${key === kind ? ' aria-current="true"' : ""}><span>${label}</span><strong>${num(p.counts[key])}</strong><small>${unit}${key === "tracking" ? " · verify ownership" : key === "ctr" ? " · estimate only" : ""}</small></a>`).join("");
+  const sites = [...i.sites].sort((a,b) => (a.score ?? 101) - (b.score ?? 101));
+  const siteRows = sites.map(s => `<tr><td><a href="#/site/${encodeURIComponent(s.domain)}">${esc(siteName(s.domain))}</a></td><td class="n">${num(s.score)}</td><td class="n">${s.measured_pillars}/5</td><td class="n">${num(s.counts.tracking)}</td><td class="n">${num(s.ctr_clicks)}</td><td class="n">${num(s.counts.indexation)}</td><td class="n">${num(s.counts.commercial)}</td></tr>`).join("");
+  const leaders = (i.leaders[kind] || []).map(a => `<tr class="row" data-open="${esc(a.url)}" tabindex="0"><td><a href="#" data-open="${esc(a.url)}">${esc(BY.get(a.url)?.path || a.url)}</a><span class="sub">${esc(a.site)}</span></td><td class="n">${num(a.value)}</td><td>${esc(a.detail)}${a.codes ? `<span class="sub">${esc(a.codes.join(", "))}</span>` : ""}${a.sources ? `<span class="sub">${a.sources.map(s => esc(s.source)+": "+num(s.impressions)+" impr. · pos "+num(s.position)+" · +"+num(s.missed)+" modeled clicks").join(" | ")}</span>` : ""}</td></tr>`).join("");
+  const form = `<form class="money-inputs" id="money-scenario"><label>Amazon click rate (%)<input name="amazonRate" type="number" min="0" max="100" step="0.1" required></label><label>Amazon EPC (USD)<input name="amazonEpc" type="number" min="0" max="1000" step="0.01" required></label><label>Other affiliate click rate (%)<input name="otherRate" type="number" min="0" max="100" step="0.1" required></label><label>Other affiliate EPC (USD)<input name="otherEpc" type="number" min="0" max="1000" step="0.01" required></label></form><output id="money-estimate" aria-live="polite" class="money-estimate">Enter assumptions</output><p class="muted small">Illustrative 28-day scenario using modeled extra search clicks, assuming each extra click becomes a visit. Rates are mutually exclusive; not a revenue forecast or measured EPC. No indexation or CTA uplift added, to avoid double counting.</p>`;
+  return head("Monetization", "Find commercial opportunities, prioritize evidence and verify outcomes.") +
+    `<div class="stack"><div class="money-hero">${card("Portfolio readiness", `<div class="money-score"><strong>${num(p.score)}</strong><span>/100</span></div><p class="muted">${p.measured_pillars} of 5 pillars measured · ${num(p.loaded)} loaded pages</p><p class="muted small">${esc(i.method)}</p>`)}${card("Measured pillars", bars)}</div>
+    ${card("Revenue levers", `<div class="money-levers">${levers}</div><p class="muted small">${num(p.widget_pages)} native widget-tag findings; investigate shared source once per site. ${num(i.programs.active)} active listed affiliate programs; recurring terms and earnings not inferred.</p>`)}
+    ${card("Site scorecard", `<div class="scroll"><table><thead><tr><th>Site</th><th class="n">Score</th><th class="n">Pillars</th><th class="n">Tracking</th><th class="n">CTR upside*</th><th class="n">Indexation</th><th class="n">Commercial</th></tr></thead><tbody>${siteRows}</tbody></table></div><p class="small muted">* Modeled clicks, not guaranteed traffic. Compare scores only when measurement coverage is comparable.</p>`)}
+    ${card(lever[1], `<div class="scroll"><table><thead><tr><th>Page</th><th class="n">${lever[3]}</th><th>Next action</th></tr></thead><tbody>${leaders || '<tr><td colspan="3">No eligible candidates in this report.</td></tr>'}</tbody></table></div>`, "Top 25, current report")}
+    ${card("Scenario calculator", `<p>Modeled CTR opportunity: <b>${num(p.ctr_clicks)}</b> extra search clicks in 28 days.</p>${form}`)}</div>`;
+}
+money.after = () => {
+  const f = $("#money-scenario");
+  if (!f) return;
+  const defaults = {amazonRate: 8, amazonEpc: 0.15, otherRate: 2, otherEpc: 0.5};
+  const saved = store.get("ace-money-scenario", defaults);
+  for (const k of Object.keys(defaults)) f.elements[k].value = saved[k] ?? defaults[k];
+  const update = () => {
+    const v = Object.fromEntries(Object.keys(defaults).map(k => [k, f.elements[k].valueAsNumber]));
+    const out = $("#money-estimate");
+    if (!f.checkValidity() || Object.values(v).some(n => !Number.isFinite(n)) || v.amazonRate + v.otherRate > 100) {
+      out.textContent = "Enter valid assumptions with combined click rates at most 100%.";
+      return;
+    }
+    store.set("ace-money-scenario", v);
+    const extra = D.intelligence.portfolio.ctr_clicks;
+    const amazon = extra * v.amazonRate/100 * v.amazonEpc, other = extra * v.otherRate/100 * v.otherEpc;
+    const usd = n => n.toLocaleString("en-US", {style:"currency",currency:"USD"});
+    out.textContent = usd(amazon + other) + " illustrative upside / 28 days · Amazon " + usd(amazon) + " · Other " + usd(other);
+  };
+  f.addEventListener("input", update);
+  update();
+};
+function pageDiagnosis(p) {
+  const stats = [["Google impressions",p.gimpr],["Google clicks",p.gclicks],["Bing impressions",p.bimpr],["Bing clicks",p.bclicks],["Organic landing sessions",p.sessions],["Amazon click events",p.aclicks]];
+  const lines = [p.url, "Audit report: "+D.generated, ...stats.map(([label,value]) => label+": "+(value == null ? "Not measured or not reported" : num(value))), "Findings:", ...p.codes.map(c => "- "+issue(c).label+": "+issue(c).action), "Verify live page, query intent and event tracking; back up, make a targeted change, then measure comparable windows."];
+  const rate = (c,i) => c != null && i > 0 ? pct(c/i) : "Not measured";
+  return `<section><h3>Commercial diagnosis</h3><div class="money-diagnosis">${stats.map(([label,v]) => `<div><small>${label}</small><b>${num(v)}</b></div>`).join("")}</div><p class="muted small">Google CTR: ${rate(p.gclicks,p.gimpr)} · Bing CTR: ${rate(p.bclicks,p.bimpr)}. Organic landing sessions and Amazon click events have different attribution scopes, so they are not a conversion funnel.</p><button class="btn" type="button" data-copy="${esc(lines.join("\n"))}">${icon("copy")}Copy action brief</button></section>`;
+}
+
 /* ---------- Work queue ---------- */
 const QUEUE_REASONS = [["regression", "Post-edit regression"], ["indexing", "Indexation / crawl"], ["tracking", "Tracking / compliance"], ["placement", "Affiliate placement"], ["other", "Other opportunities"]];
 function queueReason(p) {
@@ -1429,7 +1484,7 @@ function queue(route) {
       <div class="progress" role="img" aria-label="${done} of ${QUEUE.length} pages handled"><i style="width:${QUEUE.length ? done/QUEUE.length*100 : 0}%"></i></div>
       <div class="queue-metrics"><div><span class="muted small">Matching opportunities</span><strong>${num(scope.length)}</strong></div><div><span class="muted small">Recorded search clicks · report window</span><strong>${search}</strong><span class="muted small">${num(measured.length)} of ${num(scope.length)} pages measured</span></div><div><span class="muted small">Post-edit regressions</span><strong>${num(scope.filter(p=>REGRESS.has(p.url)).length)}</strong></div></div>
       </div></section><section class="card"><div class="bd flush">
-      <form class="filters queue-filters" id="queue-filters"><input type="search" name="q" placeholder="Search URLs" aria-label="Search queue URLs" value="${esc(q.q||"")}"><select name="site" aria-label="Filter queue by site"><option value="">All sites</option>${options(D.sites.map(s=>[s.domain,s.name]),q.site)}</select><select name="reason" aria-label="Filter queue by reason"><option value="">All reasons</option>${options(QUEUE_REASONS,q.reason)}</select><button class="btn" type="submit">Apply filters</button><a class="btn" href="${esc(queueHref({show}))}">Reset</a></form>
+      <form class="filters queue-filters" id="queue-filters" data-render-site="${esc(q.site || "")}"><input type="search" name="q" placeholder="Search URLs" aria-label="Search queue URLs" value="${esc(q.q||"")}"><select name="site" aria-label="Filter queue by site"><option value="">All sites</option>${options(D.sites.map(s=>[s.domain,s.name]),q.site)}</select><select name="reason" aria-label="Filter queue by reason"><option value="">All reasons</option>${options(QUEUE_REASONS,q.reason)}</select><button class="btn" type="submit">Apply filters</button><a class="btn" href="${esc(queueHref({show}))}">Reset</a></form>
       ${body}<div class="pager" aria-label="Queue pagination"><span>${num(scope.length ? (current-1)*PER+1 : 0)}–${num(Math.min(current*PER,scope.length))} of ${num(scope.length)}</span><button class="btn sm" type="button" id="queue-export"${scope.length?"":" disabled"}>${icon("down")}Export matching</button><span class="grow"></span><a class="btn sm" href="${esc(queueHref({...q,show,p:Math.max(1,current-1)}))}"${current<=1?` aria-disabled="true" tabindex="-1"`:""}>Previous</a><span>Page ${current} of ${pages}</span><a class="btn sm" href="${esc(queueHref({...q,show,p:Math.min(pages,current+1)}))}"${current>=pages?` aria-disabled="true" tabindex="-1"`:""}>Next</a></div>
       <p class="small muted" style="margin-top:12px">Priority is a heuristic, not projected earnings. Clicks are observed in the available report windows; missing data is not zero. Manual completion expires with a new report or a new regression.</p></div></section></div>`;
 }

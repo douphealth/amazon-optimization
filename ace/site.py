@@ -23,7 +23,7 @@ from urllib.parse import urlsplit
 
 from .fixer import CLEARS
 from .config import norm_url
-from . import dashdata
+from . import dashdata, intelligence
 from .dashdata import DataError, validate  # noqa: F401  (site.validate is the build's data check)
 from .report import INDEXATION, ISSUE_TEXT
 
@@ -821,6 +821,7 @@ def build_data(cfg=None, reports: Path = Path("reports"), docs: Path = Path("doc
     codes = sorted({c for r in rows for c in (r.get("issues") or "").split()} | set(ISSUE_TEXT))
     auto_fix = list(getattr(cfg, "auto_fix", []) or [])
     known = {r["url"] for r in rows}
+    affiliates = dashdata.load_affiliates()
     return {
         "generated": report.name, "previous": previous.name if previous else None,
         "repository": repository_slug(cfg),
@@ -848,7 +849,7 @@ def build_data(cfg=None, reports: Path = Path("reports"), docs: Path = Path("doc
         # Optional signals: absent files give these empty values, and the dashboard shows nothing extra.
         "alerts": dashdata.load_alerts(), "health": dashdata.load_health(), "lift": dashdata.load_lift(),
         "edits": edits, "removed_boxes": dashdata.removed_boxes(), "action_packs": dashdata.action_packs(),
-        "affiliates": dashdata.load_affiliates(),
+        "affiliates": affiliates, "intelligence": intelligence.build(rows, sites, affiliates),
     }
 
 

@@ -331,12 +331,6 @@
    "run": "2026-11-30"
   },
   {
-   "url": "https://affiliatemarketingforsuccess.com/how-to-start/how-to-choose-a-web-host/",
-   "expect": "affid=2050",
-   "saved": "2026-11-30T23:06:30Z",
-   "run": "affiliates-2026-11-30"
-  },
-  {
    "url": "https://affiliatemarketingforsuccess.com/affiliate-marketing/best-ai-writing-tools-affiliate-marketers/",
    "expect": "via=alexios70",
    "saved": "2026-11-30T23:06:32Z",
@@ -351,12 +345,6 @@
   {
    "url": "https://affiliatemarketingforsuccess.com/affiliate-marketing/how-many-affiliate-programs-should-i-join-guide/",
    "expect": "fpr=alexios81",
-   "saved": "2026-11-30T23:06:34Z",
-   "run": "affiliates-2026-11-30"
-  },
-  {
-   "url": "https://affiliatemarketingforsuccess.com/review/inkforall-review-2024/",
-   "expect": "via=alexios70",
    "saved": "2026-11-30T23:06:34Z",
    "run": "affiliates-2026-11-30"
   },
@@ -394,12 +382,6 @@
    "url": "https://affiliatemarketingforsuccess.com/affiliate-marketing/how-to-do-affiliate-marketing-on-shopify/",
    "expect": "via=alexios",
    "saved": "2026-11-30T23:06:40Z",
-   "run": "affiliates-2026-11-30"
-  },
-  {
-   "url": "https://affiliatemarketingforsuccess.com/affiliate-marketing/how-to-make-money-with-affiliate-marketing/",
-   "expect": "affid=2050",
-   "saved": "2026-11-30T23:06:41Z",
    "run": "affiliates-2026-11-30"
   },
   {
@@ -719,6 +701,66 @@
    "expect": "data-asins=\"B0DPQKPRND,B00GS8W3T4,B01MZ19B3O\"",
    "saved": "2026-12-02T04:53:43Z",
    "run": "refresh-2026-12-02-46812691424"
+  },
+  {
+   "url": "https://affiliatemarketingforsuccess.com/ai/surfer-seo-alternatives/",
+   "expect": "!www.marketmuse.com/?via=alexios\"",
+   "saved": "2026-12-02T07:56:13Z",
+   "run": "2026-12-02-46834751513"
+  },
+  {
+   "url": "https://affiliatemarketingforsuccess.com/affiliate-marketing/affiliate-marketing-tools/",
+   "expect": "quillbot.sjv.io/qWXYBL\"",
+   "saved": "2026-12-02T07:56:13Z",
+   "run": "2026-12-02-46834751513"
+  },
+  {
+   "url": "https://affiliatemarketingforsuccess.com/review/scalenut-review/",
+   "expect": "!www.marketmuse.com/?via=alexios\"",
+   "saved": "2026-12-02T07:56:13Z",
+   "run": "2026-12-02-46834751513"
+  },
+  {
+   "url": "https://affiliatemarketingforsuccess.com/review/marketmuse-review/",
+   "expect": "!www.marketmuse.com/?via=alexios\"",
+   "saved": "2026-12-02T07:56:13Z",
+   "run": "2026-12-02-46834751513"
+  },
+  {
+   "url": "https://affiliatemarketingforsuccess.com/blogging/start-affiliate-marketing-blog/",
+   "expect": "kaid=TIPIULOFLGWF\"",
+   "saved": "2026-12-02T07:56:13Z",
+   "run": "2026-12-02-46834751513"
+  },
+  {
+   "url": "https://affiliatemarketingforsuccess.com/blogging/monetize-your-blog-proven-strategies/",
+   "expect": "kaid=TIPIULOFLGWF\"",
+   "saved": "2026-12-02T07:56:13Z",
+   "run": "2026-12-02-46834751513"
+  },
+  {
+   "url": "https://affiliatemarketingforsuccess.com/how-to-start/how-to-choose-a-web-host/",
+   "expect": "kaid=TIPIULOFLGWF\"",
+   "saved": "2026-12-02T07:56:13Z",
+   "run": "2026-12-02-46834751513"
+  },
+  {
+   "url": "https://affiliatemarketingforsuccess.com/affiliate-marketing/affiliate-marketing-strategies/",
+   "expect": "kaid=TIPIULOFLGWF\"",
+   "saved": "2026-12-02T07:56:13Z",
+   "run": "2026-12-02-46834751513"
+  },
+  {
+   "url": "https://affiliatemarketingforsuccess.com/review/inkforall-review-2024/",
+   "expect": "app.neuronwriter.com/ar/f112d1bf73cd665641057acc448f2e60\"",
+   "saved": "2026-12-02T07:56:13Z",
+   "run": "2026-12-02-46834751513"
+  },
+  {
+   "url": "https://affiliatemarketingforsuccess.com/affiliate-marketing/how-to-make-money-with-affiliate-marketing/",
+   "expect": "!www.marketmuse.com/?via=alexios\"",
+   "saved": "2026-12-02T07:56:13Z",
+   "run": "2026-12-02-46834751513"
   }
  ]
 }

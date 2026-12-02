@@ -1,8 +1,10 @@
 source,medium,channel,sessions,engaged_sessions
-(direct),(none),Direct,123,10
-google,organic,Organic Search,10,7
+(direct),(none),Direct,146,14
+google,organic,Organic Search,12,8
 m.facebook.com,referral,Organic Social,7,0
+chatgpt.com,ai-assistant,AI Assistant,2,2
+duckduckgo,organic,Organic Search,2,1
 bing,organic,Organic Search,1,1
-chatgpt.com,ai-assistant,AI Assistant,1,1
 facebook.com,referral,Organic Social,1,1
+serpcraft.online,referral,Referral,1,0
 yandex,organic,Organic Search,1,1

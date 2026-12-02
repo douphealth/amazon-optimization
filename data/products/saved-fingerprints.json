@@ -22,6 +22,13 @@
     "sha": "6820b30323b0c6effcbc8b538da1bd6d12c46f6497dc4a8a881f28d13434407d",
     "before": "33eff561b27400017fabe9db77b9e743065269135398cd3199c37dfacee7910f",
     "backup": "backups/affiliatemarketingforsuccess.com/207943391-aff-run.html"
+   },
+   {
+    "run": "2026-12-02",
+    "date": "2026-12-02",
+    "sha": "b6293dfee2172cf35b439f7a791f49830cc062984cb7c129b84199c3642b0724",
+    "before": "6820b30323b0c6effcbc8b538da1bd6d12c46f6497dc4a8a881f28d13434407d",
+    "backup": "backups/affiliatemarketingforsuccess.com/207943391-2026-12-02.html"
    }
   ]
  },
@@ -35,6 +42,19 @@
     "sha": "63bff5b6e9863fadf5ca2480a46e829aaa1e16d487aff30710da4e3a2cf2745b",
     "before": "002c48b83305c08b1a088d5f6d6f84b3eb8e9145a1483022aef070363c34dbc5",
     "backup": "173-refresh-content-2026-11-30.html"
+   }
+  ]
+ },
+ "affiliatemarketingforsuccess.com/affiliate-marketing/affiliate-marketing-tools": {
+  "site": "affiliatemarketingforsuccess.com",
+  "post_id": 33449,
+  "saves": [
+   {
+    "run": "2026-12-02",
+    "date": "2026-12-02",
+    "sha": "ec976118be5aa78bd22dedd653a4e60ca370052616cbad25af7d9caa8f88a72b",
+    "before": "a3c4d7bf99c654e101d7766f025473d326c63461fbd00c56238ff24fc711fbd4",
+    "backup": "backups/affiliatemarketingforsuccess.com/33449-2026-12-02.html"
    }
   ]
  },
@@ -100,6 +120,13 @@
     "sha": "3f6603b3e00134cab8d39de560100f4aead812d16877a151d50bf5e9167fc01b",
     "before": "04b335c00bad9402fbf445970e2574eda39448be1450184e8846d9962dad9713",
     "backup": "backups/affiliatemarketingforsuccess.com/207936001-aff-run.html"
+   },
+   {
+    "run": "2026-12-02",
+    "date": "2026-12-02",
+    "sha": "e1e5c81eea19bc2e2377dd00448d0dcf9701d7c0cc84709824cc036893f23fee",
+    "before": "3f6603b3e00134cab8d39de560100f4aead812d16877a151d50bf5e9167fc01b",
+    "backup": "backups/affiliatemarketingforsuccess.com/207936001-2026-12-02.html"
    }
   ]
  },
@@ -155,6 +182,19 @@
    }
   ]
  },
+ "affiliatemarketingforsuccess.com/ai/surfer-seo-alternatives": {
+  "site": "affiliatemarketingforsuccess.com",
+  "post_id": 207943863,
+  "saves": [
+   {
+    "run": "2026-12-02",
+    "date": "2026-12-02",
+    "sha": "890d574ef3eb50051934edba34980fcb4a70d4ceec900a6e68423a88bac2a373",
+    "before": "dbc1b96bd35683151e60a0bc3ed3fb1a6e436c37996faade09433037c2fa3211",
+    "backup": "backups/affiliatemarketingforsuccess.com/207943863-2026-12-02.html"
+   }
+  ]
+ },
  "affiliatemarketingforsuccess.com/blogging/automate-your-blog-with-artificial-intelligence": {
   "site": "affiliatemarketingforsuccess.com",
   "post_id": 34570,
@@ -165,6 +205,32 @@
     "sha": "bc05f2bba81dd1e2806e55e8f8b6f335b96424fd7af69ede0802752e16529e8d",
     "before": "b291647adb0d671af7dcf52b080bdeafe85569d15fd8c922384ccb681271c7b4",
     "backup": "backups/affiliatemarketingforsuccess.com/34570-aff-run.html"
+   }
+  ]
+ },
+ "affiliatemarketingforsuccess.com/blogging/monetize-your-blog-proven-strategies": {
+  "site": "affiliatemarketingforsuccess.com",
+  "post_id": 34642,
+  "saves": [
+   {
+    "run": "2026-12-02",
+    "date": "2026-12-02",
+    "sha": "99a3cc2711dccc5a32cf76d61327a677f5687177379b8ed3e9217aa0b23b2fef",
+    "before": "0fe29de47ae8f5b390ccd356de9a68f639ae7fcbfd54f954eb45be4f6324a1b9",
+    "backup": "backups/affiliatemarketingforsuccess.com/34642-2026-12-02.html"
+   }
+  ]
+ },
+ "affiliatemarketingforsuccess.com/blogging/start-affiliate-marketing-blog": {
+  "site": "affiliatemarketingforsuccess.com",
+  "post_id": 34046,
+  "saves": [
+   {
+    "run": "2026-12-02",
+    "date": "2026-12-02",
+    "sha": "d0504f8453eccfafd7bca298f2623819acab74e199d92cc3b5aeed66d3ac2601",
+    "before": "edb8eb626612b0ec63670bc458c58047959d0a1319d3bb1b3d92cfc66c86cd2e",
+    "backup": "backups/affiliatemarketingforsuccess.com/34046-2026-12-02.html"
    }
   ]
  },
@@ -191,6 +257,13 @@
     "sha": "1274f6662bca293e0b0514792e9a4a2dac345422ba1679c210a9390cf210b640",
     "before": "a6401531d88d186695636af861877b5658f8275648d7b08264a4cf23cdda123a",
     "backup": "backups/affiliatemarketingforsuccess.com/854-aff-run.html"
+   },
+   {
+    "run": "2026-12-02",
+    "date": "2026-12-02",
+    "sha": "9799e8442558bd4dc442c3d810affd2dce653c84d5fb076d213f300bbd22f0dc",
+    "before": "1274f6662bca293e0b0514792e9a4a2dac345422ba1679c210a9390cf210b640",
+    "backup": "backups/affiliatemarketingforsuccess.com/854-2026-12-02.html"
    }
   ]
  },
@@ -230,6 +303,13 @@
     "sha": "fccade20f029c918079adf9b056e4e22cfaa44d777c886003a65b037f920fef5",
     "before": "a0c0d52e8afa6642f329b582a032554ad4dbb72b09da5f5c45cb99abe9ff1c65",
     "backup": "backups/affiliatemarketingforsuccess.com/207944967-aff-run.html"
+   },
+   {
+    "run": "2026-12-02",
+    "date": "2026-12-02",
+    "sha": "292be8d49d21272b65244cfd89c599b4481041f7451824d6d080ea8b14290530",
+    "before": "fccade20f029c918079adf9b056e4e22cfaa44d777c886003a65b037f920fef5",
+    "backup": "backups/affiliatemarketingforsuccess.com/207944967-2026-12-02.html"
    }
   ]
  },
@@ -246,6 +326,19 @@
    }
   ]
  },
+ "affiliatemarketingforsuccess.com/review/marketmuse-review": {
+  "site": "affiliatemarketingforsuccess.com",
+  "post_id": 207939051,
+  "saves": [
+   {
+    "run": "2026-12-02",
+    "date": "2026-12-02",
+    "sha": "19cb100c327f2a0c22559d35c6e5ee6cba17a55b2b41ae641dcfdc2d4030a748",
+    "before": "bd8267e2fa6583d9ab1c326760291f097f9d8417b0f4fe40f70f8a82862cafe5",
+    "backup": "backups/affiliatemarketingforsuccess.com/207939051-2026-12-02.html"
+   }
+  ]
+ },
  "affiliatemarketingforsuccess.com/review/neuronwriter-review": {
   "site": "affiliatemarketingforsuccess.com",
   "post_id": 207939133,
@@ -256,6 +349,19 @@
     "sha": "6f6c9e5c7d859d4c942d9bbf54fb362572e64ad8891c69bbf7d97a446a798f2d",
     "before": "113398816dd4e7d23adb1e3a85fb638f967bbc723ad78426208e7d04aa042fc5",
     "backup": "backups/affiliatemarketingforsuccess.com/207939133-aff-run.html"
+   }
+  ]
+ },
+ "affiliatemarketingforsuccess.com/review/scalenut-review": {
+  "site": "affiliatemarketingforsuccess.com",
+  "post_id": 207939273,
+  "saves": [
+   {
+    "run": "2026-12-02",
+    "date": "2026-12-02",
+    "sha": "653d02411a6954fc11bc368018cc3193a1dc59ab3333ade18cef0be7ca1c53a6",
+    "before": "7bf4c979ea2c5be36a2b10ccf06a7935ec3ca3500e765ec3224794427be005c3",
+    "backup": "backups/affiliatemarketingforsuccess.com/207939273-2026-12-02.html"
    }
   ]
  },

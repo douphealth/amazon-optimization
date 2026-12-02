@@ -1,17 +1,17 @@
 source,medium,channel,sessions,engaged_sessions
-(direct),(none),Direct,2887,94
-bing,organic,Organic Search,160,96
-Pinterest,organic,Organic Social,132,11
-wp-content-optimizer,internal-link,Unassigned,112,1
+(direct),(none),Direct,2869,93
+bing,organic,Organic Search,157,93
+Pinterest,organic,Organic Social,129,11
+wp-content-optimizer,internal-link,Unassigned,114,1
 aocr.org,referral,Referral,51,1
-(not set),(not set),Unassigned,22,0
+(not set),(not set),Unassigned,21,0
 m.facebook.com,referral,Organic Social,12,1
+facebook.com,referral,Organic Social,9,6
 chatgpt.com,ai-assistant,AI Assistant,8,0
-facebook.com,referral,Organic Social,8,5
-follow.it,(not set),Unassigned,6,0
+follow.it,(not set),Unassigned,5,0
 l.meta.ai,referral,Referral,4,1
+google,organic,Organic Search,3,1
 affiliatemarketingforsuccess_com,homepage_sticky_cta,Unassigned,2,0
-google,organic,Organic Search,2,1
 in.pinterest.com,referral,Organic Social,2,0
 missinglettr-twitter,social_link,Unassigned,2,1
 perplexity,(not set),Unassigned,2,2
@@ -19,9 +19,11 @@ perplexity,(not set),Unassigned,2,2
 donanimhaber/,referral,Referral,1,0
 ecosia.org,organic,Organic Search,1,0
 glow,(not set),Unassigned,1,0
+go.mail.ru,organic,Organic Search,1,0
 guiaprodutosorganizadores_reorganize,infoproduto,Unassigned,1,0
 instagram.com,referral,Organic Social,1,1
 openai,(not set),Unassigned,1,0
 ph.pinterest.com,referral,Organic Social,1,1
 pinterest.com,referral,Organic Social,1,1
 queyras.aparcourir.com,referral,Referral,1,0
+ru.pinterest.com,referral,Organic Social,1,1

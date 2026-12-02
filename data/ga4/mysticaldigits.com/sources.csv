@@ -1,12 +1,12 @@
 source,medium,channel,sessions,engaged_sessions
-(direct),(none),Direct,2683,38
-(not set),(not set),Unassigned,18,0
+(direct),(none),Direct,2650,41
+(not set),(not set),Unassigned,17,0
 wp-content-optimizer,internal-link,Unassigned,13,0
 aocr.org,referral,Referral,10,0
+facebook.com,referral,Organic Social,9,6
+m.facebook.com,referral,Organic Social,9,0
 tiktok.com,referral,Organic Social,8,5
-facebook.com,referral,Organic Social,7,4
-m.facebook.com,referral,Organic Social,7,0
-bing,organic,Organic Search,6,3
+bing,organic,Organic Search,7,3
 chatgpt.com,ai-assistant,AI Assistant,3,3
 duckduckgo,organic,Organic Search,2,1
 instagram.com,referral,Organic Social,2,0
@@ -18,6 +18,5 @@ google,organic,Organic Search,1,1
 l.facebook.com,referral,Organic Social,1,0
 l.meta.ai,referral,Referral,1,1
 lm.facebook.com,referral,Organic Social,1,1
-mysticaldigits_com,contextual_internal_link,Unassigned,1,0
 perplexity.ai,ai-assistant,AI Assistant,1,0
 yahoo,organic,Organic Search,1,1

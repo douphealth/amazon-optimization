@@ -1,0 +1,13 @@
+site,url,post_id,fixes,status,changes,still_failing_on_live_page
+frenchyfab.com,https://frenchyfab.com/bite-prevention-in-french-bulldogs/,5172,box,live_stale_cache,box_updated=1 | B09SHZ791K (search); B08TLM91CK (search),box_not_live old_box_still_live
+frenchyfab.com,https://frenchyfab.com/french-bulldog-behavior-issues-guide/,4282,box,fixed,box_updated=1 | B0711Y9XTF (search); B0DK6VVQJ3 (search); B0722XGRMB (page),
+frenchyfab.com,https://frenchyfab.com/the-role-of-fiber-in-your-french-bulldogs-diet/,187,box,fixed,box_updated=1 | B001E0L6Z8 (search),
+gearuptofit.com,https://gearuptofit.com/health/ranking-the-best-cough-drops/,14316,box,live_stale_cache,box_updated=1 | B0B26XL9PS (page); B09KC4XZ3K (page); B06XBQG93M (page),box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/review/adidas-takumi-sen-11/,85489,box,live_stale_cache,box_updated=1 | B0FHK7WTD4 (search),box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/review/best-compression-boots/,90633,box,live_stale_cache,box_updated=1 | B0D4876TX4 (page); B0B72QBWHC (page); B0DGRT2YGH (page),box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/review/best-walking-pads-for-weight-loss/,90630,box,live_stale_cache,box_updated=1 | B0HHYLLKY3 (search); B0041GQH3S (search),box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/review/garmin-enduro-4-vs-enduro-3/,104354,box,live_stale_cache,box_updated=1 | B0HM3VQMMG (page); B0DD5N9G17 (page),box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/review/garmin-fenix-8-vs-enduro-3/,79722,box,live_stale_cache,box_updated=1 | B0DD5PTPT8 (search); B0DD5N9G17 (search),box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/review/nike-vaporfly-4/,104456,box,live_stale_cache,box_updated=1 | B0GL9V72NW (search); B0G46HJ746 (page),box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/review/running-shoes/asics-mens-gel-kayano-32/,4693,box,live_stale_cache,box_updated=1 | B0DPLQN2YT (search),box_not_live old_box_still_live
+micegoneguide.com,https://micegoneguide.com/verified-mouse-control-tools-safety-gear/,2752,box,live_stale_cache,box_updated=1 | B0DPQKPRND (search); B00GS8W3T4 (search); B01MZ19B3O (search),box_not_live old_box_still_live

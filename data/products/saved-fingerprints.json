@@ -298,6 +298,19 @@
    }
   ]
  },
+ "frenchyfab.com/bite-prevention-in-french-bulldogs": {
+  "site": "frenchyfab.com",
+  "post_id": 5172,
+  "saves": [
+   {
+    "run": "refresh-2026-12-02",
+    "date": "2026-12-02",
+    "sha": "6899ae10f2d9b89c6a933cf02b5a9412bc2c21b8a282518ab7f61b15eedcb4bb",
+    "before": "74aed8ae1a096e7ab3e7c1e3771a30b38701a9355be6ec720ee0c05d38b33662",
+    "backup": "backups/frenchyfab.com/5172-refresh-2026-12-02.html"
+   }
+  ]
+ },
  "frenchyfab.com/calm-whiny-french-bulldog": {
   "site": "frenchyfab.com",
   "post_id": 5160,
@@ -334,6 +347,19 @@
     "sha": "d79ac49e2422f14a712ae2957087f2e25824c47c423d74657cb03b06b35e07c6",
     "before": "4dcd8e7f2f6e745fa81f94abf0cce97908826a39aa44cd9344acc77c94611628",
     "backup": "backups/frenchyfab.com/191-refresh-2026-12-01.html"
+   }
+  ]
+ },
+ "frenchyfab.com/french-bulldog-behavior-issues-guide": {
+  "site": "frenchyfab.com",
+  "post_id": 4282,
+  "saves": [
+   {
+    "run": "refresh-2026-12-02",
+    "date": "2026-12-02",
+    "sha": "99ce0dff4545c013f6aa6d5be9a7750fe96065c0ba247c2bf8e2055fb7e29a99",
+    "before": "837be3b33211af263cf0c455688b9c62e1f33b33833340f4bfabeff93d8f323f",
+    "backup": "backups/frenchyfab.com/4282-refresh-2026-12-02.html"
    }
   ]
  },
@@ -569,6 +595,19 @@
     "sha": "3f338453afd5767e6854cb762e78247b2a4615ac6c7c67911610eac827597b4a",
     "before": "41e7cfb1430fefd25fd7d6675819bb5ec6d876045d847bad6b93781ba24ef81f",
     "backup": "backups/frenchyfab.com/173-refresh-2026-11-30.html"
+   }
+  ]
+ },
+ "frenchyfab.com/the-role-of-fiber-in-your-french-bulldogs-diet": {
+  "site": "frenchyfab.com",
+  "post_id": 187,
+  "saves": [
+   {
+    "run": "refresh-2026-12-02",
+    "date": "2026-12-02",
+    "sha": "9f6388a38fdec698b45ac7f88d3c52276e8c890e1009400724fbe1a8a4e515f9",
+    "before": "fe8ba67320f3bc7e61d6c6c228ddf207802060e74aa5cb0767f10a58edecc3c2",
+    "backup": "backups/frenchyfab.com/187-refresh-2026-12-02.html"
    }
   ]
  },
@@ -858,6 +897,19 @@
    }
   ]
  },
+ "gearuptofit.com/health/ranking-the-best-cough-drops": {
+  "site": "gearuptofit.com",
+  "post_id": 14316,
+  "saves": [
+   {
+    "run": "refresh-2026-12-02",
+    "date": "2026-12-02",
+    "sha": "44b12da146116d599bc6f393f104801ba5da8a18e556fc01d6a10651a9145e2f",
+    "before": "57cfa9c4f076fb3589fac102a8a35b35d27d7daa642671e0cb5ee44a8b01b819",
+    "backup": "backups/gearuptofit.com/14316-refresh-2026-12-02.html"
+   }
+  ]
+ },
  "gearuptofit.com/health/stay-ahead-of-the-game-hydration-tips": {
   "site": "gearuptofit.com",
   "post_id": 66548,
@@ -1018,6 +1070,13 @@
     "sha": "5537744f48b94ac5a8ecc3cdba39614c23fbefc4f1dc875eec0182ee20d32fc0",
     "before": "dae2f85ec9f13ab9406e1368cc2b4747184f7526aef7002e181ac51a16e874ab",
     "backup": "backups/gearuptofit.com/85489-refresh-2026-11-30.html"
+   },
+   {
+    "run": "refresh-2026-12-02",
+    "date": "2026-12-02",
+    "sha": "b6d289ee3b0572ab9bfd42739a559749f25719ad7f127372aebbafe6370be0ca",
+    "before": "5537744f48b94ac5a8ecc3cdba39614c23fbefc4f1dc875eec0182ee20d32fc0",
+    "backup": "backups/gearuptofit.com/85489-refresh-2026-12-02.html"
    }
   ]
  },
@@ -1138,6 +1197,19 @@
    }
   ]
  },
+ "gearuptofit.com/review/best-compression-boots": {
+  "site": "gearuptofit.com",
+  "post_id": 90633,
+  "saves": [
+   {
+    "run": "refresh-2026-12-02",
+    "date": "2026-12-02",
+    "sha": "e172fd7e2a52ec463bb9571d1014d9377b76ce6f5501db743a50fd2a0ada8c40",
+    "before": "177aa8414f68628985f04fe5991c74ec1e1a1e4711d3ef49f643a7c9cd5fef37",
+    "backup": "backups/gearuptofit.com/90633-refresh-2026-12-02.html"
+   }
+  ]
+ },
  "gearuptofit.com/review/best-electrolyte-powders-for-runners": {
   "site": "gearuptofit.com",
   "post_id": 90639,
@@ -1252,6 +1324,13 @@
     "sha": "d7bf2718f706215254bc095fdc00f0c68340c043c49d1447f4f333d1093745fb",
     "before": "612b940ebac025f905ca512f26f4e572302cf3f5f611c28a3f2d7732384c866d",
     "backup": "backups/gearuptofit.com/90630-2026-11-30.html"
+   },
+   {
+    "run": "refresh-2026-12-02",
+    "date": "2026-12-02",
+    "sha": "dfe7b83f93909b334a2accd61524e97a5613ab8991a211c488fb28b970c5c10e",
+    "before": "d7bf2718f706215254bc095fdc00f0c68340c043c49d1447f4f333d1093745fb",
+    "backup": "backups/gearuptofit.com/90630-refresh-2026-12-02.html"
    }
   ]
  },
@@ -1291,6 +1370,13 @@
     "sha": "af753529a66b5a7d2cdcf41361f1418592807517adffc9bcd1baba1b89a49e51",
     "before": "8c24591f8a44d876555b057afd97a5f89029f8090395cba92ef8ee7b22a19bb8",
     "backup": "backups/gearuptofit.com/104354-refresh-2026-12-01.html"
+   },
+   {
+    "run": "refresh-2026-12-02",
+    "date": "2026-12-02",
+    "sha": "f7e88a20e129d583e9df359a9d8612ce8c5d4a5d33ba1fa70a0ba3d6b2d929a3",
+    "before": "af753529a66b5a7d2cdcf41361f1418592807517adffc9bcd1baba1b89a49e51",
+    "backup": "backups/gearuptofit.com/104354-refresh-2026-12-02.html"
    }
   ]
  },
@@ -1317,6 +1403,13 @@
     "sha": "bc89eef0f252264f904d082e89ba55619b87cd5803f89be19943c8cc4b8e286b",
     "before": "b49f2cbeeddb841d07c6a8a39b562ebd5dfdb63886aef340676b6800804cbc23",
     "backup": "backups/gearuptofit.com/79722-refresh-2026-12-01.html"
+   },
+   {
+    "run": "refresh-2026-12-02",
+    "date": "2026-12-02",
+    "sha": "aca54cd77959346c6284d159794dc585dd37b6c1f314ebe0a9bc29f1e2534322",
+    "before": "bc89eef0f252264f904d082e89ba55619b87cd5803f89be19943c8cc4b8e286b",
+    "backup": "backups/gearuptofit.com/79722-refresh-2026-12-02.html"
    }
   ]
  },
@@ -1450,6 +1543,19 @@
    }
   ]
  },
+ "gearuptofit.com/review/nike-vaporfly-4": {
+  "site": "gearuptofit.com",
+  "post_id": 104456,
+  "saves": [
+   {
+    "run": "refresh-2026-12-02",
+    "date": "2026-12-02",
+    "sha": "9ebe02fe812f41334abf507840c31f2d0efcff64ce40b0410bffd98949a60df1",
+    "before": "a10359f87e633089bfa9ecd5fdf5974723d5682ba9b8c94f22c5e1ce1f879fc5",
+    "backup": "backups/gearuptofit.com/104456-refresh-2026-12-02.html"
+   }
+  ]
+ },
  "gearuptofit.com/review/pixel-watch-5": {
   "site": "gearuptofit.com",
   "post_id": 104369,
@@ -1460,6 +1566,19 @@
     "sha": "846a85b1ddb6a2993e8bb94f864c8164d503051922fac6c7c18740a870d66a0f",
     "before": "f9e475fd2c185d3406bcd269cb1a4beddd90a77569bb73486b84b951f895e9d6",
     "backup": "backups/gearuptofit.com/104369-refresh-2026-11-30.html"
+   }
+  ]
+ },
+ "gearuptofit.com/review/running-shoes/asics-mens-gel-kayano-32": {
+  "site": "gearuptofit.com",
+  "post_id": 4693,
+  "saves": [
+   {
+    "run": "refresh-2026-12-02",
+    "date": "2026-12-02",
+    "sha": "af223d98eef2348b75564f4a09d069d426ccae76dd9cd001c1badebc11f356b8",
+    "before": "bcf9ae30bb6eac750db0df841ba07b33012665e91b35a9f2a452fd6a97430a1e",
+    "backup": "backups/gearuptofit.com/4693-refresh-2026-12-02.html"
    }
   ]
  },
@@ -1831,6 +1950,13 @@
     "sha": "05e07c287fb7abacb7946bee6302ebeece1eddb5a993a3fb6334fb757d753476",
     "before": "a70d4cc126375e9ce83d3e60be19317e840804446a2cf6859debe99f5fe7cd88",
     "backup": "backups/micegoneguide.com/2752-2026-11-30.html"
+   },
+   {
+    "run": "refresh-2026-12-02",
+    "date": "2026-12-02",
+    "sha": "07e77bdcb6163726605f41d7d82666854b47ac49c063dc91c8d09a0b17d61517",
+    "before": "05e07c287fb7abacb7946bee6302ebeece1eddb5a993a3fb6334fb757d753476",
+    "backup": "backups/micegoneguide.com/2752-refresh-2026-12-02.html"
    }
   ]
  },

@@ -19,12 +19,6 @@
    "run": "2026-11-30"
   },
   {
-   "url": "https://micegoneguide.com/verified-mouse-control-tools-safety-gear/",
-   "expect": "data-ace-box",
-   "saved": "2026-11-30T17:10:04Z",
-   "run": "2026-11-30"
-  },
-  {
    "url": "https://mysticaldigits.com/mastering-the-basics-of-natal-astrology-a-comprehensive-guide/",
    "expect": "data-ace-box",
    "saved": "2026-11-30T17:10:04Z",
@@ -523,18 +517,6 @@
    "run": "refresh-2026-12-01-46653499795"
   },
   {
-   "url": "https://gearuptofit.com/review/garmin-enduro-4-vs-enduro-3/",
-   "expect": "data-asins=\"B0HM3VQMMG,B0DG36546P,B0DD5N9G17\"",
-   "saved": "2026-12-01T13:14:32Z",
-   "run": "refresh-2026-12-01-46653499795"
-  },
-  {
-   "url": "https://gearuptofit.com/review/garmin-fenix-8-vs-enduro-3/",
-   "expect": "data-asins=\"B0DG36546P\"",
-   "saved": "2026-12-01T13:14:32Z",
-   "run": "refresh-2026-12-01-46653499795"
-  },
-  {
    "url": "https://gearuptofit.com/review/headphones/aftershokz-trekz-air-review/",
    "expect": "data-asins=\"B08BZF5W7N,B07PPC8SPR\"",
    "saved": "2026-12-01T13:14:32Z",
@@ -665,6 +647,78 @@
    "expect": "data-ace-box",
    "saved": "2026-12-01T21:19:23Z",
    "run": "2026-12-01-46744846816"
+  },
+  {
+   "url": "https://frenchyfab.com/bite-prevention-in-french-bulldogs/",
+   "expect": "data-asins=\"B09SHZ791K,B08TLM91CK\"",
+   "saved": "2026-12-02T04:53:43Z",
+   "run": "refresh-2026-12-02-46812691424"
+  },
+  {
+   "url": "https://frenchyfab.com/french-bulldog-behavior-issues-guide/",
+   "expect": "data-asins=\"B0711Y9XTF,B0DK6VVQJ3,B0722XGRMB\"",
+   "saved": "2026-12-02T04:53:43Z",
+   "run": "refresh-2026-12-02-46812691424"
+  },
+  {
+   "url": "https://frenchyfab.com/the-role-of-fiber-in-your-french-bulldogs-diet/",
+   "expect": "data-asins=\"B001E0L6Z8\"",
+   "saved": "2026-12-02T04:53:43Z",
+   "run": "refresh-2026-12-02-46812691424"
+  },
+  {
+   "url": "https://gearuptofit.com/health/ranking-the-best-cough-drops/",
+   "expect": "data-asins=\"B0B26XL9PS,B09KC4XZ3K,B06XBQG93M\"",
+   "saved": "2026-12-02T04:53:43Z",
+   "run": "refresh-2026-12-02-46812691424"
+  },
+  {
+   "url": "https://gearuptofit.com/review/adidas-takumi-sen-11/",
+   "expect": "data-asins=\"B0FHK7WTD4\"",
+   "saved": "2026-12-02T04:53:43Z",
+   "run": "refresh-2026-12-02-46812691424"
+  },
+  {
+   "url": "https://gearuptofit.com/review/best-compression-boots/",
+   "expect": "data-asins=\"B0D4876TX4,B0B72QBWHC,B0DGRT2YGH\"",
+   "saved": "2026-12-02T04:53:43Z",
+   "run": "refresh-2026-12-02-46812691424"
+  },
+  {
+   "url": "https://gearuptofit.com/review/best-walking-pads-for-weight-loss/",
+   "expect": "data-asins=\"B0HHYLLKY3,B0041GQH3S\"",
+   "saved": "2026-12-02T04:53:43Z",
+   "run": "refresh-2026-12-02-46812691424"
+  },
+  {
+   "url": "https://gearuptofit.com/review/garmin-enduro-4-vs-enduro-3/",
+   "expect": "data-asins=\"B0HM3VQMMG,B0DD5N9G17\"",
+   "saved": "2026-12-02T04:53:43Z",
+   "run": "refresh-2026-12-02-46812691424"
+  },
+  {
+   "url": "https://gearuptofit.com/review/garmin-fenix-8-vs-enduro-3/",
+   "expect": "data-asins=\"B0DD5PTPT8,B0DD5N9G17\"",
+   "saved": "2026-12-02T04:53:43Z",
+   "run": "refresh-2026-12-02-46812691424"
+  },
+  {
+   "url": "https://gearuptofit.com/review/nike-vaporfly-4/",
+   "expect": "data-asins=\"B0GL9V72NW,B0G46HJ746\"",
+   "saved": "2026-12-02T04:53:43Z",
+   "run": "refresh-2026-12-02-46812691424"
+  },
+  {
+   "url": "https://gearuptofit.com/review/running-shoes/asics-mens-gel-kayano-32/",
+   "expect": "data-asins=\"B0DPLQN2YT\"",
+   "saved": "2026-12-02T04:53:43Z",
+   "run": "refresh-2026-12-02-46812691424"
+  },
+  {
+   "url": "https://micegoneguide.com/verified-mouse-control-tools-safety-gear/",
+   "expect": "data-asins=\"B0DPQKPRND,B00GS8W3T4,B01MZ19B3O\"",
+   "saved": "2026-12-02T04:53:43Z",
+   "run": "refresh-2026-12-02-46812691424"
   }
  ]
 }

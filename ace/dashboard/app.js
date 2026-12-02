@@ -174,7 +174,8 @@ function prepare(data) {
   // A page whose search clicks fell after an edit goes back on the queue, at the top, even if the engine fixed it.
   QUEUE = P.filter(p => p.score > 0 || REGRESS.has(p.url)).sort((a, b) => REGRESS.has(b.url) - REGRESS.has(a.url) || b.score - a.score);
   FIXED = buildFixed(D.fixes, D.edits);
-  D.sites.forEach((s, i) => { s.worst = Math.min(4, ...P.filter(p => p.site === i && p.fix).map(p => p.sev)); });
+  D.sites.forEach(s => { s.worst = 4; });
+  for (const p of P) if (p.s && p.fix) p.s.worst = Math.min(p.s.worst, p.sev);
 }
 const issue = code => D.issues[code] || { label: code.replace(/_/g, " "), severity: "info", action: "", group: "search" };
 const gh = path => (D.repository ? `https://github.com/${D.repository}${path}` : "");
@@ -198,8 +199,23 @@ function buildFixed(fixes, edits) {
 const TAKEN_DOWN = "box_taken_down";
 // The fixer's own status of a fix row, i.e. whether the save showed on the live page (a taken-down box keeps it in saved_status).
 const savedStatus = f => f.saved_status || f.status;
-const engineFixed = p => FIXED.get(p.url)?.status === "fixed" && !REGRESS.has(p.url);
-const handled = p => engineFixed(p) || !!DONE[p.url];
+const engineFixed = p => {
+  const f = FIXED.get(p.url);
+  if (!f || f.status !== "fixed" || REGRESS.has(p.url)) return false;
+  // A later crawl showing an actionable issue is stronger evidence than an old successful save.
+  return !(f.date && D.generated > f.date && p.codes.some(c => issue(c).to_fix));
+};
+// A manual completion is evidence for one report and one observed regression, not a permanent exemption.
+const regressionStamp = p => {
+  const e = REGRESS.get(p.url);
+  return e ? [e.date || "", e.change || ""].join("|") : "";
+};
+const manualDone = p => {
+  const v = DONE[p.url], stamp = regressionStamp(p);
+  return typeof v === "string" ? v === D.generated && !stamp :
+    !!v && v.report === D.generated && v.regression === stamp;
+};
+const handled = p => engineFixed(p) || manualDone(p);
 
 /* How a finding gets resolved on a given site: by the engine, or by hand. */
 function handling(code, s) {
@@ -219,7 +235,9 @@ function parse() {
   const raw = location.hash.replace(/^#\/?/, "") || "today";
   const [path, query = ""] = raw.split("?");
   const [name, ...rest] = path.split("/");
-  return { name, arg: decodeURIComponent(rest.join("/")), q: Object.fromEntries(new URLSearchParams(query)) };
+  let arg = "";
+  try { arg = decodeURIComponent(rest.join("/")); } catch { /* malformed URL: show the default view */ }
+  return { name, arg, q: Object.fromEntries(new URLSearchParams(query)) };
 }
 const VIEWS = { today, overview, site, pages, queue, findings, activity, notes, controls };
 const NAV = [["today", "Today"], ["overview", "Overview"], ["queue", "Work queue"], ["findings", "Findings"], ["pages", "Pages"], ["activity", "Activity"], ["notes", "Notes"], ["controls", "Controls"]];
@@ -235,7 +253,7 @@ function nav(route) {
 function render() {
   const route = parse(), key = route.name + "/" + route.arg;
   safe(() => nav(route));
-  const fn = VIEWS[route.name] || today, title = (NAV.find(n => n[0] === route.name) || [, "Today"])[1];
+  const fn = Object.hasOwn(VIEWS, route.name) ? VIEWS[route.name] : today, title = (NAV.find(n => n[0] === route.name) || [, "Today"])[1];
   view.innerHTML = safe(() => fn(route) || "", e => head(title, "") + errorCard("This view", e));
   if (fn.after) safe(() => fn.after(route), e => view.insertAdjacentHTML("beforeend", errorCard("Part of this view", e)));
   safe(drawCharts);
@@ -815,8 +833,9 @@ function engineStatus() {
 }
 function statusCard() {
   const st = engineStatus(), running = API.runs.filter(r => r.status !== "completed");
-  const line = st.sev === "good" ? "Your engine is healthy." : st.sev === "warning" ? "Your engine is running, with a few things to check." : "Your engine needs your attention.";
-  const why = st.issues.length ? `${esc(st.issues[0][1])}${st.issues.length > 1 ? ` and ${plural(st.issues.length - 1, "more thing")}` : ""}.` : "Every check passed and the latest runs finished normally.";
+  const verified = Boolean(st.weekly || st.rec);
+  const line = st.sev === "good" ? (verified ? "No recorded critical issues." : "Engine status is not verified.") : st.sev === "warning" ? "Your engine has things to check." : "Your engine needs your attention.";
+  const why = st.issues.length ? `${esc(st.issues[0][1])}${st.issues.length > 1 ? ` and ${plural(st.issues.length - 1, "more thing")}` : ""}.` : (verified ? "No critical or warning findings are recorded in the available run data." : "No full run result is available. Review Activity before relying on automation.");
   const full = st.weekly ? `${esc(ago(st.weekly.updated_at || st.weekly.created_at))} · ${esc(runState(st.weekly)[1].toLowerCase())}`
     : D.last_run && D.last_run.finished ? `${esc(ago(D.last_run.finished))}${st.rec ? ` · ${esc(runState(st.rec)[1].toLowerCase())}` : ""}` : "Not recorded yet";
   const lr = D.last_refresh, boxes = st.daily ? `${esc(ago(st.daily.updated_at || st.daily.created_at))} · ${esc(runState(st.daily)[1].toLowerCase())}` : lr ? `${esc(ago(lr.finished))}${lr.result && lr.result !== "success" ? ` · ${esc(lr.result)}` : ""}` : "Not recorded yet";
@@ -1169,7 +1188,7 @@ const nextStep = p => {
   const live = boxLine(p);
   if (live && (liveBoxes()[p.url] || removedBoxes()[p.url])) return live;
   const done = FIXED.get(p.url);
-  if (done && done.status !== TAKEN_DOWN) return done.status === "fixed" ? status("good", "Fixed by the engine") : status("warning", "Saved, not visible on the live page") + (hiddenCause(done.status) ? `<span class="sub">${hiddenCause(done.status)} when the save was checked.</span>` : "");
+  if (done && done.status !== TAKEN_DOWN && (done.status !== "fixed" || engineFixed(p))) return done.status === "fixed" ? status("good", "Fixed by the engine") : status("warning", "Saved, not visible on the live page") + (hiddenCause(done.status) ? `<span class="sub">${hiddenCause(done.status)} when the save was checked.</span>` : "");
   const gap = ["no_amazon_links", "first_link_very_late", "first_link_late"].find(c => p.codes.includes(c));
   if (!gap && p.codes.includes("demand_page_not_in_google")) return esc(issue("demand_page_not_in_google").action);
   if (!gap) return `<span class="muted">First Amazon link is already near the top. Nothing to change.</span>`;
@@ -1177,7 +1196,7 @@ const nextStep = p => {
   return esc(issue(gap).action) + (ready ? `<span class="sub">${ready}</span>` : "");
 };
 const QUEUE_COLS = [
-  { key: "done", label: "Done", cls: "chk", cell: p => (engineFixed(p) ? `<input type="checkbox" checked disabled aria-label="Fixed by the engine">` : `<input type="checkbox" data-done="${esc(p.url)}"${DONE[p.url] ? " checked" : ""} aria-label="Mark ${esc(p.path)} as done">`) },
+  { key: "done", label: "Done", cls: "chk", cell: p => (engineFixed(p) ? `<input type="checkbox" checked disabled aria-label="Fixed by the engine">` : `<input type="checkbox" data-done="${esc(p.url)}"${manualDone(p) ? " checked" : ""} aria-label="Mark ${esc(p.path)} as done">`) },
   { key: "url", label: "Page", cls: "page", cell: pageCell },
   { key: "site", label: "Site", cls: "fit", cell: p => esc(p.s.name) },
   { key: "search", label: "Search clicks", n: 1, cell: p => num(p.search || null) },
@@ -1338,7 +1357,12 @@ pages.after = route => {
   draw();
 };
 function exportCsv(rows) {
-  const q = v => (/[",\n]/.test(String(v ?? "")) ? `"${String(v).replace(/"/g, '""')}"` : v ?? "");
+  const q = v => {
+    // Prevent spreadsheet formula evaluation of externally sourced text while retaining numeric values.
+    let s = String(v ?? "");
+    if (typeof v === "string" && /^[\s]*[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  };
   const lines = [["site", "url", "findings", "google_index", "google_last_crawl", "amazon_links", "first_link_depth", "tracking_ids", "amazon_clicks", "organic_sessions",
                   "google_clicks", "google_impressions", "google_position", "bing_clicks", "bing_impressions", "bing_position", "priority"]]
     .concat(rows.map(p => [p.s.domain, p.url, p.codes.join(" "), p.gidx, p.gcrawl, p.links, p.depth, p.tags, p.aclicks, p.sessions, p.gclicks, p.gimpr, p.gpos, p.bclicks, p.bimpr, p.bpos, p.score]));
@@ -1351,23 +1375,47 @@ function exportCsv(rows) {
 }
 
 /* ---------- Work queue ---------- */
-function queue(route) {
-  const show = route.q.show || "open";
-  const engine = QUEUE.filter(engineFixed).length, done = QUEUE.filter(handled).length;
-  const rows = QUEUE.filter(p => show === "all" || (show === "done") === handled(p));
-  const tab = (k, l, n) => `<a class="btn" href="#/queue${k === "open" ? "" : "?show=" + k}" aria-pressed="${show === k}">${l} <span class="muted">${num(n)}</span></a>`;
-  const fell = QUEUE.filter(p => REGRESS.has(p.url)).length;
-  const body = QUEUE.length ? part("Work queue", () => table(rows, QUEUE_COLS, {})) : `<p class="muted">No page has both measured demand and a gap to close. Add Search Console or analytics data (see Controls) so pages can be ranked.</p>`;
-  return head("Work queue", "Pages where measured demand meets a gap in Amazon links, highest priority first.", `<div class="seg-ctl" role="group" aria-label="Show">${tab("open", "Open", QUEUE.length - done)}${tab("done", "Done", done)}${tab("all", "All", QUEUE.length)}</div>`) +
-    `<div class="stack">
-      <section class="card"><div class="bd flush">
-        <div style="display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;margin-bottom:10px"><b>${num(done)} of ${num(QUEUE.length)} handled</b><span class="muted small">${num(engine)} fixed by the engine · ${num(done - engine)} ticked by you (kept in this browser only)${fell ? ` · ${plural(fell, "page")} back on the queue because search clicks fell after an edit` : ""}</span></div>
-        <div class="progress" role="img" aria-label="${done} of ${QUEUE.length} pages handled"><i style="width:${(QUEUE.length ? done / QUEUE.length * 100 : 0).toFixed(1)}%"></i></div>
-      </div></section>
-      <section class="card"><div class="bd flush">${body}
-        <p class="small muted" style="margin-top:12px">Priority = clicks the page could reach, times how much of its Amazon potential is unused. Pages without Search Console or analytics data cannot be ranked and are not listed.</p></div></section>
-    </div>`;
+const QUEUE_REASONS = [["regression", "Post-edit regression"], ["indexing", "Indexation / crawl"], ["tracking", "Tracking / compliance"], ["placement", "Affiliate placement"], ["other", "Other opportunities"]];
+function queueReason(p) {
+  if (REGRESS.has(p.url)) return "regression";
+  if (p.codes.some(c => issue(c).group === "indexing" || /^http_/.test(c))) return "indexing";
+  if (p.codes.some(c => /tag|sponsored|disclosure|foreign_id|blocked_product/.test(c))) return "tracking";
+  if (p.codes.some(c => /amazon_links|first_link|affiliate_mention/.test(c))) return "placement";
+  return "other";
 }
+function queueHref(q) {
+  const params = new URLSearchParams(Object.entries(q).filter(([k,v]) => v && !(k === "show" && v === "open") && !(k === "p" && String(v) === "1")));
+  return "#/queue" + (params.size ? "?" + params.toString() : "");
+}
+function queue(route) {
+  const q = route.q, show = ["open","done","all"].includes(q.show) ? q.show : "open";
+  const engine = QUEUE.filter(engineFixed).length, done = QUEUE.filter(handled).length;
+  const needle = String(q.q || "").trim().toLowerCase();
+  const scope = QUEUE.filter(p => (show === "all" || (show === "done") === handled(p)) &&
+    (!q.site || p.s.domain === q.site) && (!q.reason || queueReason(p) === q.reason) && (!needle || p.url.toLowerCase().includes(needle)));
+  const pages = Math.max(1, Math.ceil(scope.length / PER));
+  const current = Math.min(pages, Math.max(1, Math.floor(Number(q.p) || 1)));
+  const shown = scope.slice((current - 1) * PER, current * PER);
+  const tab = (k,l,n) => `<a class="btn" href="${esc(queueHref({...q,show:k,p:1}))}" aria-pressed="${show === k}">${l} <span class="muted">${num(n)}</span></a>`;
+  const options = (values, selected) => values.map(([v,l]) => `<option value="${esc(v)}"${v===selected?" selected":""}>${esc(l)}</option>`).join("");
+  const fell = QUEUE.filter(p => REGRESS.has(p.url) && !handled(p)).length;
+  const measured = scope.filter(p => p.gclicks != null || p.bclicks != null);
+  const search = measured.length ? num(sum(measured,p=>p.search)) : "Not measured";
+  const body = table(shown, QUEUE_COLS, {});
+  return head("Work queue", "Prioritize verified demand, resolve risks, and track the next action.", `<div class="seg-ctl" role="group" aria-label="Show">${tab("open","Open",QUEUE.length-done)}${tab("done","Done",done)}${tab("all","All",QUEUE.length)}</div>`) +
+    `<div class="stack"><section class="card"><div class="bd flush">
+      <div id="queue-summary" style="display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;margin-bottom:10px"><b>${num(done)} of ${num(QUEUE.length)} handled</b><span class="muted small">${num(engine)} fixed by the engine · ${num(done-engine)} marked in this browser for this report${fell ? ` · ${plural(fell,"unresolved regression")}` : ""}</span></div>
+      <div class="progress" role="img" aria-label="${done} of ${QUEUE.length} pages handled"><i style="width:${QUEUE.length ? done/QUEUE.length*100 : 0}%"></i></div>
+      <div class="queue-metrics"><div><span class="muted small">Matching opportunities</span><strong>${num(scope.length)}</strong></div><div><span class="muted small">Recorded search clicks · report window</span><strong>${search}</strong><span class="muted small">${num(measured.length)} of ${num(scope.length)} pages measured</span></div><div><span class="muted small">Post-edit regressions</span><strong>${num(scope.filter(p=>REGRESS.has(p.url)).length)}</strong></div></div>
+      </div></section><section class="card"><div class="bd flush">
+      <form class="filters queue-filters" id="queue-filters"><input type="search" name="q" placeholder="Search URLs" aria-label="Search queue URLs" value="${esc(q.q||"")}"><select name="site" aria-label="Filter queue by site"><option value="">All sites</option>${options(D.sites.map(s=>[s.domain,s.name]),q.site)}</select><select name="reason" aria-label="Filter queue by reason"><option value="">All reasons</option>${options(QUEUE_REASONS,q.reason)}</select><button class="btn" type="submit">Apply filters</button><a class="btn" href="${esc(queueHref({show}))}">Reset</a></form>
+      ${body}<div class="pager" aria-label="Queue pagination"><span>${num(scope.length ? (current-1)*PER+1 : 0)}–${num(Math.min(current*PER,scope.length))} of ${num(scope.length)}</span><button class="btn sm" type="button" id="queue-export"${scope.length?"":" disabled"}>${icon("down")}Export matching</button><span class="grow"></span><a class="btn sm" href="${esc(queueHref({...q,show,p:Math.max(1,current-1)}))}"${current<=1?` aria-disabled="true" tabindex="-1"`:""}>Previous</a><span>Page ${current} of ${pages}</span><a class="btn sm" href="${esc(queueHref({...q,show,p:Math.min(pages,current+1)}))}"${current>=pages?` aria-disabled="true" tabindex="-1"`:""}>Next</a></div>
+      <p class="small muted" style="margin-top:12px">Priority is a heuristic, not projected earnings. Clicks are observed in the available report windows; missing data is not zero. Manual completion expires with a new report or a new regression.</p></div></section></div>`;
+}
+queue.after = route => {
+  $("#queue-filters").addEventListener("submit", e => { e.preventDefault(); const f = new FormData(e.currentTarget); location.hash = queueHref({show:route.q.show, q:String(f.get("q")||"").trim(), site:f.get("site"), reason:f.get("reason")}); });
+  $("#queue-export").addEventListener("click", () => { const q = route.q, show = ["open","done","all"].includes(q.show) ? q.show : "open", needle = String(q.q||"").trim().toLowerCase(); exportCsv(QUEUE.filter(p => (show==="all"||(show==="done")===handled(p))&&(!q.site||p.s.domain===q.site)&&(!q.reason||queueReason(p)===q.reason)&&(!needle||p.url.toLowerCase().includes(needle)))); });
+};
 
 /* ---------- Findings ---------- */
 function findings() {
@@ -1614,7 +1662,9 @@ document.addEventListener("click", e => {
   if (act) return act.disabled || askAction(act.dataset.act, act.dataset.url || "");
   const done = t.closest("[data-done]");
   if (done) {
-    done.checked ? (DONE[done.dataset.done] = D.generated) : delete DONE[done.dataset.done];
+    const page = BY.get(done.dataset.done);
+    if (!page) return;
+    done.checked ? (DONE[page.url] = { report: D.generated, regression: regressionStamp(page) }) : delete DONE[page.url];
     store.set("ace-queue-done", DONE);
     return render();
   }

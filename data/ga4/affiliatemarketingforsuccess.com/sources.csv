@@ -1,14 +1,14 @@
 source,medium,channel,sessions,engaged_sessions
-(direct),(none),Direct,2869,93
-bing,organic,Organic Search,157,93
-Pinterest,organic,Organic Social,129,11
-wp-content-optimizer,internal-link,Unassigned,114,1
+(direct),(none),Direct,2823,94
+bing,organic,Organic Search,155,91
+Pinterest,organic,Organic Social,125,10
+wp-content-optimizer,internal-link,Unassigned,112,0
 aocr.org,referral,Referral,51,1
 (not set),(not set),Unassigned,21,0
 m.facebook.com,referral,Organic Social,12,1
 facebook.com,referral,Organic Social,9,6
 chatgpt.com,ai-assistant,AI Assistant,8,0
-follow.it,(not set),Unassigned,5,0
+follow.it,(not set),Unassigned,4,0
 l.meta.ai,referral,Referral,4,1
 google,organic,Organic Search,3,1
 affiliatemarketingforsuccess_com,homepage_sticky_cta,Unassigned,2,0

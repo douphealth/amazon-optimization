@@ -10,13 +10,14 @@
  },
  "unreadable_tags": [],
  "service_account": "gsc-api-access@seo-optimizer-456317.iam.gserviceaccount.com",
- "start": "2026-11-03",
- "end": "2026-11-30",
- "pulled": "2026-12-02",
+ "start": "2026-11-04",
+ "end": "2026-12-01",
+ "pulled": "2026-12-03",
  "sessions": 0,
  "organic_sessions": 0,
  "engaged_sessions": 0,
  "amazon_clicks": 0,
+ "affiliate_click_events": 0,
  "notes": [
   "property 546666742 recorded no visits for efficientgptprompts.com"
  ],

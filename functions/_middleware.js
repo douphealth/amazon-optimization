@@ -26,6 +26,10 @@ export async function onRequest({ request, env, next }) {
     const response = await next();
     const out = new Response(response.body, response);
     out.headers.set("Cache-Control", "private, no-store");
+    out.headers.set("X-Frame-Options", "DENY");
+    out.headers.set("X-Content-Type-Options", "nosniff");
+    out.headers.set("Referrer-Policy", "no-referrer");
+    out.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()");
     for (const h of NO_STORE) out.headers.delete(h);
     return out;
   };

@@ -44,7 +44,7 @@ REQUIRED = {"generated": str, "sites": list, "cols": list, "pages": list, "issue
 OPTIONAL = {"previous": str, "repository": str, "auto_fix": list, "trend": dict, "coverage_advice": dict,
             "last_run": dict, "pull_status": dict, "drafts": dict, "boxes": dict, "product_boxes": dict,
             "box_plan": dict, "box_blocked": dict, "alerts": dict, "health": dict, "lift": dict, "edits": list,
-            "removed_boxes": dict, "action_packs": list, "last_refresh": dict, "affiliates": dict}
+            "removed_boxes": dict, "action_packs": list, "last_refresh": dict, "affiliates": dict, "intelligence": dict}
 
 
 class DataError(ValueError):
@@ -219,6 +219,10 @@ def _lift_windows(windows) -> dict:
             continue
         kept = {k: v for k, v in w.items() if v is not None and v != ""}
         if kept.get("status") == "pending" and set(kept) <= {"status", "metric"}:
+            continue
+        # The edit retains its insufficient-data status, while raw lift.json retains every window.
+        # Omit only windows with zero baseline and no completed after measurement or statistical evidence.
+        if kept.get("status") == "insufficient_data" and kept.get("before") == 0 and set(kept) <= {"status", "metric", "before"}:
             continue
         out[days] = kept
     return out

@@ -517,6 +517,10 @@ export default {
     const out = new Response(upstream.body, upstream);
     for (const h of DROP) out.headers.delete(h);
     out.headers.set("Cache-Control", "private, no-store");
+    out.headers.set("X-Frame-Options", "DENY");
+    out.headers.set("X-Content-Type-Options", "nosniff");
+    out.headers.set("Referrer-Policy", "no-referrer");
+    out.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()");
     out.headers.set("X-Robots-Tag", "noindex, nofollow");
     const location = out.headers.get("Location");
     if (location) {  // keep redirects on this address, never send the browser to the dashboard's own host

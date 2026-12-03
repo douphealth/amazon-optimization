@@ -64,6 +64,7 @@ const ICON = {
   info: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6m0-9.5v.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
 };
 const LINE = {
+  money: '<circle cx="12" cy="12" r="9"/><path d="M12 6v12m3-9H10a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H9"/>',
   overview: '<path d="M4 13h6V4H4zm10 7h6v-9h-6zM4 20h6v-4H4zM14 4v4h6V4z"/>',
   queue: '<path d="M4 6h16M4 12h10M4 18h6"/><path d="m16 16 2.5 2.5L22 14"/>',
   findings: '<path d="M5 21V4h11l-1.5 4L16 12H5"/>',
@@ -114,7 +115,7 @@ const DEFAULTS = {
   generated: "", previous: null, repository: "", repository_public: null, auto_fix: [], box_min_clicks: 1, schedule: "",
   history: [], trend: {}, coverage_advice: {}, last_run: null, pull_status: null, drafts: {}, boxes: {},
   product_boxes: {}, box_plan: {}, box_blocked: {}, sites: [], cols: [], pages: [], issues: {}, attention: [], fixes: [], submissions: [], notes: [],
-  alerts: null, health: null, lift: null, edits: [], removed_boxes: {}, action_packs: [], last_refresh: null, affiliates: null,
+  alerts: null, health: null, lift: null, edits: [], removed_boxes: {}, action_packs: [], last_refresh: null, affiliates: null, intelligence: null,
 };
 const SITE_DEFAULTS = {
   domain: "", name: "", pages: 0, ok: 0, with_links: 0, links: 0, early: 0, late: 0, to_fix: 0, ga_clicks: 0, issues: {},
@@ -141,9 +142,21 @@ const part = (title, fn) => safe(fn, e => errorCard(title, e));
 function prepare(data) {
   D = withDefaults(data, DEFAULTS);
   D.sites = D.sites.map(s => withDefaults(s, SITE_DEFAULTS));
+  prepare.siteNames = new Map(D.sites.map(s => [s.domain, s.name]));
+  prepare.issueTotals = new Map();
+  for (const s of D.sites) for (const [code, n] of Object.entries(s.issues)) prepare.issueTotals.set(code, (prepare.issueTotals.get(code) || 0) + (n || 0));
   if (D.alerts) withDefaults(D.alerts, { generated: "", alerts: [] });
   if (D.health) { withDefaults(D.health, { generated: "", run: {}, did_work: true, breaker_tripped: false, stale_sources: [], creators_calls: 0 }); withDefaults(D.health.run, { workflow: "", event: "", steps: {} }); }
   if (D.lift) withDefaults(D.lift, { generated: "", data_through: {}, edits: [], cohorts: [] });
+  // Build once per report. Preserve the first match for duplicate URL/date rows and the newest date.
+  prepare.liftByPage = new Map();
+  for (const e of D.lift?.edits || []) {
+    if (!e || !e.url) continue;
+    let entry = prepare.liftByPage.get(e.url);
+    if (!entry) { entry = { dates: new Map(), latest: null }; prepare.liftByPage.set(e.url, entry); }
+    if (!entry.dates.has(e.date)) entry.dates.set(e.date, e);
+    if (!entry.latest || String(e.date).localeCompare(String(entry.latest.date)) > 0) entry.latest = e;
+  }
   if (D.affiliates) withDefaults(D.affiliates, { generated: "", checked: "", programs: [], networks: [], pages: {}, mentions: {}, removed_at_render: {} });
   Object.entries(D.issues).forEach(([code, i]) => { const l = String(i.label || code.replace(/_/g, " ")); i.label = l.charAt(0).toUpperCase() + l.slice(1); });
   // A regression edit the owner has since undone (a rollback, restore or box removal recorded after it in the
@@ -174,7 +187,8 @@ function prepare(data) {
   // A page whose search clicks fell after an edit goes back on the queue, at the top, even if the engine fixed it.
   QUEUE = P.filter(p => p.score > 0 || REGRESS.has(p.url)).sort((a, b) => REGRESS.has(b.url) - REGRESS.has(a.url) || b.score - a.score);
   FIXED = buildFixed(D.fixes, D.edits);
-  D.sites.forEach((s, i) => { s.worst = Math.min(4, ...P.filter(p => p.site === i && p.fix).map(p => p.sev)); });
+  D.sites.forEach(s => { s.worst = 4; });
+  for (const p of P) if (p.s && p.fix) p.s.worst = Math.min(p.s.worst, p.sev);
 }
 const issue = code => D.issues[code] || { label: code.replace(/_/g, " "), severity: "info", action: "", group: "search" };
 const gh = path => (D.repository ? `https://github.com/${D.repository}${path}` : "");
@@ -198,8 +212,19 @@ function buildFixed(fixes, edits) {
 const TAKEN_DOWN = "box_taken_down";
 // The fixer's own status of a fix row, i.e. whether the save showed on the live page (a taken-down box keeps it in saved_status).
 const savedStatus = f => f.saved_status || f.status;
-const engineFixed = p => FIXED.get(p.url)?.status === "fixed" && !REGRESS.has(p.url);
-const handled = p => engineFixed(p) || !!DONE[p.url];
+// A later crawl showing an actionable issue is stronger evidence than an old successful save.
+const engineFixed = p => { const f = FIXED.get(p.url); return Boolean(f && f.status === "fixed" && !REGRESS.has(p.url) && !(f.date && D.generated > f.date && p.codes.some(c => issue(c).to_fix))); };
+// A manual completion is evidence for one report and one observed regression, not a permanent exemption.
+const regressionStamp = p => {
+  const e = REGRESS.get(p.url);
+  return e ? [e.date || "", e.change || ""].join("|") : "";
+};
+const manualDone = p => {
+  const v = DONE[p.url], stamp = regressionStamp(p);
+  return typeof v === "string" ? v === D.generated && !stamp :
+    !!v && v.report === D.generated && v.regression === stamp;
+};
+const handled = p => engineFixed(p) || manualDone(p);
 
 /* How a finding gets resolved on a given site: by the engine, or by hand. */
 function handling(code, s) {
@@ -219,10 +244,12 @@ function parse() {
   const raw = location.hash.replace(/^#\/?/, "") || "today";
   const [path, query = ""] = raw.split("?");
   const [name, ...rest] = path.split("/");
-  return { name, arg: decodeURIComponent(rest.join("/")), q: Object.fromEntries(new URLSearchParams(query)) };
+  let arg = "";
+  try { arg = decodeURIComponent(rest.join("/")); } catch { /* malformed URL: show the default view */ }
+  return { name, arg, q: Object.fromEntries(new URLSearchParams(query)) };
 }
-const VIEWS = { today, overview, site, pages, queue, findings, activity, notes, controls };
-const NAV = [["today", "Today"], ["overview", "Overview"], ["queue", "Work queue"], ["findings", "Findings"], ["pages", "Pages"], ["activity", "Activity"], ["notes", "Notes"], ["controls", "Controls"]];
+const VIEWS = { today, money, overview, site, pages, queue, findings, activity, notes, controls };
+const NAV = [["today", "Today"], ["money", "Monetization"], ["overview", "Overview"], ["queue", "Work queue"], ["findings", "Findings"], ["pages", "Pages"], ["activity", "Activity"], ["notes", "Notes"], ["controls", "Controls"]];
 
 function nav(route) {
   const count = { queue: QUEUE.filter(p => !handled(p)).length, findings: Object.keys(D.issues).filter(c => issue(c).to_fix && total(c)).length, pages: P.length, activity: D.edits.length || D.fixes.length };
@@ -235,7 +262,7 @@ function nav(route) {
 function render() {
   const route = parse(), key = route.name + "/" + route.arg;
   safe(() => nav(route));
-  const fn = VIEWS[route.name] || today, title = (NAV.find(n => n[0] === route.name) || [, "Today"])[1];
+  const fn = Object.hasOwn(VIEWS, route.name) ? VIEWS[route.name] : today, title = (NAV.find(n => n[0] === route.name) || [, "Today"])[1];
   view.innerHTML = safe(() => fn(route) || "", e => head(title, "") + errorCard("This view", e));
   if (fn.after) safe(() => fn.after(route), e => view.insertAdjacentHTML("beforeend", errorCard("Part of this view", e)));
   safe(drawCharts);
@@ -289,7 +316,7 @@ const LEGEND = `<div class="legend"><span><i style="background:var(--data-1)"></
 const siteHealth = s => (s.to_fix ? status(SEVS[s.worst], `${plural(s.to_fix, "page")} to fix`) : status("good", "Nothing to fix"));
 
 /* Portfolio totals for a finding, now and in the previous report (same sites on both sides). */
-const total = code => sum(D.sites, s => s.issues[code]);
+const total = code => prepare.issueTotals?.get(code) || 0;
 function trend(code, sites = D.sites) {
   const both = sites.filter(s => s.prev);
   return both.length ? { now: sum(both, s => s.issues[code]), was: sum(both, s => s.prev.issues[code]) } : null;
@@ -473,9 +500,8 @@ function healthCard() {
 const LIFT_STATE = { pending: ["info", "Waiting for data"], insufficient_data: ["info", "Too little data"], no_change: ["info", "No clear change"], improved: ["good", "Improved"], regression: ["critical", "Fell after the edit"] };
 /* The lift record for an edit: same page and date when there is one, else the page's latest. */
 function liftFor(url, date) {
-  if (!D.lift) return null;
-  const all = D.lift.edits.filter(e => e.url === url);
-  return all.find(e => date && e.date === date) || all.sort((a, b) => String(b.date).localeCompare(String(a.date)))[0] || null;
+  const entry = prepare.liftByPage?.get(url);
+  return (date && entry?.dates.get(date)) || entry?.latest || null;
 }
 function liftChip(e) {
   if (!e) return `<span class="muted small">Not measured</span>`;
@@ -815,8 +841,9 @@ function engineStatus() {
 }
 function statusCard() {
   const st = engineStatus(), running = API.runs.filter(r => r.status !== "completed");
-  const line = st.sev === "good" ? "Your engine is healthy." : st.sev === "warning" ? "Your engine is running, with a few things to check." : "Your engine needs your attention.";
-  const why = st.issues.length ? `${esc(st.issues[0][1])}${st.issues.length > 1 ? ` and ${plural(st.issues.length - 1, "more thing")}` : ""}.` : "Every check passed and the latest runs finished normally.";
+  const verified = Boolean(st.weekly || st.rec);
+  const line = st.sev === "good" ? (verified ? "No recorded critical issues." : "Engine status is not verified.") : st.sev === "warning" ? "Your engine has things to check." : "Your engine needs your attention.";
+  const why = st.issues.length ? `${esc(st.issues[0][1])}${st.issues.length > 1 ? ` and ${plural(st.issues.length - 1, "more thing")}` : ""}.` : (verified ? "No critical or warning findings are recorded in the available run data." : "No full run result is available. Review Activity before relying on automation.");
   const full = st.weekly ? `${esc(ago(st.weekly.updated_at || st.weekly.created_at))} · ${esc(runState(st.weekly)[1].toLowerCase())}`
     : D.last_run && D.last_run.finished ? `${esc(ago(D.last_run.finished))}${st.rec ? ` · ${esc(runState(st.rec)[1].toLowerCase())}` : ""}` : "Not recorded yet";
   const lr = D.last_refresh, boxes = st.daily ? `${esc(ago(st.daily.updated_at || st.daily.created_at))} · ${esc(runState(st.daily)[1].toLowerCase())}` : lr ? `${esc(ago(lr.finished))}${lr.result && lr.result !== "success" ? ` · ${esc(lr.result)}` : ""}` : "Not recorded yet";
@@ -1169,7 +1196,7 @@ const nextStep = p => {
   const live = boxLine(p);
   if (live && (liveBoxes()[p.url] || removedBoxes()[p.url])) return live;
   const done = FIXED.get(p.url);
-  if (done && done.status !== TAKEN_DOWN) return done.status === "fixed" ? status("good", "Fixed by the engine") : status("warning", "Saved, not visible on the live page") + (hiddenCause(done.status) ? `<span class="sub">${hiddenCause(done.status)} when the save was checked.</span>` : "");
+  if (done && done.status !== TAKEN_DOWN && (done.status !== "fixed" || engineFixed(p))) return done.status === "fixed" ? status("good", "Fixed by the engine") : status("warning", "Saved, not visible on the live page") + (hiddenCause(done.status) ? `<span class="sub">${hiddenCause(done.status)} when the save was checked.</span>` : "");
   const gap = ["no_amazon_links", "first_link_very_late", "first_link_late"].find(c => p.codes.includes(c));
   if (!gap && p.codes.includes("demand_page_not_in_google")) return esc(issue("demand_page_not_in_google").action);
   if (!gap) return `<span class="muted">First Amazon link is already near the top. Nothing to change.</span>`;
@@ -1177,7 +1204,7 @@ const nextStep = p => {
   return esc(issue(gap).action) + (ready ? `<span class="sub">${ready}</span>` : "");
 };
 const QUEUE_COLS = [
-  { key: "done", label: "Done", cls: "chk", cell: p => (engineFixed(p) ? `<input type="checkbox" checked disabled aria-label="Fixed by the engine">` : `<input type="checkbox" data-done="${esc(p.url)}"${DONE[p.url] ? " checked" : ""} aria-label="Mark ${esc(p.path)} as done">`) },
+  { key: "done", label: "Done", cls: "chk", cell: p => (engineFixed(p) ? `<input type="checkbox" checked disabled aria-label="Fixed by the engine">` : `<input type="checkbox" data-done="${esc(p.url)}"${manualDone(p) ? " checked" : ""} aria-label="Mark ${esc(p.path)} as done">`) },
   { key: "url", label: "Page", cls: "page", cell: pageCell },
   { key: "site", label: "Site", cls: "fit", cell: p => esc(p.s.name) },
   { key: "search", label: "Search clicks", n: 1, cell: p => num(p.search || null) },
@@ -1239,6 +1266,7 @@ function openPageNow(url) {
         ${stat("Google clicks", num(p.gclicks))}${stat("Google impressions", num(p.gimpr))}${stat("Google position", p.gpos ?? "–")}
         ${stat("Bing clicks", num(p.bclicks))}${stat("Bing impressions", num(p.bimpr))}${stat("Bing position", p.bpos ?? "–")}
         ${stat("Amazon links", num(p.links))}${stat("First link at", pct(p.depth))}${stat("Words", num(p.words))}</dl>
+      ${safe(() => pageDiagnosis(p))}
       <section><h3>Google index</h3>${indexDetail(p)}</section>
       <section><h3>Findings</h3>${findings}</section>
       <section><h3>Search queries</h3><div id="dr-queries"><p class="muted small">Loading…</p></div></section>
@@ -1301,7 +1329,7 @@ pages.after = route => {
   const state = { q: "", site: "", issue: "", gidx: "", links: "", visits: "", sort: "score", dir: "desc", p: "1", ...route.q };
   const idxMatch = p => !state.gidx || (state.gidx === "not" ? p.gidx && p.gverdict !== "ERROR" && !p.indexed : state.gidx === "yes" ? p.indexed : p.gidx === state.gidx);
   const form = $("#filters"), box = $("#results");
-  let rows = [];
+  let rows = [], pending = 0;
   const draw = () => {
     const needle = state.q.trim().toLowerCase(), si = state.site ? D.sites.findIndex(s => s.domain === state.site) : -1;
     const scope = P.filter(p => (si < 0 || p.site === si) && (!state.links || p.links > 0) && (!state.visits || p.visits > 0 || p.aclicks > 0) && idxMatch(p) && (!needle || p.url.toLowerCase().includes(needle)));
@@ -1322,12 +1350,20 @@ pages.after = route => {
     const keep = Object.entries(state).filter(([k, v]) => v && !(k === "sort" && v === "score") && !(k === "dir" && v === "desc") && !(k === "p" && v === "1"));
     history.replaceState(null, "", "#/pages" + (keep.length ? "?" + new URLSearchParams(keep) : ""));
   };
-  form.addEventListener("input", () => {
+  const flush = () => {
+    if (pending) { clearTimeout(pending); pending = 0; }
+    if (form.isConnected) draw();
+  };
+  form.addEventListener("input", e => {
     const f = new FormData(form);
     Object.assign(state, { q: f.get("q") || "", site: f.get("site") || "", issue: f.get("issue") || "", gidx: f.get("gidx") || "", links: f.get("links") ? "1" : "", visits: f.get("visits") ? "1" : "", p: "1" });
-    draw();
+    if (pending) clearTimeout(pending);
+    if (e.target.name === "q") pending = setTimeout(flush, 120);
+    else flush();
   });
   box.addEventListener("click", e => {
+    // Export and other controls must see the latest typed query, even before debounce ends.
+    if (pending) flush();
     const sort = e.target.closest("[data-sort]"), go = e.target.closest("[data-go]"), chip = e.target.closest("[data-issue]");
     if (sort) { const k = sort.dataset.sort; state.dir = state.sort === k && state.dir === "desc" ? "asc" : "desc"; state.sort = k; state.p = "1"; draw(); }
     if (go && !go.disabled) { state.p = go.dataset.go; draw(); box.scrollIntoView({ block: "start" }); }
@@ -1337,8 +1373,14 @@ pages.after = route => {
   });
   draw();
 };
+// Spreadsheet formulas must never be evaluated from externally sourced strings.
+const csvCell = value => {
+  let s = String(value ?? "");
+  if (typeof value === "string" && (/^[\s]*[=+\-@]/.test(s) || /^[\t\r\n]/.test(s))) s = "'" + s;
+  return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+};
 function exportCsv(rows) {
-  const q = v => (/[",\n]/.test(String(v ?? "")) ? `"${String(v).replace(/"/g, '""')}"` : v ?? "");
+  const q = csvCell;
   const lines = [["site", "url", "findings", "google_index", "google_last_crawl", "amazon_links", "first_link_depth", "tracking_ids", "amazon_clicks", "organic_sessions",
                   "google_clicks", "google_impressions", "google_position", "bing_clicks", "bing_impressions", "bing_position", "priority"]]
     .concat(rows.map(p => [p.s.domain, p.url, p.codes.join(" "), p.gidx, p.gcrawl, p.links, p.depth, p.tags, p.aclicks, p.sessions, p.gclicks, p.gimpr, p.gpos, p.bclicks, p.bimpr, p.bpos, p.score]));
@@ -1350,24 +1392,106 @@ function exportCsv(rows) {
   toast(`${plural(rows.length, "page")} exported`);
 }
 
-/* ---------- Work queue ---------- */
-function queue(route) {
-  const show = route.q.show || "open";
-  const engine = QUEUE.filter(engineFixed).length, done = QUEUE.filter(handled).length;
-  const rows = QUEUE.filter(p => show === "all" || (show === "done") === handled(p));
-  const tab = (k, l, n) => `<a class="btn" href="#/queue${k === "open" ? "" : "?show=" + k}" aria-pressed="${show === k}">${l} <span class="muted">${num(n)}</span></a>`;
-  const fell = QUEUE.filter(p => REGRESS.has(p.url)).length;
-  const body = QUEUE.length ? part("Work queue", () => table(rows, QUEUE_COLS, {})) : `<p class="muted">No page has both measured demand and a gap to close. Add Search Console or analytics data (see Controls) so pages can be ranked.</p>`;
-  return head("Work queue", "Pages where measured demand meets a gap in Amazon links, highest priority first.", `<div class="seg-ctl" role="group" aria-label="Show">${tab("open", "Open", QUEUE.length - done)}${tab("done", "Done", done)}${tab("all", "All", QUEUE.length)}</div>`) +
-    `<div class="stack">
-      <section class="card"><div class="bd flush">
-        <div style="display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;margin-bottom:10px"><b>${num(done)} of ${num(QUEUE.length)} handled</b><span class="muted small">${num(engine)} fixed by the engine · ${num(done - engine)} ticked by you (kept in this browser only)${fell ? ` · ${plural(fell, "page")} back on the queue because search clicks fell after an edit` : ""}</span></div>
-        <div class="progress" role="img" aria-label="${done} of ${QUEUE.length} pages handled"><i style="width:${(QUEUE.length ? done / QUEUE.length * 100 : 0).toFixed(1)}%"></i></div>
-      </div></section>
-      <section class="card"><div class="bd flush">${body}
-        <p class="small muted" style="margin-top:12px">Priority = clicks the page could reach, times how much of its Amazon potential is unused. Pages without Search Console or analytics data cannot be ranked and are not listed.</p></div></section>
-    </div>`;
+/* ---------- Monetization intelligence ---------- */
+const MONEY_PILLARS = [["tracking","Tracking integrity"],["placement","Early link placement"],["ctr","Search CTR attainment"],["indexation","Google index capture"],["commercial","Commercial link coverage"]];
+const MONEY_LEVERS = [["tracking","Tracking integrity","pages","Recorded demand"],["ctr","SERP CTR recovery","pages","Modeled additional clicks"],["indexation","Indexation recovery","pages","Observed Bing clicks"],["outbound","Outbound tracking and CTA review","pages","Organic landing sessions"],["commercial","Commercial link review","pages","Recorded demand"]];
+function money(route) {
+  const i = D.intelligence;
+  if (!i || !i.portfolio || !i.leaders) return head("Monetization", "Evidence-based opportunities from the current audit.") + card("Not available", "<p>Rebuild the dashboard from the latest audit to compute monetization intelligence.</p>");
+  const portfolio = i.portfolio, kind = MONEY_LEVERS.some(l => l[0] === route.q.kind) ? route.q.kind : "tracking";
+  const lever = MONEY_LEVERS.find(l => l[0] === kind);
+  const bars = MONEY_PILLARS.map(([key,label]) => {
+    const v = portfolio.pillars[key] || {}, known = Number.isFinite(v.score);
+    return `<div class="money-pillar"><div><span>${label}</span><b>${known ? num(v.score)+"%" : "Not measured"}</b></div><div class="money-bar" role="img" aria-label="${label}: ${known ? v.score+" percent" : "not measured"}"><i style="width:${known ? Math.max(0,Math.min(100,v.score)) : 0}%"></i></div><small class="muted">Basis: ${num(v.basis)} ${key === "ctr" ? "modeled clicks" : "pages"}</small></div>`;
+  }).join("");
+  const levers = MONEY_LEVERS.map(([key,label,unit]) => `<a class="money-lever${key === kind ? " selected" : ""}" href="#/money?kind=${key}"${key === kind ? ' aria-current="true"' : ""}><span>${label}</span><strong>${num(portfolio.counts[key])}</strong><small>${unit}${key === "tracking" ? " · verify ownership" : key === "ctr" ? " · estimate only" : ""}</small></a>`).join("");
+  const sites = [...i.sites].sort((a,b) => (a.score ?? 101) - (b.score ?? 101));
+  const siteRows = sites.map(s => `<tr><td><a href="#/site/${encodeURIComponent(s.domain)}">${esc(siteName(s.domain))}</a></td><td class="n">${num(s.score)}</td><td class="n">${s.measured_pillars}/5</td><td class="n">${num(s.counts.tracking)}</td><td class="n">${num(s.ctr_clicks)}</td><td class="n">${num(s.counts.indexation)}</td><td class="n">${num(s.counts.commercial)}</td></tr>`).join("");
+  const leaders = (i.leaders[kind] || []).map(a => `<tr class="row" data-open="${esc(a.url)}" tabindex="0"><td><a href="#" data-open="${esc(a.url)}">${esc(BY.get(a.url)?.path || a.url)}</a><span class="sub">${esc(a.site)}</span></td><td class="n">${num(a.value)}</td><td>${esc(a.detail)}${a.codes ? `<span class="sub">${esc(a.codes.join(", "))}</span>` : ""}${a.sources ? `<span class="sub">${a.sources.map(s => esc(s.source)+": "+num(s.impressions)+" impr. · pos "+num(s.position)+" · +"+num(s.missed)+" modeled clicks").join(" | ")}</span>` : ""}</td></tr>`).join("");
+  const form = `<form class="money-inputs" id="money-scenario"><label>Amazon click rate (%)<input name="amazonRate" type="number" min="0" max="100" step="0.1" required></label><label>Amazon EPC (USD)<input name="amazonEpc" type="number" min="0" max="1000" step="0.01" required></label><label>Other affiliate click rate (%)<input name="otherRate" type="number" min="0" max="100" step="0.1" required></label><label>Other affiliate EPC (USD)<input name="otherEpc" type="number" min="0" max="1000" step="0.01" required></label></form><output id="money-estimate" aria-live="polite" class="money-estimate">Enter assumptions</output><p class="muted small">Illustrative 28-day scenario using modeled extra search clicks, assuming each extra click becomes a visit. Rates are mutually exclusive; not a revenue forecast or measured EPC. No indexation or CTA uplift added, to avoid double counting.</p>`;
+  return head("Monetization", "Find commercial opportunities, prioritize evidence and verify outcomes.") +
+    `<div class="stack"><div class="money-hero">${card("Portfolio readiness", `<div class="money-score"><strong>${num(portfolio.score)}</strong><span>/100</span></div><p class="muted">${portfolio.measured_pillars} of 5 pillars measured · ${num(portfolio.loaded)} loaded pages</p><p class="muted small">${esc(i.method)}</p>`)}${card("Measured pillars", bars)}</div>
+    ${card("Revenue levers", `<div class="money-levers">${levers}</div><p class="muted small">${num(portfolio.widget_pages)} native widget-tag findings; investigate shared source once per site. ${num(i.programs.active)} active listed affiliate programs; recurring terms and earnings not inferred.</p>`)}
+    ${card("Site scorecard", `<div class="scroll"><table><thead><tr><th>Site</th><th class="n">Score</th><th class="n">Pillars</th><th class="n">Tracking</th><th class="n">CTR upside*</th><th class="n">Indexation</th><th class="n">Commercial</th></tr></thead><tbody>${siteRows}</tbody></table></div><p class="small muted">* Modeled clicks, not guaranteed traffic. Compare scores only when measurement coverage is comparable.</p>`)}
+    ${card(lever[1], `<div class="scroll"><table><thead><tr><th>Page</th><th class="n">${lever[3]}</th><th>Next action</th></tr></thead><tbody>${leaders || '<tr><td colspan="3">No eligible candidates in this report.</td></tr>'}</tbody></table></div>`, "Top 25, current report")}
+    ${card("Scenario calculator", `<p>Modeled CTR opportunity: <b>${num(portfolio.ctr_clicks)}</b> extra search clicks in 28 days.</p>${form}`)}</div>`;
 }
+money.after = () => {
+  const f = $("#money-scenario");
+  if (!f) return;
+  const defaults = {amazonRate: 8, amazonEpc: 0.15, otherRate: 2, otherEpc: 0.5};
+  const saved = store.get("ace-money-scenario", defaults);
+  for (const k of Object.keys(defaults)) f.elements[k].value = saved[k] ?? defaults[k];
+  const update = () => {
+    const v = Object.fromEntries(Object.keys(defaults).map(k => [k, f.elements[k].valueAsNumber]));
+    const out = $("#money-estimate");
+    if (!f.checkValidity() || Object.values(v).some(n => !Number.isFinite(n)) || v.amazonRate + v.otherRate > 100) {
+      out.textContent = "Enter valid assumptions with combined click rates at most 100%.";
+      return;
+    }
+    store.set("ace-money-scenario", v);
+    const extra = D.intelligence.portfolio.ctr_clicks;
+    const amazon = extra * v.amazonRate/100 * v.amazonEpc, other = extra * v.otherRate/100 * v.otherEpc;
+    const usd = n => n.toLocaleString("en-US", {style:"currency",currency:"USD"});
+    out.textContent = usd(amazon + other) + " illustrative upside / 28 days · Amazon " + usd(amazon) + " · Other " + usd(other);
+  };
+  f.addEventListener("input", update);
+  update();
+};
+function pageDiagnosis(p) {
+  const stats = [["Google impressions",p.gimpr],["Google clicks",p.gclicks],["Bing impressions",p.bimpr],["Bing clicks",p.bclicks],["Organic landing sessions",p.sessions],["Amazon click events",p.aclicks]];
+  const lines = [p.url, "Audit report: "+D.generated, ...stats.map(([label,value]) => label+": "+(value == null ? "Not measured or not reported" : num(value))), "Findings:", ...p.codes.map(c => "- "+issue(c).label+": "+issue(c).action), "Verify live page, query intent and event tracking; back up, make a targeted change, then measure comparable windows."];
+  const rate = (c,i) => c != null && i > 0 ? pct(c/i) : "Not measured";
+  return `<section><h3>Commercial diagnosis</h3><div class="money-diagnosis">${stats.map(([label,v]) => `<div><small>${label}</small><b>${num(v)}</b></div>`).join("")}</div><p class="muted small">Google CTR: ${rate(p.gclicks,p.gimpr)} · Bing CTR: ${rate(p.bclicks,p.bimpr)}. Organic landing sessions and Amazon click events have different attribution scopes, so they are not a conversion funnel.</p><button class="btn" type="button" data-copy="${esc(lines.join("\n"))}">${icon("copy")}Copy action brief</button></section>`;
+}
+
+/* ---------- Work queue ---------- */
+const QUEUE_REASONS = [["regression", "Post-edit regression"], ["indexing", "Indexation / crawl"], ["tracking", "Tracking / compliance"], ["placement", "Affiliate placement"], ["other", "Other opportunities"]];
+function queueReason(p) {
+  if (REGRESS.has(p.url)) return "regression";
+  if (p.codes.some(c => issue(c).group === "indexing" || /^http_/.test(c))) return "indexing";
+  if (p.codes.some(c => /tag|sponsored|disclosure|foreign_id|blocked_product/.test(c))) return "tracking";
+  if (p.codes.some(c => /amazon_links|first_link|affiliate_mention/.test(c))) return "placement";
+  return "other";
+}
+function queueHref(q) {
+  const params = new URLSearchParams(Object.entries(q).filter(([k,v]) => v && !(k === "show" && v === "open") && !(k === "p" && String(v) === "1")));
+  return "#/queue" + (params.size ? "?" + params.toString() : "");
+}
+const queueShow = q => ["open", "done", "all"].includes(q.show) ? q.show : "open";
+function queueScope(q) {
+  const show = queueShow(q), needle = String(q.q || "").trim().toLowerCase();
+  return QUEUE.filter(p => (show === "all" || (show === "done") === handled(p)) &&
+    (!q.site || p.s.domain === q.site) && (!q.reason || queueReason(p) === q.reason) &&
+    (!needle || p.url.toLowerCase().includes(needle)));
+}
+function queue(route) {
+  const q = route.q, show = queueShow(q);
+  const engine = QUEUE.filter(engineFixed).length, done = QUEUE.filter(handled).length;
+  const scope = queueScope(q);
+  const pages = Math.max(1, Math.ceil(scope.length / PER));
+  const current = Math.min(pages, Math.max(1, Math.floor(Number(q.p) || 1)));
+  const shown = scope.slice((current - 1) * PER, current * PER);
+  const tab = (k,l,n) => `<a class="btn" href="${esc(queueHref({...q,show:k,p:1}))}" aria-pressed="${show === k}">${l} <span class="muted">${num(n)}</span></a>`;
+  const options = (values, selected) => values.map(([v,l]) => `<option value="${esc(v)}"${v===selected?" selected":""}>${esc(l)}</option>`).join("");
+  const fell = QUEUE.filter(p => REGRESS.has(p.url) && !handled(p)).length;
+  const measured = scope.filter(p => p.gclicks != null || p.bclicks != null);
+  const search = measured.length ? num(sum(measured,p=>p.search)) : "Not measured";
+  const body = table(shown, QUEUE_COLS, {});
+  return head("Work queue", "Prioritize verified demand, resolve risks, and track the next action.", `<div class="seg-ctl" role="group" aria-label="Show">${tab("open","Open",QUEUE.length-done)}${tab("done","Done",done)}${tab("all","All",QUEUE.length)}</div>`) +
+    `<div class="stack"><section class="card"><div class="bd flush">
+      <div id="queue-summary" style="display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;margin-bottom:10px"><b>${num(done)} of ${num(QUEUE.length)} handled</b><span class="muted small">${num(engine)} fixed by the engine · ${num(done-engine)} marked in this browser for this report${fell ? ` · ${plural(fell,"unresolved regression")}` : ""}</span></div>
+      <div class="progress" role="img" aria-label="${done} of ${QUEUE.length} pages handled"><i style="width:${QUEUE.length ? done/QUEUE.length*100 : 0}%"></i></div>
+      <div class="queue-metrics"><div><span class="muted small">Matching opportunities</span><strong>${num(scope.length)}</strong></div><div><span class="muted small">Recorded search clicks · report window</span><strong>${search}</strong><span class="muted small">${num(measured.length)} of ${num(scope.length)} pages measured</span></div><div><span class="muted small">Post-edit regressions</span><strong>${num(scope.filter(p=>REGRESS.has(p.url)).length)}</strong></div></div>
+      </div></section><section class="card"><div class="bd flush">
+      <form class="filters queue-filters" id="queue-filters" data-render-site="${esc(q.site || "")}"><input type="search" name="q" placeholder="Search URLs" aria-label="Search queue URLs" value="${esc(q.q||"")}"><select name="site" aria-label="Filter queue by site"><option value="">All sites</option>${options(D.sites.map(s=>[s.domain,s.name]),q.site)}</select><select name="reason" aria-label="Filter queue by reason"><option value="">All reasons</option>${options(QUEUE_REASONS,q.reason)}</select><button class="btn" type="submit">Apply filters</button><a class="btn" href="${esc(queueHref({show}))}">Reset</a></form>
+      ${body}<div class="pager" aria-label="Queue pagination"><span>${num(scope.length ? (current-1)*PER+1 : 0)}–${num(Math.min(current*PER,scope.length))} of ${num(scope.length)}</span><button class="btn sm" type="button" id="queue-export"${scope.length?"":" disabled"}>${icon("down")}Export matching</button><span class="grow"></span><a class="btn sm" href="${esc(queueHref({...q,show,p:Math.max(1,current-1)}))}"${current<=1?` aria-disabled="true" tabindex="-1"`:""}>Previous</a><span>Page ${current} of ${pages}</span><a class="btn sm" href="${esc(queueHref({...q,show,p:Math.min(pages,current+1)}))}"${current>=pages?` aria-disabled="true" tabindex="-1"`:""}>Next</a></div>
+      <p class="small muted" style="margin-top:12px">Priority is a heuristic, not projected earnings. Clicks are observed in the available report windows; missing data is not zero. Manual completion expires with a new report or a new regression.</p></div></section></div>`;
+}
+queue.after = route => {
+  $("#queue-filters").addEventListener("submit", e => { e.preventDefault(); const f = new FormData(e.currentTarget); location.hash = queueHref({show:route.q.show, q:String(f.get("q")||"").trim(), site:f.get("site"), reason:f.get("reason")}); });
+  $("#queue-export").addEventListener("click", () => exportCsv(queueScope(route.q)));
+};
 
 /* ---------- Findings ---------- */
 function findings() {
@@ -1398,7 +1522,7 @@ function findings() {
 
 /* ---------- Activity ---------- */
 const pathOf = url => { try { return new URL(url).pathname; } catch { return url; } };
-const siteName = domain => D.sites.find(s => s.domain === domain)?.name || domain;
+const siteName = domain => prepare.siteNames?.get(domain) || domain;
 const LIFT_HEAD = () => (D.lift ? `<th>After the edit</th>` : "");
 function fixTable(rows, showSite = true) {
   return `<div class="scroll"><table><thead><tr><th>Page</th><th>Change</th><th>Result</th>${LIFT_HEAD()}</tr></thead><tbody>${rows.map(f => {
@@ -1614,7 +1738,9 @@ document.addEventListener("click", e => {
   if (act) return act.disabled || askAction(act.dataset.act, act.dataset.url || "");
   const done = t.closest("[data-done]");
   if (done) {
-    done.checked ? (DONE[done.dataset.done] = D.generated) : delete DONE[done.dataset.done];
+    const page = BY.get(done.dataset.done);
+    if (!page) return;
+    done.checked ? (DONE[page.url] = { report: D.generated, regression: regressionStamp(page) }) : delete DONE[page.url];
     store.set("ace-queue-done", DONE);
     return render();
   }

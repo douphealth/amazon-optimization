@@ -43,6 +43,8 @@ async function expect(name, request, env, status) {
   if (status === 200) {
     assert.equal(await r.text(), "DATA", name);
     assert.equal(r.headers.get("Cache-Control"), "private, no-store", name + ": cache");
+    assert.equal(r.headers.get("X-Frame-Options"), "DENY", name + ": anti-framing");
+    assert.match(r.headers.get("Permissions-Policy"), /geolocation=\(\)/, name + ": permissions");
     for (const h of ["CDN-Cache-Control", "Expires"]) assert.equal(r.headers.get(h), null, name + ": " + h);
   } else {
     assert.equal(reached, before, name + ": a refused request reached the dashboard");

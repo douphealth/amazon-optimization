@@ -573,7 +573,8 @@ def test_one_broken_card_does_not_blank_the_view(repo, tmp_path):
     assert overview["h1"] == "Overview" and overview["cards"] > 8, overview
     assert sorted(e.split(":")[0].strip() for e in overview["errors"]) == ["After the edits", "Search clicks per day"], overview["errors"]
     assert activity["h1"] == "Activity" and activity["cards"] > 3, activity
-    assert sorted(e.split(":")[0].strip() for e in activity["errors"]) == ["After the edits", "Changes made to pages"], activity["errors"]
+    # Indexed lift lookup ignores malformed records; unaffected activity rows now render normally.
+    assert sorted(e.split(":")[0].strip() for e in activity["errors"]) == ["After the edits"], activity["errors"]
 
 
 def test_smoke_fails_on_a_broken_card(repo, tmp_path):

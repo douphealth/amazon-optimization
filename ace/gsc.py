@@ -67,11 +67,34 @@ def resolve_property(site, available: list[str]) -> str | None:
     return next((c for c in candidates if c and c in available), None)
 
 
+QUERY_TRIES = 3          # a read timeout, dropped connection, 429 or 5xx is retried; anything else fails at once
+QUERY_RETRY_PAUSE = 5.0  # seconds before the first retry, doubled on the next
+
+
+def _post(session, url: str, payload: dict, tries: int | None = None, pause: float | None = None, sleep=time.sleep):
+    """POST with bounded retries: one slow answer from Google (a read timeout on 2026-12-02 lost
+    gearuptofit.com's weekly series) should not cost a site its data until the next run."""
+    import requests
+    tries = QUERY_TRIES if tries is None else tries
+    pause = QUERY_RETRY_PAUSE if pause is None else pause
+    for attempt in range(tries):
+        try:
+            resp = session.post(url, json=payload, timeout=120)
+        except (requests.Timeout, requests.ConnectionError):
+            if attempt == tries - 1:
+                raise
+        else:
+            if resp.status_code != 429 and resp.status_code < 500 or attempt == tries - 1:
+                return resp
+        sleep(pause * 2 ** attempt)
+    raise AssertionError("unreachable")
+
+
 def _query(session, prop: str, body: dict) -> list[dict]:
     url = f"{API}/sites/{quote(prop, safe='')}/searchAnalytics/query"
     rows, offset = [], 0
     while True:
-        resp = session.post(url, json={**body, "rowLimit": PAGE_SIZE, "startRow": offset}, timeout=120)
+        resp = _post(session, url, {**body, "rowLimit": PAGE_SIZE, "startRow": offset})
         resp.raise_for_status()
         batch = resp.json().get("rows", [])
         rows += batch

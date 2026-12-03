@@ -322,6 +322,29 @@ def load_affiliates(inventory: Path = Path("data/affiliates/inventory.json"),
             "removed_at_render": {_str(u): [_str(n) for n in names] for u, names in (inv.get("removed_at_render") or {}).items() if isinstance(names, list)}}
 
 
+def load_associates_summary(path: Path = Path("data/associates/summary.json")) -> dict | None:
+    """Per tracking ID totals from `ace associates` (clicks, earnings, which report each came from and
+    the period), for measured EPC. Aggregates only, never product rows. None when nothing was imported."""
+    raw = _json(path)
+    if not isinstance(raw, dict) or not isinstance(raw.get("tags"), dict):
+        return None
+    tags = {}
+    for tag, t in raw["tags"].items():
+        if not isinstance(t, dict):
+            continue
+        sources = t.get("sources") if isinstance(t.get("sources"), dict) else {}
+        entry = {"sources": {_str(k): _str(v) for k, v in sources.items()},
+                 "period_start": _str(t.get("period_start")), "period_end": _str(t.get("period_end"))}
+        for metric in ("clicks", "earnings"):
+            try:
+                entry[metric] = float(t.get(metric) or 0)
+            except (TypeError, ValueError):
+                entry[metric] = 0.0
+                entry["sources"].pop(metric, None)  # an unreadable figure is not measured
+        tags[_str(tag)] = entry
+    return {"generated": _str(raw.get("generated")), "tags": tags} if tags else None
+
+
 def removed_boxes(registry: Path = Path("data/products/boxes.json")) -> dict:
     """Boxes an editor took out of a post. The engine never puts them back."""
     reg = _json(registry)

@@ -1394,27 +1394,86 @@ function exportCsv(rows) {
 
 /* ---------- Monetization intelligence ---------- */
 const MONEY_PILLARS = [["tracking","Tracking integrity"],["placement","Early link placement"],["ctr","Search CTR attainment"],["indexation","Google index capture"],["commercial","Commercial link coverage"]];
-const MONEY_LEVERS = [["tracking","Tracking integrity","pages","Recorded demand"],["ctr","SERP CTR recovery","pages","Modeled additional clicks"],["indexation","Indexation recovery","pages","Observed Bing clicks"],["outbound","Outbound tracking and CTA review","pages","Organic landing sessions"],["commercial","Commercial link review","pages","Recorded demand"]];
+// [key, title, unit, value column, affiliate-click column]
+const MONEY_LEVERS = [["tracking","Tracking integrity","pages","Recorded demand","Amazon clicks at stake (loss findings)"],["ctr","SERP CTR recovery","pages","Modeled extra search clicks","Expected affiliate clicks"],["indexation","Indexation recovery","pages","Observed Bing clicks","Affiliate clicks"],["outbound","Outbound tracking and CTA review","pages","Organic landing sessions","Affiliate clicks"],["commercial","Commercial link review","pages","Recorded demand","Affiliate clicks if linked"]];
+const MONEY_SOURCES = [["gsc","Google Search Console"],["bing","Bing Webmaster Tools"],["ga4","Google Analytics 4"],["inspect","URL inspection"],["audit","Site audit"],["associates","Amazon Associates"]];
+const MONEY_GA = {measured: ["good","Measured"], events_not_measured: ["warning","Event tracking not measured"], unreliable: ["warning","GA unknown"], no_sessions: ["warning","No sessions"], not_configured: ["info","Not configured"]};
+const MONEY_NO_ASSOCIATES = "No Associates earnings imported";
+const moneyValue = (v, suffix = "") => Number.isFinite(v) ? num(Math.round(v * 100) / 100) + suffix : "Not measured";
+const moneyUsd = v => v.toLocaleString("en-US", {style: "currency", currency: "USD"});
+const moneyRate = v => Number.isFinite(v) ? (Math.round(v * 10000) / 100).toLocaleString("en-US") + "%" : "Not measured";
+const moneyCoverage = cov => cov && Number.isFinite(cov.total) ? (cov.total ? `${num(cov.measured)} of ${num(cov.total)} pages measured` : "No pages in scope") : "Coverage not reported";
+function moneyRevenue(value, reason) {
+  if (Number.isFinite(value)) return moneyUsd(value) + " (modeled)";
+  return !reason || reason === MONEY_NO_ASSOCIATES ? "Not measured - import Associates reports" : "Not measured: " + esc(reason);
+}
+function moneyConfidence(level, reasons) {
+  if (!level) return `<span class="chip">Not rated</span>`;
+  const why = (reasons || []).length ? reasons.join("; ") : "Large sample, fresh data, inputs measured";
+  return `<span class="chip money-conf money-conf-${esc(level)}" ${tipAttr(esc(why))}>${esc(level.charAt(0).toUpperCase() + level.slice(1))} confidence</span>`;
+}
+function moneyFreshness(fresh) {
+  const sources = fresh?.sources;
+  if (!sources) return "";
+  const rows = MONEY_SOURCES.filter(([key]) => sources[key]).map(([key, label]) => {
+    const src = sources[key];
+    const state = src.stale === true ? status("warning", "Stale") : src.degraded ? status("warning", "Pull problem") : src.stale === false ? status("good", "Fresh") : status("info", "Not available");
+    const short = src.pull ? src.pull.replace(/:\s*\w*(Error|Pool|Exception|Timeout)\b.*$/, "").slice(0, 120) : "";
+    const note = src.degraded && src.pull ? `<span class="sub" ${tipAttr(esc(src.pull))}>${esc(short)}${short.length < src.pull.length ? " …" : ""}</span>` : "";
+    return `<tr><td>${label}${note}</td><td>${src.last_date ? day(src.last_date) : "Not available"}</td><td class="n">${Number.isFinite(src.age_days) ? plural(src.age_days, "day") : "–"}</td><td>${state}</td></tr>`;
+  }).join("");
+  return card("Source freshness", `<div class="scroll"><table class="money-table"><thead><tr><th>Source</th><th>Latest data</th><th class="n">Age</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div><p class="muted small">Age on ${day(fresh.as_of)}; stale after ${num(fresh.stale_days)} days. Audit report ${day(fresh.report_date)}.</p>`);
+}
+function moneyGa(list) {
+  if (!Array.isArray(list) || !list.length) return "";
+  const rows = list.map(ga => {
+    const [sev, text] = MONEY_GA[ga.status] || ["info", "Unknown"];
+    return `<tr><td><a href="#/site/${encodeURIComponent(ga.domain)}">${esc(siteName(ga.domain))}</a><span class="sub">${ga.property ? "Property " + esc(ga.property) : "No property"}</span></td><td>${status(sev, text)}<span class="sub">${esc(ga.reason)}</span></td><td class="n">${num(ga.pages_with_sessions)} / ${num(ga.loaded_pages)}</td><td class="n">${ga.status === "measured" && Number.isFinite(ga.amazon_events) ? num(ga.amazon_events) : "Not measured"}</td><td class="n">${moneyRate(ga.rate)}</td></tr>`;
+  }).join("");
+  return card("Measurement coverage", `<div class="scroll"><table class="money-table"><thead><tr><th>Site</th><th>GA4 status</th><th class="n">Pages with sessions</th><th class="n">Amazon events</th><th class="n">Clicks per session</th></tr></thead><tbody>${rows}</tbody></table></div><p class="muted small">A site with sessions but no Amazon click event is untracked, not failing to convert. Affiliate clicks are modeled only where the rate is measured.</p>`);
+}
+function moneyCalibration(cal) {
+  if (!cal || !Array.isArray(cal.table)) return "";
+  const rows = cal.table.filter(c => c.impressions > 0).map(c => `<tr><td>${esc(c.source)}</td><td>${esc(c.bucket)}</td><td class="n">${num(c.impressions)}</td><td class="n">${num(c.clicks)}</td><td class="n">${moneyRate(c.observed)}</td><td class="n">${moneyRate(c.prior)}</td><td class="n"><b>${c.used == null ? "No target" : moneyRate(c.used)}</b>${c.thin ? ` <span class="chip">thin</span>` : ""}</td></tr>`).join("");
+  return card("CTR calibration", `<div class="scroll"><table class="money-table"><thead><tr><th>Source</th><th>Position</th><th class="n">Impr.</th><th class="n">Clicks</th><th class="n">Observed</th><th class="n">Default</th><th class="n">Target used</th></tr></thead><tbody>${rows || '<tr><td colspan="7">No search data in this report.</td></tr>'}</tbody></table></div><p class="muted small">${esc(cal.method || "")} Buckets under ${num(cal.min_bucket_impressions)} impressions or ${num(cal.min_bucket_clicks)} clicks are thin. Pages need ${num(cal.min_page_impressions)} impressions for a target.</p>`, "From this portfolio's own clicks");
+}
+function moneyLeader(entry) {
+  const sources = entry.sources ? `<span class="sub">${entry.sources.map(src => esc(src.source) + ": " + num(src.impressions) + " impr. · pos " + num(src.position) + " · target " + moneyRate(src.target_ctr) + " · +" + num(src.missed) + " modeled clicks").join(" | ")}</span>` : "";
+  const clicks = Number.isFinite(entry.affiliate_clicks) ? `<b>${moneyValue(entry.affiliate_clicks)}</b><span class="sub">${esc(entry.affiliate_clicks_basis || "")}</span>` : `${entry.attribution_only ? "No loss" : "Not measured"}<span class="sub">${esc(entry.affiliate_clicks_reason || "")}</span>`;
+  const w = entry.lift && entry.lift.window;
+  const lift = entry.lift ? liftChip({status: entry.lift.status, date: entry.lift.date, windows: w ? {[w.days]: Object.fromEntries(Object.entries(w).filter(([k, v]) => k !== "days" && v != null))} : {}}) + `<span class="sub">${plural(entry.lift.edits, "engine edit")}</span>` : `<span class="muted small">No engine edit yet</span>`;
+  const meta = [entry.effort && "Effort " + entry.effort, entry.risk && "risk " + entry.risk].filter(Boolean).join(", ");
+  return `<tr class="row" data-open="${esc(entry.url)}" tabindex="0"><td><a href="#" data-open="${esc(entry.url)}">${esc(BY.get(entry.url)?.path || entry.url)}</a><span class="sub">${esc(entry.site)}</span></td><td class="n">${moneyValue(entry.value)}</td><td class="n">${clicks}</td><td>${moneyConfidence(entry.confidence, entry.confidence_reasons)}<span class="sub">Revenue: ${moneyRevenue(entry.revenue, entry.revenue_reason)}</span></td><td>${esc(entry.detail)}${entry.codes ? `<span class="sub">${esc(entry.codes.join(", "))}</span>` : ""}${sources}${entry.attribution ? `<span class="sub">${esc(entry.attribution.note)}</span>` : ""}${meta ? `<span class="sub">${esc(meta)}</span>` : ""}<span class="sub">Lift: ${lift}</span></td></tr>`;
+}
 function money(route) {
   const i = D.intelligence;
   if (!i || !i.portfolio || !i.leaders) return head("Monetization", "Evidence-based opportunities from the current audit.") + card("Not available", "<p>Rebuild the dashboard from the latest audit to compute monetization intelligence.</p>");
   const portfolio = i.portfolio, kind = MONEY_LEVERS.some(l => l[0] === route.q.kind) ? route.q.kind : "tracking";
-  const lever = MONEY_LEVERS.find(l => l[0] === kind);
+  const lever = MONEY_LEVERS.find(l => l[0] === kind), leverMeta = (i.levers || {})[kind] || {};
   const bars = MONEY_PILLARS.map(([key,label]) => {
     const v = portfolio.pillars[key] || {}, known = Number.isFinite(v.score);
-    return `<div class="money-pillar"><div><span>${label}</span><b>${known ? num(v.score)+"%" : "Not measured"}</b></div><div class="money-bar" role="img" aria-label="${label}: ${known ? v.score+" percent" : "not measured"}"><i style="width:${known ? Math.max(0,Math.min(100,v.score)) : 0}%"></i></div><small class="muted">Basis: ${num(v.basis)} ${key === "ctr" ? "modeled clicks" : "pages"}</small></div>`;
+    return `<div class="money-pillar"><div><span>${label}</span><b>${known ? num(v.score)+"%" : "Not measured"}</b></div><div class="money-bar" role="img" aria-label="${label}: ${known ? v.score+" percent" : "not measured"}"><i style="width:${known ? Math.max(0,Math.min(100,v.score)) : 0}%"></i></div><small class="muted">Basis: ${num(v.basis)} ${key === "ctr" ? "target clicks" : "pages"} · ${moneyCoverage(v.coverage)}</small></div>`;
   }).join("");
-  const levers = MONEY_LEVERS.map(([key,label,unit]) => `<a class="money-lever${key === kind ? " selected" : ""}" href="#/money?kind=${key}"${key === kind ? ' aria-current="true"' : ""}><span>${label}</span><strong>${num(portfolio.counts[key])}</strong><small>${unit}${key === "tracking" ? " · verify ownership" : key === "ctr" ? " · estimate only" : ""}</small></a>`).join("");
+  const levers = MONEY_LEVERS.map(([key,label,unit]) => {
+    const meta = (i.levers || {})[key] || {};
+    return `<a class="money-lever${key === kind ? " selected" : ""}" href="#/money?kind=${key}"${key === kind ? ' aria-current="true"' : ""}><span>${label}</span><strong>${num(portfolio.counts[key])}</strong><small>${unit}${key === "tracking" ? " · verify ownership" : key === "ctr" ? " · estimate only" : ""}</small><small>${moneyCoverage((portfolio.coverage || {})[key])}</small>${meta.effort ? `<small>Effort ${esc(meta.effort)} · risk ${esc(meta.risk)}</small>` : ""}</a>`;
+  }).join("");
   const sites = [...i.sites].sort((a,b) => (a.score ?? 101) - (b.score ?? 101));
-  const siteRows = sites.map(s => `<tr><td><a href="#/site/${encodeURIComponent(s.domain)}">${esc(siteName(s.domain))}</a></td><td class="n">${num(s.score)}</td><td class="n">${s.measured_pillars}/5</td><td class="n">${num(s.counts.tracking)}</td><td class="n">${num(s.ctr_clicks)}</td><td class="n">${num(s.counts.indexation)}</td><td class="n">${num(s.counts.commercial)}</td></tr>`).join("");
-  const leaders = (i.leaders[kind] || []).map(a => `<tr class="row" data-open="${esc(a.url)}" tabindex="0"><td><a href="#" data-open="${esc(a.url)}">${esc(BY.get(a.url)?.path || a.url)}</a><span class="sub">${esc(a.site)}</span></td><td class="n">${num(a.value)}</td><td>${esc(a.detail)}${a.codes ? `<span class="sub">${esc(a.codes.join(", "))}</span>` : ""}${a.sources ? `<span class="sub">${a.sources.map(s => esc(s.source)+": "+num(s.impressions)+" impr. · pos "+num(s.position)+" · +"+num(s.missed)+" modeled clicks").join(" | ")}</span>` : ""}</td></tr>`).join("");
-  const form = `<form class="money-inputs" id="money-scenario"><label>Amazon click rate (%)<input name="amazonRate" type="number" min="0" max="100" step="0.1" required></label><label>Amazon EPC (USD)<input name="amazonEpc" type="number" min="0" max="1000" step="0.01" required></label><label>Other affiliate click rate (%)<input name="otherRate" type="number" min="0" max="100" step="0.1" required></label><label>Other affiliate EPC (USD)<input name="otherEpc" type="number" min="0" max="1000" step="0.01" required></label></form><output id="money-estimate" aria-live="polite" class="money-estimate">Enter assumptions</output><p class="muted small">Illustrative 28-day scenario using modeled extra search clicks, assuming each extra click becomes a visit. Rates are mutually exclusive; not a revenue forecast or measured EPC. No indexation or CTA uplift added, to avoid double counting.</p>`;
+  const siteRows = sites.map(s => `<tr><td><a href="#/site/${encodeURIComponent(s.domain)}">${esc(siteName(s.domain))}</a></td><td class="n">${num(s.score)}</td><td class="n">${s.measured_pillars}/5</td><td class="n">${num(s.counts.tracking)}</td><td class="n">${moneyValue(s.ctr_clicks)}</td><td class="n">${num(s.counts.indexation)}</td><td class="n">${num(s.counts.commercial)}</td></tr>`).join("");
+  const leaders = (i.leaders[kind] || []).map(moneyLeader).join("");
+  const measurement = leverMeta.measurement;
+  const leverNote = leverMeta.effort ? `<p class="muted small">Effort ${esc(leverMeta.effort)}, risk ${esc(leverMeta.risk)}: ${esc(leverMeta.risk_note)} ${moneyCoverage(leverMeta.coverage)}. ${lever[4]}: ${moneyValue(leverMeta.affiliate_clicks)} across ${plural(leverMeta.affiliate_clicks_measured || 0, "measured page")} of ${num(leverMeta.candidates)}. Revenue: ${moneyRevenue(leverMeta.revenue, i.revenue?.reason)}.${measurement ? ` Measure with ${esc(measurement.engine)} on ${esc(measurement.metric.replace(/_/g, " "))}, ${measurement.windows.join("/")}-day windows before and after each logged edit; ${plural(measurement.edited_pages, "candidate page")} already edited by the engine.` : ""}</p>` : "";
+  const ref = (i.ga || []).filter(ga => Number.isFinite(ga.rate));
+  const refLine = ref.length ? "Measured Amazon clicks per session: " + ref.map(ga => esc(siteName(ga.domain)) + " " + moneyRate(ga.rate)).join(", ") + "." : "No site has a measured Amazon click rate.";
+  const revenueLine = i.revenue?.measured ? "Measured EPC: " + Object.entries(i.revenue.epc_by_site || {}).filter(([, v]) => Number.isFinite(v.epc)).map(([d, v]) => esc(siteName(d)) + " " + moneyUsd(v.epc)).join(", ") + "." : "Revenue: Not measured - import Associates reports (ace associates).";
+  const form = `<form class="money-inputs" id="money-scenario"><label>Amazon click rate (%, assumption)<input name="amazonRate" type="number" min="0" max="100" step="0.1" required></label><label>Amazon EPC (USD, assumption)<input name="amazonEpc" type="number" min="0" max="1000" step="0.01" required></label><label>Other affiliate click rate (%, assumption)<input name="otherRate" type="number" min="0" max="100" step="0.1" required></label><label>Other affiliate EPC (USD, assumption)<input name="otherEpc" type="number" min="0" max="1000" step="0.01" required></label></form><output id="money-estimate" aria-live="polite" class="money-estimate">Enter assumptions</output><p class="muted small">Modeled scenario, not a forecast and not measured revenue: modeled extra search clicks times your assumed rates and EPC, assuming each extra click becomes a visit. Rates are mutually exclusive. No indexation or CTA uplift added, to avoid double counting. ${refLine} ${revenueLine}</p>`;
   return head("Monetization", "Find commercial opportunities, prioritize evidence and verify outcomes.") +
     `<div class="stack"><div class="money-hero">${card("Portfolio readiness", `<div class="money-score"><strong>${num(portfolio.score)}</strong><span>/100</span></div><p class="muted">${portfolio.measured_pillars} of 5 pillars measured · ${num(portfolio.loaded)} loaded pages</p><p class="muted small">${esc(i.method)}</p>`)}${card("Measured pillars", bars)}</div>
-    ${card("Revenue levers", `<div class="money-levers">${levers}</div><p class="muted small">${num(portfolio.widget_pages)} native widget-tag findings; investigate shared source once per site. ${num(i.programs.active)} active listed affiliate programs; recurring terms and earnings not inferred.</p>`)}
-    ${card("Site scorecard", `<div class="scroll"><table><thead><tr><th>Site</th><th class="n">Score</th><th class="n">Pillars</th><th class="n">Tracking</th><th class="n">CTR upside*</th><th class="n">Indexation</th><th class="n">Commercial</th></tr></thead><tbody>${siteRows}</tbody></table></div><p class="small muted">* Modeled clicks, not guaranteed traffic. Compare scores only when measurement coverage is comparable.</p>`)}
-    ${card(lever[1], `<div class="scroll"><table><thead><tr><th>Page</th><th class="n">${lever[3]}</th><th>Next action</th></tr></thead><tbody>${leaders || '<tr><td colspan="3">No eligible candidates in this report.</td></tr>'}</tbody></table></div>`, "Top 25, current report")}
-    ${card("Scenario calculator", `<p>Modeled CTR opportunity: <b>${num(portfolio.ctr_clicks)}</b> extra search clicks in 28 days.</p>${form}`)}</div>`;
+    ${card("Revenue levers", `<div class="money-levers">${levers}</div><p class="muted small">${num(portfolio.widget_pages)} native widget-tag findings${Number.isFinite(portfolio.widget_foreign_pages) ? ` (${num(portfolio.widget_foreign_pages)} with no ID or another account's ID, possible lost commission; ${num(portfolio.widget_other_site_pages)} with another of the owner's IDs, attribution only)` : ""}; investigate shared source once per site. ${num(i.programs.active)} active listed affiliate programs; recurring terms and earnings not inferred. ${i.revenue ? (i.revenue.measured ? "Revenue uses measured Associates EPC." : "Revenue: Not measured - import Associates reports.") : ""}</p>`)}
+    ${card(lever[1], `<div class="scroll"><table class="money-table"><thead><tr><th>Page</th><th class="n">${lever[3]}</th><th class="n">${lever[4]}</th><th>Confidence</th><th>Next action</th></tr></thead><tbody>${leaders || '<tr><td colspan="5">No eligible candidates in this report.</td></tr>'}</tbody></table></div>${leverNote}`, "Top 25 by expected affiliate clicks, current report")}
+    ${card("Site scorecard", `<div class="scroll"><table><thead><tr><th>Site</th><th class="n">Score</th><th class="n">Pillars</th><th class="n">Tracking</th><th class="n">CTR upside*</th><th class="n">Indexation</th><th class="n">Commercial</th></tr></thead><tbody>${siteRows}</tbody></table></div><p class="small muted">* Modeled clicks from the calibrated CTR, not guaranteed traffic. Compare scores only when measurement coverage is comparable.</p>`)}
+    ${moneyGa(i.ga)}${moneyFreshness(i.freshness)}${moneyCalibration(i.calibration)}
+    ${card("Scenario calculator", `<p>Modeled CTR opportunity: <b>${moneyValue(portfolio.ctr_clicks)}</b> extra search clicks in 28 days.</p>${form}`, "Modeled scenario")}</div>`;
 }
 money.after = () => {
   const f = $("#money-scenario");
@@ -1425,15 +1484,18 @@ money.after = () => {
   const update = () => {
     const v = Object.fromEntries(Object.keys(defaults).map(k => [k, f.elements[k].valueAsNumber]));
     const out = $("#money-estimate");
-    if (!f.checkValidity() || Object.values(v).some(n => !Number.isFinite(n)) || v.amazonRate + v.otherRate > 100) {
+    if (!f.checkValidity() || Object.values(v).some(x => !Number.isFinite(x)) || v.amazonRate + v.otherRate > 100) {
       out.textContent = "Enter valid assumptions with combined click rates at most 100%.";
       return;
     }
     store.set("ace-money-scenario", v);
     const extra = D.intelligence.portfolio.ctr_clicks;
+    if (!Number.isFinite(extra)) {
+      out.textContent = "Modeled scenario: illustrative upside not available, because search CTR is not measured in this report.";
+      return;
+    }
     const amazon = extra * v.amazonRate/100 * v.amazonEpc, other = extra * v.otherRate/100 * v.otherEpc;
-    const usd = n => n.toLocaleString("en-US", {style:"currency",currency:"USD"});
-    out.textContent = usd(amazon + other) + " illustrative upside / 28 days · Amazon " + usd(amazon) + " · Other " + usd(other);
+    out.textContent = "Modeled scenario: " + moneyUsd(amazon + other) + " illustrative upside / 28 days · Amazon " + moneyUsd(amazon) + " · Other " + moneyUsd(other) + " (your assumptions, not measured revenue)";
   };
   f.addEventListener("input", update);
   update();

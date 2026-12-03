@@ -189,4 +189,6 @@ def test_gearuptofit_wordpress_paths_are_not_skipped(path):
 
 
 def test_skip_fix_widening_noindexes_nothing():
-    assert gutf().noindex_ok == ""
+    # noindex_ok covers only the apps' own noindexed sub-pages (tests/test_attribution_dec3.py), never a hub or a post
+    for path in ("/", "/watch-match/", "/shoe-finder/", "/compare/a-vs-b/", "/review/best-running-shoes/"):
+        assert not re.search(gutf().noindex_ok, path)

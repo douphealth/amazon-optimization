@@ -23,7 +23,8 @@ from urllib.parse import urlsplit
 
 from .fixer import CLEARS
 from .config import norm_url
-from . import dashdata, intelligence
+from . import dashdata, intelligence, onelink
+from .score import noindex_intended
 from .dashdata import DataError, validate  # noqa: F401  (site.validate is the build's data check)
 from .report import INDEXATION, ISSUE_TEXT
 
@@ -39,7 +40,7 @@ SEVERITY = {
     "demand_page_not_in_google": "serious", "low_bing_ctr": "warning", "not_in_google": "warning",
     "google_canonical_mismatch": "warning", "bing_crawl_error": "warning", "google_verdict_outdated": "warning",
     "short_link_untagged": "critical", "short_link_foreign_tag": "warning",
-    "native_ads_foreign_tag": "critical", "onelink_config_mismatch": "warning",
+    "native_ads_foreign_tag": "critical", "native_ads_other_site_tag": "warning", "onelink_config_mismatch": "warning",
     "affiliate_link_missing_sponsored": "warning", "affiliate_mention_unlinked": "warning", "affiliate_foreign_id": "warning",
 }
 ACTION = {
@@ -72,7 +73,8 @@ ACTION = {
     "low_bing_ctr": "Rewrite the title and description so Bing searchers choose it.",
     "short_link_untagged": "The amzn.to link leads to Amazon with no tracking ID: a sale through it earns nothing. Replace it with a full product link carrying the site's tracking ID.",
     "short_link_foreign_tag": "The amzn.to link carries a tracking ID that is not this site's. Replace it with a full product link carrying the site's own tracking ID.",
-    "native_ads_foreign_tag": "Inspect the shared Native Shopping Ads snippet and verify its tracking ID against Associates Central. An owned ID used by another site affects attribution; a missing or foreign-account ID may lose commission. Correct the shared source only after verification.",
+    "native_ads_foreign_tag": "The Native Shopping Ads widget's tracking ID is empty or belongs to another Associates account, so sales through it may not earn the owner commission. Verify it in Associates Central, then correct it once in the shared widget snippet (render-time code this engine never edits).",
+    "native_ads_other_site_tag": "The Native Shopping Ads widget uses another of the owner's tracking IDs, so its clicks are credited to that ID in Associates reports. No commission is lost. Set this site's own ID once in the shared widget snippet (render-time code this engine never edits).",
     "onelink_config_mismatch": "The page does not load the OneLink ad instance recorded in sites.yaml. Check in Associates Central which ad instance is yours, then fix the script or the sites.yaml entry.",
     "affiliate_link_missing_sponsored": "Add rel=\"sponsored nofollow noopener\" to the affiliate link. The fixer does this when `affiliate_rel` is in auto_fix.",
     "affiliate_foreign_id": "A link to one of the owner's programs carries someone else's ID, so that affiliate earns the commission. Replace it by hand with the owner's link (data/affiliates/programs.yaml); the engine never rewrites it.",
@@ -104,7 +106,8 @@ SHORT = {
     "demand_page_not_in_google": "Demand, not in Google", "not_in_google": "Not in Google",
     "google_canonical_mismatch": "Google picked another URL", "bing_crawl_error": "Bing crawl error", "google_verdict_outdated": "Google verdict out of date", "low_bing_ctr": "Low Bing click-through",
     "short_link_untagged": "Short link, no tracking ID", "short_link_foreign_tag": "Short link, other ID",
-    "native_ads_foreign_tag": "Ad widget, other ID", "onelink_config_mismatch": "OneLink ad instance differs",
+    "native_ads_foreign_tag": "Ad widget, foreign or no ID", "native_ads_other_site_tag": "Ad widget, other site's ID",
+    "onelink_config_mismatch": "OneLink ad instance differs",
     "affiliate_link_missing_sponsored": "Affiliate link, no rel=sponsored", "affiliate_mention_unlinked": "Program named, not linked",
     "affiliate_foreign_id": "Program link, someone else's ID",
 }
@@ -113,7 +116,7 @@ MONEY = {"demand_page_not_in_google",
     "untagged_link", "foreign_tag", "other_site_tag", "short_link", "missing_rel_sponsored", "no_disclosure",
     "search_links_only", "cloaked_links", "blocked_product", "earning_page_noindexed", "first_link_very_late",
     "first_link_late", "no_amazon_links", "short_link_untagged", "short_link_foreign_tag",
-    "native_ads_foreign_tag", "onelink_config_mismatch", "affiliate_link_missing_sponsored", "affiliate_mention_unlinked",
+    "native_ads_foreign_tag", "native_ads_other_site_tag", "onelink_config_mismatch", "affiliate_link_missing_sponsored", "affiliate_mention_unlinked",
     "affiliate_foreign_id",
 }
 
@@ -741,17 +744,49 @@ def _trend_total(trends: list[dict], dates: list[str], key: str, stopped_after: 
     return vals
 
 
+def rescore_stored(rows: list[dict], cfg=None) -> list[dict]:
+    """Bring stored pages.csv rows in line with the current rules without editing the report, so the
+    dashboard does not repeat a finding the rules have since narrowed:
+    - native_ads_foreign_tag from an audit made before the owned-ID split is re-derived from the row's
+      native_ads_tags with onelink.native_tag_issue: an ID of the owner's account becomes
+      native_ads_other_site_tag (attribution only). A row whose tags were not stored keeps its code,
+      as does a row that already carries both codes (scored under the current rules).
+    - earning_page_noindexed is dropped on a path the site's noindex_ok declares intentionally noindex
+      (as ace/score.py now does); the plain noindex code stays.
+    Without a config nothing changes."""
+    conf = {s.domain: s for s in cfg.sites} if cfg is not None else {}
+    for r in rows:
+        site = conf.get(r.get("site"))
+        if site is None:
+            continue
+        codes = (r.get("issues") or "").split()
+        changed = False
+        tags = (r.get("native_ads_tags") or "").split()
+        if "native_ads_foreign_tag" in codes and "native_ads_other_site_tag" not in codes and tags:
+            found = {onelink.native_tag_issue(t, site, cfg) for t in tags}
+            new = [c for c in ("native_ads_foreign_tag", "native_ads_other_site_tag") if c in found]
+            at = codes.index("native_ads_foreign_tag")
+            codes[at:at + 1] = new
+            changed = True
+        if "earning_page_noindexed" in codes and noindex_intended(site, r.get("url") or ""):
+            codes.remove("earning_page_noindexed")
+            changed = True
+        if changed:
+            r["issues"] = " ".join(codes)
+    return rows
+
+
 def build_data(cfg=None, reports: Path = Path("reports"), docs: Path = Path("docs"), state: Path = Path("data/indexnow"),
                gsc: Path = Path("data/gsc"), ga4: Path = Path("data/ga4"), bing: Path = Path("data/bing")) -> dict:
     dirs = report_dirs(reports)
     if not dirs:
         raise SystemExit(f"No report with a pages.csv found under {reports}/")
     report = dirs[-1]
-    rows = _csv(report / "pages.csv")
+    rows = rescore_stored(_csv(report / "pages.csv"), cfg)
     edits = dashdata.load_edits()  # the edit ledger: shown as is, and it tells which fixes a rollback undid
     previous = dirs[-2] if len(dirs) > 1 else None
     prev_by_site: dict[str, list[dict]] = {}
-    for r in (_csv(previous / "pages.csv") if previous else []):
+    for r in (rescore_stored(_csv(previous / "pages.csv"), cfg) if previous else []):
         prev_by_site.setdefault(r["site"], []).append(r)
 
     domains = list(dict.fromkeys([s.domain for s in cfg.sites] if cfg else []) | dict.fromkeys(r["site"] for r in rows))
@@ -759,7 +794,7 @@ def build_data(cfg=None, reports: Path = Path("reports"), docs: Path = Path("doc
     history: dict[str, list[dict]] = {d: [] for d in domains}
     total_history = []
     for folder in dirs:
-        past = rows if folder == report else _csv(folder / "pages.csv")
+        past = rows if folder == report else rescore_stored(_csv(folder / "pages.csv"), cfg)
         grouped: dict[str, list[dict]] = {}
         for r in past:
             grouped.setdefault(r["site"], []).append(r)
@@ -849,7 +884,7 @@ def build_data(cfg=None, reports: Path = Path("reports"), docs: Path = Path("doc
         # Optional signals: absent files give these empty values, and the dashboard shows nothing extra.
         "alerts": dashdata.load_alerts(), "health": dashdata.load_health(), "lift": dashdata.load_lift(),
         "edits": edits, "removed_boxes": dashdata.removed_boxes(), "action_packs": dashdata.action_packs(),
-        "affiliates": affiliates, "intelligence": intelligence.build(rows, sites, affiliates),
+        "affiliates": affiliates, "intelligence": intelligence.build(rows, sites, affiliates, **intelligence.inputs(conf, options, report.name)),
     }
 
 

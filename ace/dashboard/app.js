@@ -1397,7 +1397,7 @@ const MONEY_PILLARS = [["tracking","Tracking integrity"],["placement","Early lin
 // [key, title, unit, value column, affiliate-click column]
 const MONEY_LEVERS = [["tracking","Tracking integrity","pages","Recorded demand","Amazon clicks at stake (loss findings)"],["ctr","SERP CTR recovery","pages","Modeled extra search clicks","Expected affiliate clicks"],["indexation","Indexation recovery","pages","Observed Bing clicks","Affiliate clicks"],["outbound","Outbound tracking and CTA review","pages","Organic landing sessions","Affiliate clicks"],["commercial","Commercial link review","pages","Recorded demand","Affiliate clicks if linked"]];
 const MONEY_SOURCES = [["gsc","Google Search Console"],["bing","Bing Webmaster Tools"],["ga4","Google Analytics 4"],["inspect","URL inspection"],["audit","Site audit"],["associates","Amazon Associates"]];
-const MONEY_GA = {measured: ["good","Measured"], events_not_measured: ["warning","Event tracking not measured"], unreliable: ["warning","GA unknown"], no_sessions: ["warning","No sessions"], not_configured: ["info","Not configured"]};
+const MONEY_GA = {measured: ["good","Measured"], events_not_measured: ["warning","Event tracking not measured"], affiliate_events_only: ["info","Affiliate events only"], unreliable: ["warning","GA unknown"], no_sessions: ["warning","No sessions"], not_configured: ["info","Not configured"]};
 const MONEY_NO_ASSOCIATES = "No Associates earnings imported";
 const moneyValue = (v, suffix = "") => Number.isFinite(v) ? num(Math.round(v * 100) / 100) + suffix : "Not measured";
 const moneyUsd = v => v.toLocaleString("en-US", {style: "currency", currency: "USD"});

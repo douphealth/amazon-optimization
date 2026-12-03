@@ -266,7 +266,8 @@ def ga_status(site, rows, alert_keys=frozenset()):
            "sessions": None if sessions is None else int(sessions),
            "pages_with_sessions": sum(v is not None for v in page_sessions), "loaded_pages": len(loaded),
            "amazon_events": None if events is None else int(events),
-           "pages_with_events": sum(v is not None for v in page_events), "rate": None}
+           "pages_with_events": sum(v is not None for v in page_events), "rate": None,
+           "affiliate_events": None if numeric(meta.get("affiliate_click_events")) is None else int(meta["affiliate_click_events"])}
     if not out["property_configured"]:
         status, reason = "not_configured", "No GA4 property configured: Amazon clicks are unknown."
     elif health or alert or flagged:
@@ -274,6 +275,9 @@ def ga_status(site, rows, alert_keys=frozenset()):
         status, reason = "unreliable", f"GA4 unknown for this site: {why}."
     elif not sessions:
         status, reason = "no_sessions", "GA4 recorded no sessions: Amazon clicks are unknown."
+    elif not events and out["affiliate_events"]:
+        status, reason = "affiliate_events_only", (f"{out['affiliate_events']} affiliate_click events (all networks) but no Amazon "
+                                                   "outbound click event: tracking works, the Amazon share is unknown.")
     elif not events:
         status, reason = "events_not_measured", ("Sessions recorded but no Amazon click event anywhere on the site: "
                                                  "event tracking not measured, not a conversion failure.")

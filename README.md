@@ -550,6 +550,62 @@ writes titles itself, and the pack holds no secrets and no Amazon product text.
 Not included: checking whether linked products are still in stock. Amazon answers automated
 requests with a robot check, so a reliable check needs Amazon's own product API.
 
+## Monetization
+
+The dashboard's Monetization view (`#/money`, built by `ace/intelligence.py` into
+`data.json` → `intelligence`) ranks revenue levers from the latest audit. It reads only files
+the build already has and never edits a site.
+
+- **CTR calibration.** Targets come from this portfolio's own page-level CTR per source
+  (Google from the report's `gsc_*` columns, Bing from `bing_*`) and position bucket. Each
+  bucket's observed CTR is shrunk toward the default curve (`score.expected_ctr`, 1,000
+  pseudo-impressions) and capped at its 95% upper bound, so a target never exceeds what the
+  evidence supports. Buckets under 1,000 impressions or 10 clicks are marked thin; a bucket
+  with no observations sets no target. The table is shown under "CTR calibration".
+- **Exclusions.** Pages with `noindex`, `canonical_elsewhere`, `redirects` or `http_*` are not
+  SEO recovery work. A site's `noindex_ok` only says noindex is acceptable on those paths (the
+  `noindex` code already excludes such pages, and `earning_page_noindexed` is not raised for
+  them). `skip_fix` app paths stay CTR and indexation work, marked "edit outside WordPress".
+- **Tracking findings.** Loss codes (`untagged_link`, `foreign_tag`, `native_ads_foreign_tag`,
+  `short_link_untagged`, `affiliate_foreign_id`: no ID or another account's) count the page's
+  measured GA4 Amazon clicks as "at stake". Attribution codes (`other_site_tag`,
+  `native_ads_other_site_tag`, `short_link_foreign_tag`, `onelink_config_mismatch`: credited to
+  another tracking ID) never count clicks or revenue at stake. The dashboard re-derives a stored
+  `native_ads_foreign_tag` from the row's `native_ads_tags` with the current rules
+  (`site.rescore_stored`), so an older report does not call an owned widget ID a loss.
+- **Unknown is not zero.** Each pillar and lever shows "measured of total" pages; a page without
+  the metric is left out of both. Missing values show as "Not measured".
+- **Freshness and GA4 coverage.** Per source (Search Console, Bing, GA4, URL inspection, audit,
+  Associates): the newest data date, its age and whether it is stale (over 10 days) or the last
+  pull (`data/pull-status.json`) had a problem. Per site: GA4 property, pages with sessions and
+  whether any Amazon click event was ever recorded. A site with sessions and no Amazon event
+  anywhere is "event tracking not measured", not a conversion failure. A site with an open
+  `ga4-organic` alert, a GA health warning or `"flags": ["ga_unreliable"]` in
+  `data/ga4/<site>/meta.json` is "GA unknown".
+- **Ranking.** Opportunities sort by expected affiliate clicks, then by the lever's own value.
+  Per lever: CTR = extra search clicks × the site's measured Amazon clicks per session; tracking
+  = measured GA4 Amazon clicks on the page (loss findings only); commercial = page demand
+  (search clicks or sessions) × the site's rate; indexation and outbound = not modeled (ranked by
+  Bing clicks and landing sessions). Without trusted GA4 events the rate is unknown. A page needs
+  100 impressions from a source (`MIN_PAGE_IMPRESSIONS`) at positions 1-12 for a CTR target.
+  Revenue is filled in only from measured Associates earnings per click (`ace associates` →
+  `data/associates/summary.json`), and only when clicks and earnings come from the same
+  Associates report; negative net earnings give no EPC. Without it revenue is "Not measured -
+  import Associates reports".
+- **Confidence.** From the sample: CTR uses the page's impressions (under 300 low, 300-999
+  medium, 1,000+ high); indexation, outbound and commercial use their own demand thresholds in
+  `ace/intelligence.py`. Then one step down for each of: a stale (over 10 days, judged per site
+  for Search Console, Bing, GA4 and URL inspection) or degraded source, an input of the
+  opportunity that is not measured, a thin calibration bucket. Effort and risk are fixed per
+  lever (`LEVERS`): tracking small/medium, CTR small/low, indexation medium/low, outbound
+  medium/low, commercial medium/medium. Each opportunity notes what is measured and what is
+  modeled.
+- **Measuring outcomes.** Each opportunity shows the lift engine's (`ace/lift.py`,
+  `data/lift.json`) status for past engine edits on that page; each lever names the lift metric
+  and 7/14/28-day windows to judge it with.
+- **Scenario calculator.** Your own click-rate and EPC assumptions applied to the modeled extra
+  search clicks. Its result is a modeled scenario, not a forecast or measured revenue.
+
 ## How the score works
 
 `score = reachable clicks × monetization gap × value weight` (see `ace/score.py`). Reachable

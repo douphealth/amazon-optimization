@@ -13,8 +13,10 @@ value_weight      earnings per Amazon click (EPC) for the site's tracking IDs, r
 """
 from __future__ import annotations
 
+import re
 from collections import Counter
 from dataclasses import dataclass, field
+from urllib.parse import urlsplit
 
 from . import affiliates, dupes, onelink, shortlinks
 from .config import Config, Site, norm_url
@@ -184,6 +186,18 @@ def index_issues(row: Row) -> list[str]:
     return ["demand_page_not_in_google" if demand else "not_in_google"]
 
 
+def noindex_intended(site: Site, url: str) -> bool:
+    """Whether sites.yaml's noindex_ok declares this URL's path intentionally noindex (an invalid
+    pattern declares nothing)."""
+    pattern = getattr(site, "noindex_ok", "") or ""
+    if not pattern:
+        return False
+    try:
+        return re.search(pattern, urlsplit(url).path or "/") is not None
+    except re.error:
+        return False
+
+
 def build_rows(
     cfg: Config,
     pages_by_site: dict[str, list[Page]],
@@ -219,8 +233,8 @@ def build_rows(
             seen = ga.get(norm_url(page.url))
             if seen:
                 row.amazon_clicks, row.sessions = seen["amazon_clicks"], seen["sessions"]
-                if row.amazon_clicks and page.status == 200 and page.noindex:
-                    row.issues.append("earning_page_noindexed")
+                if row.amazon_clicks and page.status == 200 and page.noindex and not noindex_intended(site, page.url):
+                    row.issues.append("earning_page_noindexed")  # the plain noindex code still records it
             for engine, code in ((row.gsc, "low_serp_ctr"), (row.bing, "low_bing_ctr")):
                 if not engine or not engine.impressions:
                     continue

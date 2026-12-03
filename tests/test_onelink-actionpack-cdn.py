@@ -62,7 +62,8 @@ def test_onelink_native_ads_tag_audited_like_link_tags():
     own = _page(NATIVE_HTML.replace("someoneelse-20", "papalex-ex-20"))
     assert "native_ads_foreign_tag" not in score.page_issues(own, SITE, CFG)[0]
     other_site = _page(NATIVE_HTML.replace("someoneelse-20", "papalex-xy-20"))
-    assert "native_ads_foreign_tag" in score.page_issues(other_site, SITE, CFG)[0]  # not in sites.yaml tags
+    other_issues = score.page_issues(other_site, SITE, CFG)[0]  # the owner's ID, not this site's: attribution only
+    assert "native_ads_other_site_tag" in other_issues and "native_ads_foreign_tag" not in other_issues
     open_site = Site(domain="example.com", name="Example", tags=[])
     assert "native_ads_foreign_tag" not in score.page_issues(other_site, open_site, CFG)[0]  # prefix is enough
     empty = _page(NATIVE_HTML.replace("someoneelse-20", ""))

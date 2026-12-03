@@ -28,6 +28,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import parse_qs, quote_plus, urlsplit
 
+from . import onelink
 from .config import Config, Site, norm_url
 from .page import Link
 from .report import ISSUE_TEXT
@@ -210,9 +211,14 @@ def page_fixes(row: Row, cfg: Config, shortlinks: dict, drafts: Path | None = No
                               *("  " + line for line in _fence(f"{_host(cfg)}/s?k={quote_plus(phrase)}&tag={tag}"))]
                 else:
                     lines.append(f"  Product {l.asin} is listed as wrong or gone: replace {link_label(l)} with a current product.")
-        elif code == "native_ads_foreign_tag":
+        elif code in ("native_ads_foreign_tag", "native_ads_other_site_tag"):
             tag = site_tag(site, cfg)
-            lines.append("  The Native Shopping Ads script uses " + ", ".join(f"`{t or '(empty)'}`" for t in page.native_ads_tags) + ".")
+            wrong = [t for t in dict.fromkeys(page.native_ads_tags) if onelink.native_tag_issue(t, site, cfg) == code]
+            lines.append("  The Native Shopping Ads script uses " + ", ".join(f"`{t or '(empty)'}`" for t in wrong or page.native_ads_tags) + ".")
+            lines.append("  That ID is one of the owner's: clicks are credited to it in Associates reports, no commission is lost."
+                         if code == "native_ads_other_site_tag" else
+                         "  That ID is empty or outside the owner's account: verify it in Associates Central before changing it.")
+            lines.append("  The widget comes from the shared render-time snippet, so fix it once there, not page by page.")
             lines += (["  Set its tracking ID line to:", *("  " + line for line in _fence(f'amzn_assoc_tracking_id = "{tag}";', "js"))]
                       if tag else ["  " + _no_tag_line(site, cfg)])
         elif code.startswith("http_"):

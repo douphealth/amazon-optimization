@@ -9,9 +9,12 @@ recorded, pages with ad instances are reported as "onejs ad instances present", 
 
 The scripts are added by the render-time snippets on each site, so this module only reports:
 
-- per page: `native_ads_foreign_tag` (a widget's amzn_assoc_tracking_id is not this site's, or is
-  empty) and `onelink_config_mismatch` (the page loads ad instances, none of them the one sites.yaml
-  records);
+- per page: `native_ads_other_site_tag` (warning: a widget's amzn_assoc_tracking_id is one of the
+  owner's IDs, but not this site's: the clicks are credited to that ID in Associates reports, no
+  commission is lost), `native_ads_foreign_tag` (critical: the ID is empty or outside the owner's
+  account, so commission is at risk) and `onelink_config_mismatch` (the page loads ad instances, none
+  of them the one sites.yaml records). The split mirrors other_site_tag / foreign_tag for links in
+  ace/score.py;
 - per site: `onelink_not_set_up` (info: no page loads OneLink), `onelink_not_recorded` (info: pages
   load onejs ad instances but sites.yaml has no `onelink:` entry to say which one is OneLink) and `onelink_config_invalid` (warning: the
   `onelink:` entry in sites.yaml is malformed, e.g. a regional tag that is not a tracking ID).
@@ -50,6 +53,23 @@ def native_tag_ok(tag: str, site: Site, cfg: Config) -> bool:
     return not site.tags or tag in site.tags
 
 
+def owned_tag(tag: str, cfg: Config) -> bool:
+    """A tracking ID of the owner's Associates account: it starts with account_tag_prefix, or sites.yaml
+    names it (any site's `tags`, or `default_tag`). An empty ID is nobody's."""
+    if not tag:
+        return False
+    if cfg.account_tag_prefix and tag.startswith(cfg.account_tag_prefix):
+        return True
+    return tag == cfg.default_tag or any(tag in s.tags for s in cfg.sites)
+
+
+def native_tag_issue(tag: str, site: Site, cfg: Config) -> str:
+    """The issue code for one widget tracking ID, "" when it is this site's (or acceptable)."""
+    if native_tag_ok(tag, site, cfg):
+        return ""
+    return "native_ads_other_site_tag" if owned_tag(tag, cfg) else "native_ads_foreign_tag"
+
+
 def ad_instances(page: Page) -> list[str]:
     """Every onejs ad instance the page loads (audits saved before onelink_ids kept only the first)."""
     return list(page.onelink_ids or ([page.onelink_id] if page.onelink_id else []))
@@ -63,8 +83,9 @@ def configured_id(site: Site) -> str:
 def page_issues(page: Page, site: Site, cfg: Config) -> list[str]:
     """Issue codes for one page (added to ace/score.py page_issues)."""
     issues = []
-    if page.native_ads and any(not native_tag_ok(t, site, cfg) for t in page.native_ads_tags):
-        issues.append("native_ads_foreign_tag")
+    if page.native_ads:
+        found = {native_tag_issue(t, site, cfg) for t in page.native_ads_tags}
+        issues += [c for c in ("native_ads_foreign_tag", "native_ads_other_site_tag") if c in found]
     configured, ids = configured_id(site), ad_instances(page)
     if configured and ids and configured not in ids:  # another ad instance, and not the OneLink one
         issues.append("onelink_config_mismatch")

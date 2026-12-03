@@ -851,6 +851,13 @@
     "sha": "e373b8a1e56d7816093ac6a23de8de13df7fdd2abf60eee80a5a508181c0c877",
     "before": "42ee8c7c63278398053fd4fff78a3e173e5d09f5680bb244aa287de4aa9ccf3d",
     "backup": "backups/gearuptofit.com/44606-refresh-2026-11-30.html"
+   },
+   {
+    "run": "refresh-2026-12-03",
+    "date": "2026-12-03",
+    "sha": "24db44f8852254f97b434f5a0d58b3f0d44ac680bca0d08cb7e517b5b8181dc7",
+    "before": "e373b8a1e56d7816093ac6a23de8de13df7fdd2abf60eee80a5a508181c0c877",
+    "backup": "backups/gearuptofit.com/44606-refresh-2026-12-03.html"
    }
   ]
  },
@@ -890,6 +897,32 @@
     "sha": "53ee3316cd237bbbe69d0aa94517a54959dd48eb3f41c91ffb7b1f26c47e67e0",
     "before": "863a3749ed08b2133c42c85c7cb756867b16df5c5e7ce37b9486d528695d0384",
     "backup": "backups/gearuptofit.com/66414-refresh-2026-11-30.html"
+   }
+  ]
+ },
+ "gearuptofit.com/fitness/breathing-exercises-for-runners": {
+  "site": "gearuptofit.com",
+  "post_id": 73002,
+  "saves": [
+   {
+    "run": "refresh-2026-12-03",
+    "date": "2026-12-03",
+    "sha": "c5d782a80cae325f5e28e03ad6b169103a7d4e948b803aa2c93d90d5420aef96",
+    "before": "6f2bc2eb62d393e99a6f3cc0f828415297f6e78928149e57078e2ff7e55ee507",
+    "backup": "backups/gearuptofit.com/73002-refresh-2026-12-03.html"
+   }
+  ]
+ },
+ "gearuptofit.com/fitness/breathwork-athletic-performance": {
+  "site": "gearuptofit.com",
+  "post_id": 77522,
+  "saves": [
+   {
+    "run": "refresh-2026-12-03",
+    "date": "2026-12-03",
+    "sha": "b4cd40cbf007aeed6816783bb5d65e338f7bbed7b6c3b58c4345edfe7d6222b1",
+    "before": "643125ce5366b9aa4bd8d896c100a4537ff727ffaf77ac5d2014f2eb48d4d07b",
+    "backup": "backups/gearuptofit.com/77522-refresh-2026-12-03.html"
    }
   ]
  },
@@ -1424,6 +1457,13 @@
     "sha": "7ffe70a0c7cdad2de296404edaa7a024b580ddd909cbeb0698af74262dc2d508",
     "before": "a0238464e3ea74185054659922469556702d499efd1000a61e92dd82dceec09b",
     "backup": "backups/gearuptofit.com/104543-refresh-2026-11-30.html"
+   },
+   {
+    "run": "refresh-2026-12-03",
+    "date": "2026-12-03",
+    "sha": "253c5c841e32b5da50fc4670cf6104049598cd3b27c9fe5b6d71afd7281d06a3",
+    "before": "7ffe70a0c7cdad2de296404edaa7a024b580ddd909cbeb0698af74262dc2d508",
+    "backup": "backups/gearuptofit.com/104543-refresh-2026-12-03.html"
    }
   ]
  },
@@ -1562,6 +1602,13 @@
     "sha": "47a1a15c223570849c0ea150002f59734fb3e43554f98ff2c0e77b957408c0ad",
     "before": "e504be552cd7f165bf95da77b4fc7817d80de73380f6d8e09312774b346c5231",
     "backup": "backups/gearuptofit.com/73241-refresh-2026-11-30.html"
+   },
+   {
+    "run": "refresh-2026-12-03",
+    "date": "2026-12-03",
+    "sha": "78ca227e61da6e78a028582098a3672585686fd3e0f78f942a3963b9fbc80ee3",
+    "before": "47a1a15c223570849c0ea150002f59734fb3e43554f98ff2c0e77b957408c0ad",
+    "backup": "backups/gearuptofit.com/73241-refresh-2026-12-03.html"
    }
   ]
  },
@@ -1822,6 +1869,13 @@
     "sha": "b0d597d9b7cae23b71c93dc9db2503397118f08ecb022b997ef866d4e7a670ae",
     "before": "e945ae23217d18abbd3fb5938a08a52374fbfa0fe9f36ed209b46e59b3295733",
     "backup": "backups/gearuptofit.com/48466-2026-11-30.html"
+   },
+   {
+    "run": "refresh-2026-12-03",
+    "date": "2026-12-03",
+    "sha": "4e2a0d0ddcadd21be718aa6e9dcd00f29ecd09cab1378d6fa782d28d0d82ece3",
+    "before": "b0d597d9b7cae23b71c93dc9db2503397118f08ecb022b997ef866d4e7a670ae",
+    "backup": "backups/gearuptofit.com/48466-refresh-2026-12-03.html"
    }
   ]
  },
@@ -1848,6 +1902,13 @@
     "sha": "94d1fcde53163f8a921a1056dd0c0b32c9d7b8c318d8dfa8056dd25728238b48",
     "before": "febc019080e05cb425949baf835f1bdb3384820cfa92106dd807b45b73e62a3d",
     "backup": "backups/gearuptofit.com/44688-2026-12-01.html"
+   },
+   {
+    "run": "refresh-2026-12-03",
+    "date": "2026-12-03",
+    "sha": "cfa576c22e2592eab9488b4bd05e164264d59f1b91e2f88bc550c67fb1483fa3",
+    "before": "94d1fcde53163f8a921a1056dd0c0b32c9d7b8c318d8dfa8056dd25728238b48",
+    "backup": "backups/gearuptofit.com/44688-refresh-2026-12-03.html"
    }
   ]
  },
@@ -2001,6 +2062,19 @@
    }
   ]
  },
+ "micegoneguide.com/best-bait-for-mouse-traps": {
+  "site": "micegoneguide.com",
+  "post_id": 3540,
+  "saves": [
+   {
+    "run": "refresh-2026-12-03",
+    "date": "2026-12-03",
+    "sha": "d24a73dbc9323c2b302a226bc0ad84033501f88570f88395119023bf615102f5",
+    "before": "db6e06f91a361ef192654b45bed141a2e507b7037caf4cddd7f37739d5653c33",
+    "backup": "backups/micegoneguide.com/3540-refresh-2026-12-03.html"
+   }
+  ]
+ },
  "micegoneguide.com/diseases-from-mice": {
   "site": "micegoneguide.com",
   "post_id": 37,
@@ -2011,6 +2085,32 @@
     "sha": "b1a6c23e62e257e2eb3a369d8e0a6a6cf5115db654244ee910f160baa8709faf",
     "before": "4a5f8853387c6df73f225aeff746e533ab382bff052320066c2d652abd0db424",
     "backup": "backups/micegoneguide.com/37-2026-11-30.html"
+   }
+  ]
+ },
+ "micegoneguide.com/how-to-get-rid-of-mice-in-walls": {
+  "site": "micegoneguide.com",
+  "post_id": 715,
+  "saves": [
+   {
+    "run": "refresh-2026-12-03",
+    "date": "2026-12-03",
+    "sha": "29d12cbdb369c8e775475dae0ef06683e1e7bfa1960eb0f2aab4d07e12acb0bb",
+    "before": "cbc89179a6e2ce7f953fe48a434b78be2cd2ad331c23bebce342a0063242c8b4",
+    "backup": "backups/micegoneguide.com/715-refresh-2026-12-03.html"
+   }
+  ]
+ },
+ "micegoneguide.com/how-to-remove-mice-droppings-safely": {
+  "site": "micegoneguide.com",
+  "post_id": 366,
+  "saves": [
+   {
+    "run": "refresh-2026-12-03",
+    "date": "2026-12-03",
+    "sha": "64f80f9b37d267c2bf9f9e16b5f01f96188c0ce95457c08b90265f98096ee636",
+    "before": "ed465366972a2292af7643219013a42a6b429274689982ad1b1f09fe15093fb9",
+    "backup": "backups/micegoneguide.com/366-refresh-2026-12-03.html"
    }
   ]
  },
@@ -2027,6 +2127,19 @@
    }
   ]
  },
+ "micegoneguide.com/mouse-cleanup-safety": {
+  "site": "micegoneguide.com",
+  "post_id": 3157,
+  "saves": [
+   {
+    "run": "refresh-2026-12-03",
+    "date": "2026-12-03",
+    "sha": "ee077d4ea31a8a458733fdea72f91b060dcdb0d966edc6aea3bc33a7ce6c7a65",
+    "before": "4590278aef86d1daab18fdbb8e20b89c3a3f9e301a192b45b1225863a49714da",
+    "backup": "backups/micegoneguide.com/3157-refresh-2026-12-03.html"
+   }
+  ]
+ },
  "micegoneguide.com/natural-mouse-repellents": {
   "site": "micegoneguide.com",
   "post_id": 22,
@@ -2037,6 +2150,19 @@
     "sha": "110b4ddd899ac196bb4450fa943711968b08c31a421a1b0d51e9876b55fa02bb",
     "before": "7f51a5a0a3764c9ac229eb5a223ac2ad2b8009858fe433cf713b8f2a1cad3ffc",
     "backup": "backups/micegoneguide.com/22-refresh-2026-11-30.html"
+   }
+  ]
+ },
+ "micegoneguide.com/rodent-infestation-cleanup-protocols": {
+  "site": "micegoneguide.com",
+  "post_id": 881,
+  "saves": [
+   {
+    "run": "refresh-2026-12-03",
+    "date": "2026-12-03",
+    "sha": "08bba71397723cfa334f197445822001c77eed0f48ad74df393cd79e5e0fe989",
+    "before": "131bcbbfb87430fb32502d13694e41eeedaa9be48eccede0f773f811fa4a7106",
+    "backup": "backups/micegoneguide.com/881-refresh-2026-12-03.html"
    }
   ]
  },
@@ -2070,6 +2196,19 @@
     "sha": "07e77bdcb6163726605f41d7d82666854b47ac49c063dc91c8d09a0b17d61517",
     "before": "05e07c287fb7abacb7946bee6302ebeece1eddb5a993a3fb6334fb757d753476",
     "backup": "backups/micegoneguide.com/2752-refresh-2026-12-02.html"
+   }
+  ]
+ },
+ "micegoneguide.com/where-to-place-mouse-traps": {
+  "site": "micegoneguide.com",
+  "post_id": 3524,
+  "saves": [
+   {
+    "run": "refresh-2026-12-03",
+    "date": "2026-12-03",
+    "sha": "cada95ee15984fa546e8eb0d930b70a5bb135166295b8a0170152b2d3149981a",
+    "before": "dcb69408ff4dd5bb26fac185757bab0636308b775b140feb16e410d57bd1c419",
+    "backup": "backups/micegoneguide.com/3524-refresh-2026-12-03.html"
    }
   ]
  },
@@ -5349,6 +5488,19 @@
    }
   ]
  },
+ "plantastichaven.com/how-often-to-water-pothos": {
+  "site": "plantastichaven.com",
+  "post_id": 8451,
+  "saves": [
+   {
+    "run": "refresh-2026-12-03",
+    "date": "2026-12-03",
+    "sha": "3a574bf37ae1a7433131c385b16c3b139a38a2e8595b06b67014e9ae7b423640",
+    "before": "9dabbea1757e246f3943f2e9f5061d18daef5f6986be07de543b12b1059862f4",
+    "backup": "backups/plantastichaven.com/8451-refresh-2026-12-03.html"
+   }
+  ]
+ },
  "plantastichaven.com/philodendron-plants-pests-and-diseases": {
   "site": "plantastichaven.com",
   "post_id": 3416,
@@ -5366,6 +5518,19 @@
     "sha": "04abbac862781d168b49525b68c1c9af4e212a29b5bbd84ba78efaf3731fa5ed",
     "before": "10e51bec51f571da01cbb890bae8c74505bbd8df63b59ba2f8f2c6a59cf5503e",
     "backup": "backups/plantastichaven.com/3416-2026-11-30-2.html"
+   }
+  ]
+ },
+ "plantastichaven.com/pothos-yellow-leaves": {
+  "site": "plantastichaven.com",
+  "post_id": 8452,
+  "saves": [
+   {
+    "run": "refresh-2026-12-03",
+    "date": "2026-12-03",
+    "sha": "7b68a033791e4a21a0a0dcfcfe8a8190b49f701b50555cdd17d4dcff2cba3ae0",
+    "before": "c2cb89361552ea2a515f051b2910bd8184a71509a2b33028b430ad85e3676051",
+    "backup": "backups/plantastichaven.com/8452-refresh-2026-12-03.html"
    }
   ]
  }

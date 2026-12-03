@@ -577,12 +577,6 @@
    "run": "2026-12-01-46744846816"
   },
   {
-   "url": "https://gearuptofit.com/weight-loss/best-waist-trainer-for-weight-loss/",
-   "expect": "data-ace-box",
-   "saved": "2026-12-01T21:19:23Z",
-   "run": "2026-12-01-46744846816"
-  },
-  {
    "url": "https://gearuptofit.com/review/best-massage-guns-for-muscle-recovery/",
    "expect": "data-ace-box",
    "saved": "2026-12-01T21:19:23Z",
@@ -761,6 +755,96 @@
    "expect": "kaid=TIPIULOFLGWF\"",
    "saved": "2026-12-02T14:45:40Z",
    "run": "2026-12-02-46903486585"
+  },
+  {
+   "url": "https://gearuptofit.com/fitness/anaerobic-metabolism-workouts/",
+   "expect": "data-asins=\"B0731FCS7T,B072Z2ZTLJ\"",
+   "saved": "2026-12-03T04:54:22Z",
+   "run": "refresh-2026-12-03-47038136791"
+  },
+  {
+   "url": "https://gearuptofit.com/fitness/breathing-exercises-for-runners/",
+   "expect": "data-asins=\"B0CY9S1L1Z\"",
+   "saved": "2026-12-03T04:54:22Z",
+   "run": "refresh-2026-12-03-47038136791"
+  },
+  {
+   "url": "https://gearuptofit.com/fitness/breathwork-athletic-performance/",
+   "expect": "data-asins=\"B0CY9S1L1Z\"",
+   "saved": "2026-12-03T04:54:22Z",
+   "run": "refresh-2026-12-03-47038136791"
+  },
+  {
+   "url": "https://gearuptofit.com/review/best-sports-watches-for-triathletes/",
+   "expect": "data-asins=\"B0BS1XZY7T,B0F7ZGDDCX,B00AQ0TEL0\"",
+   "saved": "2026-12-03T04:54:22Z",
+   "run": "refresh-2026-12-03-47038136791"
+  },
+  {
+   "url": "https://gearuptofit.com/review/garmin-forerunner-965-review/",
+   "expect": "data-asins=\"B0BS1XZY7T\"",
+   "saved": "2026-12-03T04:54:22Z",
+   "run": "refresh-2026-12-03-47038136791"
+  },
+  {
+   "url": "https://gearuptofit.com/weight-loss/13-tasty-smoothies-to-lose-belly-fat-fast/",
+   "expect": "data-asins=\"B0BPDG1331,B00MPQ5ZOS\"",
+   "saved": "2026-12-03T04:54:22Z",
+   "run": "refresh-2026-12-03-47038136791"
+  },
+  {
+   "url": "https://gearuptofit.com/weight-loss/best-waist-trainer-for-weight-loss/",
+   "expect": "data-asins=\"B07RK763T2,B000UVVX28,B07CJJQQFP\"",
+   "saved": "2026-12-03T04:54:22Z",
+   "run": "refresh-2026-12-03-47038136791"
+  },
+  {
+   "url": "https://micegoneguide.com/best-bait-for-mouse-traps/",
+   "expect": "data-asins=\"B09R9DBWH6,B012RGNVI2,B0BR7SGFCJ\"",
+   "saved": "2026-12-03T04:54:22Z",
+   "run": "refresh-2026-12-03-47038136791"
+  },
+  {
+   "url": "https://micegoneguide.com/how-to-get-rid-of-mice-in-walls/",
+   "expect": "data-asins=\"B01MZ19B3O,B08L7JFSSC,B0BR7SGFCJ\"",
+   "saved": "2026-12-03T04:54:22Z",
+   "run": "refresh-2026-12-03-47038136791"
+  },
+  {
+   "url": "https://micegoneguide.com/how-to-remove-mice-droppings-safely/",
+   "expect": "data-asins=\"B0BR7SGFCJ,B0FG6TMHZL,B007ZUDVC2\"",
+   "saved": "2026-12-03T04:54:22Z",
+   "run": "refresh-2026-12-03-47038136791"
+  },
+  {
+   "url": "https://micegoneguide.com/mouse-cleanup-safety/",
+   "expect": "data-asins=\"B0BR7SGFCJ,B0FG6TMHZL,B08YYPKFCG\"",
+   "saved": "2026-12-03T04:54:22Z",
+   "run": "refresh-2026-12-03-47038136791"
+  },
+  {
+   "url": "https://micegoneguide.com/rodent-infestation-cleanup-protocols/",
+   "expect": "data-asins=\"B0C9S5PMSD,B0FG6TMHZL,B007ZUDVC2\"",
+   "saved": "2026-12-03T04:54:22Z",
+   "run": "refresh-2026-12-03-47038136791"
+  },
+  {
+   "url": "https://micegoneguide.com/where-to-place-mouse-traps/",
+   "expect": "data-asins=\"B09R9DBWH6,B0BC7WT66G,B0BR7SGFCJ\"",
+   "saved": "2026-12-03T04:54:22Z",
+   "run": "refresh-2026-12-03-47038136791"
+  },
+  {
+   "url": "https://plantastichaven.com/how-often-to-water-pothos/",
+   "expect": "data-asins=\"B014MJ8J2U,B08L3TXWZP,B00GTDGMHC\"",
+   "saved": "2026-12-03T04:54:22Z",
+   "run": "refresh-2026-12-03-47038136791"
+  },
+  {
+   "url": "https://plantastichaven.com/pothos-yellow-leaves/",
+   "expect": "data-asins=\"B014MJ8J2U,B0BRTJB518\"",
+   "saved": "2026-12-03T04:54:22Z",
+   "run": "refresh-2026-12-03-47038136791"
   }
  ]
 }

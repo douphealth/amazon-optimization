@@ -1,0 +1,16 @@
+site,url,post_id,fixes,status,changes,still_failing_on_live_page
+gearuptofit.com,https://gearuptofit.com/fitness/anaerobic-metabolism-workouts/,44606,box,live_stale_cache,box_updated=1 | B0731FCS7T (search); B072Z2ZTLJ (search),box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/fitness/breathing-exercises-for-runners/,73002,box,live_stale_cache,box_updated=1 | B0CY9S1L1Z (search),box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/fitness/breathwork-athletic-performance/,77522,box,live_stale_cache,box_updated=1 | B0CY9S1L1Z (search),box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/review/best-sports-watches-for-triathletes/,104543,box,live_stale_cache,box_updated=1 | B0BS1XZY7T (search); B0F7ZGDDCX (search); B00AQ0TEL0 (search),box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/review/garmin-forerunner-965-review/,73241,box,live_stale_cache,box_updated=1 | B0BS1XZY7T (page),box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/weight-loss/13-tasty-smoothies-to-lose-belly-fat-fast/,48466,box,live_stale_cache,box_updated=1 | B0BPDG1331 (search); B00MPQ5ZOS (search),box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/weight-loss/best-waist-trainer-for-weight-loss/,44688,box,live_stale_cache,box_updated=1 | B07RK763T2 (page); B000UVVX28 (page); B07CJJQQFP (page),box_not_live old_box_still_live
+micegoneguide.com,https://micegoneguide.com/best-bait-for-mouse-traps/,3540,box,live_stale_cache,box_updated=1 | B09R9DBWH6 (page); B012RGNVI2 (search); B0BR7SGFCJ (page),box_not_live old_box_still_live
+micegoneguide.com,https://micegoneguide.com/how-to-get-rid-of-mice-in-walls/,715,box,live_stale_cache,box_updated=1 | B01MZ19B3O (search); B08L7JFSSC (search); B0BR7SGFCJ (page),box_not_live old_box_still_live
+micegoneguide.com,https://micegoneguide.com/how-to-remove-mice-droppings-safely/,366,box,live_stale_cache,box_updated=1 | B0BR7SGFCJ (page); B0FG6TMHZL (search); B007ZUDVC2 (search),box_not_live old_box_still_live
+micegoneguide.com,https://micegoneguide.com/mouse-cleanup-safety/,3157,box,live_stale_cache,box_updated=1 | B0BR7SGFCJ (page); B0FG6TMHZL (search); B08YYPKFCG (page),box_not_live old_box_still_live
+micegoneguide.com,https://micegoneguide.com/rodent-infestation-cleanup-protocols/,881,box,live_stale_cache,box_updated=1 | B0C9S5PMSD (search); B0FG6TMHZL (search); B007ZUDVC2 (search),box_not_live old_box_still_live
+micegoneguide.com,https://micegoneguide.com/where-to-place-mouse-traps/,3524,box,live_stale_cache,box_updated=1 | B09R9DBWH6 (page); B0BC7WT66G (page); B0BR7SGFCJ (page),box_not_live old_box_still_live
+plantastichaven.com,https://plantastichaven.com/how-often-to-water-pothos/,8451,box,fixed,box_updated=1 | B014MJ8J2U (page); B08L3TXWZP (search); B00GTDGMHC (page),
+plantastichaven.com,https://plantastichaven.com/pothos-yellow-leaves/,8452,box,fixed,box_updated=1 | B014MJ8J2U (page); B0BRTJB518 (search),

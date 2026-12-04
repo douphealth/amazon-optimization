@@ -63,7 +63,8 @@ EXPERIENCE_CLAIM = re.compile(
     r"|\bmy (?:own )?(?:testing|tests|test unit|review unit)\b"
     r"|\bhow (?:we|i) test(?:ed)?\b|\btested by (?:us|me|our team|our editors)\b"
     r"|\b(?:we|i)(?:'ve|\u2019ve| have) been (?:wearing|running in|testing)\b"
-    r"|\bafter (?:weeks|months|years) of (?:testing|use|wear)\b", re.I)
+    r"|\bafter (?:weeks|months|years) of testing\b", re.I)
+_DENIED = re.compile(r"\b(?:not|no|never|without|isn't|aren't|didn't|don't|haven't|hasn't|unless|before)\b[^.!?]{0,60}$", re.I)
 _ATTRIBUTED = re.compile(r"<(a|blockquote|q|cite)\b.*?</\1\s*>", re.I | re.S)
 _TAGS = re.compile(r"<[^>]+>")
 
@@ -296,8 +297,9 @@ def sketch(tokens: list[str]) -> list[int]:
 
 def experience_claims(html: str) -> int:
     """How many first-person testing claims the page makes in its own voice (see EXPERIENCE_CLAIM)."""
-    own = _TAGS.sub(" ", _ATTRIBUTED.sub(" ", _CODE.sub(" ", html)))
-    return len(EXPERIENCE_CLAIM.findall(htmllib.unescape(" ".join(own.split()))))
+    own = htmllib.unescape(" ".join(_TAGS.sub(" ", _ATTRIBUTED.sub(" ", _CODE.sub(" ", html))).split())).replace("\u2019", "'")
+    # "this is not a claim that we tested it", "we have not tested these": a denial is not a claim
+    return sum(1 for m in EXPERIENCE_CLAIM.finditer(own) if not _DENIED.search(own[max(0, m.start() - 80):m.start()]))
 
 
 def parse(url: str, html: str, programs: list | None = None) -> Page:

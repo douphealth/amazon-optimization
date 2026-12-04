@@ -16,7 +16,9 @@ def test_ignores_linked_titles_quotes_reader_questions_and_honest_disclaimers():
     html = ('<p><a href="https://www.zdnet.com/x"><span>I tested the best smartwatches in 2026</span></a></p>'
             "<blockquote><p>We tested it for a month.</p><cite>— A named reviewer</cite></blockquote>"
             "<p>Can I run a marathon in it? We recommend the lighter model. This is a spec-based analysis; "
-            "the products are third-party tested for purity.</p><script>var x = 'we tested';</script>")
+            "the products are third-party tested for purity. After months of use, springs lose tension. "
+            "This is a decision framework, not a claim that we tested a specific product. "
+            "We have not tested these products in person.</p><script>var x = 'we tested';</script>")
     assert page.experience_claims(html) == 0
 
 

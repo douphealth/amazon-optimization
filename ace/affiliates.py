@@ -46,6 +46,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import yaml
 
+from . import safeio
 from . import htmlscan
 from .config import norm_url
 
@@ -1113,7 +1114,7 @@ def record_status(path: str | Path, results: dict[str, dict], day: str | None = 
             changed.append(name)
     inv["status"] = dict(sorted(recorded.items()))
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(inv, indent=1) + "\n")
+    safeio.write_text(path, json.dumps(inv, indent=1) + "\n")
     return changed
 
 
@@ -1198,7 +1199,7 @@ def discover(cfg, report_dir: str | Path, programs: list[Program] | None = None,
                                 status=previous.get("status") if isinstance(previous.get("status"), dict) else {},
                                 removed=shown_removed)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(inventory, indent=1) + "\n")
+    safeio.write_text(out, json.dumps(inventory, indent=1) + "\n")
     return inventory
 
 

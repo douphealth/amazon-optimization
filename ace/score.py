@@ -151,6 +151,8 @@ def page_issues(page: Page, site: Site, cfg: Config) -> tuple[list[str], float]:
         issues.append("missing_rel_sponsored")
     if page.links and not page.affiliate_notice:
         issues.append("no_disclosure")
+    if page.experience_claims:
+        issues.append("experience_claim")
     # Other affiliate programs (ace/affiliates.py): a program or network link without rel="sponsored",
     # and mentions of the owner's programs the fixer can link on this site.
     if any(not l.get("rel_ok") for l in page.affiliate_links):

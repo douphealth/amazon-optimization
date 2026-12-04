@@ -24,6 +24,7 @@ from urllib.parse import urlsplit
 import requests
 
 from .score import Row
+from . import safeio
 
 ENDPOINT = "https://api.indexnow.org/indexnow"
 BATCH = 10000  # IndexNow's limit per request
@@ -127,7 +128,7 @@ def run(
             state = load_state(batch.domain, root)
             state.update({u: prints[batch.domain][u] for u in batch.urls})
             root.mkdir(parents=True, exist_ok=True)
-            (root / f"{batch.domain}.json").write_text(json.dumps({"last_submission": date.today().isoformat(), "submitted": state}, indent=0, sort_keys=True))
+            safeio.write_text(root / f"{batch.domain}.json", json.dumps({"last_submission": date.today().isoformat(), "submitted": state}, indent=0, sort_keys=True))
     write_log(out, batches)
     return batches
 
@@ -147,10 +148,7 @@ def write_log(out: Path, batches: list[Batch]) -> None:
         if b.status == "nothing_new" and rows.get(b.host, {}).get("status") == "submitted":
             continue
         rows[b.host] = dict(zip(LOG_FIELDS, [b.domain, b.host, b.status, len(b.urls), b.unchanged, b.detail]))
-    with path.open("w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=LOG_FIELDS)
-        w.writeheader()
-        w.writerows(rows.values())
+    safeio.write_csv(path, LOG_FIELDS, rows.values())
 
 
 def summarize(batches: list[Batch]) -> str:

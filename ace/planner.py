@@ -37,6 +37,7 @@ from . import products
 from .config import Config, Site, norm_url
 from .page import GENERIC_ANCHOR, Link, Page
 from .products import INFORMATIONAL, NOT_PRODUCTS, Pick, PlanEntry, has_term, model_must, model_token, name_words, stem
+from . import safeio
 
 LEXICON = Path("data/products/lexicon.yaml")
 PLAN_AUTO = products.PLAN_AUTO
@@ -564,7 +565,7 @@ def plan_new(cfg: Config, pages_by_site: dict[str, list[Page]], reviewed: dict, 
 
 def save(plan: dict[str, dict], path: Path = PLAN_AUTO) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(plan, indent=1, ensure_ascii=False) + "\n")
+    safeio.write_text(path, json.dumps(plan, indent=1, ensure_ascii=False) + "\n")
 
 
 def verify(plan: dict[str, dict], client, tag_for: callable, log=print) -> dict[str, int]:

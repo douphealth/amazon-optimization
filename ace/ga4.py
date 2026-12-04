@@ -30,7 +30,7 @@ from pathlib import Path
 
 import requests
 
-from . import gcp, weekly
+from . import gcp, safeio, weekly
 
 API = "https://analyticsdata.googleapis.com/v1beta/properties/{pid}:runReport"
 SCOPE = gcp.ANALYTICS
@@ -110,11 +110,7 @@ def _and(*filters) -> dict:
 
 
 def _write(path: Path, fields: list[str], rows: list[dict]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
-        w.writeheader()
-        w.writerows(rows)
+    safeio.write_csv(path, fields, rows)  # in one step: a cancelled run never leaves half a file
 
 
 def _page(path: str) -> str:
@@ -285,7 +281,7 @@ def pull(sites, days: int = 28, root: str | Path = "data/ga4", session=None, tod
             if failed and (folder / "meta.json").exists():
                 continue
             (folder / "meta.json").parent.mkdir(parents=True, exist_ok=True)
-            (folder / "meta.json").write_text(json.dumps({"property": None, "tags": tags, "unreadable_tags": unreadable, "service_account": account,
+            safeio.write_text(folder / "meta.json", json.dumps({"property": None, "tags": tags, "unreadable_tags": unreadable, "service_account": account,
                                                           "start": start.isoformat(), "end": end.isoformat(), "pulled": today.isoformat(),
                                                           "notes": notes, "sessions": 0}, indent=1))
             continue
@@ -312,7 +308,7 @@ def pull(sites, days: int = 28, root: str | Path = "data/ga4", session=None, tod
         else:
             weekly.merge(folder / weekly.FILE, WEEKLY_FIELDS, rows, week_start, week_end)
             meta["page_weekly"] = weekly.coverage(folder / "meta.json", week_start, week_end)
-        (folder / "meta.json").write_text(json.dumps(meta, indent=1))
+        safeio.write_text(folder / "meta.json", json.dumps(meta, indent=1))
         for stale in ("sessions.meta.txt", ".gitkeep"):
             (folder / stale).unlink(missing_ok=True)
         out[site.domain] = meta

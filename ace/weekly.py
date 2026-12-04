@@ -18,6 +18,8 @@ import json
 from datetime import date, timedelta
 from pathlib import Path
 
+from . import safeio
+
 WEEKS = 16          # weeks fetched per pull: four 28-day windows' worth, enough for before and after
 MAX_WEEKS = 104     # weeks kept in the file; older rows are dropped
 FILE = "page_weekly.csv"
@@ -80,11 +82,7 @@ def merge(path: Path, fields: list[str], rows: list[dict], start: date, end: dat
         oldest = (date.fromisoformat(newest) - timedelta(days=7 * (max_weeks - 1))).isoformat()
         combined = [r for r in combined if r["week_start"] >= oldest]
     combined.sort(key=lambda r: (r["week_start"], r["page"]))
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
-        w.writeheader()
-        w.writerows(combined)
+    safeio.write_csv(path, fields, combined)
     return len(combined)
 
 

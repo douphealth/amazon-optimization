@@ -16,7 +16,7 @@ V01_CHECKS = [
 ]
 TRACKED = [
     "no_amazon_links", "first_link_very_late", "untagged_link", "other_site_tag", "no_disclosure",
-    "search_links_only", "thin_content", "near_duplicate",
+    "search_links_only", "thin_content", "near_duplicate", "experience_claim",
 ]
 
 

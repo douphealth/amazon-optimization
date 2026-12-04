@@ -22,13 +22,15 @@ from __future__ import annotations
 
 import csv
 import json
+import threading
 import time
+from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from pathlib import Path
 from urllib.parse import quote, urlsplit
 
-from . import gcp, weekly
+from . import gcp, safeio, weekly
 from .config import norm_url
 
 API = "https://www.googleapis.com/webmasters/v3"
@@ -40,7 +42,10 @@ TREND_DAYS = 90
 QUERIES_PER_PAGE = 10
 INSPECT_DAILY_CAP = 1900   # stay under the 2,000-per-property daily quota
 INSPECT_REFRESH_DAYS = 7
-INSPECT_WORKERS = 12       # each call takes ~6 s; Google allows 600 per minute per property
+INSPECT_WORKERS = 20       # per property; each call takes ~6 s, so about 3 a second
+INSPECT_PER_MINUTE = 480   # hard cap on calls started per property per minute (Google allows 600)
+INSPECT_SITE_WORKERS = 4   # properties inspected at once: the quotas are per property (project: 15,000 a minute)
+INSPECT_MINUTE_WAITS = (20, 40)  # seconds to wait when Google says the per-minute quota is exceeded
 INSPECT_SAVE_EVERY = 100   # write results as they come, so an interrupted run keeps its work
 INSPECT_RETRY_PAUSE = 2.0  # seconds before retrying a 5xx, doubled on the second retry
 WEEKLY_FIELDS = ["page", "week_start", "clicks", "impressions", "position"]
@@ -161,11 +166,7 @@ def list_sitemaps(session, prop: str) -> list[dict]:
 
 
 def _write(path: Path, fields: list[str], rows: list[dict]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
-        w.writeheader()
-        w.writerows(rows)
+    safeio.write_csv(path, fields, rows)  # in one step: a cancelled run never leaves half a file
 
 
 def pull(sites, days: int = 28, root: str | Path = "data/gsc", session=None, today: date | None = None, log=print) -> dict[str, str]:
@@ -215,7 +216,7 @@ def pull(sites, days: int = 28, root: str | Path = "data/gsc", session=None, tod
         _write(folder / "queries.csv", ["page", "query", "clicks", "impressions", "position"], queries)
         _write(folder / "daily.csv", ["date", "clicks", "impressions", "position"], daily)
         _write(folder / "sitemaps.csv", ["path", "last_submitted", "last_downloaded", "pending", "errors", "warnings", "web_urls"], sitemaps)
-        (folder / "meta.json").write_text(json.dumps({
+        safeio.write_text(folder / "meta.json", json.dumps({
             "property": prop, "start": start.isoformat(), "end": end.isoformat(), "pulled": today.isoformat(),
             "note": "Search Console API, every page with impressions",
             **({"page_weekly": covered} if covered else {}),
@@ -314,10 +315,12 @@ def record_index_history(path: Path, rows) -> int:
 
 def inspect(site_urls, root: str | Path = "data/gsc", session_factory=None, today: date | None = None,
             refresh_days: int = INSPECT_REFRESH_DAYS, cap: int = INSPECT_DAILY_CAP, workers: int = INSPECT_WORKERS,
-            log=print) -> dict[str, int]:
+            log=print, site_workers: int = INSPECT_SITE_WORKERS) -> dict[str, int]:
     """Ask Google whether each page is indexed. `site_urls` is a list of (Site, URLs), most important URLs first.
 
     Pages inspected within `refresh_days` are skipped, so repeated runs spread the daily quota.
+    Up to `site_workers` properties are inspected at once (quotas are per property), each with
+    `workers` calls in flight and never more than INSPECT_PER_MINUTE calls started a minute.
     Results are merged into data/gsc/<domain>/index.csv, and each change of a page's verdict is
     appended to index_history.csv (so a page that drops out of the index after an edit shows up in
     ace/lift.py). Returns {domain: pages inspected now}."""
@@ -330,13 +333,58 @@ def inspect(site_urls, root: str | Path = "data/gsc", session_factory=None, toda
     except Exception as exc:
         log(f"URL inspection skipped: could not list Search Console properties ({exc})")
         return {}
-    done: dict[str, int] = {}
-    for site, urls in (site_urls.items() if isinstance(site_urls, dict) else site_urls):
+    pairs = list(site_urls.items() if isinstance(site_urls, dict) else site_urls)
+
+    def site_run(pair) -> dict[str, int]:
+        site, urls = pair
         try:
-            done.update(_inspect_site(site, urls, available, root, pool, today, refresh_days, cap, workers, log))
+            return _inspect_site(site, urls, available, root, pool, today, refresh_days, cap, workers, log)
         except Exception as exc:  # one site failing must not stop the others
             log(f"[{site.domain}] URL inspection failed: {exc}")
+            return {}
+
+    # Each property has its own quota and its own files, so properties run side by side; the longest
+    # lists start first so the run ends when the biggest site does. Results keep the given order.
+    order = sorted(range(len(pairs)), key=lambda i: -len(pairs[i][1]))
+    results: dict[int, dict[str, int]] = {}
+    with ThreadPoolExecutor(max(1, min(site_workers, len(pairs) or 1))) as ex:
+        for i, res in zip(order, ex.map(site_run, [pairs[i] for i in order])):
+            results[i] = res
+    done: dict[str, int] = {}
+    for i in range(len(pairs)):
+        done.update(results.get(i, {}))
     return done
+
+
+class _Pace:
+    """At most `per_minute` calls started in any 60 seconds, across the threads sharing it. Calls
+    below that rate never wait."""
+
+    def __init__(self, per_minute: int, clock=time.monotonic, sleep=time.sleep):
+        self.per_minute, self.clock, self.sleep = per_minute, clock, sleep
+        self.lock, self.starts = threading.Lock(), deque()
+
+    def wait(self) -> None:
+        if not self.per_minute:
+            return
+        while True:
+            with self.lock:
+                now = self.clock()
+                while self.starts and now - self.starts[0] >= 60:
+                    self.starts.popleft()
+                if len(self.starts) < self.per_minute:
+                    self.starts.append(now)
+                    return
+                pause = 60 - (now - self.starts[0])
+            self.sleep(max(pause, 0.01))
+
+
+def _per_minute(resp) -> bool:
+    """Whether a 429 names the per-minute quota (as opposed to the per-day one)."""
+    try:
+        return "per minute" in (resp.text or "").lower()
+    except Exception:
+        return False
 
 
 def _inspect_site(site, urls, available, root, pool, today, refresh_days, cap, workers, log) -> dict[str, int]:
@@ -368,22 +416,35 @@ def _inspect_site(site, urls, available, root, pool, today, refresh_days, cap, w
         log(f"[{site.domain}] URL inspection: all {len(known)} pages checked within {refresh_days} days")
         return done
     stop = {"quota": False}
+    pace = _Pace(INSPECT_PER_MINUTE)
 
     def one(url):
         if stop["quota"]:
             return None
-        for attempt in range(3):
+        minute_waits = list(INSPECT_MINUTE_WAITS)
+        attempt = 0
+        while attempt < 3:
+            if stop["quota"]:
+                return None
+            pace.wait()
             try:
                 resp = pool.get().post(INSPECT, json={"inspectionUrl": url, "siteUrl": prop}, timeout=90)
             except Exception:  # timeouts, dropped connections, token refresh: retry, then skip this URL
-                if attempt < 2:
+                attempt += 1
+                if attempt < 3:
                     continue
                 return None
             if resp.status_code == 429:
+                # "per minute" is a burst limit that clears by itself: wait and try again. Anything
+                # else is the daily quota: stop this property for the run.
+                if _per_minute(resp) and minute_waits:
+                    time.sleep(minute_waits.pop(0))
+                    continue
                 stop["quota"] = True
                 return None
-            if resp.status_code >= 500 and attempt < 2:
-                time.sleep(INSPECT_RETRY_PAUSE * 2 ** attempt)  # a short 5xx spike: give it a moment
+            attempt += 1
+            if resp.status_code >= 500 and attempt < 3:
+                time.sleep(INSPECT_RETRY_PAUSE * 2 ** (attempt - 1))  # a short 5xx spike: give it a moment
                 continue
             if not resp.ok:
                 return {"url": url, "inspected": today.isoformat(), "verdict": "ERROR", "coverage": f"HTTP {resp.status_code}"}

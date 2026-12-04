@@ -9,7 +9,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 from . import amazon, bing, changes, config, crawl, data, fixer, fixes, ga4, gcp, gsc, indexnow, products, report, score, site
-from . import ledger, shortlinks
+from . import ledger, safeio, shortlinks
 from .page import Page
 from .config import norm_url
 
@@ -284,7 +284,7 @@ def withdraw_in_plan(url: str, who: str, path: Path | None = None) -> dict:
              "box": False, "withdrawn": True, "why": f"removed from the dashboard by {who}"}
     plan[key] = entry
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(plan, indent=1, ensure_ascii=False) + "\n")
+    safeio.write_text(path, json.dumps(plan, indent=1, ensure_ascii=False) + "\n")
     return entry
 
 
@@ -436,20 +436,33 @@ def cmd_pull(cfg, args) -> None:
         status = json.loads(path.read_text()).get("sources", {}) if path.exists() else {}
     except ValueError:
         status = {}
+    def run_lane(lane) -> None:
+        for key, name, run in lane:
+            try:
+                run(logger(key))
+            except Exception as exc:  # one source failing must not cost the others, or the report
+                print(f"{name} pull failed: {exc}")
+                problems.setdefault(key, []).append(f"{name} pull failed: {exc}")
+
+    # Bing throttles by account and takes minutes at one call a second; the Google sources do not
+    # depend on it. So Bing runs beside them. URL inspection stays last in the Google lane: it orders
+    # pages by the demand just pulled (and by Bing's latest complete file, written in one step).
+    active = [s for s in steps if s[0] in requested and s[0] in wanted]
+    lanes = [lane for lane in ([s for s in active if s[0] == "bing"], [s for s in active if s[0] != "bing"]) if lane]
+    if len(lanes) > 1:
+        with ThreadPoolExecutor(len(lanes)) as ex:
+            for future in [ex.submit(run_lane, lane) for lane in lanes]:
+                future.result()
+    elif lanes:
+        run_lane(lanes[0])
     for key, name, run in steps:
         if key not in requested:
             continue
         if key not in wanted:
             status[key] = "skipped: no credentials"
-            continue
-        try:
-            run(logger(key))
-        except Exception as exc:  # one source failing must not cost the others, or the report
-            print(f"{name} pull failed: {exc}")
-            problems.setdefault(key, []).append(f"{name} pull failed: {exc}")
-        status[key] = "ok" if key not in problems else f"problems: {'; '.join(problems[key])[:400]}"
-    Path("data").mkdir(exist_ok=True)
-    path.write_text(json.dumps({"pulled": date.today().isoformat(), "sources": status}, indent=1))
+        else:
+            status[key] = "ok" if key not in problems else f"problems: {'; '.join(problems[key])[:400]}"
+    safeio.write_text(path, json.dumps({"pulled": date.today().isoformat(), "sources": status}, indent=1))
     if problems:  # the workflow carries on (continue-on-error) but the run records the failure
         raise SystemExit(f"pull finished with problems in: {', '.join(problems)}")
 
@@ -811,7 +824,7 @@ def cmd_affiliates(cfg, args) -> None:
             for entry in inv.get("programs", []):
                 entry["status"], entry["checked"] = status.get(entry.get("name"), (entry.get("status"), entry.get("checked")))
             inv["check"] = check
-            affiliates.INVENTORY.write_text(json.dumps(inv, indent=1) + "\n")
+            safeio.write_text(affiliates.INVENTORY, json.dumps(inv, indent=1) + "\n")
     if not args.check and not args.discover:
         for p in programs:
             print(f"{p.name:16} {p.status:7} {p.link}\n{'':16} sites: {', '.join(p.sites)}")

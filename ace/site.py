@@ -42,6 +42,7 @@ SEVERITY = {
     "short_link_untagged": "critical", "short_link_foreign_tag": "warning",
     "native_ads_foreign_tag": "critical", "native_ads_other_site_tag": "warning", "onelink_config_mismatch": "warning",
     "affiliate_link_missing_sponsored": "warning", "affiliate_mention_unlinked": "warning", "affiliate_foreign_id": "warning",
+    "experience_claim": "warning",
 }
 ACTION = {
     "untagged_link": "Add the site's tracking ID to the link. Until then a sale through it earns nothing.",
@@ -49,6 +50,7 @@ ACTION = {
     "earning_page_noindexed": "Remove the noindex from this page. Visitors buy through it, and search engines are being told to drop it.",
     "blocked_product": "Point the link at a product that is still sold. The fixer does this when `blocked` is in auto_fix.",
     "no_disclosure": "Add an affiliate disclosure near the top of the page.",
+    "experience_claim": "Reword it unless the product really was tested: an invented test is a false claim to readers and a quality risk in search.",
     "first_link_very_late": "Add a product box near the top. The fixer does this for pages with visitors.",
     "first_link_late": "Move a product link or box higher in the article.",
     "other_site_tag": "Use this site's own tracking ID so its clicks show up separately in Associates reports.",
@@ -110,6 +112,7 @@ SHORT = {
     "onelink_config_mismatch": "OneLink ad instance differs",
     "affiliate_link_missing_sponsored": "Affiliate link, no rel=sponsored", "affiliate_mention_unlinked": "Program named, not linked",
     "affiliate_foreign_id": "Program link, someone else's ID",
+    "experience_claim": "Says \"we tested\"",
 }
 MONEY = {"demand_page_not_in_google",
     

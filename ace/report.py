@@ -29,6 +29,7 @@ ISSUE_TEXT = {
     "affiliate_mention_unlinked": "names one of the owner's affiliate programs without linking it",
     "affiliate_foreign_id": "links one of the owner's affiliate programs with someone else's affiliate ID",
     "no_disclosure": "Amazon links but no affiliate disclosure statement anywhere on the page",
+    "experience_claim": "claims first-hand testing (\"we tested\", \"our testers\"): keep it only where the testing happened",
     "search_links_only": "only Amazon search links, no product links",
     "cloaked_links": "redirect-style links (/go/, /recommends/)",
     "blocked_product": "links to a product listed as wrong or gone in sites.yaml",

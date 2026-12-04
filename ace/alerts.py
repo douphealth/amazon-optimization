@@ -57,6 +57,7 @@ from urllib.parse import urlsplit
 
 import requests
 
+from . import safeio
 from . import data, health
 from .config import norm_url
 from .lift import AMAZON_REMOVALS as REMOVALS
@@ -688,7 +689,7 @@ def merge_files(base, ours, theirs) -> int:
     except (OSError, ValueError, TypeError, AttributeError) as exc:
         print(f"ace.alerts merge: {exc}", file=sys.stderr)
         return 1
-    Path(ours).write_text(json.dumps(merged, indent=1) + "\n")
+    safeio.write_text(Path(ours), json.dumps(merged, indent=1) + "\n")
     return 0
 
 
@@ -699,7 +700,7 @@ def hosts_for(cfg) -> set[str]:
 def write(alerts: list[Alert], checked: list[str], path: Path = ALERTS, now: datetime | None = None) -> None:
     now = now or datetime.now(timezone.utc).replace(microsecond=0)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({"generated": now.isoformat(), "alerts": [asdict(a) for a in alerts],
+    safeio.write_text(path, json.dumps({"generated": now.isoformat(), "alerts": [asdict(a) for a in alerts],
                                 "checked": sorted(set(checked))}, indent=1) + "\n")
 
 

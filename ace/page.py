@@ -53,6 +53,18 @@ GENERIC_ANCHOR = re.compile(
 )
 
 _CODE = re.compile(r"<(script|style)\b.*?</\1\s*>", re.I | re.S)
+# First-person claims of testing or owning a product ("we tested", "our testers logged", "my pair").
+# Counted outside links and quotations: a linked title of someone else's article ("The Best Watches
+# We've Tested") and a quoted reviewer are attributed, not the site's own claim.
+EXPERIENCE_CLAIM = re.compile(
+    r"\b(?:we|i)(?:'ve|\u2019ve| have| had)? (?:personally |also |extensively |rigorously |independently )?"
+    r"(?:tested|wore|logged|clocked|trialed|unboxed)\b"
+    r"|\bour (?:own )?(?:testers?|testing|tests|test pool|lab tests?|review units?|test units?|hands-on)\b"
+    r"|\bmy (?:own )?(?:testing|tests|test unit|review unit)\b"
+    r"|\bhow (?:we|i) test(?:ed)?\b|\btested by (?:us|me|our team|our editors)\b"
+    r"|\b(?:we|i)(?:'ve|\u2019ve| have) been (?:wearing|running in|testing)\b"
+    r"|\bafter (?:weeks|months|years) of (?:testing|use|wear)\b", re.I)
+_ATTRIBUTED = re.compile(r"<(a|blockquote|q|cite)\b.*?</\1\s*>", re.I | re.S)
 _TAGS = re.compile(r"<[^>]+>")
 
 # Text inside these elements is site chrome, not article content.
@@ -101,6 +113,7 @@ class Page:
     amazon_images: int = 0
     disclosure: bool = False        # the exact Amazon Associates statement is on the page
     affiliate_notice: bool = False  # some plain-language affiliate statement is in the page text
+    experience_claims: int = 0      # first-person testing claims in the page's own text ("we tested", "our testers")
     onelink: bool = False           # a onejs ad instance loads (OneLink or a Native Shopping Ads unit: sites.yaml decides)
     onelink_id: str = ""            # the first adInstanceId
     onelink_ids: list[str] = field(default_factory=list)  # every adInstanceId loaded, in page order
@@ -281,6 +294,12 @@ def sketch(tokens: list[str]) -> list[int]:
     return heapq.nsmallest(SKETCH_SIZE, hashes)
 
 
+def experience_claims(html: str) -> int:
+    """How many first-person testing claims the page makes in its own voice (see EXPERIENCE_CLAIM)."""
+    own = _TAGS.sub(" ", _ATTRIBUTED.sub(" ", _CODE.sub(" ", html)))
+    return len(EXPERIENCE_CLAIM.findall(htmllib.unescape(" ".join(own.split()))))
+
+
 def parse(url: str, html: str, programs: list | None = None) -> Page:
     """Parse html into a Page. Falls back to counting all text if chrome-skipping ate the article
     (a theme with an unclosed <nav> or <aside> would otherwise hide every link). `programs` are the
@@ -296,6 +315,7 @@ def parse(url: str, html: str, programs: list | None = None) -> Page:
     page.disclosure = bool(DISCLOSURE.search(html))
     visible = " ".join(_TAGS.sub(" ", _CODE.sub(" ", html)).split())
     page.affiliate_notice = bool(AFFILIATE_NOTICE.search(visible))
+    page.experience_claims = experience_claims(html)
     amazon_scripts(page, html)
     page.seo_plugin = seo_plugin(html)
     page.has_box = 'class="ace-quick-picks"' in html

@@ -62,6 +62,7 @@ from urllib.parse import urlsplit
 
 from . import gsc, weekly
 from .config import norm_url
+from . import safeio
 
 LIFT = Path("data/lift.json")
 WINDOWS = (7, 14, 28)
@@ -502,7 +503,7 @@ def write(result: dict, path: Path = LIFT) -> None:
             parts.append(f"{compact(k)}:[" + ",".join("\n " + compact(x) for x in v) + ("\n]" if v else "]"))
         else:
             parts.append(f"{compact(k)}:{compact(v)}")
-    path.write_text("{" + ",\n".join(parts) + "}\n")
+    safeio.write_text(path, "{" + ",\n".join(parts) + "}\n")
 
 
 def load(path: Path = LIFT) -> dict | None:

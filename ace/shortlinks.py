@@ -31,6 +31,7 @@ from urllib.parse import parse_qs, urljoin, urlsplit
 
 from . import htmlscan, transform
 from .page import AMAZON_HOST, SHORT_HOST
+from . import safeio
 
 CACHE = Path("data/products/shortlinks.json")
 MAX_HOPS = 6
@@ -150,7 +151,7 @@ def load(path: Path | None = None) -> dict:
 def save(cache: dict, path: Path | None = None) -> None:
     path = Path(path or CACHE)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(dict(sorted(cache.items())), indent=1) + "\n")
+    safeio.write_text(path, json.dumps(dict(sorted(cache.items())), indent=1) + "\n")
 
 
 def lookup(href: str, cache: dict | None = None) -> dict | None:

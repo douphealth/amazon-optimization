@@ -33,6 +33,7 @@ import shutil
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from . import safeio
 
 ROOT = Path("data/associates")
 SUMMARY = "summary.json"
@@ -479,7 +480,7 @@ def ingest(root: Path = ROOT, write: bool = True, now: datetime | None = None) -
     unchanged = {k: v for k, v in old.items() if k != "generated"} == {k: v for k, v in summary.items() if k != "generated"}
     if write and parsed and not unchanged:  # an unchanged summary is not rewritten (no weekly diff)
         root.mkdir(parents=True, exist_ok=True)
-        (root / SUMMARY).write_text(json.dumps(summary, indent=1) + "\n")
+        safeio.write_text(root / SUMMARY, json.dumps(summary, indent=1) + "\n")
     return summary
 
 

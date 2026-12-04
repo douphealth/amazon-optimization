@@ -34,7 +34,7 @@ from pathlib import Path
 
 import requests
 
-from . import weekly
+from . import safeio, weekly
 from .config import norm_url
 
 API = "https://ssl.bing.com/webmaster/api.svc/json/"
@@ -165,11 +165,7 @@ def page_weekly(rows: list[dict]) -> list[dict]:
 
 
 def _write(path: Path, fields: list[str], rows: list[dict]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
-        w.writeheader()
-        w.writerows(rows)
+    safeio.write_csv(path, fields, rows)  # in one step: a cancelled run never leaves half a file
 
 
 def decode_issues(flags: int) -> list[str]:
@@ -220,7 +216,7 @@ def pull_site(client: Client, site, site_url: str, root: Path, weeks: int = WEEK
     if weekly_cover:
         meta["page_weekly"] = weekly_cover
     # Written now, with the files it describes: the per-page and crawl calls below can still fail.
-    (folder / "meta.json").write_text(json.dumps(meta, indent=1))
+    safeio.write_text(folder / "meta.json", json.dumps(meta, indent=1))
 
     # Top queries for each page Bing reported, busiest pages first.
     targets = [p["page"] for p in page_list if p["impressions"]][:MAX_PAGE_QUERY_CALLS]

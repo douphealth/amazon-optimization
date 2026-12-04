@@ -158,7 +158,7 @@ def _site_block(cfg: Config, rows: list[Row], sitemaps: dict[str, dict[str, list
             if code in ISSUE_TEXT and code not in INDEXATION:
                 block.append(f"- {n} pages: {ISSUE_TEXT[code]}")
             elif code.startswith("http_"):
-                block.append(f"- {n} sitemap URLs returned {code.removeprefix('http_')}")
+                block.append(f"- {n} crawled URLs (from the sitemaps or Analytics landing pages) returned {code.removeprefix('http_')}")
         if dupes:
             block.append(f"- {dupes} URLs are listed in more than one sitemap")
         if with_links and not any(r.page.disclosure for r in ok):

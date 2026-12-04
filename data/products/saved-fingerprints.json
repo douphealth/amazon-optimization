@@ -5585,5 +5585,18 @@
     "backup": "backups/plantastichaven.com/8452-refresh-2026-12-03.html"
    }
   ]
+ },
+ "plantastichaven.com/why-is-my-philodendron-turning-brown": {
+  "site": "plantastichaven.com",
+  "post_id": 3387,
+  "saves": [
+   {
+    "run": "tags-fix",
+    "date": "2026-12-04",
+    "sha": "655720a7831abf8aa66e1b4fd7a0d33b70a2de07714d56fd84b76f16ed571cae",
+    "before": "ca34915ce2656fa48af60f97b60684d5259a7c40b62f34a978bf06b501f884a5",
+    "backup": "backups/plantastichaven.com/3387-tags-fix.html"
+   }
+  ]
  }
 }

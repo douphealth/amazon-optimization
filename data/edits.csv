@@ -1453,3 +1453,4 @@ date,site,url,post_id,change,asins,run,detail
 2026-12-04,gearuptofit.com,https://gearuptofit.com/review/coros-pace-3-review/,75993,box_removed,,refresh-2026-12-04,live_stale_cache; box_removed_no_product=1; still failing: old_box_still_live
 2026-12-04,gearuptofit.com,https://gearuptofit.com/review/coros-pace-3-review/,75993,disclosure_added,,refresh-2026-12-04,live_stale_cache; disclosure_added=1; still failing: old_box_still_live
 2026-12-04,gearuptofit.com,https://gearuptofit.com/review/new-balance-fresh-foam-x-more-v6/,86762,box_updated,B0DJVD9J6M B0CLB81JKH,refresh-2026-12-04,live_stale_cache; box_updated=1; still failing: box_not_live old_box_still_live
+2026-12-04,plantastichaven.com,https://plantastichaven.com/why-is-my-philodendron-turning-brown/,3387,tags_fixed,,tags-fix,live_stale_cache; tags_fixed=2; still failing: other_site_tag

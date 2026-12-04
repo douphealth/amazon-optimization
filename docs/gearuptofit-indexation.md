@@ -114,3 +114,47 @@ from this investigation can be emptied from the snippet trash.
 4. **Feed Analytics into every weekly run** (`data/ga4/<domain>/`), so the engine ranks and protects
    pages by real visitors, and add an Analytics check to the prune scripts.
 5. **Leave Google recovery as a slow track.** No bulk rewrites or re-dating of posts.
+
+## Update 2026-12-04: when it happened and what is still exposed
+
+| Fact | Source |
+|---|---|
+| Google impressions ran 400-800 a week from January to March 2026, rose to 2,832 and 1,886 in the weeks of 13 and 20 April, then fell to 172 (27 April) and 10-18 a week from mid-May. They have not recovered | Search Console API, daily rows 2025-08-11 to 2026-12-04 |
+| 518 pages earned impressions in Q1 2026 and 473 in 6-26 April (mostly `/review/`). From 11 May to 30 November only 22 pages did, mostly the homepage | Search Console API, by page |
+| The April rise was WordPress posts, not app pages: `/review/` 12,643 impressions over 190 pages | Same |
+| URL Inspection of the 542 sitemap URLs: 1 indexed (the homepage), 103 "Crawled - currently not indexed", 426 "URL is unknown to Google". Google crawled about 120 of them in all of 2026 | `data/gsc/gearuptofit.com/index.csv` |
+| No crawl block: all 542 sitemap URLs return 200 with a self-canonical and no noindex; Googlebot gets the same HTML as a browser on 25 sampled pages; Cloudflare security is "essentially off" and Bot Fight Mode is off | Live checks, 2026-12-04 |
+| Internal links reach 439 of the 542 within 3 clicks of the homepage and 505 within 4. Median response 0.39 s | Raw-HTML crawl from the homepage |
+| `www` and `origin` redirect to the main site; `cdn`, `cdn-0`, `cdn-1` and `ftp` return 404. No duplicate copy of the site is served | Live checks |
+| No 2026 publishing burst: the bursts were July 2023 (221 posts) and February 2024 (274). Every one of the 1,350 published posts was modified between September and December 2026 | WordPress REST API |
+| No review or rating markup (no structured-data spam risk) | JSON-LD on sampled review pages |
+
+**Still exposed, and the likeliest remaining contributors** (both hypotheses; Google does not say
+why it demotes a site):
+
+1. **About 60 subdomains.** Around 35 are AI tool and quiz apps on Cloudflare Pages behind the
+   proxy (foam-roller finders, protein and vitamin quizzes, coaches, calculators); 11 of the 14
+   sampled serve indexable pages, some nearly empty (`quiz`, `36-hour-fasting`, `foam-roller-finder`,
+   `coach`). About 11 more point to Swipe Pages, Meiro and MiniCourseGenerator. Google Analytics
+   recorded **0 sessions on any subdomain** in 180 days, so keeping them out of the index costs
+   nothing. Only `body-transformation` is noindexed today (by the `gutf-host-control` Worker).
+2. **Experience claims.** 323 posts make 550 first-person testing claims ("we tested", "hands-on",
+   "we ran"), 108 of them reviews; 2,484 "a study…" claims, many unlinked; 153 posts say "Nature
+   Journal". On a health site these are the signals Google's quality systems weigh. If the testing
+   did not happen, the claims also break this project's own rule.
+
+**Ready to apply, waiting for the owner's approval** (blocked by the session's safety check as a
+production change):
+
+- Cloudflare > gearuptofit.com > Rules > Transform Rules > Modify Response Header > Create:
+  expression `(http.host ne "gearuptofit.com" and http.host ne "www.gearuptofit.com")`,
+  set header `X-Robots-Tag` = `noindex`. Affects only subdomains; undo by deleting the rule.
+  The unproxied Swipe Pages / Meiro / MiniCourseGenerator hosts cannot take a header: unpublish
+  those pages in their tools, or delete their DNS records if they are no longer used.
+- An evidence-checked pass over the 323 posts with testing claims: keep a claim only where the
+  owner confirms the testing; otherwise rewrite it as research-based, with backups and the ledger,
+  in batches of 25, starting with the 108 reviews.
+
+Expect no quick change in Google either way: a site-level quality demotion is reassessed over
+months. Bing and other engines (about 10,800 organic sessions in 180 days) remain the traffic to
+protect, so nothing here touches the main site's indexability.

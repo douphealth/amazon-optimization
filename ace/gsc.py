@@ -261,6 +261,21 @@ def load_index_history(domain: str, root: str | Path = "data/gsc") -> dict[str, 
     return out
 
 
+def load_last_crawl(domain: str, root: str | Path = "data/gsc") -> dict[str, str]:
+    """{normalised url: day (YYYY-MM-DD) Google last crawled it} from the latest URL inspection
+    (index.csv). Pages never inspected, or with no crawl date, are left out."""
+    path = Path(root) / domain / "index.csv"
+    out: dict[str, str] = {}
+    if not path.exists():
+        return out
+    with path.open(newline="") as f:
+        for r in csv.DictReader(f):
+            day = (r.get("last_crawl") or "")[:10]
+            if len(day) == 10 and day[4] == "-":
+                out[norm_url(r.get("url", ""))] = day
+    return out
+
+
 def record_index_history(path: Path, rows) -> int:
     """Append a row for each page whose verdict differs from the last one recorded (the first verdict
     seen for a page counts as a change). Rows are {url, inspected, verdict, coverage}; ERROR and empty

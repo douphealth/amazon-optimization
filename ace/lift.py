@@ -29,7 +29,9 @@ Hard rules, independent of statistics, make an edit a `regression` at once:
     noindex             the page was indexable in the last report on or before the edit day and
                         a later report found it noindex (unless sites.yaml's noindex_ok allows it)
     lost_index          Google's verdict was PASS on or before the edit day and a later URL
-                        inspection is not (data/gsc/<site>/index_history.csv)
+                        inspection is not (data/gsc/<site>/index_history.csv), and Google's last
+                        crawl (index.csv) is not older than the edit: a page Google has not
+                        crawled since the edit was dropped for its old version
     amazon_links_gone   the page had Amazon links in the report on or before the edit day and
                         none in a later report. Not for edits that take links down on purpose
                         (box_removed, rollback, restored, affiliate_link_removed), and only up to
@@ -333,10 +335,11 @@ def _deliberate(change: str, status: str) -> str:
 
 
 def hard_rules(url: str, edit: str, reports, history: dict[str, list[dict]], noindex_ok: str = "",
-               change: str = "", removed_on: str = "") -> list[str]:
+               change: str = "", removed_on: str = "", last_crawl: dict[str, str] | None = None) -> list[str]:
     """The hard rules this edit broke. `change` is the ledger's change type; `removed_on` the day of
     the page's next edit that takes Amazon links down on purpose (REMOVALS), if any: a loss of links
-    seen only after that day is that edit's doing, not this one's."""
+    seen only after that day is that edit's doing, not this one's. `last_crawl`: {url: day Google
+    last crawled it} (gsc.load_last_crawl); lost_index needs that day on or after the edit."""
     key = norm_url(url)
     rules = []
     seen = [(d, pages[key]) for d, pages in reports if key in pages]
@@ -353,7 +356,10 @@ def hard_rules(url: str, edit: str, reports, history: dict[str, list[dict]], noi
             rules.append("amazon_links_gone")
     verdicts = [(h.get("date", ""), h.get("verdict", "")) for h in history.get(key, []) if h.get("verdict") not in ("", "ERROR")]
     was, now = _around(verdicts, edit)
-    if was == "PASS" and now is not None and now != "PASS":
+    # Google can only judge the edited page once it has crawled it: a drop while its last crawl
+    # still predates the edit is Google's view of the old page, not this edit's doing.
+    crawl = (last_crawl or {}).get(key, "")
+    if was == "PASS" and now is not None and now != "PASS" and not (crawl and crawl < edit):
         rules.append("lost_index")
     return rules
 
@@ -425,6 +431,7 @@ def build(cfg, edits: list[dict], today: date | None = None, data_root: Path = P
     allow = {s.domain: getattr(s, "noindex_ok", "") or "" for s in cfg.sites}
     series_by_site = {d: load_site_series(d, data_root, today) for d in domains}
     history = {d: gsc.load_index_history(d, Path(data_root) / "gsc") for d in domains}
+    crawled = {d: gsc.load_last_crawl(d, Path(data_root) / "gsc") for d in domains}
     reports = load_reports(reports_root)
     by_url: dict[str, list[str]] = {}
     removals: dict[str, list[str]] = {}  # url -> days of its edits that took links down on purpose
@@ -454,7 +461,8 @@ def build(cfg, edits: list[dict], today: date | None = None, data_root: Path = P
         windows = {str(d): evaluate_window(series, key, edit_day, d) for d in WINDOWS}
         removed_on = min((d for d in removals.get(key, []) if d >= day), default="")
         rules = hard_rules(url, day, reports, history.get(site) or gsc.load_index_history(site, Path(data_root) / "gsc"),
-                           allow.get(site, ""), change=e.get("change", ""), removed_on=removed_on)
+                           allow.get(site, ""), change=e.get("change", ""), removed_on=removed_on,
+                           last_crawl=crawled.get(site) if site in crawled else gsc.load_last_crawl(site, Path(data_root) / "gsc"))
         entry = {"url": url, "site": site, "date": day, "change": e.get("change", ""),
                  "status": _deliberate(e.get("change", ""), edit_status(windows, rules)),
                  "windows": windows}

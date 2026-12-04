@@ -1,24 +1,13 @@
 {
- "generated": "2026-12-04T08:19:57+00:00",
+ "generated": "2026-12-04T08:23:58+00:00",
  "alerts": [
   {
    "key": "regression:frenchyfab.com",
    "severity": "critical",
-   "title": "frenchyfab.com: 2 page(s) did worse after an edit",
-   "body": "2 page(s) on frenchyfab.com did worse after an engine edit (3 edit(s)); 2 by a rule that needs no statistics.\n\n- dropped out of Google's index after the edit: 3\n\nPages:\n\n- https://frenchyfab.com/french-bulldog-genetic-testing-complete-guide/\n- https://frenchyfab.com/french-bulldog-healthy-treats-guide/\n\nEach page's before/after numbers are in data/lift.json and on the dashboard; `python -m ace rollback --url <page>` undoes an engine save.",
+   "title": "frenchyfab.com: 1 page(s) did worse after an edit",
+   "body": "1 page(s) on frenchyfab.com did worse after an engine edit (1 edit(s)); 1 by a rule that needs no statistics.\n\n- dropped out of Google's index after the edit: 1\n\nPages:\n\n- https://frenchyfab.com/french-bulldog-genetic-testing-complete-guide/\n\nEach page's before/after numbers are in data/lift.json and on the dashboard; `python -m ace rollback --url <page>` undoes an engine save.",
    "urls": [
-    "https://frenchyfab.com/french-bulldog-genetic-testing-complete-guide/",
-    "https://frenchyfab.com/french-bulldog-healthy-treats-guide/"
-   ],
-   "since": "2026-12-04"
-  },
-  {
-   "key": "regression:micegoneguide.com",
-   "severity": "critical",
-   "title": "micegoneguide.com: 1 page(s) did worse after an edit",
-   "body": "1 page(s) on micegoneguide.com did worse after an engine edit (1 edit(s)); 1 by a rule that needs no statistics.\n\n- dropped out of Google's index after the edit: 1\n\nPages:\n\n- https://micegoneguide.com/the-mouse-life-cycle-from-birth-to-maturity/\n\nEach page's before/after numbers are in data/lift.json and on the dashboard; `python -m ace rollback --url <page>` undoes an engine save.",
-   "urls": [
-    "https://micegoneguide.com/the-mouse-life-cycle-from-birth-to-maturity/"
+    "https://frenchyfab.com/french-bulldog-genetic-testing-complete-guide/"
    ],
    "since": "2026-12-04"
   },
@@ -54,7 +43,7 @@
    "key": "schedule:weekly",
    "severity": "info",
    "title": "The weekly audit started late",
-   "body": "The last scheduled run started 2026-11-30 13:47 UTC, 8.5 hours after its slot (17 5 * * 1 UTC).",
+   "body": "The last scheduled run started 2026-12-02 18:17 UTC, 61.0 hours after its slot (17 5 * * 1 UTC).",
    "urls": [],
    "since": "2026-11-30"
   }

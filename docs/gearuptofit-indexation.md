@@ -184,6 +184,38 @@ Third-party product attributes ("third-party tested" supplements) were kept.
 Undo: `scripts/claims_rollback.py all|<id>…` (newest pass first), then clear Seraphinite and purge
 Cloudflare.
 
+**Site pages (same day).** Five standalone pages were built on the invented testing and every review
+links to them for trust:
+- `/review-methodology/` ("How We Test", 50-mile test thresholds)
+- `/review-methodology/testing-log/` ("Verified Field Data")
+- `/editorial-standards/` ("Product Testing")
+- `/affiliate-disclosure/`
+- `/fitness-and-health-calculators/`
+
+They now describe the real method: manufacturer specifications, published independent reviews and
+third-party test data, with "We do not test products in person" stated outright. 75 edits; three
+titles changed ("How We Review…", "Evidence Log — What Each Review Is Based On", "Editorial Standards
+& Review Process"). URLs are unchanged. Backups: `<id>-claims4-2026-12-04.json.gz`. Verified live: 0
+claims on all five.
+
+**Not applied: unsourced expert quotes.** 397 quote blocks in 222 posts credit named experts with no
+linked source (the same "Dr. Sarah Chen" appears with different job titles). Rewrites that keep the
+advice and drop the name and invented statistics are prepared and validated, but the session's
+permission guard refused the save twice. It needs the owner's explicit go-ahead.
+
+**The audit now watches for this.** `experience_claim` (ace/page.py) counts first-person testing
+claims in a page's own text, outside links and quotations, on every site each week. Crawl of
+2026-12-04 after the rewrite:
+
+| Site | Pages with claims |
+|---|---|
+| gearuptofit.com | 1 of 580 (the methodology page, since fixed) |
+| mysticaldigits.com | 31 of 474 |
+| affiliatemarketingforsuccess.com | about 20 of 120 |
+| outdoormisting.com | 1 |
+| efficientgptprompts.com | 1 |
+| plantastichaven.com, micegoneguide.com, gearuptogrow.com, frenchyfab.com | 0 |
+
 Expect no quick change in Google either way: a site-level quality demotion is reassessed over
 months. Bing and other engines (about 10,800 organic sessions in 180 days) remain the traffic to
 protect, so nothing here touches the main site's indexability.

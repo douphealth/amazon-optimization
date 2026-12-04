@@ -413,6 +413,10 @@ page's affiliate links in its detail panel.
    (`data/affiliates/inventory.json`) and open each program's link once; a link that no longer works
    turns the program `dead` in the inventory's `status` (see Other affiliate programs).
 4. `ace pull`: Search Console, Bing and Analytics (each source is skipped while its secret is missing).
+   Bing (one call a second, throttled per account) runs beside the Google sources, and URL inspection
+   checks four properties at once under a 480-a-minute cap per property. A full pull with every page
+   of every site inspected took 7 min 20 s on 2026-12-04, against 26 min for the one-at-a-time version.
+   Data files are replaced in one step (`ace/safeio.py`), so a cancelled run never leaves half a file.
 5. `ace rank`: score pages and write the report.
 6. `ace lift`: clicks before and after each edit (see below).
 7. `ace plan-new --verify`: plan product boxes for new pages; with the Creators API secrets,

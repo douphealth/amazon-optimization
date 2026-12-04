@@ -869,6 +869,12 @@
    "expect": "data-asins=\"B0DJVD9J6M,B0CLB81JKH\"",
    "saved": "2026-12-04T04:51:29Z",
    "run": "refresh-2026-12-04-47269307988"
+  },
+  {
+   "url": "https://gearuptofit.com/review/oneplus-watch-3/",
+   "expect": "data-ace-box",
+   "saved": "2026-12-04T08:19:49Z",
+   "run": "2026-12-04-47292097554"
   }
  ]
 }

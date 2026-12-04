@@ -13,12 +13,12 @@
   "G-K8XBLM8WGT"
  ],
  "service_account": "gsc-api-access@seo-optimizer-456317.iam.gserviceaccount.com",
- "start": "2026-11-04",
- "end": "2026-12-01",
- "pulled": "2026-12-03",
- "sessions": 240,
- "organic_sessions": 42,
- "engaged_sessions": 40,
+ "start": "2026-11-05",
+ "end": "2026-12-02",
+ "pulled": "2026-12-04",
+ "sessions": 278,
+ "organic_sessions": 55,
+ "engaged_sessions": 47,
  "amazon_clicks": 0,
  "affiliate_click_events": 0,
  "notes": [

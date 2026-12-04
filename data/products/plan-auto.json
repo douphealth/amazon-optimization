@@ -77,18 +77,6 @@
    "reasons": []
   }
  },
- "gearuptofit.com/fitness/does-cycling-burn-belly-fat": {
-  "url": "https://gearuptofit.com/fitness/does-cycling-burn-belly-fat/",
-  "box": false,
-  "topic": "",
-  "why": "auto: the title, links and searches name no product",
-  "picks": [],
-  "source": "auto",
-  "critic": {
-   "passed": true,
-   "reasons": []
-  }
- },
  "gearuptofit.com/fitness/how-to-recover-from-workouts": {
   "url": "https://gearuptofit.com/fitness/how-to-recover-from-workouts/",
   "box": false,
@@ -175,34 +163,6 @@
     "medical wording in topic: 'anxiety'",
     "medical wording in keywords: 'anxiety'"
    ]
-  }
- },
- "gearuptofit.com/review/adidas-adizero-boston-13": {
-  "url": "https://gearuptofit.com/review/adidas-adizero-boston-13/",
-  "box": true,
-  "topic": "adidas adizero boston 13",
-  "why": "auto: from title",
-  "picks": [
-   {
-    "keywords": "Adidas Adizero Boston 13",
-    "index": "All",
-    "must": [
-     "adidas",
-     "adizero",
-     "boston 13"
-    ],
-    "avoid": [
-     "compatible",
-     "replacement",
-     "protector"
-    ],
-    "role": ""
-   }
-  ],
-  "source": "auto",
-  "critic": {
-   "passed": true,
-   "reasons": []
   }
  },
  "gearuptofit.com/review/adidas-dropset-pro-hybrid": {
@@ -324,18 +284,6 @@
    "reasons": []
   }
  },
- "gearuptofit.com/shoe-finder/shoes/brooks-cascadia-20": {
-  "url": "https://gearuptofit.com/shoe-finder/shoes/brooks-cascadia-20/",
-  "box": false,
-  "topic": "",
-  "why": "not WordPress: the engine does not edit this section",
-  "picks": [],
-  "source": "auto",
-  "critic": {
-   "passed": true,
-   "reasons": []
-  }
- },
  "gearuptofit.com/watch-match/compare/amazfit-active-max-vs-amazfit-balance-2": {
   "url": "https://gearuptofit.com/watch-match/compare/amazfit-active-max-vs-amazfit-balance-2/",
   "box": false,
@@ -374,18 +322,6 @@
  },
  "gearuptofit.com/watch-match/compare/amazfit-t-rex-3-pro-vs-coros-nomad": {
   "url": "https://gearuptofit.com/watch-match/compare/amazfit-t-rex-3-pro-vs-coros-nomad/",
-  "box": false,
-  "topic": "",
-  "why": "not WordPress: the engine does not edit this section",
-  "picks": [],
-  "source": "auto",
-  "critic": {
-   "passed": true,
-   "reasons": []
-  }
- },
- "gearuptofit.com/watch-match/compare/coros-nomad-vs-coros-pace-pro": {
-  "url": "https://gearuptofit.com/watch-match/compare/coros-nomad-vs-coros-pace-pro/",
   "box": false,
   "topic": "",
   "why": "not WordPress: the engine does not edit this section",

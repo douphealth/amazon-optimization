@@ -1768,6 +1768,19 @@
    }
   ]
  },
+ "gearuptofit.com/review/oneplus-watch-3": {
+  "site": "gearuptofit.com",
+  "post_id": 83037,
+  "saves": [
+   {
+    "run": "2026-12-04",
+    "date": "2026-12-04",
+    "sha": "72aeba43f8c781f67bee78da8355851690753d17e41ececbb5b5fa92a85c38e0",
+    "before": "dce6f00486074d02f3987841396be29b6557346d5ef263dc3aa8af2bffa9b795",
+    "backup": "backups/gearuptofit.com/83037-2026-12-04.html"
+   }
+  ]
+ },
  "gearuptofit.com/review/pixel-watch-5": {
   "site": "gearuptofit.com",
   "post_id": 104369,

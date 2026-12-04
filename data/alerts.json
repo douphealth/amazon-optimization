@@ -1,11 +1,52 @@
 {
- "generated": "2026-12-04T04:51:33+00:00",
+ "generated": "2026-12-04T08:19:57+00:00",
  "alerts": [
+  {
+   "key": "regression:frenchyfab.com",
+   "severity": "critical",
+   "title": "frenchyfab.com: 2 page(s) did worse after an edit",
+   "body": "2 page(s) on frenchyfab.com did worse after an engine edit (3 edit(s)); 2 by a rule that needs no statistics.\n\n- dropped out of Google's index after the edit: 3\n\nPages:\n\n- https://frenchyfab.com/french-bulldog-genetic-testing-complete-guide/\n- https://frenchyfab.com/french-bulldog-healthy-treats-guide/\n\nEach page's before/after numbers are in data/lift.json and on the dashboard; `python -m ace rollback --url <page>` undoes an engine save.",
+   "urls": [
+    "https://frenchyfab.com/french-bulldog-genetic-testing-complete-guide/",
+    "https://frenchyfab.com/french-bulldog-healthy-treats-guide/"
+   ],
+   "since": "2026-12-04"
+  },
+  {
+   "key": "regression:micegoneguide.com",
+   "severity": "critical",
+   "title": "micegoneguide.com: 1 page(s) did worse after an edit",
+   "body": "1 page(s) on micegoneguide.com did worse after an engine edit (1 edit(s)); 1 by a rule that needs no statistics.\n\n- dropped out of Google's index after the edit: 1\n\nPages:\n\n- https://micegoneguide.com/the-mouse-life-cycle-from-birth-to-maturity/\n\nEach page's before/after numbers are in data/lift.json and on the dashboard; `python -m ace rollback --url <page>` undoes an engine save.",
+   "urls": [
+    "https://micegoneguide.com/the-mouse-life-cycle-from-birth-to-maturity/"
+   ],
+   "since": "2026-12-04"
+  },
+  {
+   "key": "regression:mysticaldigits.com",
+   "severity": "critical",
+   "title": "mysticaldigits.com: 1 page(s) did worse after an edit",
+   "body": "1 page(s) on mysticaldigits.com did worse after an engine edit (1 edit(s)); 1 by a rule that needs no statistics.\n\n- dropped out of Google's index after the edit: 1\n\nPages:\n\n- https://mysticaldigits.com/numerology-911-what-does-it-mean-and-how-to-interpret-it/\n\nEach page's before/after numbers are in data/lift.json and on the dashboard; `python -m ace rollback --url <page>` undoes an engine save.",
+   "urls": [
+    "https://mysticaldigits.com/numerology-911-what-does-it-mean-and-how-to-interpret-it/"
+   ],
+   "since": "2026-12-04"
+  },
+  {
+   "key": "regression:plantastichaven.com",
+   "severity": "critical",
+   "title": "plantastichaven.com: 1 page(s) did worse after an edit",
+   "body": "1 page(s) on plantastichaven.com did worse after an engine edit (1 edit(s)); 1 by a rule that needs no statistics.\n\n- dropped out of Google's index after the edit: 1\n\nPages:\n\n- https://plantastichaven.com/fuzzy-petiole-philodendron-care/\n\nEach page's before/after numbers are in data/lift.json and on the dashboard; `python -m ace rollback --url <page>` undoes an engine save.",
+   "urls": [
+    "https://plantastichaven.com/fuzzy-petiole-philodendron-care/"
+   ],
+   "since": "2026-12-04"
+  },
   {
    "key": "ga4-organic:efficientgptprompts.com",
    "severity": "warning",
    "title": "efficientgptprompts.com: Analytics records no organic visits against 43 search clicks",
-   "body": "Google Analytics (property 546666742, 2026-11-04 to 2026-12-01) records 0 organic-search sessions, while Search Console reports 8 clicks (2026-11-03 to 2026-11-30) and Bing 35. The Analytics tag is probably missing or points at another property, so Amazon clicks and landing pages are not measured.\n\nNotes from the pull:\n\n- property 546666742 recorded no visits for efficientgptprompts.com",
+   "body": "Google Analytics (property 546666742, 2026-11-05 to 2026-12-02) records 2 organic-search sessions, while Search Console reports 8 clicks (2026-11-04 to 2026-12-01) and Bing 35. The Analytics tag is probably missing or points at another property, so Amazon clicks and landing pages are not measured.",
    "urls": [],
    "since": "2026-11-30"
   },
@@ -19,14 +60,14 @@
   }
  ],
  "checked": [
-  "breaker:daily-product-box-refresh",
+  "breaker:weekly-commission-audit",
   "ga4-organic",
   "link-loss",
   "noindex",
   "push-failed",
   "regression",
-  "run-failed:daily-product-box-refresh",
-  "run-idle:daily-product-box-refresh",
+  "run-failed:weekly-commission-audit",
+  "run-idle:weekly-commission-audit",
   "schedule:daily",
   "schedule:weekly",
   "stale-data"

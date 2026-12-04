@@ -1,12 +1,12 @@
 {
- "generated": "2026-12-03",
- "source": "reports/2026-12-03/audit.json",
+ "generated": "2026-12-04",
+ "source": "reports/2026-12-04/audit.json",
  "programs": [
   {
    "name": "Originality.ai",
    "domain": "originality.ai",
    "status": "active",
-   "checked": "2026-12-03",
+   "checked": "2026-12-04",
    "allowed_sites": [
     "affiliatemarketingforsuccess.com",
     "efficientgptprompts.com"
@@ -27,7 +27,7 @@
    "name": "Writesonic",
    "domain": "writesonic.com",
    "status": "active",
-   "checked": "2026-12-03",
+   "checked": "2026-12-04",
    "allowed_sites": [
     "affiliatemarketingforsuccess.com",
     "efficientgptprompts.com"
@@ -48,7 +48,7 @@
    "name": "Frase",
    "domain": "frase.io",
    "status": "active",
-   "checked": "2026-12-03",
+   "checked": "2026-12-04",
    "allowed_sites": [
     "affiliatemarketingforsuccess.com",
     "efficientgptprompts.com"
@@ -69,7 +69,7 @@
    "name": "Copy.ai",
    "domain": "copy.ai",
    "status": "active",
-   "checked": "2026-12-03",
+   "checked": "2026-12-04",
    "allowed_sites": [
     "affiliatemarketingforsuccess.com",
     "efficientgptprompts.com"
@@ -107,7 +107,7 @@
    "name": "Pictory",
    "domain": "pictory.ai",
    "status": "active",
-   "checked": "2026-12-03",
+   "checked": "2026-12-04",
    "allowed_sites": [
     "affiliatemarketingforsuccess.com",
     "efficientgptprompts.com"
@@ -128,7 +128,7 @@
    "name": "SpreadSimple",
    "domain": "spreadsimple.com",
    "status": "active",
-   "checked": "2026-12-03",
+   "checked": "2026-12-04",
    "allowed_sites": [
     "affiliatemarketingforsuccess.com"
    ],
@@ -148,7 +148,7 @@
    "name": "Bramework",
    "domain": "bramework.com",
    "status": "active",
-   "checked": "2026-12-03",
+   "checked": "2026-12-04",
    "allowed_sites": [
     "affiliatemarketingforsuccess.com",
     "efficientgptprompts.com"
@@ -169,7 +169,7 @@
    "name": "WordPress.com",
    "domain": "wordpress.com",
    "status": "active",
-   "checked": "2026-12-03",
+   "checked": "2026-12-04",
    "allowed_sites": [
     "affiliatemarketingforsuccess.com"
    ],
@@ -189,7 +189,7 @@
    "name": "Blogify",
    "domain": "blogify.ai",
    "status": "active",
-   "checked": "2026-12-03",
+   "checked": "2026-12-04",
    "allowed_sites": [
     "affiliatemarketingforsuccess.com",
     "efficientgptprompts.com"
@@ -210,7 +210,7 @@
    "name": "WPX Hosting",
    "domain": "wpx.net",
    "status": "active",
-   "checked": "2026-12-03",
+   "checked": "2026-12-04",
    "allowed_sites": [
     "affiliatemarketingforsuccess.com"
    ],
@@ -230,7 +230,7 @@
    "name": "Jasper",
    "domain": "jasper.ai",
    "status": "active",
-   "checked": "2026-12-03",
+   "checked": "2026-12-04",
    "allowed_sites": [
     "affiliatemarketingforsuccess.com",
     "efficientgptprompts.com"
@@ -251,7 +251,7 @@
    "name": "Elfsight",
    "domain": "elfsight.com",
    "status": "active",
-   "checked": "2026-12-03",
+   "checked": "2026-12-04",
    "allowed_sites": [
     "affiliatemarketingforsuccess.com"
    ],
@@ -271,7 +271,7 @@
    "name": "NeuronWriter",
    "domain": "neuronwriter.com",
    "status": "active",
-   "checked": "2026-12-03",
+   "checked": "2026-12-04",
    "allowed_sites": [
     "affiliatemarketingforsuccess.com",
     "efficientgptprompts.com"
@@ -292,7 +292,7 @@
    "name": "Kinsta",
    "domain": "kinsta.com",
    "status": "active",
-   "checked": "2026-12-03",
+   "checked": "2026-12-04",
    "allowed_sites": [
     "affiliatemarketingforsuccess.com"
    ],
@@ -327,7 +327,7 @@
    },
    "missing_sponsored": 0,
    "foreign_id": 0,
-   "mention_pages": 0
+   "mention_pages": 1
   }
  ],
  "networks": [
@@ -1115,7 +1115,11 @@
    ]
   ]
  },
- "mentions": {},
+ "mentions": {
+  "https://affiliatemarketingforsuccess.com/ai/claude-ai-for-affiliate-marketers/": [
+   "QuillBot"
+  ]
+ },
  "removed_at_render": {
   "https://affiliatemarketingforsuccess.com/faq/": [
    "NeuronWriter"
@@ -1131,7 +1135,7 @@
   ]
  },
  "check": {
-  "date": "2026-12-03",
+  "date": "2026-12-04",
   "results": {
    "Originality.ai": {
     "result": "alive",
@@ -1234,31 +1238,31 @@
  "status": {
   "Blogify": {
    "status": "active",
-   "checked": "2026-12-03"
+   "checked": "2026-12-04"
   },
   "Bramework": {
    "status": "active",
-   "checked": "2026-12-03"
+   "checked": "2026-12-04"
   },
   "Copy.ai": {
    "status": "active",
-   "checked": "2026-12-03"
+   "checked": "2026-12-04"
   },
   "Elfsight": {
    "status": "active",
-   "checked": "2026-12-03"
+   "checked": "2026-12-04"
   },
   "Frase": {
    "status": "active",
-   "checked": "2026-12-03"
+   "checked": "2026-12-04"
   },
   "Jasper": {
    "status": "active",
-   "checked": "2026-12-03"
+   "checked": "2026-12-04"
   },
   "Kinsta": {
    "status": "active",
-   "checked": "2026-12-03"
+   "checked": "2026-12-04"
   },
   "MarketMuse": {
    "status": "dead",
@@ -1266,31 +1270,31 @@
   },
   "NeuronWriter": {
    "status": "active",
-   "checked": "2026-12-03"
+   "checked": "2026-12-04"
   },
   "Originality.ai": {
    "status": "active",
-   "checked": "2026-12-03"
+   "checked": "2026-12-04"
   },
   "Pictory": {
    "status": "active",
-   "checked": "2026-12-03"
+   "checked": "2026-12-04"
   },
   "SpreadSimple": {
    "status": "active",
-   "checked": "2026-12-03"
+   "checked": "2026-12-04"
   },
   "WPX Hosting": {
    "status": "active",
-   "checked": "2026-12-03"
+   "checked": "2026-12-04"
   },
   "WordPress.com": {
    "status": "active",
-   "checked": "2026-12-03"
+   "checked": "2026-12-04"
   },
   "Writesonic": {
    "status": "active",
-   "checked": "2026-12-03"
+   "checked": "2026-12-04"
   }
  }
 }

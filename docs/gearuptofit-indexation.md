@@ -136,8 +136,8 @@ why it demotes a site):
    proxy (foam-roller finders, protein and vitamin quizzes, coaches, calculators); 11 of the 14
    sampled serve indexable pages, some nearly empty (`quiz`, `36-hour-fasting`, `foam-roller-finder`,
    `coach`). About 11 more point to Swipe Pages, Meiro and MiniCourseGenerator. Google Analytics
-   recorded **0 sessions on any subdomain** in 180 days, so keeping them out of the index costs
-   nothing. Only `body-transformation` is noindexed today (by the `gutf-host-control` Worker).
+   recorded 0 sessions on any subdomain in 180 days. *Correction 2026-12-04:* that may only mean
+   those apps carry no Analytics tag, so it is not evidence that they get no visitors. Only `body-transformation` is noindexed today (by the `gutf-host-control` Worker).
 2. **Experience claims.** 323 posts make 550 first-person testing claims ("we tested", "hands-on",
    "we ran"), 108 of them reviews; 2,484 "a study…" claims, many unlinked; 153 posts say "Nature
    Journal". On a health site these are the signals Google's quality systems weigh. If the testing
@@ -152,12 +152,37 @@ subdomains created later; to index one, add `and http.host ne "<host>"` to the e
 Not covered (DNS only, not proxied by Cloudflare): the Swipe Pages, Meiro and MiniCourseGenerator
 hosts (`quiz`, `36-hour-fasting`, `couch-to-5k`, `diet`, `hiit`, `lander`, `nutrition`, `offer`,
 `recipe`, `walking`, `health-fitness-calculators`, `health`). Unpublish them in those tools, or
-delete their DNS records if unused.
+delete their DNS records if unused. *Decision 2026-12-04:* not switched to proxied. Swipe Pages,
+Meiro and MiniCourseGenerator issue and renew their own certificates for custom domains, and that
+needs the record DNS-only. Proxying could break those pages weeks later at renewal, after any
+automatic check had passed. These hosts carry funnels (`offer`, `lander`), so the risk is not worth
+it for a speculative index benefit.
 
-**Waiting for the owner:**
-- An evidence-checked pass over the 323 posts with testing claims: keep a claim only where the
-  owner confirms the testing; otherwise rewrite it as research-based, with backups and the ledger,
-  in batches of 25, starting with the 108 reviews.
+**Done 2026-12-04: invented experience claims removed (owner: "I didn't test them").**
+The owner confirmed no product was tested, so every first-person claim of testing, using or
+experience was rewritten or removed, along with what it invented: mileage, results, testers, labs,
+client trials and coaching numbers.
+- Pass 1 (product testing and use): 239 posts, 535 blocks.
+- Pass 2 (any first-person testing, coaching-result or experience claim): 345 posts, 616 blocks.
+- 54 titles, excerpts and Yoast SEO fields: "Tested", "Hands-on", "Lab Tested" and "50+ miles" are gone.
+
+Method:
+- An extractor finds candidate HTML blocks and JSON-LD strings.
+- A model rewrites each block under fixed rules: delete the invented experience, never add facts or
+  numbers, and keep links and HTML byte-identical.
+- An automatic validator rejects any change that adds numbers, alters links or tags, or leaves a
+  claim phrase.
+- Every post was re-fetched just before saving, backed up to
+  `backups/gearuptofit.com/<id>-claims[2|3]-2026-12-04.json.gz`, and given a `claims_rewritten`
+  ledger row. WordPress stored every save exactly as sent.
+- After saving, the Seraphinite cache was deleted and Cloudflare purged for those URLs.
+
+Live check: no first-person claim phrase remains on any changed page, except linked titles of other
+publications' articles in "Sources & Citations" cards (e.g. ZDNet's "I tested the best smartwatches
+in 2026"). Those are correctly attributed and were kept.
+Third-party product attributes ("third-party tested" supplements) were kept.
+Undo: `scripts/claims_rollback.py all|<id>…` (newest pass first), then clear Seraphinite and purge
+Cloudflare.
 
 Expect no quick change in Google either way: a site-level quality demotion is reassessed over
 months. Bing and other engines (about 10,800 organic sessions in 180 days) remain the traffic to

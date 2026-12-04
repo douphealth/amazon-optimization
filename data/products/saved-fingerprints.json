@@ -1154,6 +1154,19 @@
    }
   ]
  },
+ "gearuptofit.com/nutrition/best-spirulina-supplements": {
+  "site": "gearuptofit.com",
+  "post_id": 32052,
+  "saves": [
+   {
+    "run": "refresh-2026-12-04",
+    "date": "2026-12-04",
+    "sha": "6edc42c224e15d303bae8520847c821e7adac8a33efcad183a14d8c8a52260c5",
+    "before": "73bd98f891132da30ca48e6892e9039428ea9df84c6213cb3b23656a44a03781",
+    "backup": "backups/gearuptofit.com/32052-refresh-2026-12-04.html"
+   }
+  ]
+ },
  "gearuptofit.com/nutrition/top-10-fat-burners-of-2025": {
   "site": "gearuptofit.com",
   "post_id": 6234,
@@ -1249,6 +1262,19 @@
     "sha": "77068cd203cb39f9ff741ccf787fbab5cb9e5201f97bf02a51a948c65a191e71",
     "before": "55dac71dcba898e9c128b940f0ab14c31bfcade3ccf596aaa1cea94fe4c03ee3",
     "backup": "backups/gearuptofit.com/83555-refresh-2026-11-30.html"
+   }
+  ]
+ },
+ "gearuptofit.com/review/amazfit-balance-2": {
+  "site": "gearuptofit.com",
+  "post_id": 83032,
+  "saves": [
+   {
+    "run": "refresh-2026-12-04",
+    "date": "2026-12-04",
+    "sha": "6f59838895bd5f8d8ac428c0ff15fccbd2c6b64d9e4a29e8c542abc71fa02c33",
+    "before": "b1b73348c7e58f609cd18df12c6a9e08c3603e98eda2e45804699419f72af58d",
+    "backup": "backups/gearuptofit.com/83032-refresh-2026-12-04.html"
    }
   ]
  },
@@ -1500,6 +1526,19 @@
    }
   ]
  },
+ "gearuptofit.com/review/coros-pace-3-review": {
+  "site": "gearuptofit.com",
+  "post_id": 75993,
+  "saves": [
+   {
+    "run": "refresh-2026-12-04",
+    "date": "2026-12-04",
+    "sha": "29c05f261437b5d99437547613afc2ef42df4b7a7c77a3f2b89c25d733658f3b",
+    "before": "09c9adbaaa5085ffcf38b032f2113d5c84d4603d76896a387f2a0293c8450caa",
+    "backup": "backups/gearuptofit.com/75993-refresh-2026-12-04.html"
+   }
+  ]
+ },
  "gearuptofit.com/review/coros-pace-4": {
   "site": "gearuptofit.com",
   "post_id": 86757,
@@ -1700,6 +1739,19 @@
     "sha": "bc204c12fa8810f73b158201c18766f5291946228252bdda975791be99733d1e",
     "before": "47955ed37e55f143b7b11134f232e9a1ebf8c92cdf3176a2d7ce43f26dad00a7",
     "backup": "backups/gearuptofit.com/86849-refresh-2026-11-30.html"
+   }
+  ]
+ },
+ "gearuptofit.com/review/new-balance-fresh-foam-x-more-v6": {
+  "site": "gearuptofit.com",
+  "post_id": 86762,
+  "saves": [
+   {
+    "run": "refresh-2026-12-04",
+    "date": "2026-12-04",
+    "sha": "d0999b7006552fca6f81c62e30f7d2058758667a7a228ed36adb3f27f1be2483",
+    "before": "82cd4c4a491c47dfb22fb3f6cdf1ce5e6ea02e00e13baf6337ece614dcb93ffc",
+    "backup": "backups/gearuptofit.com/86762-refresh-2026-12-04.html"
    }
   ]
  },

@@ -845,6 +845,30 @@
    "expect": "data-asins=\"B014MJ8J2U,B0BRTJB518\"",
    "saved": "2026-12-03T04:54:22Z",
    "run": "refresh-2026-12-03-47038136791"
+  },
+  {
+   "url": "https://gearuptofit.com/nutrition/best-spirulina-supplements/",
+   "expect": "data-asins=\"B01DPW5FWW,B01DPW5DC4,B01DPW5JSW\"",
+   "saved": "2026-12-04T04:51:29Z",
+   "run": "refresh-2026-12-04-47269307988"
+  },
+  {
+   "url": "https://gearuptofit.com/review/amazfit-balance-2/",
+   "expect": "!data-ace-box",
+   "saved": "2026-12-04T04:51:29Z",
+   "run": "refresh-2026-12-04-47269307988"
+  },
+  {
+   "url": "https://gearuptofit.com/review/coros-pace-3-review/",
+   "expect": "!data-ace-box",
+   "saved": "2026-12-04T04:51:29Z",
+   "run": "refresh-2026-12-04-47269307988"
+  },
+  {
+   "url": "https://gearuptofit.com/review/new-balance-fresh-foam-x-more-v6/",
+   "expect": "data-asins=\"B0DJVD9J6M,B0CLB81JKH\"",
+   "saved": "2026-12-04T04:51:29Z",
+   "run": "refresh-2026-12-04-47269307988"
   }
  ]
 }

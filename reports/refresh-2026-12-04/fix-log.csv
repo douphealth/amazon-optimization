@@ -1,0 +1,5 @@
+site,url,post_id,fixes,status,changes,still_failing_on_live_page
+gearuptofit.com,https://gearuptofit.com/nutrition/best-spirulina-supplements/,32052,box,live_stale_cache,box_updated=1 | B01DPW5FWW (page); B01DPW5DC4 (page); B01DPW5JSW (page),box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/review/amazfit-balance-2/,83032,box,live_stale_cache,box_removed_no_product=1,old_box_still_live
+gearuptofit.com,https://gearuptofit.com/review/coros-pace-3-review/,75993,box disclosure,live_stale_cache,"box_removed_no_product=1, disclosure_added=1",old_box_still_live
+gearuptofit.com,https://gearuptofit.com/review/new-balance-fresh-foam-x-more-v6/,86762,box,live_stale_cache,box_updated=1 | B0DJVD9J6M (search); B0CLB81JKH (page),box_not_live old_box_still_live

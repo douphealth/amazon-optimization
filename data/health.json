@@ -1,21 +1,14 @@
 {
- "generated": "2026-12-03T20:03:36+00:00",
+ "generated": "2026-12-04T04:51:29+00:00",
  "run": {
-  "workflow": "Weekly commission audit",
-  "event": "workflow_dispatch",
+  "workflow": "Daily product box refresh",
+  "event": "schedule",
   "steps": {
-   "audit": "ran",
-   "shortlinks": "ran",
-   "affiliates": "ran",
-   "pull": "ran",
-   "rank": "ran",
-   "plan": "ran",
-   "fix": "ran",
-   "submit": "ran"
+   "refresh": "ran"
   }
  },
  "did_work": true,
  "breaker_tripped": false,
  "stale_sources": [],
- "creators_calls": 38
+ "creators_calls": 93
 }

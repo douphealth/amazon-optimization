@@ -143,14 +143,18 @@ why it demotes a site):
    Journal". On a health site these are the signals Google's quality systems weigh. If the testing
    did not happen, the claims also break this project's own rule.
 
-**Ready to apply, waiting for the owner's approval** (blocked by the session's safety check as a
-production change):
+**Applied 2026-12-04 (owner-approved):** Cloudflare response-header rule on the gearuptofit.com zone
+(Rules > Transform Rules > Modify Response Header, description starting "ACE 2026-12-04"):
+expression `(http.host ne "gearuptofit.com" and http.host ne "www.gearuptofit.com")`, sets
+`X-Robots-Tag: noindex`. Verified live: 8 app subdomains, `cdn`, `ftp` and `origin` send it; the
+homepage, posts, `sitemap_index.xml` and `www` do not. Undo: delete that rule. It also covers app
+subdomains created later; to index one, add `and http.host ne "<host>"` to the expression.
+Not covered (DNS only, not proxied by Cloudflare): the Swipe Pages, Meiro and MiniCourseGenerator
+hosts (`quiz`, `36-hour-fasting`, `couch-to-5k`, `diet`, `hiit`, `lander`, `nutrition`, `offer`,
+`recipe`, `walking`, `health-fitness-calculators`, `health`). Unpublish them in those tools, or
+delete their DNS records if unused.
 
-- Cloudflare > gearuptofit.com > Rules > Transform Rules > Modify Response Header > Create:
-  expression `(http.host ne "gearuptofit.com" and http.host ne "www.gearuptofit.com")`,
-  set header `X-Robots-Tag` = `noindex`. Affects only subdomains; undo by deleting the rule.
-  The unproxied Swipe Pages / Meiro / MiniCourseGenerator hosts cannot take a header: unpublish
-  those pages in their tools, or delete their DNS records if they are no longer used.
+**Waiting for the owner:**
 - An evidence-checked pass over the 323 posts with testing claims: keep a claim only where the
   owner confirms the testing; otherwise rewrite it as research-based, with backups and the ledger,
   in batches of 25, starting with the 108 reviews.

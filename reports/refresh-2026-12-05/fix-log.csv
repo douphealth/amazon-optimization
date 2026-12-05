@@ -1,0 +1,9 @@
+site,url,post_id,fixes,status,changes,still_failing_on_live_page
+efficientgptprompts.com,https://efficientgptprompts.com/persuasive-writing-topics-for-teenagers/,1486,box,fixed,box_updated=1 | 020530902X (page),
+gearuptofit.com,https://gearuptofit.com/fitness-and-health-calculators/bmi-guide-for-beginners/,72840,box,live_stale_cache,box_updated=1 | B01HI1W1V4 (search); B00DEGIVVW (search),box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/fitness-and-health-calculators/body-mass-index-calculation-tool/,3410,box,live_stale_cache,box_updated=1 | B01HI1W1V4 (search); B00DEGIVVW (search),box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/health/ranking-the-best-cough-drops/,14316,box,live_stale_cache,box_updated=1 | B0B26XL9PS (page); B09KC4XZ3K (page); B06XBQG93M (page),box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/nutrition/ranking-the-best-bone-broth/,31648,box,live_stale_cache,box_updated=1 | B07NW6J7VT (search); B0BXZ5LN34 (search),box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/review/apple-watch-series-10/,79793,box,live_stale_cache,box_updated=1 | B0DGHLCYJ7 (page),box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/review/best-protein-powders-for-muscle-gain/,64600,box,live_stale_cache,box_updated=1 | B000QSNYGI (page); B0CQ32D39X (page); B099J2SWXV (page),box_not_live old_box_still_live
+gearuptogrow.com,https://gearuptogrow.com/focus-habit-reset/,72662,box,live_stale_cache,box_updated=1 | 0735211299 (search); B0DJSXRPH4 (search),box_not_live old_box_still_live

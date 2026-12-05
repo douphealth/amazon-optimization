@@ -398,6 +398,19 @@
    }
   ]
  },
+ "efficientgptprompts.com/persuasive-writing-topics-for-teenagers": {
+  "site": "efficientgptprompts.com",
+  "post_id": 1486,
+  "saves": [
+   {
+    "run": "refresh-2026-12-05",
+    "date": "2026-12-05",
+    "sha": "ea33d7b48f94f7acd434b8897cdcc19cab056e497c676c175aa6ff0042809f2a",
+    "before": "a2e8e9fd613250da0a4d466577da354a06ef24e1fcf56631dfe278e60365ebb0",
+    "backup": "backups/efficientgptprompts.com/1486-refresh-2026-12-05.html"
+   }
+  ]
+ },
  "frenchyfab.com/are-french-bulldogs-hypoallergenic": {
   "site": "frenchyfab.com",
   "post_id": 16548,
@@ -750,6 +763,32 @@
    }
   ]
  },
+ "gearuptofit.com/fitness-and-health-calculators/bmi-guide-for-beginners": {
+  "site": "gearuptofit.com",
+  "post_id": 72840,
+  "saves": [
+   {
+    "run": "refresh-2026-12-05",
+    "date": "2026-12-05",
+    "sha": "cbf06c7fb77a884c6657beb092a2a9cb4cf458964cb9eb40b4e290c1f515e2a9",
+    "before": "5f33fd8c6f75a56e4d8cf38882eb117d7257421d093c980291467418f8966de5",
+    "backup": "backups/gearuptofit.com/72840-refresh-2026-12-05.html"
+   }
+  ]
+ },
+ "gearuptofit.com/fitness-and-health-calculators/body-mass-index-calculation-tool": {
+  "site": "gearuptofit.com",
+  "post_id": 3410,
+  "saves": [
+   {
+    "run": "refresh-2026-12-05",
+    "date": "2026-12-05",
+    "sha": "13879081a3583ef2b51bb8ad2e4a3f871e7bcde5c7ed445a289f5448a6989906",
+    "before": "a162f913728b5422de2c7b3ca8d120523220186e0b55dbd7c034dc972c800028",
+    "backup": "backups/gearuptofit.com/3410-refresh-2026-12-05.html"
+   }
+  ]
+ },
  "gearuptofit.com/fitness-and-health-calculators/calculate-macronutrients-for-weight-loss": {
   "site": "gearuptofit.com",
   "post_id": 39534,
@@ -1053,6 +1092,13 @@
     "sha": "44b12da146116d599bc6f393f104801ba5da8a18e556fc01d6a10651a9145e2f",
     "before": "57cfa9c4f076fb3589fac102a8a35b35d27d7daa642671e0cb5ee44a8b01b819",
     "backup": "backups/gearuptofit.com/14316-refresh-2026-12-02.html"
+   },
+   {
+    "run": "refresh-2026-12-05",
+    "date": "2026-12-05",
+    "sha": "c7bcf4a11f4a7387236be5f40a81f381e1b07f005576d511a53e21387933ef21",
+    "before": "44b12da146116d599bc6f393f104801ba5da8a18e556fc01d6a10651a9145e2f",
+    "backup": "backups/gearuptofit.com/14316-refresh-2026-12-05.html"
    }
   ]
  },
@@ -1164,6 +1210,19 @@
     "sha": "6edc42c224e15d303bae8520847c821e7adac8a33efcad183a14d8c8a52260c5",
     "before": "73bd98f891132da30ca48e6892e9039428ea9df84c6213cb3b23656a44a03781",
     "backup": "backups/gearuptofit.com/32052-refresh-2026-12-04.html"
+   }
+  ]
+ },
+ "gearuptofit.com/nutrition/ranking-the-best-bone-broth": {
+  "site": "gearuptofit.com",
+  "post_id": 31648,
+  "saves": [
+   {
+    "run": "refresh-2026-12-05",
+    "date": "2026-12-05",
+    "sha": "aab55c3a8c3a4248fb8ef46ab7a6d20fe59ff86363ef81fc03afe2a3aeab26d7",
+    "before": "e9c00ba4b5e3f780c8d4fccf011a836d792c596dc3e1c2dc13dc124207aab64e",
+    "backup": "backups/gearuptofit.com/31648-refresh-2026-12-05.html"
    }
   ]
  },
@@ -1288,6 +1347,13 @@
     "sha": "4ad7c8ebae382821e3f7f37f0be7b0255657aa4039f7e6d5a7eddb2fc4f1b81e",
     "before": "55653048fa4274ee390928c7cba2fea62cabf97183e61e98ef00b6cae34513e8",
     "backup": "backups/gearuptofit.com/79793-2026-11-30.html"
+   },
+   {
+    "run": "refresh-2026-12-05",
+    "date": "2026-12-05",
+    "sha": "c3579a2b46736ebf6073bd2765fd01a7677ee778e4c5b635f49e944e4e9e971f",
+    "before": "ce1c92aabbfec9c4900cce3a48c370f270a0bc15f870db7d661fa8d29f85ea41",
+    "backup": "backups/gearuptofit.com/79793-refresh-2026-12-05.html"
    }
   ]
  },
@@ -1431,6 +1497,19 @@
     "sha": "4cbe4beda0f814708069b7ff1a70067deff96aed95af540aed1b03e40ead028c",
     "before": "4069d5eea3c5d6cf67ef735c2f447f2f503cb4d2410645ccaacae09d3163bd15",
     "backup": "backups/gearuptofit.com/84919-2026-12-01.html"
+   }
+  ]
+ },
+ "gearuptofit.com/review/best-protein-powders-for-muscle-gain": {
+  "site": "gearuptofit.com",
+  "post_id": 64600,
+  "saves": [
+   {
+    "run": "refresh-2026-12-05",
+    "date": "2026-12-05",
+    "sha": "1df752b14d499ca53ac652437023becfcaaa289e3aa33ab222a249e079f57059",
+    "before": "96ed0a86bbb0be6f95b4de3bc233937811881c230d3bc8ae3bd7148475252a07",
+    "backup": "backups/gearuptofit.com/64600-refresh-2026-12-05.html"
    }
   ]
  },
@@ -2039,6 +2118,19 @@
     "sha": "8e034ad1a0a122dba3b4be0a21addc05eeb2dbe884c3af4a7b0a2e6c3f9b7f1e",
     "before": "c31a9dbebe99c87d44a8f6bf50f230edbecf26434fbdb7ec7120f59fc43ed1d3",
     "backup": "backups/gearuptofit.com/51006-2026-11-30.html"
+   }
+  ]
+ },
+ "gearuptogrow.com/focus-habit-reset": {
+  "site": "gearuptogrow.com",
+  "post_id": 72662,
+  "saves": [
+   {
+    "run": "refresh-2026-12-05",
+    "date": "2026-12-05",
+    "sha": "999a97582736e8ea11f9d4715e6ce83f998c0dc460a5c1d52983321255e6e278",
+    "before": "734929c963883ccdb2e50e4878d1631a6adfaa6e7432bbbc649e1503a4340b3a",
+    "backup": "backups/gearuptogrow.com/72662-refresh-2026-12-05.html"
    }
   ]
  },

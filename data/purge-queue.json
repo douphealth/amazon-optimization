@@ -13,12 +13,6 @@
    "run": "2026-11-30"
   },
   {
-   "url": "https://gearuptofit.com/review/apple-watch-series-10/",
-   "expect": "data-ace-box",
-   "saved": "2026-11-30T17:10:04Z",
-   "run": "2026-11-30"
-  },
-  {
    "url": "https://mysticaldigits.com/mastering-the-basics-of-natal-astrology-a-comprehensive-guide/",
    "expect": "data-ace-box",
    "saved": "2026-11-30T17:10:04Z",
@@ -643,12 +637,6 @@
    "run": "refresh-2026-12-02-46812691424"
   },
   {
-   "url": "https://gearuptofit.com/health/ranking-the-best-cough-drops/",
-   "expect": "data-asins=\"B0B26XL9PS,B09KC4XZ3K,B06XBQG93M\"",
-   "saved": "2026-12-02T04:53:43Z",
-   "run": "refresh-2026-12-02-46812691424"
-  },
-  {
    "url": "https://gearuptofit.com/review/adidas-takumi-sen-11/",
    "expect": "data-asins=\"B0FHK7WTD4\"",
    "saved": "2026-12-02T04:53:43Z",
@@ -875,6 +863,54 @@
    "expect": "data-ace-box",
    "saved": "2026-12-04T08:19:49Z",
    "run": "2026-12-04-47292097554"
+  },
+  {
+   "url": "https://efficientgptprompts.com/persuasive-writing-topics-for-teenagers/",
+   "expect": "data-asins=\"020530902X\"",
+   "saved": "2026-12-05T04:53:43Z",
+   "run": "refresh-2026-12-05-47480710749"
+  },
+  {
+   "url": "https://gearuptofit.com/fitness-and-health-calculators/bmi-guide-for-beginners/",
+   "expect": "data-asins=\"B01HI1W1V4,B00DEGIVVW\"",
+   "saved": "2026-12-05T04:53:43Z",
+   "run": "refresh-2026-12-05-47480710749"
+  },
+  {
+   "url": "https://gearuptofit.com/fitness-and-health-calculators/body-mass-index-calculation-tool/",
+   "expect": "data-asins=\"B01HI1W1V4,B00DEGIVVW\"",
+   "saved": "2026-12-05T04:53:43Z",
+   "run": "refresh-2026-12-05-47480710749"
+  },
+  {
+   "url": "https://gearuptofit.com/health/ranking-the-best-cough-drops/",
+   "expect": "data-asins=\"B0B26XL9PS,B09KC4XZ3K,B06XBQG93M\"",
+   "saved": "2026-12-05T04:53:43Z",
+   "run": "refresh-2026-12-05-47480710749"
+  },
+  {
+   "url": "https://gearuptofit.com/nutrition/ranking-the-best-bone-broth/",
+   "expect": "data-asins=\"B07NW6J7VT,B0BXZ5LN34\"",
+   "saved": "2026-12-05T04:53:43Z",
+   "run": "refresh-2026-12-05-47480710749"
+  },
+  {
+   "url": "https://gearuptofit.com/review/apple-watch-series-10/",
+   "expect": "data-asins=\"B0DGHLCYJ7\"",
+   "saved": "2026-12-05T04:53:43Z",
+   "run": "refresh-2026-12-05-47480710749"
+  },
+  {
+   "url": "https://gearuptofit.com/review/best-protein-powders-for-muscle-gain/",
+   "expect": "data-asins=\"B000QSNYGI,B0CQ32D39X,B099J2SWXV\"",
+   "saved": "2026-12-05T04:53:43Z",
+   "run": "refresh-2026-12-05-47480710749"
+  },
+  {
+   "url": "https://gearuptogrow.com/focus-habit-reset/",
+   "expect": "data-asins=\"0735211299,B0DJSXRPH4\"",
+   "saved": "2026-12-05T04:53:43Z",
+   "run": "refresh-2026-12-05-47480710749"
   }
  ]
 }

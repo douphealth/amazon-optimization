@@ -1,0 +1,7 @@
+site,url,post_id,fixes,status,changes,still_failing_on_live_page
+efficientgptprompts.com,https://efficientgptprompts.com/persuasive-writing-topics-for-teenagers/,1486,box,fixed,box_updated=1 | 020530902X (page),
+gearuptofit.com,https://gearuptofit.com/nutrition/ranking-the-best-nuts-for-keto/,23082,box,live_stale_cache,box_updated=1 | B00GCZBZBA (page); B00XABKAWY (page); B083SDV93R (page),box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/review/amazfit-gts-4-mini-review/,70744,box disclosure,live_stale_cache,"box_removed_no_product=1, disclosure_added=1",old_box_still_live
+gearuptofit.com,https://gearuptofit.com/review/best-smartwatches-for-seniors/,63891,box,live_stale_cache,box_updated=1 | B0HJ9ZNRKT (search); B0HNW47KCX (search),box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/review/oneplus-watch-3/,83037,box disclosure,live_stale_cache,"box_removed_no_product=1, disclosure_added=1",old_box_still_live
+plantastichaven.com,https://plantastichaven.com/how-often-to-water-pothos/,8451,box,fixed,box_updated=1 | B014MJ8J2U (page); B08L3TXWZP (search); B00GTDGMHC (page),

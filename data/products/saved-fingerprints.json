@@ -408,6 +408,13 @@
     "sha": "ea33d7b48f94f7acd434b8897cdcc19cab056e497c676c175aa6ff0042809f2a",
     "before": "a2e8e9fd613250da0a4d466577da354a06ef24e1fcf56631dfe278e60365ebb0",
     "backup": "backups/efficientgptprompts.com/1486-refresh-2026-12-05.html"
+   },
+   {
+    "run": "refresh-2026-12-06",
+    "date": "2026-12-06",
+    "sha": "a2e8e9fd613250da0a4d466577da354a06ef24e1fcf56631dfe278e60365ebb0",
+    "before": "ea33d7b48f94f7acd434b8897cdcc19cab056e497c676c175aa6ff0042809f2a",
+    "backup": "backups/efficientgptprompts.com/1486-refresh-2026-12-06.html"
    }
   ]
  },
@@ -1226,6 +1233,19 @@
    }
   ]
  },
+ "gearuptofit.com/nutrition/ranking-the-best-nuts-for-keto": {
+  "site": "gearuptofit.com",
+  "post_id": 23082,
+  "saves": [
+   {
+    "run": "refresh-2026-12-06",
+    "date": "2026-12-06",
+    "sha": "6cfcbc913f9ee28d19d2b5f82020bd4d93f88be2697ad3047f1ff38aa79537fb",
+    "before": "96b8d8bd47faf956a4e85da484607d7d88dfa0c9594902bac5da0ab9b3867abb",
+    "backup": "backups/gearuptofit.com/23082-refresh-2026-12-06.html"
+   }
+  ]
+ },
  "gearuptofit.com/nutrition/top-10-fat-burners-of-2025": {
   "site": "gearuptofit.com",
   "post_id": 6234,
@@ -1334,6 +1354,19 @@
     "sha": "6f59838895bd5f8d8ac428c0ff15fccbd2c6b64d9e4a29e8c542abc71fa02c33",
     "before": "b1b73348c7e58f609cd18df12c6a9e08c3603e98eda2e45804699419f72af58d",
     "backup": "backups/gearuptofit.com/83032-refresh-2026-12-04.html"
+   }
+  ]
+ },
+ "gearuptofit.com/review/amazfit-gts-4-mini-review": {
+  "site": "gearuptofit.com",
+  "post_id": 70744,
+  "saves": [
+   {
+    "run": "refresh-2026-12-06",
+    "date": "2026-12-06",
+    "sha": "187ef92b6acc8353ca130086b34cc703e79275a596fbc8fcc785f1dae5ebe00f",
+    "before": "7e19abcd129014e16278b1e603b1e95d19fe704980c9e192bc8fd3831239650a",
+    "backup": "backups/gearuptofit.com/70744-refresh-2026-12-06.html"
    }
   ]
  },
@@ -1549,6 +1582,19 @@
     "sha": "b0f5b134ac4ade63f84c6f6b8ab4e58cdee5569ff4121b3040287d130e6c0e7b",
     "before": "b5fe7e4f673503172b9a84d7ee333d65ce706ab8876f0dc26737c3de2a14982e",
     "backup": "backups/gearuptofit.com/63794-2026-11-30.html"
+   }
+  ]
+ },
+ "gearuptofit.com/review/best-smartwatches-for-seniors": {
+  "site": "gearuptofit.com",
+  "post_id": 63891,
+  "saves": [
+   {
+    "run": "refresh-2026-12-06",
+    "date": "2026-12-06",
+    "sha": "1a0aa4861ef24a913a54412f3a43019ee198925117af61009d038528a63f576a",
+    "before": "5531e21bd6c09ce8bf3eca527d3208840cfac14d864ec78d03b5a4fd632954de",
+    "backup": "backups/gearuptofit.com/63891-refresh-2026-12-06.html"
    }
   ]
  },
@@ -1857,6 +1903,13 @@
     "sha": "72aeba43f8c781f67bee78da8355851690753d17e41ececbb5b5fa92a85c38e0",
     "before": "dce6f00486074d02f3987841396be29b6557346d5ef263dc3aa8af2bffa9b795",
     "backup": "backups/gearuptofit.com/83037-2026-12-04.html"
+   },
+   {
+    "run": "refresh-2026-12-06",
+    "date": "2026-12-06",
+    "sha": "e742bc4100e9785fb8a0fa988baf211e81e186940a4a86ea79bc77cbab39391d",
+    "before": "34882479ebe15129e5ab6b41fcd620d7c3bcae289cd4e60d8db56b5c0e71e386",
+    "backup": "backups/gearuptofit.com/83037-refresh-2026-12-06.html"
    }
   ]
  },
@@ -5655,6 +5708,13 @@
     "sha": "3a574bf37ae1a7433131c385b16c3b139a38a2e8595b06b67014e9ae7b423640",
     "before": "9dabbea1757e246f3943f2e9f5061d18daef5f6986be07de543b12b1059862f4",
     "backup": "backups/plantastichaven.com/8451-refresh-2026-12-03.html"
+   },
+   {
+    "run": "refresh-2026-12-06",
+    "date": "2026-12-06",
+    "sha": "11cb70faf7da7c164f00fac3b9105e4c1e9b8e0714ceccb87d56e2237069368e",
+    "before": "3a574bf37ae1a7433131c385b16c3b139a38a2e8595b06b67014e9ae7b423640",
+    "backup": "backups/plantastichaven.com/8451-refresh-2026-12-06.html"
    }
   ]
  },

@@ -823,12 +823,6 @@
    "run": "refresh-2026-12-03-47038136791"
   },
   {
-   "url": "https://plantastichaven.com/how-often-to-water-pothos/",
-   "expect": "data-asins=\"B014MJ8J2U,B08L3TXWZP,B00GTDGMHC\"",
-   "saved": "2026-12-03T04:54:22Z",
-   "run": "refresh-2026-12-03-47038136791"
-  },
-  {
    "url": "https://plantastichaven.com/pothos-yellow-leaves/",
    "expect": "data-asins=\"B014MJ8J2U,B0BRTJB518\"",
    "saved": "2026-12-03T04:54:22Z",
@@ -857,18 +851,6 @@
    "expect": "data-asins=\"B0DJVD9J6M,B0CLB81JKH\"",
    "saved": "2026-12-04T04:51:29Z",
    "run": "refresh-2026-12-04-47269307988"
-  },
-  {
-   "url": "https://gearuptofit.com/review/oneplus-watch-3/",
-   "expect": "data-ace-box",
-   "saved": "2026-12-04T08:19:49Z",
-   "run": "2026-12-04-47292097554"
-  },
-  {
-   "url": "https://efficientgptprompts.com/persuasive-writing-topics-for-teenagers/",
-   "expect": "data-asins=\"020530902X\"",
-   "saved": "2026-12-05T04:53:43Z",
-   "run": "refresh-2026-12-05-47480710749"
   },
   {
    "url": "https://gearuptofit.com/fitness-and-health-calculators/bmi-guide-for-beginners/",
@@ -911,6 +893,42 @@
    "expect": "data-asins=\"0735211299,B0DJSXRPH4\"",
    "saved": "2026-12-05T04:53:43Z",
    "run": "refresh-2026-12-05-47480710749"
+  },
+  {
+   "url": "https://efficientgptprompts.com/persuasive-writing-topics-for-teenagers/",
+   "expect": "data-asins=\"020530902X\"",
+   "saved": "2026-12-06T04:53:11Z",
+   "run": "refresh-2026-12-06-47610124480"
+  },
+  {
+   "url": "https://gearuptofit.com/nutrition/ranking-the-best-nuts-for-keto/",
+   "expect": "data-asins=\"B00GCZBZBA,B00XABKAWY,B083SDV93R\"",
+   "saved": "2026-12-06T04:53:11Z",
+   "run": "refresh-2026-12-06-47610124480"
+  },
+  {
+   "url": "https://gearuptofit.com/review/amazfit-gts-4-mini-review/",
+   "expect": "!data-ace-box",
+   "saved": "2026-12-06T04:53:11Z",
+   "run": "refresh-2026-12-06-47610124480"
+  },
+  {
+   "url": "https://gearuptofit.com/review/best-smartwatches-for-seniors/",
+   "expect": "data-asins=\"B0HJ9ZNRKT,B0HNW47KCX\"",
+   "saved": "2026-12-06T04:53:11Z",
+   "run": "refresh-2026-12-06-47610124480"
+  },
+  {
+   "url": "https://gearuptofit.com/review/oneplus-watch-3/",
+   "expect": "!data-ace-box",
+   "saved": "2026-12-06T04:53:11Z",
+   "run": "refresh-2026-12-06-47610124480"
+  },
+  {
+   "url": "https://plantastichaven.com/how-often-to-water-pothos/",
+   "expect": "data-asins=\"B014MJ8J2U,B08L3TXWZP,B00GTDGMHC\"",
+   "saved": "2026-12-06T04:53:11Z",
+   "run": "refresh-2026-12-06-47610124480"
   }
  ]
 }

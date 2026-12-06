@@ -2053,3 +2053,11 @@ date,site,url,post_id,change,asins,run,detail
 2026-12-05,gearuptofit.com,https://gearuptofit.com/review/apple-watch-series-10/,79793,box_updated,B0DGHLCYJ7,refresh-2026-12-05,live_stale_cache; box_updated=1; still failing: box_not_live old_box_still_live
 2026-12-05,gearuptofit.com,https://gearuptofit.com/review/best-protein-powders-for-muscle-gain/,64600,box_updated,B000QSNYGI B0CQ32D39X B099J2SWXV,refresh-2026-12-05,live_stale_cache; box_updated=1; still failing: box_not_live old_box_still_live
 2026-12-05,gearuptogrow.com,https://gearuptogrow.com/focus-habit-reset/,72662,box_updated,0735211299 B0DJSXRPH4,refresh-2026-12-05,live_stale_cache; box_updated=1; still failing: box_not_live old_box_still_live
+2026-12-06,efficientgptprompts.com,https://efficientgptprompts.com/persuasive-writing-topics-for-teenagers/,1486,box_updated,020530902X,refresh-2026-12-06,fixed; box_updated=1
+2026-12-06,gearuptofit.com,https://gearuptofit.com/nutrition/ranking-the-best-nuts-for-keto/,23082,box_updated,B00GCZBZBA B00XABKAWY B083SDV93R,refresh-2026-12-06,live_stale_cache; box_updated=1; still failing: box_not_live old_box_still_live
+2026-12-06,gearuptofit.com,https://gearuptofit.com/review/amazfit-gts-4-mini-review/,70744,box_removed,,refresh-2026-12-06,live_stale_cache; box_removed_no_product=1; still failing: old_box_still_live
+2026-12-06,gearuptofit.com,https://gearuptofit.com/review/amazfit-gts-4-mini-review/,70744,disclosure_added,,refresh-2026-12-06,live_stale_cache; disclosure_added=1; still failing: old_box_still_live
+2026-12-06,gearuptofit.com,https://gearuptofit.com/review/best-smartwatches-for-seniors/,63891,box_updated,B0HJ9ZNRKT B0HNW47KCX,refresh-2026-12-06,live_stale_cache; box_updated=1; still failing: box_not_live old_box_still_live
+2026-12-06,gearuptofit.com,https://gearuptofit.com/review/oneplus-watch-3/,83037,box_removed,,refresh-2026-12-06,live_stale_cache; box_removed_no_product=1; still failing: old_box_still_live
+2026-12-06,gearuptofit.com,https://gearuptofit.com/review/oneplus-watch-3/,83037,disclosure_added,,refresh-2026-12-06,live_stale_cache; disclosure_added=1; still failing: old_box_still_live
+2026-12-06,plantastichaven.com,https://plantastichaven.com/how-often-to-water-pothos/,8451,box_updated,B014MJ8J2U B08L3TXWZP B00GTDGMHC,refresh-2026-12-06,fixed; box_updated=1

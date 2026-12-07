@@ -679,6 +679,19 @@
    }
   ]
  },
+ "frenchyfab.com/nutritious-dog-food-toppers-french-bulldogs": {
+  "site": "frenchyfab.com",
+  "post_id": 7058,
+  "saves": [
+   {
+    "run": "refresh-2026-12-07",
+    "date": "2026-12-07",
+    "sha": "d64cc987b4891c38e4734df4905d0cc577dd06917eda3f0de09f76c0a43c7242",
+    "before": "39419407d442ff62c4bdc70a56efa87a2ca5e8c04bae48776f626124b186319f",
+    "backup": "backups/frenchyfab.com/7058-refresh-2026-12-07.html"
+   }
+  ]
+ },
  "frenchyfab.com/omega-3-supplements-french-bulldogs": {
   "site": "frenchyfab.com",
   "post_id": 7065,
@@ -904,6 +917,13 @@
     "sha": "24db44f8852254f97b434f5a0d58b3f0d44ac680bca0d08cb7e517b5b8181dc7",
     "before": "e373b8a1e56d7816093ac6a23de8de13df7fdd2abf60eee80a5a508181c0c877",
     "backup": "backups/gearuptofit.com/44606-refresh-2026-12-03.html"
+   },
+   {
+    "run": "refresh-2026-12-07",
+    "date": "2026-12-07",
+    "sha": "e4fc444dd28e991ef5ab4defc70bb4f0e3b2b37015ec205b718324843de23925",
+    "before": "24db44f8852254f97b434f5a0d58b3f0d44ac680bca0d08cb7e517b5b8181dc7",
+    "backup": "backups/gearuptofit.com/44606-refresh-2026-12-07.html"
    }
   ]
  },
@@ -5698,6 +5718,19 @@
    }
   ]
  },
+ "plantastichaven.com/houseplant-styling-tips": {
+  "site": "plantastichaven.com",
+  "post_id": 3450,
+  "saves": [
+   {
+    "run": "refresh-2026-12-07",
+    "date": "2026-12-07",
+    "sha": "564da039eb0d4dca2050228f1d135fe3285dbd698dac84268abaecd8f01f8b05",
+    "before": "833ae907acb429d257f95d56be84cd77b7532ed5407b09e316284174f10067b0",
+    "backup": "backups/plantastichaven.com/3450-refresh-2026-12-07.html"
+   }
+  ]
+ },
  "plantastichaven.com/how-often-to-water-pothos": {
   "site": "plantastichaven.com",
   "post_id": 8451,
@@ -5715,6 +5748,26 @@
     "sha": "11cb70faf7da7c164f00fac3b9105e4c1e9b8e0714ceccb87d56e2237069368e",
     "before": "3a574bf37ae1a7433131c385b16c3b139a38a2e8595b06b67014e9ae7b423640",
     "backup": "backups/plantastichaven.com/8451-refresh-2026-12-06.html"
+   },
+   {
+    "run": "refresh-2026-12-07",
+    "date": "2026-12-07",
+    "sha": "68c7b21a68b0882130e45dbf02038cb2095665b9d3c7dd5e9b91ae62ba0927ce",
+    "before": "11cb70faf7da7c164f00fac3b9105e4c1e9b8e0714ceccb87d56e2237069368e",
+    "backup": "backups/plantastichaven.com/8451-refresh-2026-12-07.html"
+   }
+  ]
+ },
+ "plantastichaven.com/pet-friendly-houseplants": {
+  "site": "plantastichaven.com",
+  "post_id": 3433,
+  "saves": [
+   {
+    "run": "refresh-2026-12-07",
+    "date": "2026-12-07",
+    "sha": "477d929e9bcd0232a0479778df498163364f964e0a7200ca4cdf6fcaeec4e592",
+    "before": "6ea981e19337fb00f42914d876165187250c0f30f8b033f5f097b5949db1090c",
+    "backup": "backups/plantastichaven.com/3433-refresh-2026-12-07.html"
    }
   ]
  },
@@ -5738,6 +5791,19 @@
    }
   ]
  },
+ "plantastichaven.com/plant-room-in-house": {
+  "site": "plantastichaven.com",
+  "post_id": 3339,
+  "saves": [
+   {
+    "run": "refresh-2026-12-07",
+    "date": "2026-12-07",
+    "sha": "15ac859b9c8d90e6f78bcde7a01450151abd72dca6cedea70afcf7fae8c55391",
+    "before": "ca2b1fcb20ce6a2a40bf07fc760b2ad600a4d83bd95c47b87d1fe407df1ec39e",
+    "backup": "backups/plantastichaven.com/3339-refresh-2026-12-07.html"
+   }
+  ]
+ },
  "plantastichaven.com/pothos-yellow-leaves": {
   "site": "plantastichaven.com",
   "post_id": 8452,
@@ -5748,6 +5814,19 @@
     "sha": "7b68a033791e4a21a0a0dcfcfe8a8190b49f701b50555cdd17d4dcff2cba3ae0",
     "before": "c2cb89361552ea2a515f051b2910bd8184a71509a2b33028b430ad85e3676051",
     "backup": "backups/plantastichaven.com/8452-refresh-2026-12-03.html"
+   }
+  ]
+ },
+ "plantastichaven.com/transform-your-home-with-philodendrons": {
+  "site": "plantastichaven.com",
+  "post_id": 3424,
+  "saves": [
+   {
+    "run": "refresh-2026-12-07",
+    "date": "2026-12-07",
+    "sha": "89a93f6649626bb816d50d89854426a89fb7a94f143636ff36c95f3a3743f0df",
+    "before": "605cbdcaf04612e748f652401f247dc88584a45c5830394fa966491ac1511c3c",
+    "backup": "backups/plantastichaven.com/3424-refresh-2026-12-07.html"
    }
   ]
  },

@@ -1,0 +1,8 @@
+site,url,post_id,fixes,status,changes,still_failing_on_live_page
+frenchyfab.com,https://frenchyfab.com/nutritious-dog-food-toppers-french-bulldogs/,7058,box,live_stale_cache,box_updated=1 | B07SN5W52J (search),box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/fitness/anaerobic-metabolism-workouts/,44606,box,live_stale_cache,box_updated=1 | B0731FZN5M (search); B072Z2ZTLJ (search),box_not_live old_box_still_live
+plantastichaven.com,https://plantastichaven.com/houseplant-styling-tips/,3450,box,fixed,box_updated=1 | B09GY113GL (search); B08ZHLBLR3 (search),
+plantastichaven.com,https://plantastichaven.com/how-often-to-water-pothos/,8451,box,fixed,box_updated=1 | B014MJ8J2U (page); B08L3TXWZP (search),
+plantastichaven.com,https://plantastichaven.com/pet-friendly-houseplants/,3433,box,live_stale_cache,box_updated=1 | B0DG6QMXPG (search); B0DFBYRXG5 (search); B09234GQXV (page),box_not_live old_box_still_live
+plantastichaven.com,https://plantastichaven.com/plant-room-in-house/,3339,box,fixed,box_updated=1 | B09GY113GL (search); B0C36WZBWC (search); B0C2C9NHZW (search),
+plantastichaven.com,https://plantastichaven.com/transform-your-home-with-philodendrons/,3424,box,live_stale_cache,box_updated=1 | B0GKJ634WP (page); B09GY113GL (search); B0CZPPGMWN (page),box_not_live old_box_still_live

@@ -2061,3 +2061,10 @@ date,site,url,post_id,change,asins,run,detail
 2026-12-06,gearuptofit.com,https://gearuptofit.com/review/oneplus-watch-3/,83037,box_removed,,refresh-2026-12-06,live_stale_cache; box_removed_no_product=1; still failing: old_box_still_live
 2026-12-06,gearuptofit.com,https://gearuptofit.com/review/oneplus-watch-3/,83037,disclosure_added,,refresh-2026-12-06,live_stale_cache; disclosure_added=1; still failing: old_box_still_live
 2026-12-06,plantastichaven.com,https://plantastichaven.com/how-often-to-water-pothos/,8451,box_updated,B014MJ8J2U B08L3TXWZP B00GTDGMHC,refresh-2026-12-06,fixed; box_updated=1
+2026-12-07,frenchyfab.com,https://frenchyfab.com/nutritious-dog-food-toppers-french-bulldogs/,7058,box_updated,B07SN5W52J,refresh-2026-12-07,live_stale_cache; box_updated=1; still failing: box_not_live old_box_still_live
+2026-12-07,gearuptofit.com,https://gearuptofit.com/fitness/anaerobic-metabolism-workouts/,44606,box_updated,B0731FZN5M B072Z2ZTLJ,refresh-2026-12-07,live_stale_cache; box_updated=1; still failing: box_not_live old_box_still_live
+2026-12-07,plantastichaven.com,https://plantastichaven.com/houseplant-styling-tips/,3450,box_updated,B09GY113GL B08ZHLBLR3,refresh-2026-12-07,fixed; box_updated=1
+2026-12-07,plantastichaven.com,https://plantastichaven.com/how-often-to-water-pothos/,8451,box_updated,B014MJ8J2U B08L3TXWZP,refresh-2026-12-07,fixed; box_updated=1
+2026-12-07,plantastichaven.com,https://plantastichaven.com/pet-friendly-houseplants/,3433,box_updated,B0DG6QMXPG B0DFBYRXG5 B09234GQXV,refresh-2026-12-07,live_stale_cache; box_updated=1; still failing: box_not_live old_box_still_live
+2026-12-07,plantastichaven.com,https://plantastichaven.com/plant-room-in-house/,3339,box_updated,B09GY113GL B0C36WZBWC B0C2C9NHZW,refresh-2026-12-07,fixed; box_updated=1
+2026-12-07,plantastichaven.com,https://plantastichaven.com/transform-your-home-with-philodendrons/,3424,box_updated,B0GKJ634WP B09GY113GL B0CZPPGMWN,refresh-2026-12-07,live_stale_cache; box_updated=1; still failing: box_not_live old_box_still_live

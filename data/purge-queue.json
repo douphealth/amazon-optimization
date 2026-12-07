@@ -745,12 +745,6 @@
    "run": "2026-12-02-46903486585"
   },
   {
-   "url": "https://gearuptofit.com/fitness/anaerobic-metabolism-workouts/",
-   "expect": "data-asins=\"B0731FCS7T,B072Z2ZTLJ\"",
-   "saved": "2026-12-03T04:54:22Z",
-   "run": "refresh-2026-12-03-47038136791"
-  },
-  {
    "url": "https://gearuptofit.com/fitness/breathing-exercises-for-runners/",
    "expect": "data-asins=\"B0CY9S1L1Z\"",
    "saved": "2026-12-03T04:54:22Z",
@@ -925,10 +919,46 @@
    "run": "refresh-2026-12-06-47610124480"
   },
   {
+   "url": "https://frenchyfab.com/nutritious-dog-food-toppers-french-bulldogs/",
+   "expect": "data-asins=\"B07SN5W52J\"",
+   "saved": "2026-12-07T04:52:50Z",
+   "run": "refresh-2026-12-07-47752003199"
+  },
+  {
+   "url": "https://gearuptofit.com/fitness/anaerobic-metabolism-workouts/",
+   "expect": "data-asins=\"B0731FZN5M,B072Z2ZTLJ\"",
+   "saved": "2026-12-07T04:52:50Z",
+   "run": "refresh-2026-12-07-47752003199"
+  },
+  {
+   "url": "https://plantastichaven.com/houseplant-styling-tips/",
+   "expect": "data-asins=\"B09GY113GL,B08ZHLBLR3\"",
+   "saved": "2026-12-07T04:52:50Z",
+   "run": "refresh-2026-12-07-47752003199"
+  },
+  {
    "url": "https://plantastichaven.com/how-often-to-water-pothos/",
-   "expect": "data-asins=\"B014MJ8J2U,B08L3TXWZP,B00GTDGMHC\"",
-   "saved": "2026-12-06T04:53:11Z",
-   "run": "refresh-2026-12-06-47610124480"
+   "expect": "data-asins=\"B014MJ8J2U,B08L3TXWZP\"",
+   "saved": "2026-12-07T04:52:50Z",
+   "run": "refresh-2026-12-07-47752003199"
+  },
+  {
+   "url": "https://plantastichaven.com/pet-friendly-houseplants/",
+   "expect": "data-asins=\"B0DG6QMXPG,B0DFBYRXG5,B09234GQXV\"",
+   "saved": "2026-12-07T04:52:50Z",
+   "run": "refresh-2026-12-07-47752003199"
+  },
+  {
+   "url": "https://plantastichaven.com/plant-room-in-house/",
+   "expect": "data-asins=\"B09GY113GL,B0C36WZBWC,B0C2C9NHZW\"",
+   "saved": "2026-12-07T04:52:50Z",
+   "run": "refresh-2026-12-07-47752003199"
+  },
+  {
+   "url": "https://plantastichaven.com/transform-your-home-with-philodendrons/",
+   "expect": "data-asins=\"B0GKJ634WP,B09GY113GL,B0CZPPGMWN\"",
+   "saved": "2026-12-07T04:52:50Z",
+   "run": "refresh-2026-12-07-47752003199"
   }
  ]
 }

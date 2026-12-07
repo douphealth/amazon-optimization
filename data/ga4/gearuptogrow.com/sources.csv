@@ -1,19 +1,20 @@
 source,medium,channel,sessions,engaged_sessions
-(direct),(none),Direct,366,28
-m.facebook.com,referral,Organic Social,13,13
+(direct),(none),Direct,374,26
+m.facebook.com,referral,Organic Social,15,15
+facebook.com,referral,Organic Social,8,7
 google,organic,Organic Search,6,5
 bing,organic,Organic Search,5,3
-facebook.com,referral,Organic Social,5,4
 aiseotracker.com,(not set),Unassigned,3,0
-duckduckgo,organic,Organic Search,3,2
 paid.outbrain.com,referral,Referral,3,1
 (not set),(not set),Unassigned,2,0
+Pinterest,organic,Organic Social,2,2
 bing.com,referral,Organic Search,2,0
 cn.bing.com,referral,Organic Search,2,0
-gipkd.com,referral,Referral,2,0
+duckduckgo,organic,Organic Search,2,1
 l.facebook.com,referral,Organic Social,2,1
 172.17.100.57:1003,referral,Referral,1,0
-Pinterest,organic,Organic Social,1,1
 alice.yandex.ru,referral,Organic Search,1,0
+gipkd.com,referral,Referral,1,0
+perplexity,(not set),Unassigned,1,0
 serpcraft.online,referral,Referral,1,0
 sites.dartmouth.edu,referral,Referral,1,1

@@ -1,6 +1,8 @@
 source,medium,channel,sessions,engaged_sessions
-(direct),(none),Direct,11,0
+(direct),(none),Direct,96,0
 aocr.org,referral,Referral,9,0
-bing,organic,Organic Search,1,1
+bing,organic,Organic Search,8,5
+google,organic,Organic Search,2,2
 duckduckgo,organic,Organic Search,1,1
 l.facebook.com,referral,Organic Social,1,0
+serpcraft.online,referral,Referral,1,0

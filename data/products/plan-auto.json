@@ -35,48 +35,6 @@
    "reasons": []
   }
  },
- "gearuptofit.com/fitness/crossfit-workouts": {
-  "url": "https://gearuptofit.com/fitness/crossfit-workouts/",
-  "box": true,
-  "topic": "jump rope",
-  "why": "auto: from link text, headings",
-  "picks": [
-   {
-    "keywords": "jump rope",
-    "index": "SportsAndOutdoors",
-    "must": [
-     "rope"
-    ],
-    "avoid": [],
-    "role": ""
-   },
-   {
-    "keywords": "resistance bands",
-    "index": "SportsAndOutdoors",
-    "must": [
-     "band"
-    ],
-    "avoid": [],
-    "role": ""
-   },
-   {
-    "keywords": "dumbbells",
-    "index": "SportsAndOutdoors",
-    "must": [
-     "dumbbell"
-    ],
-    "avoid": [
-     "rack"
-    ],
-    "role": ""
-   }
-  ],
-  "source": "auto",
-  "critic": {
-   "passed": true,
-   "reasons": []
-  }
- },
  "gearuptofit.com/fitness/how-to-recover-from-workouts": {
   "url": "https://gearuptofit.com/fitness/how-to-recover-from-workouts/",
   "box": false,

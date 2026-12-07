@@ -2068,3 +2068,4 @@ date,site,url,post_id,change,asins,run,detail
 2026-12-07,plantastichaven.com,https://plantastichaven.com/pet-friendly-houseplants/,3433,box_updated,B0DG6QMXPG B0DFBYRXG5 B09234GQXV,refresh-2026-12-07,live_stale_cache; box_updated=1; still failing: box_not_live old_box_still_live
 2026-12-07,plantastichaven.com,https://plantastichaven.com/plant-room-in-house/,3339,box_updated,B09GY113GL B0C36WZBWC B0C2C9NHZW,refresh-2026-12-07,fixed; box_updated=1
 2026-12-07,plantastichaven.com,https://plantastichaven.com/transform-your-home-with-philodendrons/,3424,box_updated,B0GKJ634WP B09GY113GL B0CZPPGMWN,refresh-2026-12-07,live_stale_cache; box_updated=1; still failing: box_not_live old_box_still_live
+2026-12-07,gearuptofit.com,https://gearuptofit.com/review/nike-alphafly-4/,104362,box_added,B0HT5VFXZ6,2026-12-07,live_stale_cache; box_added=1; still failing: box_not_live

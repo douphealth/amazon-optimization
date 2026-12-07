@@ -1,12 +1,15 @@
 source,medium,channel,sessions,engaged_sessions
-(direct),(none),Direct,197,22
-google,organic,Organic Search,18,9
+(direct),(none),Direct,277,26
+google,organic,Organic Search,29,16
+localhost:5173,referral,Referral,21,20
+bing,organic,Organic Search,10,9
 m.facebook.com,referral,Organic Social,7,0
-bing,organic,Organic Search,4,3
+facebook.com,referral,Organic Social,5,5
+au.search.yahoo.com,referral,Organic Search,2,0
 chatgpt.com,ai-assistant,AI Assistant,2,2
 duckduckgo,organic,Organic Search,2,1
-facebook.com,referral,Organic Social,2,2
-ecosia.org,organic,Organic Search,1,0
-localhost:5173,referral,Referral,1,1
+ecosia.org,organic,Organic Search,2,0
+127.0.0.1:5173,referral,Referral,1,1
+doubao.com,referral,Referral,1,0
 serpcraft.online,referral,Referral,1,0
 yandex,organic,Organic Search,1,1

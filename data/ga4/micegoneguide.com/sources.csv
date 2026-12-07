@@ -1,18 +1,19 @@
 source,medium,channel,sessions,engaged_sessions
-(direct),(none),Direct,714,47
-duckduckgo,organic,Organic Search,209,107
-bing,organic,Organic Search,135,85
-yahoo,organic,Organic Search,106,61
-ecosia.org,organic,Organic Search,39,14
-m.facebook.com,referral,Organic Social,14,0
+(direct),(none),Direct,703,45
+duckduckgo,organic,Organic Search,197,96
+bing,organic,Organic Search,123,77
+yahoo,organic,Organic Search,101,55
+ecosia.org,organic,Organic Search,30,11
+m.facebook.com,referral,Organic Social,19,0
 ca.search.yahoo.com,referral,Organic Search,13,9
 aocr.org,referral,Referral,12,0
-uk.search.yahoo.com,referral,Organic Search,11,6
+uk.search.yahoo.com,referral,Organic Search,9,6
 (not set),(not set),Unassigned,8,0
+facebook.com,referral,Organic Social,8,6
 api.microsoft.ai,referral,Referral,7,2
-facebook.com,referral,Organic Social,7,6
 google,organic,Organic Search,4,2
 perplexity,(not set),Unassigned,2,1
 us.search.yahoo.com,referral,Organic Search,2,2
 gipkd.com,referral,Referral,1,0
+noai.duckduckgo.com,referral,Organic Search,1,1
 serpcraft.online,referral,Referral,1,0

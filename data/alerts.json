@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-07T04:52:52+00:00",
+ "generated": "2026-12-07T06:31:57+00:00",
  "alerts": [
   {
    "key": "regression:frenchyfab.com",
@@ -30,33 +30,17 @@
     "https://plantastichaven.com/fuzzy-petiole-philodendron-care/"
    ],
    "since": "2026-12-04"
-  },
-  {
-   "key": "ga4-organic:efficientgptprompts.com",
-   "severity": "warning",
-   "title": "efficientgptprompts.com: Analytics records no organic visits against 43 search clicks",
-   "body": "Google Analytics (property 546666742, 2026-11-05 to 2026-12-02) records 2 organic-search sessions, while Search Console reports 8 clicks (2026-11-04 to 2026-12-01) and Bing 35. The Analytics tag is probably missing or points at another property, so Amazon clicks and landing pages are not measured.",
-   "urls": [],
-   "since": "2026-11-30"
-  },
-  {
-   "key": "schedule:weekly",
-   "severity": "info",
-   "title": "The weekly audit started late",
-   "body": "The last scheduled run started 2026-11-30 13:47 UTC, 8.5 hours after its slot (17 5 * * 1 UTC).",
-   "urls": [],
-   "since": "2026-11-30"
   }
  ],
  "checked": [
-  "breaker:daily-product-box-refresh",
+  "breaker:weekly-commission-audit",
   "ga4-organic",
   "link-loss",
   "noindex",
   "push-failed",
   "regression",
-  "run-failed:daily-product-box-refresh",
-  "run-idle:daily-product-box-refresh",
+  "run-failed:weekly-commission-audit",
+  "run-idle:weekly-commission-audit",
   "schedule:daily",
   "schedule:weekly",
   "stale-data"

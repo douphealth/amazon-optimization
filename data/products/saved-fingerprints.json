@@ -1900,6 +1900,19 @@
    }
   ]
  },
+ "gearuptofit.com/review/nike-alphafly-4": {
+  "site": "gearuptofit.com",
+  "post_id": 104362,
+  "saves": [
+   {
+    "run": "2026-12-07",
+    "date": "2026-12-07",
+    "sha": "0d4666e79ef363021f457d44f9c3ec564866db343c67e5eaf9fd4b76dbd69eb5",
+    "before": "ff7cc03f863de27afc44f9ead5d8a71ddd44835f2fc2acd8f6410ae29ffad06c",
+    "backup": "backups/gearuptofit.com/104362-2026-12-07.html"
+   }
+  ]
+ },
  "gearuptofit.com/review/nike-vaporfly-4": {
   "site": "gearuptofit.com",
   "post_id": 104456,

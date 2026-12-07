@@ -1,26 +1,27 @@
 source,medium,channel,sessions,engaged_sessions
-(direct),(none),Direct,2889,89
-bing,organic,Organic Search,156,91
-Pinterest,organic,Organic Social,121,10
-wp-content-optimizer,internal-link,Unassigned,115,0
+(direct),(none),Direct,2928,88
+bing,organic,Organic Search,146,85
+wp-content-optimizer,internal-link,Unassigned,119,0
+Pinterest,organic,Organic Social,113,8
 aocr.org,referral,Referral,51,1
-(not set),(not set),Unassigned,20,0
-m.facebook.com,referral,Organic Social,11,0
-facebook.com,referral,Organic Social,10,7
+(not set),(not set),Unassigned,21,0
+m.facebook.com,referral,Organic Social,13,0
+facebook.com,referral,Organic Social,10,6
 chatgpt.com,ai-assistant,AI Assistant,8,0
-follow.it,(not set),Unassigned,4,0
 l.meta.ai,referral,Referral,4,1
-google,organic,Organic Search,3,1
+google,organic,Organic Search,3,2
 affiliatemarketingforsuccess_com,homepage_sticky_cta,Unassigned,2,0
 in.pinterest.com,referral,Organic Social,2,0
-missinglettr-twitter,social_link,Unassigned,2,1
 (not set),email,Email,1,0
 donanimhaber/,referral,Referral,1,0
 ecosia.org,organic,Organic Search,1,0
+follow.it,(not set),Unassigned,1,0
 glow,(not set),Unassigned,1,0
 go.mail.ru,organic,Organic Search,1,0
+google.com,referral,Referral,1,0
 guiaprodutosorganizadores_reorganize,infoproduto,Unassigned,1,0
 instagram.com,referral,Organic Social,1,1
+missinglettr-twitter,social_link,Unassigned,1,1
 perplexity,(not set),Unassigned,1,1
 ph.pinterest.com,referral,Organic Social,1,1
 pinterest.com,referral,Organic Social,1,1

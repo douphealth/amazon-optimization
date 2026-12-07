@@ -198,10 +198,17 @@ titles changed ("How We Review…", "Evidence Log — What Each Review Is Based 
 & Review Process"). URLs are unchanged. Backups: `<id>-claims4-2026-12-04.json.gz`. Verified live: 0
 claims on all five.
 
-**Not applied: unsourced expert quotes.** 397 quote blocks in 222 posts credit named experts with no
-linked source (the same "Dr. Sarah Chen" appears with different job titles). Rewrites that keep the
-advice and drop the name and invented statistics are prepared and validated, but the session's
-permission guard refused the save twice. It needs the owner's explicit go-ahead.
+**Unsourced expert quotes (applied 2026-12-07, on the owner's instruction).** 397 quote blocks in 222
+posts credited named experts and "readers" with no linked source (the same "Dr. Sarah Chen" appeared
+with different job titles; some names belong to real people). 338 were rewritten to keep the general
+advice in the article's own voice, without the name, the quotation marks or the invented statistics;
+59 (first-person anecdotes and testimonials) were removed. Quotes that link to their source were
+kept. WordPress stored all 222 saves exactly as sent. Live check after clearing Seraphinite and
+Cloudflare: old quote gone and new text present on 221 pages; the remaining post (70633,
+`/weight-loss/how-to-get-rid-of-a-pooch-stomach-2/`) 301-redirects to another post, so visitors never
+see it. A fresh scan of every published post finds 7 matches: 6 kept on purpose (sourced or not a
+quote) and 1 false match on an em dash. Backups: `<id>-claims3-2026-12-07.json.gz`; ledger run
+`claims3-2026-12-07`.
 
 **The audit now watches for this.** `experience_claim` (ace/page.py) counts first-person testing
 claims in a page's own text, outside links and quotations, on every site each week. Crawl of

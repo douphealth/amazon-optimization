@@ -1,8 +1,8 @@
 {
- "generated": "2026-12-07T06:31:56+00:00",
+ "generated": "2026-12-07T10:25:43+00:00",
  "run": {
   "workflow": "Weekly commission audit",
-  "event": "catch_up",
+  "event": "workflow_dispatch",
   "steps": {
    "audit": "ran",
    "shortlinks": "ran",
@@ -17,5 +17,5 @@
  "did_work": true,
  "breaker_tripped": false,
  "stale_sources": [],
- "creators_calls": 45
+ "creators_calls": 44
 }

@@ -4,9 +4,9 @@
 
 | Site | Pages crawled | Loaded OK | Pages with Amazon links | Amazon links | Typical first-link depth | Pages Google showed | Google clicks | Bing clicks (pages) | In Google's index |
 |---|---|---|---|---|---|---|---|---|---|
-| GearUpToFit | 581 | 580 | 405 | 2962 | 4% | 1 | 1 | 385 | 1 of 561 inspected |
-| Plantastic Haven | 161 | 161 | 137 | 1342 | 3% | 138 | 103 | 9 | 151 of 161 inspected |
-| Mice Gone Guide | 48 | 48 | 36 | 267 | 2% | 30 | 1 | 190 | 27 of 48 inspected |
+| GearUpToFit | 581 | 580 | 405 | 2964 | 4% | 1 | 1 | 386 | 1 of 561 inspected |
+| Plantastic Haven | 162 | 162 | 137 | 1342 | 3% | 139 | 103 | 9 | 152 of 162 inspected |
+| Mice Gone Guide | 47 | 47 | 35 | 258 | 2% | 30 | 1 | 190 | 27 of 47 inspected |
 | GearUpToGrow | 111 | 109 | 48 | 301 | 4% | 39 | 5 | 1 | 40 of 109 inspected |
 | Affiliate Marketing for Success | 120 | 120 | 3 | 6 | 3% | 1 | 3 | 15 | 1 of 120 inspected |
 | FrenchyFab | 161 | 161 | 91 | 534 | 2% | 29 | 0 | 82 | 30 of 161 inspected |
@@ -15,7 +15,7 @@
 | Efficient GPT Prompts | 492 | 492 | 45 | 161 | 6% | 51 | 8 | 38 | 128 of 491 inspected |
 
 ### GearUpToFit (gearuptofit.com)
-- Tracking IDs in use: `papalex-gutf-20` (2894 links), `papalex-20` (76 links)
+- Tracking IDs in use: `papalex-gutf-20` (2896 links), `papalex-20` (76 links)
 - 195 pages: has search demand (visits, Amazon clicks or 20+ Bing impressions) but is not in Google's index
 - 175 pages: no Amazon link in the article
 - 39 pages: uses a tracking ID that is not this site's (clicks cannot be attributed to it)
@@ -24,15 +24,15 @@
 - 5 pages: amzn.to short link (tag cannot be checked)
 - 5 pages: amzn.to short link whose tracking ID is not this site's
 - 5 pages: no meta description
-- 3 pages: only Amazon search links, no product links
 - 2 pages: first Amazon link is in the bottom half
+- 2 pages: only Amazon search links, no product links
 - 1 pages: produces Amazon clicks but is set to noindex, so search engines will drop it
 - 1 crawled URLs (from the sitemaps or Analytics landing pages) returned 404
 - OneLink is not set up. No page loads the OneLink script (Amazon's onejs loader with an adInstanceId), so visitors from outside the US land on amazon.com. 530 pages load the Native Shopping Ads widget, which is not OneLink. Join the regional programs (Associates Central > Tools > OneLink), add the script to the render-time snippet and record the ad instance and regional tags under `onelink:` in sites.yaml.
 
 ### Plantastic Haven (plantastichaven.com)
 - Tracking IDs in use: `papalex-ph-20` (1336 links), `papalex-20` (6 links)
-- 24 pages: no Amazon link in the article
+- 25 pages: no Amazon link in the article
 - 12 pages: Google shows it but few people click (title/description)
 - 1 pages: uses a tracking ID that is not this site's (clicks cannot be attributed to it)
 - 1 pages: first Amazon link is in the bottom half
@@ -40,7 +40,7 @@
 - OneLink is not set up. No page loads the OneLink script (Amazon's onejs loader with an adInstanceId), so visitors from outside the US land on amazon.com. Join the regional programs (Associates Central > Tools > OneLink), add the script to the render-time snippet and record the ad instance and regional tags under `onelink:` in sites.yaml.
 
 ### Mice Gone Guide (micegoneguide.com)
-- Tracking IDs in use: `papalex-mgg-20` (267 links)
+- Tracking IDs in use: `papalex-mgg-20` (258 links)
 - 17 pages: Bing shows it but few people click (title/description)
 - 16 pages: has search demand (visits, Amazon clicks or 20+ Bing impressions) but is not in Google's index
 - 12 pages: no Amazon link in the article
@@ -110,6 +110,10 @@
 
 | Site | Check | Before | Now | Change |
 |---|---|---|---|---|
+| gearuptofit.com | only Amazon search links, no product links | 3 | 2 | -1 |
+| plantastichaven.com | no Amazon link in the article | 24 | 25 | +1 |
+| plantastichaven.com | under 300 words of article text | 5 | 6 | +1 |
+| micegoneguide.com | shares half or more of its text with another page on the site | 2 | 0 | -2 |
 | affiliatemarketingforsuccess.com | shares half or more of its text with another page on the site | 11 | 9 | -2 |
 | mysticaldigits.com | shares half or more of its text with another page on the site | 6 | 7 | +1 |
 
@@ -218,8 +222,8 @@ Not compared (new checks the earlier report did not run): claims first-hand test
 | Site | URL is unknown to Google | Crawled - currently not indexed | Submitted and indexed | Discovered - currently not indexed | Excluded by ‘noindex’ tag | Not found (404) |
 |---|---|---|---|---|---|---|
 | GearUpToFit | 454 | 106 | 1 |  |  |  |
-| Plantastic Haven |  | 10 | 151 |  |  |  |
-| Mice Gone Guide | 2 | 16 | 27 | 3 |  |  |
+| Plantastic Haven |  | 10 | 152 |  |  |  |
+| Mice Gone Guide | 1 | 16 | 27 | 3 |  |  |
 | GearUpToGrow | 15 | 23 | 40 | 30 | 1 |  |
 | Affiliate Marketing for Success | 96 | 23 | 1 |  |  |  |
 | FrenchyFab | 28 | 32 | 30 | 71 |  |  |
@@ -239,10 +243,11 @@ Google tends to stop indexing sites where many pages are thin or near-copies of 
 | GearUpToFit | `(not in a sitemap; seen in analytics)` | 50 | 0 | 29 | 27 | 2 | 49 | 0 |
 | Plantastic Haven | `post-sitemap.xml` | 134 | 0 | 0 |  | 0 | 0 | 115 |
 | Plantastic Haven | `page-sitemap.xml` | 27 | 5 | 0 |  | 0 | 0 | 23 |
+| Plantastic Haven | `(not in a sitemap; seen in analytics)` | 1 | 1 | 0 |  | 0 | 0 | 1 |
 | Mice Gone Guide | `sitemap-home.xml` | 1 | 0 | 0 |  | 0 | 0 | 1 |
-| Mice Gone Guide | `sitemap-posts.xml` | 29 | 0 | 1 | 2 | 1 | 0 | 17 |
+| Mice Gone Guide | `sitemap-posts.xml` | 29 | 0 | 0 |  | 0 | 0 | 17 |
 | Mice Gone Guide | `sitemap-pages.xml` | 16 | 6 | 0 |  | 0 | 0 | 12 |
-| Mice Gone Guide | `(not in a sitemap; seen in analytics)` | 2 | 0 | 1 | 2 | 1 | 3 | 0 |
+| Mice Gone Guide | `(not in a sitemap; seen in analytics)` | 1 | 0 | 0 |  | 0 | 1 | 0 |
 | GearUpToGrow | `post-sitemap.xml` | 85 | 0 | 4 | 4 | 0 | 0 | 17 |
 | GearUpToGrow | `page-sitemap.xml` | 24 | 5 | 0 |  | 0 | 0 | 22 |
 | Affiliate Marketing for Success | `post-sitemap.xml` | 102 | 0 | 9 | 3 | 0 | 0 | 0 |

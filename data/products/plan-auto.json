@@ -314,6 +314,18 @@
    "reasons": []
   }
  },
+ "gearuptofit.com/watch-match/compare/garmin-forerunner-70-vs-garmin-instinct-e-45mm": {
+  "url": "https://gearuptofit.com/watch-match/compare/garmin-forerunner-70-vs-garmin-instinct-e-45mm/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
  "gearuptofit.com/watch-match/compare/garmin-forerunner-970-vs-polar-grit-x2-pro": {
   "url": "https://gearuptofit.com/watch-match/compare/garmin-forerunner-970-vs-polar-grit-x2-pro/",
   "box": false,
@@ -386,18 +398,6 @@
    "reasons": []
   }
  },
- "gearuptofit.com/watch-match/compare/polar-pacer-pro-vs-suunto-run-2": {
-  "url": "https://gearuptofit.com/watch-match/compare/polar-pacer-pro-vs-suunto-run-2/",
-  "box": false,
-  "topic": "",
-  "why": "not WordPress: the engine does not edit this section",
-  "picks": [],
-  "source": "auto",
-  "critic": {
-   "passed": true,
-   "reasons": []
-  }
- },
  "gearuptofit.com/watch-match/compare/withings-scanwatch-2-vs-withings-scanwatch-nova": {
   "url": "https://gearuptofit.com/watch-match/compare/withings-scanwatch-2-vs-withings-scanwatch-nova/",
   "box": false,
@@ -458,6 +458,18 @@
     "role": ""
    }
   ],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "plantastichaven.com/category/monstera": {
+  "url": "https://plantastichaven.com/category/monstera/",
+  "box": false,
+  "topic": "",
+  "why": "auto: category, tag or author archive",
+  "picks": [],
   "source": "auto",
   "critic": {
    "passed": true,

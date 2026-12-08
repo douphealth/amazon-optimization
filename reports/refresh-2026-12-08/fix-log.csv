@@ -1,0 +1,13 @@
+site,url,post_id,fixes,status,changes,still_failing_on_live_page
+efficientgptprompts.com,https://efficientgptprompts.com/anxiety-and-stress-relief-journal-prompts/,1465,box,fixed,box_updated=1 | B0FDHV3Q5M (search),
+efficientgptprompts.com,https://efficientgptprompts.com/relationship-reflection-journal-prompts/,1454,box,live_stale_cache,box_updated=1 | B0FDHV3Q5M (search),box_not_live old_box_still_live
+efficientgptprompts.com,https://efficientgptprompts.com/self-discovery-journal-questions/,1448,box,live_stale_cache,box_updated=1 | 1507217293 (search),box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/fitness-and-health-calculators/the-effectiveness-of-digital-blood-pressure-monitors/,61718,box,live_stale_cache,box_updated=1 | B01C5QS1T8 (search); B0CHXY8WQW (search),box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/nutrition/best-spirulina-supplements/,32052,box,live_stale_cache,box_updated=1 | B01DPW5FWW (page); B01DPW5DC4 (page); B01DPW5JSW (page),box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/review/best-dumbbells-for-home-workouts/,64572,box,live_stale_cache,box_updated=1 | B0CQ9L2J1X (page); B0DCXFYTH7 (page); B00A21NRNO (page),box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/review/best-manuka-honey/,87207,box,live_stale_cache,box_updated=1 | B07DZSMJYF (page); B07V1YNNQH (page); B017TRQYJM (page),box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/review/best-massage-guns-for-muscle-recovery/,84919,box,live_stale_cache,box_updated=1 | B0DD1YS393 (page); B09JB64T9Z (page); B08M8YSFC7 (page),box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/review/best-yoga-mats-for-beginners/,64621,box,live_stale_cache,box_updated=1 | B08373YJTB (page); B0DYCW3SFJ (search),box_not_live old_box_still_live
+gearuptogrow.com,https://gearuptogrow.com/mental-wellness/journaling-benefits/,1059,box,live_stale_cache,box_updated=1 | B0C5P77729 (search); B0744D6P4V (search),box_not_live old_box_still_live
+gearuptogrow.com,https://gearuptogrow.com/personal-development/journaling-self-improvement/,1160,box,live_stale_cache,box_updated=1 | B0C5P77729 (search); B0744D6P4V (search),box_not_live old_box_still_live
+plantastichaven.com,https://plantastichaven.com/hydrangeas-where-to-plant-them/,3323,box,live_stale_cache,box_updated=1 | B01HQXF0PS (search); B0C73TDZCQ (search),box_not_live old_box_still_live

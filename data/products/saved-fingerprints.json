@@ -382,6 +382,13 @@
     "sha": "99396223ea2d20f7911769f82a0db9e9a31cdbb9764d69d232cf40584ad7f092",
     "before": "75cc0148f364fde47d5cb1300d9ef0392f05e9f8c60940c41d5184594c39966e",
     "backup": "backups/efficientgptprompts.com/1465-2026-11-30.html"
+   },
+   {
+    "run": "refresh-2026-12-08",
+    "date": "2026-12-08",
+    "sha": "6c9c2179baed3e2ddff5743c32aee24832d8aa612688f139255fe091a7c2f1bd",
+    "before": "99396223ea2d20f7911769f82a0db9e9a31cdbb9764d69d232cf40584ad7f092",
+    "backup": "backups/efficientgptprompts.com/1465-refresh-2026-12-08.html"
    }
   ]
  },
@@ -415,6 +422,32 @@
     "sha": "a2e8e9fd613250da0a4d466577da354a06ef24e1fcf56631dfe278e60365ebb0",
     "before": "ea33d7b48f94f7acd434b8897cdcc19cab056e497c676c175aa6ff0042809f2a",
     "backup": "backups/efficientgptprompts.com/1486-refresh-2026-12-06.html"
+   }
+  ]
+ },
+ "efficientgptprompts.com/relationship-reflection-journal-prompts": {
+  "site": "efficientgptprompts.com",
+  "post_id": 1454,
+  "saves": [
+   {
+    "run": "refresh-2026-12-08",
+    "date": "2026-12-08",
+    "sha": "db045bf6bb0894ecab7ec1b4b8dd3d988e7d4c3a2cc2286a4a47ba86ac1384a0",
+    "before": "d2f7bd37f4b6c21be842807e8858f7629e5b9b82b28c2746d3d31b1c19c19628",
+    "backup": "backups/efficientgptprompts.com/1454-refresh-2026-12-08.html"
+   }
+  ]
+ },
+ "efficientgptprompts.com/self-discovery-journal-questions": {
+  "site": "efficientgptprompts.com",
+  "post_id": 1448,
+  "saves": [
+   {
+    "run": "refresh-2026-12-08",
+    "date": "2026-12-08",
+    "sha": "432112ef4d81fb8a0e3d7a7a63a5ce5d2455a7f0060aba42912ee83394d4e508",
+    "before": "3efcc757137361b70d9efb5019d2d92ad2c8e234fb486fc483ef8fa8d5c5a9c3",
+    "backup": "backups/efficientgptprompts.com/1448-refresh-2026-12-08.html"
    }
   ]
  },
@@ -871,6 +904,13 @@
     "sha": "e2121200f8a5fd5e73768294c771fd0a414d76c6e8ad9f232ea49e46ac2e7681",
     "before": "cee8e77a4264fc16c6a5d6120fc2e7ba52687c409df931924fb4f1f037ab0abc",
     "backup": "backups/gearuptofit.com/61718-refresh-2026-12-01.html"
+   },
+   {
+    "run": "refresh-2026-12-08",
+    "date": "2026-12-08",
+    "sha": "cee8e77a4264fc16c6a5d6120fc2e7ba52687c409df931924fb4f1f037ab0abc",
+    "before": "e2121200f8a5fd5e73768294c771fd0a414d76c6e8ad9f232ea49e46ac2e7681",
+    "backup": "backups/gearuptofit.com/61718-refresh-2026-12-08.html"
    }
   ]
  },
@@ -1237,6 +1277,13 @@
     "sha": "6edc42c224e15d303bae8520847c821e7adac8a33efcad183a14d8c8a52260c5",
     "before": "73bd98f891132da30ca48e6892e9039428ea9df84c6213cb3b23656a44a03781",
     "backup": "backups/gearuptofit.com/32052-refresh-2026-12-04.html"
+   },
+   {
+    "run": "refresh-2026-12-08",
+    "date": "2026-12-08",
+    "sha": "3a530acee5427f0c367cb85b055ede75db709daeeac9a49b41749af9b37c0c57",
+    "before": "b2cdf0c1296a7740ec29ca74cf42d9a17bc8be102b11378806ab2cc9a4803fc6",
+    "backup": "backups/gearuptofit.com/32052-refresh-2026-12-08.html"
    }
   ]
  },
@@ -1501,6 +1548,19 @@
    }
   ]
  },
+ "gearuptofit.com/review/best-dumbbells-for-home-workouts": {
+  "site": "gearuptofit.com",
+  "post_id": 64572,
+  "saves": [
+   {
+    "run": "refresh-2026-12-08",
+    "date": "2026-12-08",
+    "sha": "5184bad7d8ada8c6de0030b36320abe714a672a5e6cfdaeee0d7e221ab14c3f7",
+    "before": "ddef192e0954ed966a1962bc56ee9acf97ce5adc09263ecfd5cef06db483f2ba",
+    "backup": "backups/gearuptofit.com/64572-refresh-2026-12-08.html"
+   }
+  ]
+ },
  "gearuptofit.com/review/best-electrolyte-powders-for-runners": {
   "site": "gearuptofit.com",
   "post_id": 90639,
@@ -1540,6 +1600,19 @@
    }
   ]
  },
+ "gearuptofit.com/review/best-manuka-honey": {
+  "site": "gearuptofit.com",
+  "post_id": 87207,
+  "saves": [
+   {
+    "run": "refresh-2026-12-08",
+    "date": "2026-12-08",
+    "sha": "e241fda49d21b38c42aa48c6863e891828bcdd089bfec277620721f831a18849",
+    "before": "9343cf9a75019331c12f6437bd34aa0f5c1acd6ee7465e179a14b3f3524aca82",
+    "backup": "backups/gearuptofit.com/87207-refresh-2026-12-08.html"
+   }
+  ]
+ },
  "gearuptofit.com/review/best-massage-guns-for-muscle-recovery": {
   "site": "gearuptofit.com",
   "post_id": 84919,
@@ -1550,6 +1623,13 @@
     "sha": "4cbe4beda0f814708069b7ff1a70067deff96aed95af540aed1b03e40ead028c",
     "before": "4069d5eea3c5d6cf67ef735c2f447f2f503cb4d2410645ccaacae09d3163bd15",
     "backup": "backups/gearuptofit.com/84919-2026-12-01.html"
+   },
+   {
+    "run": "refresh-2026-12-08",
+    "date": "2026-12-08",
+    "sha": "2104e7ce96c9f4ab6ec95da4799bb564aa3f4f65c29686527b15c7674c68c336",
+    "before": "4cbe4beda0f814708069b7ff1a70067deff96aed95af540aed1b03e40ead028c",
+    "backup": "backups/gearuptofit.com/84919-refresh-2026-12-08.html"
    }
   ]
  },
@@ -1668,6 +1748,13 @@
     "sha": "18cf69ece800dc519e3824525e9116b0ff81665c1328a4b7dcb3f84ae93627c5",
     "before": "0c8149b465a16d6f3ff36b8313d074c8b21daac6f7c6dda2c38cc4c97cd4f4ee",
     "backup": "backups/gearuptofit.com/64621-refresh-2026-11-30.html"
+   },
+   {
+    "run": "refresh-2026-12-08",
+    "date": "2026-12-08",
+    "sha": "7fa15f6caae6c9eff705c31912d9170d039e11bb3c238a587dee715db6638725",
+    "before": "52afa717630b6b35c19b8f9074ca8519033a8d0bbf68858370087886863de650",
+    "backup": "backups/gearuptofit.com/64621-refresh-2026-12-08.html"
    }
   ]
  },
@@ -2272,6 +2359,19 @@
    }
   ]
  },
+ "gearuptogrow.com/mental-wellness/journaling-benefits": {
+  "site": "gearuptogrow.com",
+  "post_id": 1059,
+  "saves": [
+   {
+    "run": "refresh-2026-12-08",
+    "date": "2026-12-08",
+    "sha": "a37b418b32ce6edde7a6667d6726ef0362966b9c1fcbc0f5e2b8a764bc33f9e0",
+    "before": "da0e6b7d44e177031dda4d758c2e8a7bc5478c37b901695fb126f69a78967063",
+    "backup": "backups/gearuptogrow.com/1059-refresh-2026-12-08.html"
+   }
+  ]
+ },
  "gearuptogrow.com/mental-wellness/stress-relief": {
   "site": "gearuptogrow.com",
   "post_id": 1009,
@@ -2282,6 +2382,19 @@
     "sha": "14bd0c3275a5c65b34ae1f17f2f8e3cee99b57659e3d29945d4a54a87215da25",
     "before": "d8eefbb23d60172ebe0a9c16bdec2df8131c1bc3e2cee1cc77c3a4e9245699f6",
     "backup": "backups/gearuptogrow.com/1009-2026-11-30.html"
+   }
+  ]
+ },
+ "gearuptogrow.com/personal-development/journaling-self-improvement": {
+  "site": "gearuptogrow.com",
+  "post_id": 1160,
+  "saves": [
+   {
+    "run": "refresh-2026-12-08",
+    "date": "2026-12-08",
+    "sha": "dd9bb3e643a403188fc866a187bfdfc0aa376978ac1d43fcf7b0b651c688415a",
+    "before": "aac05e1b335d35cf8625c488d5f34e6906fc66b873ca67c95da22eda2cc56a1e",
+    "backup": "backups/gearuptogrow.com/1160-refresh-2026-12-08.html"
    }
   ]
  },
@@ -5768,6 +5881,19 @@
     "sha": "68c7b21a68b0882130e45dbf02038cb2095665b9d3c7dd5e9b91ae62ba0927ce",
     "before": "11cb70faf7da7c164f00fac3b9105e4c1e9b8e0714ceccb87d56e2237069368e",
     "backup": "backups/plantastichaven.com/8451-refresh-2026-12-07.html"
+   }
+  ]
+ },
+ "plantastichaven.com/hydrangeas-where-to-plant-them": {
+  "site": "plantastichaven.com",
+  "post_id": 3323,
+  "saves": [
+   {
+    "run": "refresh-2026-12-08",
+    "date": "2026-12-08",
+    "sha": "f70027dbc880e8afe3ef63ca2cc55c753bc9c1892de1a595dbf7a6d6ad242233",
+    "before": "2e82e648539ff4ae4d0a4fe60f4074e906cc07a4c4bdf1ca7859c95581e46d16",
+    "backup": "backups/plantastichaven.com/3323-refresh-2026-12-08.html"
    }
   ]
  },

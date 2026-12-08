@@ -313,12 +313,6 @@
    "run": "2026-11-30"
   },
   {
-   "url": "https://efficientgptprompts.com/anxiety-and-stress-relief-journal-prompts/",
-   "expect": "data-ace-box",
-   "saved": "2026-11-30T17:10:04Z",
-   "run": "2026-11-30"
-  },
-  {
    "url": "https://gearuptofit.com/review/best-running-shoes-for-flat-feet/",
    "expect": "data-ace-box",
    "saved": "2026-11-30T17:10:04Z",
@@ -429,12 +423,6 @@
   {
    "url": "https://frenchyfab.com/understanding-skin-allergies-in-french-bulldogs/",
    "expect": "data-asins=\"B005CUTWDE,B073HFC82B\"",
-   "saved": "2026-12-01T13:14:32Z",
-   "run": "refresh-2026-12-01-46653499795"
-  },
-  {
-   "url": "https://gearuptofit.com/fitness-and-health-calculators/the-effectiveness-of-digital-blood-pressure-monitors/",
-   "expect": "data-asins=\"B01C5QS1T8,B0CHXY8WQW\"",
    "saved": "2026-12-01T13:14:32Z",
    "run": "refresh-2026-12-01-46653499795"
   },
@@ -566,12 +554,6 @@
   },
   {
    "url": "https://gearuptofit.com/health/supplements/ranking-the-best-over-the-counter-weight-loss-pills/",
-   "expect": "data-ace-box",
-   "saved": "2026-12-01T21:19:23Z",
-   "run": "2026-12-01-46744846816"
-  },
-  {
-   "url": "https://gearuptofit.com/review/best-massage-guns-for-muscle-recovery/",
    "expect": "data-ace-box",
    "saved": "2026-12-01T21:19:23Z",
    "run": "2026-12-01-46744846816"
@@ -823,12 +805,6 @@
    "run": "refresh-2026-12-03-47038136791"
   },
   {
-   "url": "https://gearuptofit.com/nutrition/best-spirulina-supplements/",
-   "expect": "data-asins=\"B01DPW5FWW,B01DPW5DC4,B01DPW5JSW\"",
-   "saved": "2026-12-04T04:51:29Z",
-   "run": "refresh-2026-12-04-47269307988"
-  },
-  {
    "url": "https://gearuptofit.com/review/amazfit-balance-2/",
    "expect": "!data-ace-box",
    "saved": "2026-12-04T04:51:29Z",
@@ -965,6 +941,78 @@
    "expect": "data-ace-box",
    "saved": "2026-12-07T10:25:39Z",
    "run": "2026-12-07-47798031127"
+  },
+  {
+   "url": "https://efficientgptprompts.com/anxiety-and-stress-relief-journal-prompts/",
+   "expect": "data-asins=\"B0FDHV3Q5M\"",
+   "saved": "2026-12-08T04:53:29Z",
+   "run": "refresh-2026-12-08-47989560891"
+  },
+  {
+   "url": "https://efficientgptprompts.com/relationship-reflection-journal-prompts/",
+   "expect": "data-asins=\"B0FDHV3Q5M\"",
+   "saved": "2026-12-08T04:53:29Z",
+   "run": "refresh-2026-12-08-47989560891"
+  },
+  {
+   "url": "https://efficientgptprompts.com/self-discovery-journal-questions/",
+   "expect": "data-asins=\"1507217293\"",
+   "saved": "2026-12-08T04:53:29Z",
+   "run": "refresh-2026-12-08-47989560891"
+  },
+  {
+   "url": "https://gearuptofit.com/fitness-and-health-calculators/the-effectiveness-of-digital-blood-pressure-monitors/",
+   "expect": "data-asins=\"B01C5QS1T8,B0CHXY8WQW\"",
+   "saved": "2026-12-08T04:53:29Z",
+   "run": "refresh-2026-12-08-47989560891"
+  },
+  {
+   "url": "https://gearuptofit.com/nutrition/best-spirulina-supplements/",
+   "expect": "data-asins=\"B01DPW5FWW,B01DPW5DC4,B01DPW5JSW\"",
+   "saved": "2026-12-08T04:53:29Z",
+   "run": "refresh-2026-12-08-47989560891"
+  },
+  {
+   "url": "https://gearuptofit.com/review/best-dumbbells-for-home-workouts/",
+   "expect": "data-asins=\"B0CQ9L2J1X,B0DCXFYTH7,B00A21NRNO\"",
+   "saved": "2026-12-08T04:53:29Z",
+   "run": "refresh-2026-12-08-47989560891"
+  },
+  {
+   "url": "https://gearuptofit.com/review/best-manuka-honey/",
+   "expect": "data-asins=\"B07DZSMJYF,B07V1YNNQH,B017TRQYJM\"",
+   "saved": "2026-12-08T04:53:29Z",
+   "run": "refresh-2026-12-08-47989560891"
+  },
+  {
+   "url": "https://gearuptofit.com/review/best-massage-guns-for-muscle-recovery/",
+   "expect": "data-asins=\"B0DD1YS393,B09JB64T9Z,B08M8YSFC7\"",
+   "saved": "2026-12-08T04:53:29Z",
+   "run": "refresh-2026-12-08-47989560891"
+  },
+  {
+   "url": "https://gearuptofit.com/review/best-yoga-mats-for-beginners/",
+   "expect": "data-asins=\"B08373YJTB,B0DYCW3SFJ\"",
+   "saved": "2026-12-08T04:53:29Z",
+   "run": "refresh-2026-12-08-47989560891"
+  },
+  {
+   "url": "https://gearuptogrow.com/mental-wellness/journaling-benefits/",
+   "expect": "data-asins=\"B0C5P77729,B0744D6P4V\"",
+   "saved": "2026-12-08T04:53:29Z",
+   "run": "refresh-2026-12-08-47989560891"
+  },
+  {
+   "url": "https://gearuptogrow.com/personal-development/journaling-self-improvement/",
+   "expect": "data-asins=\"B0C5P77729,B0744D6P4V\"",
+   "saved": "2026-12-08T04:53:29Z",
+   "run": "refresh-2026-12-08-47989560891"
+  },
+  {
+   "url": "https://plantastichaven.com/hydrangeas-where-to-plant-them/",
+   "expect": "data-asins=\"B01HQXF0PS,B0C73TDZCQ\"",
+   "saved": "2026-12-08T04:53:29Z",
+   "run": "refresh-2026-12-08-47989560891"
   }
  ]
 }

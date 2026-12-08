@@ -189,6 +189,23 @@ jobs:
         continue-on-error: true
         run: python -m ace purge-queue --from-log "$RUN_REPORT/fix-log.csv" --run "$(basename "$RUN_REPORT")-$GITHUB_RUN_ID"
 
+      # Reviewed search titles and meta descriptions (data/seo/copy.csv) on Yoast sites: saved with a
+      # backup and a ledger row, queued for the purge; rows already live are left alone (ace/seocopy.py).
+      - name: Apply reviewed SEO titles and descriptions
+        id: seo
+        if: github.event_name != 'workflow_dispatch' || inputs.apply_fixes
+        continue-on-error: true
+        env:
+          WP_AUTH_PLANTASTICHAVEN_COM: ${{ secrets.WP_AUTH_PLANTASTICHAVEN_COM }}
+          WP_AUTH_GEARUPTOFIT_COM: ${{ secrets.WP_AUTH_GEARUPTOFIT_COM }}
+          WP_AUTH_MICEGONEGUIDE_COM: ${{ secrets.WP_AUTH_MICEGONEGUIDE_COM }}
+          WP_AUTH_GEARUPTOGROW_COM: ${{ secrets.WP_AUTH_GEARUPTOGROW_COM }}
+          WP_AUTH_AFFILIATEMARKETINGFORSUCCESS_COM: ${{ secrets.WP_AUTH_AFFILIATEMARKETINGFORSUCCESS_COM }}
+          WP_AUTH_FRENCHYFAB_COM: ${{ secrets.WP_AUTH_FRENCHYFAB_COM }}
+          WP_AUTH_MYSTICALDIGITS_COM: ${{ secrets.WP_AUTH_MYSTICALDIGITS_COM }}
+          WP_AUTH_EFFICIENTGPTPROMPTS_COM: ${{ secrets.WP_AUTH_EFFICIENTGPTPROMPTS_COM }}
+        run: python -m ace seo-copy --apply --run "$(date -u +%F)"
+
       # Tells Bing and the other IndexNow engines about pages that are new or changed since the
       # last run. Skipped until the INDEXNOW_KEY secret exists.
       - name: Submit new and changed pages to search engines

@@ -783,6 +783,27 @@ def cmd_action_pack(cfg, args) -> None:
     print(f"index: {actionpack.OUT}/index.json")
 
 
+def cmd_seo_copy(cfg, args) -> None:
+    """Put the reviewed titles and descriptions in data/seo/copy.csv live on Yoast sites (ace/seocopy.py)."""
+    from . import seocopy
+    if args.rollback:
+        if not args.url:
+            raise SystemExit("seo-copy --rollback needs --url")
+        for url in args.url:
+            r = seocopy.rollback(cfg, url, apply=args.apply)
+            print(f"{r.status:18} {url}  ({r.detail})")
+        return
+    rows = [r for r in seocopy.load(args.copy) if (not args.site or any(d in r["url"] for d in args.site))
+            and (not args.url or any(seocopy.norm_url(u) == seocopy.norm_url(r["url"]) for u in args.url))]
+    results = seocopy.run(cfg, rows, run_id=args.run or date.today().isoformat(), apply=args.apply)
+    counts = {}
+    for r in results:
+        counts[r.status] = counts.get(r.status, 0) + 1
+    print("seo-copy:", ", ".join(f"{v} {k}" for k, v in sorted(counts.items())) or "no reviewed rows")
+    if args.apply and counts.get("error", 0) + counts.get("stored_differs", 0) > max(1, len(results) // 2):
+        raise SystemExit("seo-copy: most saves failed")
+
+
 def cmd_affiliates(cfg, args) -> None:
     """The owner's other affiliate programs (data/affiliates/programs.yaml, ace/affiliates.py).
     --check: open each program's link and record active/dead in data/affiliates/inventory.json
@@ -865,6 +886,7 @@ def main(argv=None) -> None:
         ("action-pack", cmd_action_pack, "write copy-paste fixes for non-WordPress sites and reviewed SEO copy to data/actionpacks/"),
         ("purge-queue", cmd_purge_queue, "queue saved pages for the gateway Worker's Cloudflare purge (data/purge-queue.json)"),
         ("withdraw", cmd_withdraw, "take the engine's product box off a page for good (dry run unless --apply)"),
+        ("seo-copy", cmd_seo_copy, "put reviewed titles and meta descriptions from data/seo/copy.csv live on Yoast sites (dry run unless --apply)"),
         ("check-url", cmd_check_url, "exit non-zero unless URL is an https page on a site in sites.yaml"),
         ("affiliates", cmd_affiliates, "other affiliate programs: --discover writes data/affiliates/inventory.json, --check tests each program's link"),
     ]:
@@ -896,7 +918,11 @@ def main(argv=None) -> None:
     purge.add_argument("--expect", help="purge: text the fresh page contains, e.g. the box's data-asins value")
     purge.add_argument("--json", type=Path, help="purge: also write the results and alerts to this file")
     purge.add_argument("--from-log", type=Path, help="purge: also purge every live_stale_cache page in this fix-log.csv")
-    for name in ("fix", "submit", "withdraw", "purge-queue"):
+    seo = sub.choices["seo-copy"]
+    seo.add_argument("--copy", type=Path, default=Path("data/seo/copy.csv"), help="seo-copy: the reviewed copy file")
+    seo.add_argument("--rollback", action="store_true", help="seo-copy: restore the newest backup for --url")
+    seo.add_argument("--run", help="seo-copy: run id for backups and the ledger (default: today)")
+    for name in ("fix", "submit", "withdraw", "purge-queue", "seo-copy"):
         sub.choices[name].add_argument("--url", action="append", help=f"{name}: only this page (repeatable)")
     sub.choices["withdraw"].add_argument("--requested-by", help="withdraw: who asked (default: $ACE_REQUESTED_BY)")
     queue = sub.choices["purge-queue"]

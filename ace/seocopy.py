@@ -1,0 +1,244 @@
+"""`ace seo-copy`: put reviewed search titles and meta descriptions live (dry run unless --apply).
+
+Source: data/seo/copy.csv (url,new_title,new_meta_description,reviewed_by). A row is applied only when
+`reviewed_by` is filled: the copy is written from the page's real Search Console and Bing queries and
+reviewed before it goes here. Either column may be empty (that field is left alone).
+
+Per row:
+1. The site must run Yoast SEO (its REST index lists the yoast/v1 namespace) and be reachable with
+   WP_AUTH_<DOMAIN>. Other SEO plugins (Squirrly, Rank Math, ...) are reported as `manual`: the
+   action pack (ace/actionpack.py) lists their copy for pasting.
+2. The copy is checked: title 20-70 characters, description 70-170, no Yoast variables (%%), no
+   escaped-unicode residue ("u2013"), no line breaks. A failing row is skipped with the reason.
+3. The post is found by URL; its current Yoast title and description are read. When the live <title>
+   is not the one Yoast renders for the post, a render-time snippet sets it: `overridden`, nothing
+   saved (a Yoast change would not show; that snippet's owner changes the title). Equal values are
+   `already` (nothing saved), so the command can run every week.
+4. With --apply: the old values go to backups/<domain>/<post_id>-seo-<run>.json, the new ones are
+   saved through the REST API's `meta`, and what WordPress stored is compared with what was sent.
+5. The live page is fetched: `live` when its <title> and description show the new copy, else
+   `saved_live_pending` (a page cache still serves the old head; the purge queue clears it).
+6. A ledger row (change `seo_copy`) records old and new title, so `ace lift` measures the change and
+   the dashboard shows it; every save is queued for the gateway Worker's Cloudflare purge.
+
+Undo: `ace seo-copy --rollback --url <page> --apply` writes the newest backup's values back.
+"""
+from __future__ import annotations
+
+import csv
+import html as htmllib
+import json
+import re
+from dataclasses import dataclass, field
+from datetime import date, datetime, timezone
+from pathlib import Path
+
+import requests
+
+from .config import Config, norm_url
+from .wp import WordPress, auth_for
+
+COPY = Path("data/seo/copy.csv")
+BACKUPS = Path("backups")
+TITLE_KEY, DESC_KEY = "_yoast_wpseo_title", "_yoast_wpseo_metadesc"
+TITLE_LEN, DESC_LEN = (20, 70), (70, 170)
+RESIDUE = re.compile(r"(?<![A-Za-z])u(?:20[0-2][0-9a-f]|00[a-f][0-9a-f])|\\u[0-9a-fA-F]{4}")  # "55u201360u00b0F"
+
+
+@dataclass
+class Result:
+    url: str
+    status: str          # dry_run, already, live, saved_live_pending, stored_differs, skipped, manual, overridden, error, rolled_back
+    detail: str = ""
+    post_id: int | None = None
+    old: dict = field(default_factory=dict)
+    new: dict = field(default_factory=dict)
+
+
+def load(path: Path = COPY) -> list[dict]:
+    """Reviewed rows only, one per URL (the last row for a URL wins)."""
+    if not Path(path).exists():
+        return []
+    with Path(path).open(newline="", encoding="utf-8") as f:
+        rows = [r for r in csv.DictReader(f) if (r.get("reviewed_by") or "").strip() and (r.get("url") or "").startswith("https://")]
+    return list({norm_url(r["url"]): r for r in rows}.values())
+
+
+def problems(title: str, desc: str) -> list[str]:
+    """Why this copy must not go live (empty = fine). Empty fields are not checked: they stay as they are."""
+    out = []
+    for name, text, (lo, hi) in (("title", title, TITLE_LEN), ("description", desc, DESC_LEN)):
+        if not text:
+            continue
+        if not lo <= len(text) <= hi:
+            out.append(f"{name} is {len(text)} characters (allowed {lo}-{hi})")
+        if "%%" in text:
+            out.append(f"{name} holds a Yoast variable (%%)")
+        if RESIDUE.search(text):
+            out.append(f"{name} holds escaped-unicode residue")
+        if "\n" in text or "\r" in text:
+            out.append(f"{name} has a line break")
+    if not title and not desc:
+        out.append("neither a title nor a description")
+    return out
+
+
+def _clean(text: str) -> str:
+    return " ".join(htmllib.unescape(text or "").split())
+
+
+def live_head(page_html: str) -> tuple[str, str]:
+    """(<title>, meta description) of a page, unescaped, whitespace collapsed."""
+    title = re.search(r"<title[^>]*>(.*?)</title>", page_html, re.S | re.I)
+    desc = (re.search(r'<meta\s+name=["\']description["\']\s+content=["\']([^"\']*)["\']', page_html, re.I)
+            or re.search(r'<meta\s+content=["\']([^"\']*)["\']\s+name=["\']description["\']', page_html, re.I))
+    return _clean(title.group(1) if title else ""), _clean(desc.group(1) if desc else "")
+
+
+def uses_yoast(domain: str, user_agent: str, session=None) -> bool:
+    try:
+        index = (session or requests).get(f"https://{domain}/wp-json/", headers={"User-Agent": user_agent}, timeout=40).json()
+    except (requests.RequestException, ValueError):
+        return False
+    return "yoast/v1" in (index.get("namespaces") or [])
+
+
+def marker(title: str) -> str:
+    """Purge-queue marker: the longest run of plain words in the title (escaping-proof), else ''."""
+    runs = sorted(re.findall(r"[A-Za-z0-9][A-Za-z0-9 ]{10,}[A-Za-z0-9]", title), key=len, reverse=True)
+    return runs[0] if runs else ""
+
+
+def _meta(wp: WordPress, kind: str, post_id: int) -> tuple[dict, str | None]:
+    """(post meta, the <title> Yoast renders for the post now, or None when the API does not say)."""
+    resp = wp._check(wp.session.get(f"{wp.base}/{kind}/{post_id}", params={"context": "edit", "_fields": "id,meta,yoast_head_json"}, timeout=40))
+    data = resp.json()
+    return data.get("meta") or {}, (data.get("yoast_head_json") or {}).get("title")
+
+
+def _save_meta(wp: WordPress, kind: str, post_id: int, values: dict) -> dict:
+    resp = wp._check(wp.session.post(f"{wp.base}/{kind}/{post_id}", params={"context": "edit", "_fields": "id,meta"},
+                                     json={"meta": values}, timeout=60))
+    return resp.json().get("meta") or {}
+
+
+def _backup_path(domain: str, post_id: int, run: str, root: Path = BACKUPS) -> Path:
+    return root / domain / f"{post_id}-seo-{run}.json"
+
+
+def run(cfg: Config, rows: list[dict], run_id: str, apply: bool = False, user_agent: str = "", fetch=None,
+        wp_factory=None, yoast=None, backups: Path = BACKUPS, ledger_path: Path | None = None,
+        queue_path: Path | None = None, log=print) -> list[Result]:
+    """Apply (or dry-run) each reviewed row; see the module docstring. `fetch(url) -> html`,
+    `wp_factory(domain) -> WordPress` and `yoast(domain) -> bool` are injectable for tests."""
+    from . import ledger, purgequeue
+    ua = user_agent or (cfg.sites[0].user_agent if cfg.sites else "Mozilla/5.0")
+    fetch = fetch or (lambda u: requests.get(u, headers={"User-Agent": ua}, timeout=60).text)
+    wp_factory = wp_factory or (lambda d: WordPress(d, ua))
+    cache: dict[str, bool] = {}
+    yoast = yoast or (lambda d: cache.setdefault(d, uses_yoast(d, ua)))
+    domains = {s.domain: s for s in cfg.sites}
+    results, ledger_rows, queue = [], [], []
+    for row in rows:
+        url = row["url"].strip()
+        new = {TITLE_KEY: (row.get("new_title") or "").strip(), DESC_KEY: (row.get("new_meta_description") or "").strip()}
+        new = {k: v for k, v in new.items() if v}
+        domain = re.sub(r"^www\.", "", url.split("/")[2])
+        site = domains.get(domain)
+        if site is None or not site.wordpress:
+            results.append(Result(url, "skipped", "not a WordPress site in sites.yaml"))
+            continue
+        bad = problems(new.get(TITLE_KEY, ""), new.get(DESC_KEY, ""))
+        if bad:
+            results.append(Result(url, "skipped", "; ".join(bad)))
+            continue
+        if auth_for(domain) is None and wp_factory is None:
+            results.append(Result(url, "skipped", f"no WP_AUTH for {domain}"))
+            continue
+        if not yoast(domain):
+            results.append(Result(url, "manual", "site does not run Yoast SEO: paste from the action pack"))
+            continue
+        try:
+            wp = wp_factory(domain)
+            post = wp.find(url)
+            if not post:  # a custom permalink: the slug differs from the URL; the page names its own ID
+                ids = re.findall(r"\bpostid-(\d+)\b|\bpage-id-(\d+)\b|[?&]p=(\d+)", fetch(url))
+                found = next((int(n) for t in ids for n in t if n), None)
+                post = wp.find_by_id(found, url) if found else None
+            if not post:
+                results.append(Result(url, "error", "post not found by URL"))
+                continue
+            current, yoast_title = _meta(wp, post["kind"], post["id"])
+            if yoast_title is not None:
+                live_title, _ = live_head(fetch(url))
+                head = _clean(yoast_title)[:25].lower()
+                # A layer that only trims Yoast's title or adds the brand keeps its start; one that
+                # replaces it (a render-time snippet with its own title for this page) does not.
+                if live_title and not live_title.lower().startswith(head):
+                    results.append(Result(url, "overridden", f"live title {live_title[:70]!r} is not Yoast's "
+                                          f"{_clean(yoast_title)[:70]!r}: another layer sets it", post["id"]))
+                    continue
+            if TITLE_KEY not in current and DESC_KEY not in current:
+                results.append(Result(url, "manual", "Yoast fields are not exposed in the REST API", post["id"]))
+                continue
+            old = {k: current.get(k, "") or "" for k in new}
+            if all(old[k] == v for k, v in new.items()):
+                results.append(Result(url, "already", "", post["id"], old, new))
+                continue
+            if not apply:
+                results.append(Result(url, "dry_run", "", post["id"], old, new))
+                continue
+            path = _backup_path(domain, post["id"], run_id, backups)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            if not path.exists():  # a re-run on the same day keeps the first (original) values
+                path.write_text(json.dumps({"url": url, "kind": post["kind"], "post_id": post["id"], "meta": old,
+                                            "saved": datetime.now(timezone.utc).isoformat(timespec="seconds")},
+                                           ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+            stored = _save_meta(wp, post["kind"], post["id"], new)
+            if any(stored.get(k) != v for k, v in new.items()):
+                results.append(Result(url, "stored_differs", "WordPress stored other values than were sent", post["id"], old, new))
+                continue
+            title, desc = live_head(fetch(url))
+            shows = (TITLE_KEY not in new or title == _clean(new[TITLE_KEY])) and (DESC_KEY not in new or desc == _clean(new[DESC_KEY]))
+            status = "live" if shows else "saved_live_pending"
+            results.append(Result(url, status, "" if shows else f"live title still {title[:70]!r}", post["id"], old, new))
+            detail = "; ".join(f"{'title' if k == TITLE_KEY else 'description'}: {old[k][:90]!r} -> {v[:90]!r}" for k, v in new.items())
+            ledger_rows.append({"date": run_id[:10], "site": domain, "url": post["link"], "post_id": post["id"], "change": "seo_copy",
+                                "asins": "", "run": run_id, "detail": f"{status}; {detail}; reviewed by {row['reviewed_by'].strip()}"[:600]})
+            queue.append(purgequeue.entry(cfg, post["link"], marker(new.get(TITLE_KEY, "")), f"seo-{run_id}"))
+        except Exception as exc:  # one page's failure never stops the others
+            results.append(Result(url, "error", f"{type(exc).__name__}: {exc}"[:200]))
+    if apply and ledger_rows:
+        ledger.record(ledger_path or ledger.EDITS, ledger_rows)
+    if apply and queue:
+        purgequeue.add(queue, queue_path or purgequeue.QUEUE)
+    for r in results:
+        log(f"{r.status:18} {r.url}" + (f"  ({r.detail})" if r.detail else ""))
+    return results
+
+
+def rollback(cfg: Config, url: str, apply: bool = False, user_agent: str = "", wp_factory=None, backups: Path = BACKUPS,
+             ledger_path: Path | None = None, today: str | None = None) -> Result:
+    """Write the newest seo backup's values for `url` back to the post."""
+    from . import ledger
+    domain = re.sub(r"^www\.", "", url.split("/")[2])
+    found = []
+    for p in (backups / domain).glob("*-seo-*.json"):
+        b = json.loads(p.read_text(encoding="utf-8"))
+        if norm_url(b.get("url", "")) == norm_url(url):
+            found.append((p.name.split("-seo-", 1)[1].removesuffix(".json"), b))
+    if not found:
+        return Result(url, "error", "no seo backup for this URL")
+    run_id, backup = max(found, key=lambda x: x[0])
+    if not apply:
+        return Result(url, "dry_run", f"would restore {backup['meta']} from run {run_id}", backup["post_id"], new=backup["meta"])
+    ua = user_agent or (cfg.sites[0].user_agent if cfg.sites else "Mozilla/5.0")
+    wp = (wp_factory or (lambda d: WordPress(d, ua)))(domain)
+    stored = _save_meta(wp, backup["kind"], backup["post_id"], backup["meta"])
+    if any(stored.get(k) != v for k, v in backup["meta"].items()):
+        return Result(url, "stored_differs", "WordPress stored other values than were sent", backup["post_id"])
+    day = today or date.today().isoformat()
+    ledger.record(ledger_path or ledger.EDITS, [{"date": day, "site": domain, "url": url, "post_id": backup["post_id"],
+                                                 "change": "seo_copy_rolled_back", "asins": "", "run": f"seo-rollback-{day}",
+                                                 "detail": f"restored values from run {run_id}"}])
+    return Result(url, "rolled_back", f"restored run {run_id}", backup["post_id"], new=backup["meta"])

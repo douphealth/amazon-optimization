@@ -23,8 +23,8 @@ id, so the Worker need not look it up).
                            since the same URL in a post's JSON-LD schema is not a link readers can follow)
           ""               no marker to check: purge, then confirm the page loads
 
-Kept small: one entry per URL (the newest save wins; one purge covers the older one too), and
-the last MAX_ENTRIES entries. The Worker remembers what it processed by url + saved.
+Kept small: one entry per URL (the newest save wins; one purge covers the older one too), the
+last MAX_ENTRIES entries, and none older than MAX_AGE_DAYS (the Worker skips those). The Worker remembers what it processed by url + saved.
 """
 from __future__ import annotations
 
@@ -41,6 +41,7 @@ from .ledger import parse_asins
 
 QUEUE = Path("data/purge-queue.json")
 MAX_ENTRIES = 2500   # a weekly run saves ~1,000 pages; the Worker purges 30 per 10 minutes
+MAX_AGE_DAYS = 3     # the Worker's PURGE_MAX_AGE_MS: it never purges an older save, so add() drops it
 MARKER = "data-ace-box"
 BOX_CLASS_MARKER = 'class="ace-quick-picks"'   # every box carries it: the engine's, hand-written and text boxes
 # fix-log statuses of a save that changed the post: every one is purged. A visitor fetch that shows the
@@ -192,12 +193,23 @@ def from_log(cfg: Config | None, log: Path, run: str = "", saved: str | None = N
     return out
 
 
+def _expired(e: dict, now: datetime | None = None) -> bool:
+    """Saved more than MAX_AGE_DAYS ago: past the Worker's window. An unreadable date is kept."""
+    try:
+        saved = datetime.fromisoformat(str(e.get("saved", "")).replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    if saved.tzinfo is None:
+        saved = saved.replace(tzinfo=timezone.utc)
+    return ((now or datetime.now(timezone.utc)) - saved).total_seconds() > MAX_AGE_DAYS * 86400
+
+
 def add(new: list[dict], path: Path = QUEUE) -> list[dict]:
     """Append to the queue file; returns the entries that are new to it. When more than MAX_ENTRIES
     pages are queued, the oldest drop off, and that is said on stderr (they are never purged)."""
     before = load(path)
     known = {(norm_url(e["url"]), e.get("saved")) for e in before}
-    after = combine(before, new, keep=MAX_ENTRIES)
+    after = [e for e in combine(before, new, keep=MAX_ENTRIES) if not _expired(e)]
     dropped = len(combine(before, new, keep=0)) - len(after)
     if dropped:
         print(f"purge-queue: {dropped} oldest entries dropped (more than {MAX_ENTRIES} queued); "

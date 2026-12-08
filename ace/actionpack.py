@@ -6,8 +6,8 @@ Read-only. It writes files under data/actionpacks/ and never calls a website or 
   e.g. Outdoor Misting) it lists every open finding per page with the exact fix: the tagged link to
   put in place of an untagged one, the rel attribute, the disclosure paragraph, where a product box
   goes. For every site it carries an "SEO copy" section driven only by the human-written
-  `data/seo/copy.csv` (url,new_title,new_meta_description,reviewed_by): the engine never writes
-  titles or descriptions. Each entry shows the current title and description from the audit, the
+  `data/seo/copy.csv` (url,new_title,new_meta_description,reviewed_by). On Yoast sites `ace seo-copy`
+  (ace/seocopy.py) saves reviewed rows itself; the pack is for the other sites and overridden titles. Each entry shows the current title and description from the audit, the
   page's top Search Console queries and the SEO plugin the site runs (where to paste).
 - `index.json`: one line per site with the counts.
 

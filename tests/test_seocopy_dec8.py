@@ -1,0 +1,148 @@
+"""ace seo-copy: reviewed titles/descriptions go live on Yoast sites with a backup, a ledger row,
+a purge entry and a rollback; bad copy and non-Yoast sites are never saved (2026-12-08)."""
+import csv
+import json
+from pathlib import Path
+
+from ace import seocopy
+from ace.config import Config, Site
+
+URL = "https://example.com/post/"
+
+
+class FakeWP:
+    def __init__(self, meta, stored=None, found=True, yoast_title=None):
+        self.meta, self.stored, self.found, self.saved, self.yoast_title = dict(meta), stored, found, [], yoast_title
+        self.base, self.session = "https://example.com/wp-json/wp/v2", self
+
+    def find(self, url, title=""):
+        return {"kind": "posts", "id": 7, "link": URL, "modified": "", "raw": ""} if self.found else None
+
+    def find_by_id(self, post_id, url):
+        return {"kind": "posts", "id": post_id, "link": URL, "modified": "", "raw": ""}
+
+    def _check(self, resp):
+        return resp
+
+    def get(self, url, params=None, timeout=None):
+        return self
+
+    def post(self, url, params=None, json=None, timeout=None):
+        self.saved.append(json["meta"])
+        if self.stored is None:
+            self.meta.update(json["meta"])
+        return self
+
+    def json(self):
+        out = {"id": 7, "meta": self.stored if self.stored is not None and self.saved else self.meta}
+        if self.yoast_title is not None:
+            out["yoast_head_json"] = {"title": self.yoast_title}
+        return out
+
+
+def cfg():
+    return Config(account_tag_prefix="x", marketplace="www.amazon.com", sites=[Site(domain="example.com", name="Ex")])
+
+
+ROW = {"url": URL, "new_title": "A Clear New Title That Matches The Query", "new_meta_description":
+       "A clear description of what this page answers, written from the real search queries, long enough to pass.",
+       "reviewed_by": "tester"}
+
+
+def rows(path):
+    with path.open(newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def go(tmp_path, wp, row=ROW, apply=True, live=None, yoast=True):
+    head = live if live is not None else f"<title>{row['new_title']}</title><meta name=\"description\" content=\"{row['new_meta_description']}\">"
+    return seocopy.run(cfg(), [row], "2026-12-08", apply=apply, fetch=lambda u: head, wp_factory=lambda d: wp,
+                       yoast=lambda d: yoast, backups=tmp_path / "b", ledger_path=tmp_path / "edits.csv",
+                       queue_path=tmp_path / "q.json", log=lambda *a: None)
+
+
+def test_applies_with_backup_ledger_and_queue(tmp_path):
+    wp = FakeWP({seocopy.TITLE_KEY: "Old", seocopy.DESC_KEY: "Old desc"})
+    [r] = go(tmp_path, wp)
+    assert r.status == "live" and wp.meta[seocopy.TITLE_KEY] == ROW["new_title"]
+    backup = json.loads((tmp_path / "b/example.com/7-seo-2026-12-08.json").read_text())
+    assert backup["meta"] == {seocopy.TITLE_KEY: "Old", seocopy.DESC_KEY: "Old desc"}
+    [row] = rows(tmp_path / "edits.csv")
+    assert row["change"] == "seo_copy" and "'Old' -> " in row["detail"]
+    q = json.loads((tmp_path / "q.json").read_text())["entries"]
+    assert q[0]["url"] == URL and q[0]["expect"] in ROW["new_title"]
+
+
+def test_dry_run_and_already_save_nothing(tmp_path):
+    wp = FakeWP({seocopy.TITLE_KEY: "Old", seocopy.DESC_KEY: "Old desc"})
+    assert go(tmp_path, wp, apply=False)[0].status == "dry_run" and not wp.saved
+    wp = FakeWP({seocopy.TITLE_KEY: ROW["new_title"], seocopy.DESC_KEY: ROW["new_meta_description"]})
+    assert go(tmp_path, wp)[0].status == "already" and not wp.saved
+    assert not (tmp_path / "edits.csv").exists()
+
+
+def test_bad_copy_and_non_yoast_are_never_saved(tmp_path):
+    wp = FakeWP({seocopy.TITLE_KEY: "Old"})
+    for bad in ({"new_title": "Short"}, {"new_title": "Cold limits near 55u201360u00b0F for philodendrons"},
+                {"new_title": "%%title%% %%sep%% %%sitename%% and more words"}):
+        assert go(tmp_path, wp, {**ROW, **bad})[0].status == "skipped"
+    assert go(tmp_path, wp, yoast=False)[0].status == "manual"
+    assert not wp.saved
+
+
+def test_stored_differs_and_pending_cache(tmp_path):
+    wp = FakeWP({seocopy.TITLE_KEY: "Old", seocopy.DESC_KEY: "Old desc"}, stored={seocopy.TITLE_KEY: "Mangled"})
+    assert go(tmp_path, wp)[0].status == "stored_differs"
+    wp = FakeWP({seocopy.TITLE_KEY: "Old", seocopy.DESC_KEY: "Old desc"})
+    assert go(tmp_path, wp, live="<title>Old</title>")[0].status == "saved_live_pending"
+
+
+def test_custom_permalink_found_by_page_id(tmp_path):
+    wp = FakeWP({seocopy.TITLE_KEY: "Old", seocopy.DESC_KEY: "Old desc"}, found=False)
+    head = f'<body class="post-template-default single postid-3390"><title>{ROW["new_title"]}</title>' \
+           f'<meta name="description" content="{ROW["new_meta_description"]}">'
+    [r] = go(tmp_path, wp, live=head)
+    assert r.status == "live" and r.post_id == 3390
+
+
+def test_rollback_restores_the_backup(tmp_path):
+    wp = FakeWP({seocopy.TITLE_KEY: "Old", seocopy.DESC_KEY: "Old desc"})
+    go(tmp_path, wp)
+    r = seocopy.rollback(cfg(), URL, apply=True, wp_factory=lambda d: wp, backups=tmp_path / "b",
+                         ledger_path=tmp_path / "edits.csv", today="2026-12-09")
+    assert r.status == "rolled_back" and wp.meta[seocopy.TITLE_KEY] == "Old"
+    assert [x["change"] for x in rows(tmp_path / "edits.csv")] == ["seo_copy", "seo_copy_rolled_back"]
+
+
+def test_load_keeps_reviewed_rows_only(tmp_path):
+    p = tmp_path / "copy.csv"
+    with p.open("w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(ROW))
+        w.writeheader(); w.writerow(ROW); w.writerow({**ROW, "url": "https://example.com/other/", "reviewed_by": ""})
+    assert [r["url"] for r in seocopy.load(p)] == [URL]
+
+
+def test_live_head_reads_escaped_head():
+    assert seocopy.live_head('<title>A &amp; B</title>\n<meta name="description" content="x &#8211; y">') == ("A & B", "x – y")
+    assert Path(seocopy.__file__).exists()
+
+
+def test_title_set_by_another_layer_is_left_alone(tmp_path):
+    wp = FakeWP({seocopy.TITLE_KEY: "Old", seocopy.DESC_KEY: "Old desc"}, yoast_title="Old &amp; Yoast")
+    [r] = go(tmp_path, wp, live="<title>Snippet Title</title>")
+    assert r.status == "overridden" and not wp.saved
+    wp = FakeWP({seocopy.TITLE_KEY: "Old", seocopy.DESC_KEY: "Old desc"}, yoast_title="Old &amp; Yoast")
+    assert go(tmp_path, wp, live="<title>Old &amp; Yoast</title>", apply=False)[0].status == "dry_run"
+    # a layer that only trims the title or adds the brand is not an override
+    assert go(tmp_path, wp, live="<title>Old &amp; Yoast | | Brand</title>", apply=False)[0].status == "dry_run"
+
+
+def test_purge_queue_drops_saves_the_worker_would_skip(tmp_path):
+    from datetime import datetime, timedelta, timezone
+    from ace import purgequeue
+    now = datetime.now(timezone.utc)
+    old = {"url": "https://a.com/old/", "expect": "", "saved": (now - timedelta(days=4)).isoformat(), "run": "r1"}
+    fresh = {"url": "https://a.com/new/", "expect": "", "saved": (now - timedelta(hours=1)).isoformat(), "run": "r2"}
+    purgequeue.add([old, fresh], tmp_path / "q.json")
+    assert [e["url"] for e in purgequeue.load(tmp_path / "q.json")] == ["https://a.com/new/"]
+    assert not purgequeue._expired({"saved": "not a date"})

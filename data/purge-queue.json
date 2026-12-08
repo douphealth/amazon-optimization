@@ -1013,6 +1013,48 @@
    "expect": "data-asins=\"B01HQXF0PS,B0C73TDZCQ\"",
    "saved": "2026-12-08T04:53:29Z",
    "run": "refresh-2026-12-08-47989560891"
+  },
+  {
+   "url": "https://frenchyfab.com/french-bulldog-heat-cycle-guide/",
+   "expect": "French Bulldog Heat Cycle",
+   "saved": "2026-12-08T08:44:55Z",
+   "run": "seo-2026-12-08"
+  },
+  {
+   "url": "https://gearuptofit.com/nutrition/nutrition-plan-for-an-athlete/",
+   "expect": "Nutrition for Athletes",
+   "saved": "2026-12-08T08:44:59Z",
+   "run": "seo-2026-12-08"
+  },
+  {
+   "url": "https://gearuptofit.com/weight-loss/how-to-lose-weight-in-2-weeks/",
+   "expect": "How to Lose Weight in 2 Weeks",
+   "saved": "2026-12-08T08:45:03Z",
+   "run": "seo-2026-12-08"
+  },
+  {
+   "url": "https://gearuptofit.com/fitness/fascia-release-methods/",
+   "expect": "How to Release Fascia",
+   "saved": "2026-12-08T08:45:10Z",
+   "run": "seo-2026-12-08"
+  },
+  {
+   "url": "https://plantastichaven.com/how-to-start-a-philodendron/",
+   "expect": "How to Grow Philodendron",
+   "saved": "2026-12-08T08:45:14Z",
+   "run": "seo-2026-12-08"
+  },
+  {
+   "url": "https://plantastichaven.com/how-cold-can-philodendron-tolerate/",
+   "expect": "Philodendron Cold Tolerance",
+   "saved": "2026-12-08T08:45:19Z",
+   "run": "seo-2026-12-08"
+  },
+  {
+   "url": "https://gearuptofit.com/fitness/sample-weekly-meal-plan-for-vegetarian-athletes/",
+   "expect": "Vegetarian Athlete Meal Plan",
+   "saved": "2026-12-08T08:48:07Z",
+   "run": "seo-2026-12-08b"
   }
  ]
 }

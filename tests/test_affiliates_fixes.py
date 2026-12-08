@@ -650,6 +650,7 @@ def test_the_affiliate_marker_is_exact_when_one_owner_id_starts_another():
 def test_a_queue_past_its_cap_says_what_it_dropped(tmp_path, capsys, monkeypatch):
     from ace import purgequeue
     monkeypatch.setattr(purgequeue, "MAX_ENTRIES", 3)
+    monkeypatch.setattr(purgequeue, "MAX_AGE_DAYS", 10**6)  # this test is about the cap, not the age limit
     new = [{"url": f"https://a.com/p{i}/", "expect": "", "saved": f"2026-12-01T00:00:0{i}Z", "run": "r"} for i in range(5)]
     purgequeue.add(new, tmp_path / "q.json")
     assert [e["url"] for e in purgequeue.load(tmp_path / "q.json")] == [f"https://a.com/p{i}/" for i in (2, 3, 4)]

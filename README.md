@@ -425,10 +425,12 @@ page's affiliate links in its detail panel.
 9. `ace purge-queue --from-log`: queues every page this run saved in `data/purge-queue.json` (also
    the ones a visitor fetch already showed fresh: other edge servers can keep the old page for hours); the gateway Worker purges them from Cloudflare within about
    10 minutes of the commit and checks they now see the change (see Remote control).
-10. `ace submit --apply`: sends new and changed URLs to IndexNow.
-11. `ace health`: records what each step really did.
-12. `ace alerts --publish`: opens, updates and closes GitHub issues.
-13. Commit and push (`tools/push.sh`).
+10. `ace seo-copy --apply`: saves the reviewed titles and meta descriptions in `data/seo/copy.csv` on
+    Yoast sites (backup, ledger row `seo_copy`, purge entry); rows already live are left alone.
+11. `ace submit --apply`: sends new and changed URLs to IndexNow.
+12. `ace health`: records what each step really did.
+13. `ace alerts --publish`: opens, updates and closes GitHub issues.
+14. Commit and push (`tools/push.sh`).
 
 The fixer only touches sites whose `WP_AUTH_<DOMAIN>` repository secret is set; with no secrets it
 changes nothing. `.github/workflows/daily-boxes.yml` also runs `ace refresh-boxes --apply` every day,
@@ -531,8 +533,19 @@ every open finding per page with the exact fix to paste (tagged link, `rel`, dis
 box goes). Replacement links use the site's own tracking ID, or `default_tag` only when the site
 sets `default_tag_ok: true`. For every site it shows SEO titles and descriptions from
 `data/seo/copy.csv` (`url,new_title,new_meta_description,reviewed_by`), written and reviewed by a
-person, next to the current ones, the top queries and the site's SEO plugin. The engine never
-writes titles itself, and the pack holds no secrets and no Amazon product text.
+person, next to the current ones, the top queries and the site's SEO plugin. On Yoast sites
+`ace seo-copy --apply` saves reviewed rows itself; the pack covers the other plugins (Mice Gone Guide
+runs Squirrly) and titles a render-time snippet overrides. The pack holds no secrets and no Amazon
+product text.
+
+**SEO copy** (`ace/seocopy.py`): a row in `data/seo/copy.csv` goes live only with `reviewed_by`
+filled and only on a site whose REST index lists `yoast/v1`. Checks before saving: title 20-70 and
+description 70-170 characters, no Yoast `%%` variables, no escaped-unicode residue (`55u201360u00b0F`
+was live in one Plantastic Haven description), no line breaks. A page whose live `<title>` does not
+start like the title Yoast renders is `overridden` (a snippet sets it; nothing is saved).
+GearUpToFit trims long titles and adds `| GearUpToFit` itself, so its rows carry no brand. After
+the save the old values are in `backups/<domain>/<id>-seo-<run>.json`, the ledger row lets
+`ace lift` measure the change, and the page is queued for the purge.
 
 ## What has and hasn't been tested
 
@@ -626,6 +639,8 @@ The score orders the work; it is not a revenue forecast.
   - `ace refresh-boxes --apply` rebuilds or removes live product boxes (daily, unattended);
   - `ace rollback --apply` restores a post body from `backups/`;
   - `ace withdraw --apply` takes the engine's product box off a page and marks it withdrawn in the plan;
+  - `ace seo-copy --apply` saves reviewed Yoast titles and meta descriptions from `data/seo/copy.csv`
+    (weekly, unattended; `--rollback --url <page> --apply` restores the backup);
   - `ace purge --apply` purges URLs (or, with `purge_everything_ok`, the whole zone) from Cloudflare.
   The gateway Worker purges queued URLs (never a whole zone) and only on the sites in `SITE_DOMAINS`;
   its `/api/action` only starts `control.yml`, which checks the page with `ace check-url` first.

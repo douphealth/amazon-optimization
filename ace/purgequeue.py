@@ -209,8 +209,9 @@ def add(new: list[dict], path: Path = QUEUE) -> list[dict]:
     pages are queued, the oldest drop off, and that is said on stderr (they are never purged)."""
     before = load(path)
     known = {(norm_url(e["url"]), e.get("saved")) for e in before}
-    after = [e for e in combine(before, new, keep=MAX_ENTRIES) if not _expired(e)]
-    dropped = len(combine(before, new, keep=0)) - len(after)
+    live = [e for e in combine(before, new, keep=0) if not _expired(e)]   # expired saves leave silently
+    after = live[-MAX_ENTRIES:] if MAX_ENTRIES else live
+    dropped = len(live) - len(after)
     if dropped:
         print(f"purge-queue: {dropped} oldest entries dropped (more than {MAX_ENTRIES} queued); "
               "they will not be purged", file=sys.stderr)

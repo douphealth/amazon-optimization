@@ -137,7 +137,7 @@ def test_title_set_by_another_layer_is_left_alone(tmp_path):
     assert go(tmp_path, wp, live="<title>Old &amp; Yoast | | Brand</title>", apply=False)[0].status == "dry_run"
 
 
-def test_purge_queue_drops_saves_the_worker_would_skip(tmp_path):
+def test_purge_queue_drops_saves_the_worker_would_skip(tmp_path, capsys):
     from datetime import datetime, timedelta, timezone
     from ace import purgequeue
     now = datetime.now(timezone.utc)
@@ -145,4 +145,36 @@ def test_purge_queue_drops_saves_the_worker_would_skip(tmp_path):
     fresh = {"url": "https://a.com/new/", "expect": "", "saved": (now - timedelta(hours=1)).isoformat(), "run": "r2"}
     purgequeue.add([old, fresh], tmp_path / "q.json")
     assert [e["url"] for e in purgequeue.load(tmp_path / "q.json")] == ["https://a.com/new/"]
+    assert "dropped" not in capsys.readouterr().err   # an expired save is not a capped one
     assert not purgequeue._expired({"saved": "not a date"})
+
+
+def test_same_title_tells_a_trim_or_brand_from_a_rewrite():
+    y = "10 Fitness Tracker Benefits: Activity, Sleep & Heart Rate"
+    assert seocopy.same_title(y, y)
+    assert seocopy.same_title(y + " | GearUpToFit", y)                       # brand appended
+    assert seocopy.same_title("10 Fitness Tracker Benefits: Activity, Sleep | GearUpToFit", y)  # trimmed
+    assert not seocopy.same_title("10 Fitness Tracker Benefits: Activity, Heart Rate, Sleep and Motivation | G", y)
+    assert not seocopy.same_title("Fitness | GearUpToFit", y)               # too little left to judge
+    assert seocopy.same_title("40-40-20 Diet: Macro Grams | GearUpToFit", "40-40-20 Diet: Macro Grams by Calories")
+
+
+def test_low_ctr_ignores_a_one_week_impression_spike():
+    from ace.data import GscRow
+    from ace.score import spike_only
+    spike = GscRow(2, 400, 6, ((0, 20, 6), (2, 30, 6), (0, 350, 6)))   # the shortfall is all in one week
+    steady = GscRow(0, 400, 6, ((0, 100, 6), (0, 100, 6), (0, 200, 6)))  # low every week
+    assert spike_only(spike) and not spike_only(steady)
+    assert not spike_only(GscRow(0, 400, 6))                           # no weekly data: window verdict stands
+
+
+def test_bing_rows_carry_their_window_weeks(tmp_path):
+    from ace.data import load_bing
+    d = tmp_path / "a.com"; d.mkdir()
+    (d / "meta.json").write_text('{"start": "2026-11-06", "end": "2026-12-03"}')
+    (d / "pages.csv").write_text("page,clicks,impressions,position\nhttps://a.com/x/,1,300,5\n")
+    (d / "page_weekly.csv").write_text("page,week_start,clicks,impressions,position\n"
+                                       "https://a.com/x/,2026-10-30,9,9,5\nhttps://a.com/x/,2026-11-06,1,100,5\n"
+                                       "https://a.com/x/,2026-11-27,0,200,5\n")
+    rows, _ = load_bing("a.com", tmp_path)
+    assert rows["a.com/x"].weeks == ((1, 100, 5), (0, 200, 5))

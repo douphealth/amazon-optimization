@@ -109,6 +109,17 @@ def marker(title: str) -> str:
     return runs[0] if runs else ""
 
 
+def same_title(live: str, yoast: str) -> bool:
+    """Whether the page shows Yoast's title, give or take a layer that adds the brand or trims it.
+    A layer that replaces it (a snippet or Worker with its own title for the page) fails: sharing only
+    the first words is not enough, because such titles are usually rewrites of the same topic."""
+    live, yoast = live.strip().lower(), yoast.strip().lower()
+    if not live or live.startswith(yoast):
+        return True
+    core = re.split(r"\s+[|\u2013\u2014-]\s+(?=[^|\u2013\u2014-]*$)", live)[0].rstrip(" .\u2026")
+    return len(core) >= 20 and yoast.startswith(core)
+
+
 def _meta(wp: WordPress, kind: str, post_id: int) -> tuple[dict, str | None]:
     """(post meta, the <title> Yoast renders for the post now, or None when the API does not say)."""
     resp = wp._check(wp.session.get(f"{wp.base}/{kind}/{post_id}", params={"context": "edit", "_fields": "id,meta,yoast_head_json"}, timeout=40))
@@ -171,10 +182,7 @@ def run(cfg: Config, rows: list[dict], run_id: str, apply: bool = False, user_ag
             current, yoast_title = _meta(wp, post["kind"], post["id"])
             if yoast_title is not None:
                 live_title, _ = live_head(fetch(url))
-                head = _clean(yoast_title)[:25].lower()
-                # A layer that only trims Yoast's title or adds the brand keeps its start; one that
-                # replaces it (a render-time snippet with its own title for this page) does not.
-                if live_title and not live_title.lower().startswith(head):
+                if live_title and not same_title(live_title, _clean(yoast_title)):
                     results.append(Result(url, "overridden", f"live title {live_title[:70]!r} is not Yoast's "
                                           f"{_clean(yoast_title)[:70]!r}: another layer sets it", post["id"]))
                     continue

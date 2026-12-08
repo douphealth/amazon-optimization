@@ -73,6 +73,23 @@ def value_weights(cfg: Config, tag_stats: dict[str, TagStats]) -> dict[str, floa
     return weights
 
 
+def spike_only(engine: GscRow) -> bool:
+    """True when a low-CTR verdict rests on one week: drop the week with the most impressions and the
+    rest no longer shows the shortfall (or has too few impressions to say). Search engines sometimes
+    show a site far more for a week (Bing, week of 2026-11-27: 3-12x) without the clicks following;
+    that is not a weak title. Without weekly numbers the window's verdict stands."""
+    weeks = [w for w in engine.weeks if w[1] > 0]
+    if len(weeks) < 2:
+        return False
+    rest = list(weeks)
+    rest.remove(max(weeks, key=lambda w: w[1]))
+    clicks, imps = sum(w[0] for w in rest), sum(w[1] for w in rest)
+    if imps < 50:
+        return True
+    pos = sum(w[2] * w[1] for w in rest) / imps
+    return not (0 < pos <= 12 and clicks < 0.5 * imps * expected_ctr(pos))
+
+
 def expected_ctr(position: float) -> float:
     if position <= 0:
         return 0.0
@@ -243,7 +260,8 @@ def build_rows(
                 exp = expected_ctr(engine.position)
                 row.reachable_clicks += max(engine.clicks, engine.impressions * exp)
                 row.missed_serp_clicks += max(0.0, engine.impressions * exp - engine.clicks)
-                if 0 < engine.position <= 12 and engine.impressions >= 100 and engine.clicks < 0.5 * engine.impressions * exp:
+                if (0 < engine.position <= 12 and engine.impressions >= 100
+                        and engine.clicks < 0.5 * engine.impressions * exp and not spike_only(engine)):
                     row.issues.append(code)
             if page.status == 200:
                 row.issues += index_issues(row)

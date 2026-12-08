@@ -22,6 +22,7 @@ class GscRow:
     clicks: float = 0
     impressions: float = 0
     position: float = 0
+    weeks: tuple = ()   # ((clicks, impressions, position), ...) per week inside the window, when pulled
 
 
 def _num(value: str) -> float:
@@ -64,6 +65,7 @@ def load_gsc(domain: str, root: str | Path = "data/gsc") -> tuple[dict[str, GscR
         if len(row) <= max(c_page, c_clicks, c_impr, c_pos) or "#" in row[c_page]:
             continue
         _add(out, norm_url(row[c_page]), _num(row[c_clicks]), _num(row[c_impr]), _num(row[c_pos]))
+    attach_weeks(out, folder, meta)
     return out, meta
 
 
@@ -79,6 +81,23 @@ def _add(out: dict[str, GscRow], key: str, clicks: float, impressions: float, po
     out[key] = GscRow(old.clicks + clicks, weight, round(pos, 2))
 
 
+def attach_weeks(out: dict[str, GscRow], folder: Path, meta: dict) -> None:
+    """Give each row its weekly numbers from page_weekly.csv, limited to the weeks that start inside the
+    aggregate's window (meta start..end), so a score can tell a steady shortfall from a one-week spike."""
+    path, start, end = folder / "page_weekly.csv", meta.get("start") or "", meta.get("end") or ""
+    if not (path.exists() and start and end and out):
+        return
+    weeks: dict[str, list] = {}
+    for row in csv.DictReader(io.StringIO(path.read_text(encoding="utf-8-sig"))):
+        page = (row.get("page") or "").strip()
+        if page and "#" not in page and start <= (row.get("week_start") or "") <= end:
+            weeks.setdefault(norm_url(page), []).append(
+                (_num(row.get("clicks", "")), _num(row.get("impressions", "")), _num(row.get("position", ""))))
+    for key, rows in weeks.items():
+        if key in out:
+            out[key].weeks = tuple(rows)
+
+
 def load_bing(domain: str, root: str | Path = "data/bing") -> tuple[dict[str, GscRow], dict]:
     """({normalised url: GscRow}, meta) from data/bing/<domain>/ (written by `ace pull`)."""
     folder = Path(root) / domain
@@ -91,6 +110,7 @@ def load_bing(domain: str, root: str | Path = "data/bing") -> tuple[dict[str, Gs
         page = (row.get("page") or "").strip()
         if page and "#" not in page:
             _add(out, norm_url(page), _num(row.get("clicks", "")), _num(row.get("impressions", "")), _num(row.get("position", "")))
+    attach_weeks(out, folder, meta)
     return out, meta
 
 

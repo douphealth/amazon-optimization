@@ -235,11 +235,12 @@ jobs:
           S_PLAN: "${{ steps.plan.outcome }}:${{ steps.plan.outputs.skip }}"
           # A step skipped on purpose says why; one skipped with no reason was not reached (a step failed).
           S_FIX: "${{ steps.fix.outcome }}:${{ steps.fix.outputs.skip || (github.event_name == 'workflow_dispatch' && !inputs.apply_fixes && 'not requested (apply_fixes was off for this manual run)' || '') }}"
+          S_SEO: "${{ steps.seo.outcome }}:${{ steps.seo.outputs.skip || (github.event_name == 'workflow_dispatch' && !inputs.apply_fixes && 'not requested (apply_fixes was off for this manual run)' || '') }}"
           S_SUBMIT: "${{ steps.submit.outcome }}:${{ steps.submit.outputs.skip || (github.event_name == 'workflow_dispatch' && !inputs.submit && 'not requested (submit was off for this manual run)' || '') }}"
         run: >-
           python -m ace health --record data/last-run.json --event "${{ inputs.catch_up && 'catch_up' || github.event_name }}"
           --step "audit=$S_AUDIT" --step "shortlinks=$S_SHORTLINKS" --step "affiliates=$S_AFFILIATES" --step "pull=$S_PULL" --step "rank=$S_RANK"
-          --step "plan=$S_PLAN" --step "fix=$S_FIX" --step "submit=$S_SUBMIT"
+          --step "plan=$S_PLAN" --step "fix=$S_FIX" --step "seo=$S_SEO" --step "submit=$S_SUBMIT"
 
       # One GitHub issue per open condition (label ace-alert), updated when it changes and closed
       # when it clears. Runs after the WordPress steps and never fails the run.

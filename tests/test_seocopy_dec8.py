@@ -178,3 +178,35 @@ def test_bing_rows_carry_their_window_weeks(tmp_path):
                                        "https://a.com/x/,2026-11-27,0,200,5\n")
     rows, _ = load_bing("a.com", tmp_path)
     assert rows["a.com/x"].weeks == ((1, 100, 5), (0, 200, 5))
+
+
+def test_no_link_gap_depends_on_intent():
+    from ace import page as pagemod, score
+    from ace.config import Config, Site
+    site = Site(domain="a.com", name="A")
+    cfg = Config("papalex", "www.amazon.com", [site])
+    body = '<html><head><title>{t}</title></head><body><div class="entry-content"><p>' + "word " * 400 + "</p></div></body></html>"
+    gaps = {}
+    for url, title in (("https://a.com/", "Home"), ("https://a.com/best-trimmers/", "Best Trimmers"),
+                       ("https://a.com/how-to-prune/", "How to Prune")):
+        page = pagemod.parse(url, body.format(t=title), [])
+        page.status = 200
+        gaps[url.split("/")[3] or "home"] = score.page_issues(page, site, cfg)[1]
+    assert gaps == {"home": 0.0, "best-trimmers": score.GAP_NO_LINKS, "how-to-prune": score.GAP_LATE}
+
+
+def test_fixer_spends_caps_on_compliance_then_value():
+    from types import SimpleNamespace as NS
+    from ace import fixer
+    act = lambda fixes, score, visits: NS(fixes=fixes, row=NS(score=score, visits=visits))
+    a, b, c, d = act(["box"], 0, 0), act(["box"], 9, 3), act(["rel"], 0, 0), act(["tags"], 0, 40)
+    assert sorted([a, b, c, d], key=fixer.priority) == [c, b, d, a]
+
+
+def test_a_real_run_without_the_login_skips_the_site(monkeypatch):
+    from ace.config import Config, Site
+    monkeypatch.setattr(seocopy, "auth_for", lambda d: None)
+    cfg = Config("papalex", "www.amazon.com", [Site(domain="a.com", name="A", wordpress=True)])
+    row = {"url": "https://a.com/x/", "new_title": "A Perfectly Fine Title For The Page", "new_meta_description": "", "reviewed_by": "t"}
+    out = seocopy.run(cfg, [row], "r", fetch=lambda u: "", yoast=lambda d: True)
+    assert [(r.status, r.detail) for r in out] == [("skipped", "no WP_AUTH for a.com")]

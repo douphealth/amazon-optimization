@@ -145,6 +145,7 @@ def run(cfg: Config, rows: list[dict], run_id: str, apply: bool = False, user_ag
     from . import ledger, purgequeue
     ua = user_agent or (cfg.sites[0].user_agent if cfg.sites else "Mozilla/5.0")
     fetch = fetch or (lambda u: requests.get(u, headers={"User-Agent": ua}, timeout=60).text)
+    injected = wp_factory is not None   # tests bring their own WordPress; a real run needs the login
     wp_factory = wp_factory or (lambda d: WordPress(d, ua))
     cache: dict[str, bool] = {}
     yoast = yoast or (lambda d: cache.setdefault(d, uses_yoast(d, ua)))
@@ -163,7 +164,7 @@ def run(cfg: Config, rows: list[dict], run_id: str, apply: bool = False, user_ag
         if bad:
             results.append(Result(url, "skipped", "; ".join(bad)))
             continue
-        if auth_for(domain) is None and wp_factory is None:
+        if auth_for(domain) is None and not injected:
             results.append(Result(url, "skipped", f"no WP_AUTH for {domain}"))
             continue
         if not yoast(domain):

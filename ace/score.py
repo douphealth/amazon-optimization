@@ -18,7 +18,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from urllib.parse import urlsplit
 
-from . import affiliates, dupes, onelink, shortlinks
+from . import affiliates, dupes, onelink, planner, shortlinks
 from .config import Config, Site, norm_url
 from .data import GscRow, TagStats
 from .page import Page
@@ -143,7 +143,9 @@ def page_issues(page: Page, site: Site, cfg: Config) -> tuple[list[str], float]:
     depth = page.first_link_depth
     if not links:
         issues.append("no_amazon_links")
-        gap = GAP_NO_LINKS
+        # A missing link only costs money where readers come to buy: none on a home, legal, archive,
+        # hub or calculator page; less on an article whose title and URL do not say it compares products.
+        gap = 0.0 if planner.low_intent(page.url) else GAP_NO_LINKS if page.commercial else GAP_LATE
     elif depth is not None and depth >= VERY_LATE:
         issues.append("first_link_very_late")
         gap = GAP_VERY_LATE

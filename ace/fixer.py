@@ -84,6 +84,14 @@ class Action:
     kept: set = field(default_factory=set)        # retired programs whose removal the owner rolled back here
 
 
+COMPLIANCE = {"rel", "disclosure", "blocked", "affiliate_rel", "affiliate_retired"}
+
+
+def priority(action) -> tuple:
+    """Sort key: compliance fixes first, then by score, then by visitors."""
+    return (not set(action.fixes) & COMPLIANCE, -(action.row.score or 0), -(action.row.visits or 0))
+
+
 def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=None, programs=None,
          only=None, inventory=None) -> list[Action]:
     """Decide which fixes each audited page needs. Reads only the audit (and the product plan),
@@ -142,6 +150,10 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
         wanted = [f for f in wanted if (f in cfg.auto_fix or RIDES_WITH.get(f) in cfg.auto_fix) and (only is None or f in only)]
         if wanted:
             actions.append(Action(row=row, fixes=wanted, programs=programs))
+    # Per-site caps and the time budget take actions in this order: compliance first (missing rel,
+    # disclosure, blocked or retired links), then the pages worth most, so a cap never spends a run on
+    # pages nobody visits while a visited page waits for next week. Ties keep the audit order.
+    actions.sort(key=priority)
     return actions
 
 

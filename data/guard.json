@@ -1,6 +1,6 @@
 {
- "generated": "2026-12-09T13:25:51+00:00",
- "lift_generated": "2026-12-09T13:25:50+00:00",
+ "generated": "2026-12-09T20:01:10+00:00",
+ "lift_generated": "2026-12-09T20:01:09+00:00",
  "window_days": 28,
  "hard_rule_limit": 2,
  "expansion_cap": 10,
@@ -18,6 +18,10 @@
      "allowed": false,
      "reason": "no measured edits yet"
     }
+   },
+   "evidence": {
+    "gsc": "fresh",
+    "ga4": "measured"
    }
   },
   "plantastichaven.com": {
@@ -33,6 +37,10 @@
      "allowed": false,
      "reason": "no measured edits yet"
     }
+   },
+   "evidence": {
+    "gsc": "fresh",
+    "ga4": "unmeasured"
    }
   },
   "micegoneguide.com": {
@@ -48,6 +56,10 @@
      "allowed": false,
      "reason": "no measured edits yet"
     }
+   },
+   "evidence": {
+    "gsc": "fresh",
+    "ga4": "unmeasured"
    }
   },
   "gearuptogrow.com": {
@@ -63,6 +75,10 @@
      "allowed": false,
      "reason": "no measured edits yet"
     }
+   },
+   "evidence": {
+    "gsc": "fresh",
+    "ga4": "unmeasured"
    }
   },
   "affiliatemarketingforsuccess.com": {
@@ -78,6 +94,10 @@
      "allowed": false,
      "reason": "pending"
     }
+   },
+   "evidence": {
+    "gsc": "fresh",
+    "ga4": "unmeasured"
    }
   },
   "frenchyfab.com": {
@@ -93,6 +113,10 @@
      "allowed": false,
      "reason": "no measured edits yet"
     }
+   },
+   "evidence": {
+    "gsc": "fresh",
+    "ga4": "measured"
    }
   },
   "mysticaldigits.com": {
@@ -108,6 +132,10 @@
      "allowed": false,
      "reason": "no measured edits yet"
     }
+   },
+   "evidence": {
+    "gsc": "fresh",
+    "ga4": "unmeasured"
    }
   },
   "efficientgptprompts.com": {
@@ -123,6 +151,10 @@
      "allowed": false,
      "reason": "no measured edits yet"
     }
+   },
+   "evidence": {
+    "gsc": "fresh",
+    "ga4": "unmeasured"
    }
   }
  }

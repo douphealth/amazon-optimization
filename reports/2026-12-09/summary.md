@@ -4,7 +4,7 @@
 
 | Site | Pages crawled | Loaded OK | Pages with Amazon links | Amazon links | Typical first-link depth | Pages Google showed | Google clicks | Bing clicks (pages) | In Google's index |
 |---|---|---|---|---|---|---|---|---|---|
-| GearUpToFit | 532 | 531 | 373 | 2742 | 4% | 1 | 1 | 386 | 1 of 511 inspected |
+| GearUpToFit | 533 | 532 | 372 | 2724 | 4% | 1 | 1 | 386 | 1 of 512 inspected |
 | Plantastic Haven | 164 | 164 | 138 | 1342 | 3% | 141 | 87 | 9 | 153 of 163 inspected |
 | Mice Gone Guide | 46 | 46 | 34 | 249 | 2% | 30 | 1 | 190 | 27 of 46 inspected |
 | GearUpToGrow | 80 | 79 | 36 | 230 | 4% | 38 | 4 | 1 | 38 of 79 inspected |
@@ -12,27 +12,27 @@
 | FrenchyFab | 150 | 150 | 88 | 520 | 2% | 29 | 0 | 82 | 29 of 150 inspected |
 | Mystical Digits | 384 | 384 | 321 | 765 | 3% | 48 | 1 | 4 | 45 of 384 inspected |
 | Outdoor Misting | 21 | 21 | 1 | 1 | 98% | 9 | 15 | 1 | 8 of 21 inspected |
-| Efficient GPT Prompts | 492 | 492 | 45 | 161 | 6% | 53 | 11 | 38 | 128 of 491 inspected |
+| Efficient GPT Prompts | 492 | 492 | 45 | 161 | 6% | 53 | 11 | 38 | 128 of 492 inspected |
 
 ### GearUpToFit (gearuptofit.com)
-- Tracking IDs in use: `papalex-gutf-20` (2675 links), `papalex-20` (74 links)
-- 481 pages: an Amazon script setting is still a template placeholder, or a widget has no tracking ID
-- 481 pages: loads a legacy Amazon widget (Native Shopping Ads / link enhancement): not OneLink
+- Tracking IDs in use: `papalex-gutf-20` (2663 links), `papalex-20` (74 links)
+- 482 pages: an Amazon script setting is still a template placeholder, or a widget has no tracking ID
+- 482 pages: loads a legacy Amazon widget (Native Shopping Ads / link enhancement): not OneLink
 - 177 pages: has search demand (visits, Amazon clicks or 20+ Bing impressions) but is not in Google's index
-- 158 pages: no Amazon link in the article
+- 160 pages: no Amazon link in the article
 - 38 pages: uses a tracking ID that is not this site's (clicks cannot be attributed to it)
 - 14 pages: Bing shows it but few people click (title/description)
-- 7 pages: first Amazon link is 30-50% down
-- 5 pages: amzn.to short link (tag cannot be checked)
-- 5 pages: amzn.to short link whose tracking ID is not this site's
+- 6 pages: first Amazon link is in the bottom half
+- 6 pages: first Amazon link is 30-50% down
 - 5 pages: no meta description
-- 2 pages: first Amazon link is in the bottom half
+- 4 pages: amzn.to short link (tag cannot be checked)
+- 4 pages: amzn.to short link whose tracking ID is not this site's
 - 2 pages: only Amazon search links, no product links
 - 1 pages: produces Amazon clicks but is set to noindex, so search engines will drop it
 - 1 crawled URLs (from the sitemaps or Analytics landing pages) returned 404
-- Amazon script half set up. 481 pages load an Amazon script with amzn_assoc_linkid is an unfilled placeholder. An Amazon script on the site is half set up (a template placeholder or no tracking ID). Remove it from the render-time snippet, or fill it in from Associates Central; this engine never edits it.
-- Legacy Amazon widget loads. 481 pages load a legacy Amazon widget (getscript_loader, link_enhancement_widget). A legacy Amazon widget (Native Shopping Ads or link enhancement) loads. Amazon has published a deprecation notice for Native Shopping Ads; remove the widget from the render-time snippet. It is not OneLink.
-- OneLink not confirmed. Nothing says OneLink is set up: sites.yaml has no `onelink:` entry and no page loads Amazon's ad-instance script. OneLink needs no change on the site, so the pages cannot show it either way. Set it up (or confirm it) in Associates Central > Tools > OneLink, then record it under `onelink:` in sites.yaml (global_earning or regional_tags, and verified). 481 pages load the Native Shopping Ads widget, which is not OneLink.
+- Amazon script half set up. 482 pages load an Amazon script with amzn_assoc_linkid is an unfilled placeholder. An Amazon script on the site is half set up (a template placeholder or no tracking ID). Remove it from the render-time snippet, or fill it in from Associates Central; this engine never edits it.
+- Legacy Amazon widget loads. 482 pages load a legacy Amazon widget (getscript_loader, link_enhancement_widget). A legacy Amazon widget (Native Shopping Ads or link enhancement) loads. Amazon has published a deprecation notice for Native Shopping Ads; remove the widget from the render-time snippet. It is not OneLink.
+- OneLink not confirmed. Nothing says OneLink is set up: sites.yaml has no `onelink:` entry and no page loads Amazon's ad-instance script. OneLink needs no change on the site, so the pages cannot show it either way. Set it up (or confirm it) in Associates Central > Tools > OneLink, then record it under `onelink:` in sites.yaml (global_earning or regional_tags, and verified). 482 pages load the Native Shopping Ads widget, which is not OneLink.
 
 ### Plantastic Haven (plantastichaven.com)
 - Tracking IDs in use: `papalex-ph-20` (1336 links), `papalex-20` (6 links)
@@ -62,7 +62,7 @@
 ### Affiliate Marketing for Success (affiliatemarketingforsuccess.com)
 - Tracking IDs in use: `papalex-amfs-20` (5 links)
 - 91 pages: no Amazon link in the article
-- 12 pages: claims first-hand testing ("we tested", "our testers"): keep it only where the testing happened
+- 13 pages: claims first-hand testing ("we tested", "our testers"): keep it only where the testing happened
 - 6 pages: has search demand (visits, Amazon clicks or 20+ Bing impressions) but is not in Google's index
 - 4 pages: names one of the owner's affiliate programs without linking it
 - 2 pages: no meta description
@@ -115,7 +115,8 @@
 
 | Site | Check | Before | Now | Change |
 |---|---|---|---|---|
-| gearuptofit.com | no Amazon link in the article | 175 | 158 | -17 |
+| gearuptofit.com | no Amazon link in the article | 175 | 160 | -15 |
+| gearuptofit.com | first Amazon link is in the bottom half | 2 | 6 | +4 |
 | gearuptofit.com | uses a tracking ID that is not this site's (clicks cannot be attributed to it) | 39 | 38 | -1 |
 | gearuptofit.com | shares half or more of its text with another page on the site | 37 | 38 | +1 |
 | plantastichaven.com | no Amazon link in the article | 25 | 26 | +1 |
@@ -125,7 +126,7 @@
 | gearuptogrow.com | under 300 words of article text | 5 | 3 | -2 |
 | affiliatemarketingforsuccess.com | no Amazon link in the article | 117 | 91 | -26 |
 | affiliatemarketingforsuccess.com | shares half or more of its text with another page on the site | 9 | 6 | -3 |
-| affiliatemarketingforsuccess.com | claims first-hand testing ("we tested", "our testers"): keep it only where the testing happened | 19 | 12 | -7 |
+| affiliatemarketingforsuccess.com | claims first-hand testing ("we tested", "our testers"): keep it only where the testing happened | 19 | 13 | -6 |
 | frenchyfab.com | no Amazon link in the article | 70 | 62 | -8 |
 | mysticaldigits.com | no Amazon link in the article | 72 | 63 | -9 |
 | mysticaldigits.com | first Amazon link is in the bottom half | 1 | 0 | -1 |
@@ -135,6 +136,8 @@
 
 **Pages that had Amazon links before and have none now:**
 
+- https://gearuptofit.com/review/puma-deviate-elite-4/
+- https://gearuptofit.com/health/supplements/ranking-the-best-supplements-to-improve-kidney-function/
 - https://frenchyfab.com/french-bulldog-genetic-testing-complete-guide/
 - https://mysticaldigits.com/numerology-911-what-does-it-mean-and-how-to-interpret-it/
 
@@ -168,12 +171,12 @@
 | https://gearuptofit.com/running/best-running-sunglasses/ | 1 | yes | yes | 20 | 2% | an Amazon script setting is still a template placeholder, or a widget has no tracking ID; loads a legacy Amazon widget (Native Shopping Ads / link enhancement): not OneLink; has search demand (visits, Amazon clicks or 20+ Bing impressions) but is not in Google's index |
 | https://gearuptofit.com/review/best-running-shoes-for-heavy-runners/ | 1 | yes | yes | 24 | 4% | an Amazon script setting is still a template placeholder, or a widget has no tracking ID; loads a legacy Amazon widget (Native Shopping Ads / link enhancement): not OneLink; has search demand (visits, Amazon clicks or 20+ Bing impressions) but is not in Google's index |
 | https://gearuptofit.com/review/garmin-forerunner-165/ | 1 | yes | yes | 6 | 2% | an Amazon script setting is still a template placeholder, or a widget has no tracking ID; loads a legacy Amazon widget (Native Shopping Ads / link enhancement): not OneLink; Bing shows it but few people click (title/description); has search demand (visits, Amazon clicks or 20+ Bing impressions) but is not in Google's index |
-| https://gearuptofit.com/review/apple-watch-series-12/ | 1 | yes | yes | 5 | 1% | an Amazon script setting is still a template placeholder, or a widget has no tracking ID; loads a legacy Amazon widget (Native Shopping Ads / link enhancement): not OneLink; has search demand (visits, Amazon clicks or 20+ Bing impressions) but is not in Google's index |
 | https://gearuptofit.com/review/adidas-evo-sl/ | 1 | yes | yes | 4 | 2% | an Amazon script setting is still a template placeholder, or a widget has no tracking ID; loads a legacy Amazon widget (Native Shopping Ads / link enhancement): not OneLink; has search demand (visits, Amazon clicks or 20+ Bing impressions) but is not in Google's index |
 | https://gearuptofit.com/review/adidas-adios-9/ | 1 | yes | yes | 4 | 2% | an Amazon script setting is still a template placeholder, or a widget has no tracking ID; loads a legacy Amazon widget (Native Shopping Ads / link enhancement): not OneLink; has search demand (visits, Amazon clicks or 20+ Bing impressions) but is not in Google's index |
 | https://gearuptofit.com/review/most-comfortable-shoes/ | 1 | yes | yes | 18 | 2% | an Amazon script setting is still a template placeholder, or a widget has no tracking ID; loads a legacy Amazon widget (Native Shopping Ads / link enhancement): not OneLink; has search demand (visits, Amazon clicks or 20+ Bing impressions) but is not in Google's index |
 | https://gearuptofit.com/review/adidas-takumi-sen-11/ | 1 | yes | yes | 3 | 5% | an Amazon script setting is still a template placeholder, or a widget has no tracking ID; loads a legacy Amazon widget (Native Shopping Ads / link enhancement): not OneLink; has search demand (visits, Amazon clicks or 20+ Bing impressions) but is not in Google's index |
 | https://gearuptofit.com/review/nordictrack-treadmill-the-ultimate-buying-guide/ | 1 | yes | yes | 8 | 3% | an Amazon script setting is still a template placeholder, or a widget has no tracking ID; loads a legacy Amazon widget (Native Shopping Ads / link enhancement): not OneLink; has search demand (visits, Amazon clicks or 20+ Bing impressions) but is not in Google's index |
+| https://gearuptofit.com/review/apple-watch-series-12/ | 1 | yes | yes | 5 | 1% | an Amazon script setting is still a template placeholder, or a widget has no tracking ID; loads a legacy Amazon widget (Native Shopping Ads / link enhancement): not OneLink; has search demand (visits, Amazon clicks or 20+ Bing impressions) but is not in Google's index |
 | https://gearuptofit.com/review/best-gps-running-watches-for-marathon-beginners/ | 1 | no | no | 12 | 2% | noindex; an Amazon script setting is still a template placeholder, or a widget has no tracking ID; loads a legacy Amazon widget (Native Shopping Ads / link enhancement): not OneLink; produces Amazon clicks but is set to noindex, so search engines will drop it |
 | https://gearuptofit.com/watch-match/compare/garmin-forerunner-165-vs-garmin-forerunner-70/ | 1 | no | no | 2 | 4% | noindex; uses a tracking ID that is not this site's (clicks cannot be attributed to it) |
 | https://gearuptofit.com/watch-match/compare/garmin-forerunner-970-vs-garmin-instinct-3/ | 1 | no | no | 2 | 4% | noindex; uses a tracking ID that is not this site's (clicks cannot be attributed to it) |
@@ -201,17 +204,17 @@
 | 16 | https://micegoneguide.com/how-small-a-hole-can-a-mouse-fit-through/ | 39 | 70 | 35.4 | 2% | Bing shows it but few people click (title/description) | 7.35 |
 | 17 | https://plantastichaven.com/how-cold-can-philodendron-tolerate/ | 15 | 804 | 4.0 | 2% | Google shows it but few people click (title/description) | 6.43 |
 | 18 | https://micegoneguide.com/the-hidden-health-risks-of-a-mouse-infestation/ | 30 | 36 | 69.1 | 6% | Bing shows it but few people click (title/description) | 6.43 |
-| 19 | https://plantastichaven.com/plants-that-look-like-spider-plants/ | 37 | 1256 | 6.8 | 11% | links are placed well | 5.67 |
-| 20 | https://frenchyfab.com/common-french-bulldog-breathing-issues/ | 2 | 6 | 27.8 | none | no Amazon link in the article | 5.65 |
-| 21 | https://gearuptofit.com/review/nike-acg-pegasus-trail/ | 56 |  |  | 6% | an Amazon script setting is still a template placeholder, or a widget has no tracking ID; loads a legacy Amazon widget (Native Shopping Ads / link enhancement): not OneLink; has search demand (visits, Amazon clicks or 20+ Bing impressions) but is not in Google's index | 5.6 |
-| 22 | https://www.outdoormisting.com/outdoor-cooling-solutions-humid-climates/ | 11 | 385 | 14.3 | none | no Amazon link in the article | 4.8 |
-| 23 | https://www.outdoormisting.com/popular-outdoor-cooling-brands/ | 1 | 1295 | 19.1 | none | no Amazon link in the article | 4.45 |
-| 24 | https://micegoneguide.com/can-mice-climb-walls/ | 14 |  |  | 15% | Bing shows it but few people click (title/description) | 4.39 |
-| 25 | https://micegoneguide.com/rodent-infestation-cleanup-protocols/ | 14 |  |  | 6% | has search demand (visits, Amazon clicks or 20+ Bing impressions) but is not in Google's index | 4.35 |
-| 26 | https://gearuptofit.com/review/nike-pegasus-turbo-review/ | 42 |  |  | 4% | an Amazon script setting is still a template placeholder, or a widget has no tracking ID; loads a legacy Amazon widget (Native Shopping Ads / link enhancement): not OneLink; has search demand (visits, Amazon clicks or 20+ Bing impressions) but is not in Google's index | 4.2 |
-| 27 | https://micegoneguide.com/foods-that-attract-mice/ | 18 | 177 | 24.1 | 2% | Bing shows it but few people click (title/description) | 4.2 |
-| 28 | https://efficientgptprompts.com/family-drama-ya-writing-prompts/ | 2 | 416 | 9.7 | none | no Amazon link in the article | 4.19 |
-| 29 | https://gearuptofit.com/running/running-vs-walking-calories/ | 4 |  |  | none | no Amazon link in the article; an Amazon script setting is still a template placeholder, or a widget has no tracking ID; loads a legacy Amazon widget (Native Shopping Ads / link enhancement): not OneLink; has search demand (visits, Amazon clicks or 20+ Bing impressions) but is not in Google's index | 4.0 |
+| 19 | https://gearuptofit.com/fitness/swimming-workouts-for-runners/ | 9 |  |  | 58% | first Amazon link is in the bottom half; an Amazon script setting is still a template placeholder, or a widget has no tracking ID; loads a legacy Amazon widget (Native Shopping Ads / link enhancement): not OneLink; has search demand (visits, Amazon clicks or 20+ Bing impressions) but is not in Google's index | 6.3 |
+| 20 | https://plantastichaven.com/plants-that-look-like-spider-plants/ | 37 | 1256 | 6.8 | 11% | links are placed well | 5.67 |
+| 21 | https://frenchyfab.com/common-french-bulldog-breathing-issues/ | 2 | 6 | 27.8 | none | no Amazon link in the article | 5.65 |
+| 22 | https://gearuptofit.com/review/nike-acg-pegasus-trail/ | 56 |  |  | 6% | an Amazon script setting is still a template placeholder, or a widget has no tracking ID; loads a legacy Amazon widget (Native Shopping Ads / link enhancement): not OneLink; has search demand (visits, Amazon clicks or 20+ Bing impressions) but is not in Google's index | 5.6 |
+| 23 | https://www.outdoormisting.com/outdoor-cooling-solutions-humid-climates/ | 11 | 385 | 14.3 | none | no Amazon link in the article | 4.8 |
+| 24 | https://www.outdoormisting.com/popular-outdoor-cooling-brands/ | 1 | 1295 | 19.1 | none | no Amazon link in the article | 4.45 |
+| 25 | https://micegoneguide.com/can-mice-climb-walls/ | 14 |  |  | 15% | Bing shows it but few people click (title/description) | 4.39 |
+| 26 | https://micegoneguide.com/rodent-infestation-cleanup-protocols/ | 14 |  |  | 6% | has search demand (visits, Amazon clicks or 20+ Bing impressions) but is not in Google's index | 4.35 |
+| 27 | https://gearuptofit.com/review/nike-pegasus-turbo-review/ | 42 |  |  | 4% | an Amazon script setting is still a template placeholder, or a widget has no tracking ID; loads a legacy Amazon widget (Native Shopping Ads / link enhancement): not OneLink; has search demand (visits, Amazon clicks or 20+ Bing impressions) but is not in Google's index | 4.2 |
+| 28 | https://micegoneguide.com/foods-that-attract-mice/ | 18 | 177 | 24.1 | 2% | Bing shows it but few people click (title/description) | 4.2 |
+| 29 | https://efficientgptprompts.com/family-drama-ya-writing-prompts/ | 2 | 416 | 9.7 | none | no Amazon link in the article | 4.19 |
 | 30 | https://gearuptofit.com/review/best-running-shoes-for-supination-high-arches/ | 40 |  |  | 2% | an Amazon script setting is still a template placeholder, or a widget has no tracking ID; loads a legacy Amazon widget (Native Shopping Ads / link enhancement): not OneLink; has search demand (visits, Amazon clicks or 20+ Bing impressions) but is not in Google's index | 4.0 |
 
 ## Title and description rewrites: shown on page 1 but rarely clicked
@@ -229,7 +232,7 @@
 
 | Site | URL is unknown to Google | Crawled - currently not indexed | Submitted and indexed | Discovered - currently not indexed | Excluded by ‘noindex’ tag | Not found (404) |
 |---|---|---|---|---|---|---|
-| GearUpToFit | 409 | 101 | 1 |  |  |  |
+| GearUpToFit | 409 | 102 | 1 |  |  |  |
 | Plantastic Haven |  | 10 | 153 |  |  |  |
 | Mice Gone Guide | 1 | 15 | 27 | 3 |  |  |
 | GearUpToGrow | 7 | 13 | 38 | 20 | 1 |  |
@@ -237,7 +240,7 @@
 | FrenchyFab | 26 | 27 | 29 | 68 |  |  |
 | Mystical Digits | 40 | 206 | 45 | 92 | 1 |  |
 | Outdoor Misting | 7 | 3 | 8 | 3 |  |  |
-| Efficient GPT Prompts | 22 | 145 | 128 | 67 | 124 | 5 |
+| Efficient GPT Prompts | 22 | 145 | 128 | 68 | 124 | 5 |
 
 ## Indexation signals
 
@@ -245,7 +248,7 @@ Google tends to stop indexing sites where many pages are thin or near-copies of 
 
 | Site | Sitemap | Pages | Thin | Near-duplicates | Largest duplicate group | Duplicate titles | Redirect / noindex / other canonical | Pages Google showed |
 |---|---|---|---|---|---|---|---|---|
-| GearUpToFit | `sitemap-posts.xml` | 438 | 2 | 8 | 4 | 0 | 0 | 0 |
+| GearUpToFit | `sitemap-posts.xml` | 439 | 2 | 8 | 4 | 0 | 0 | 0 |
 | GearUpToFit | `sitemap-pages.xml` | 26 | 8 | 0 |  | 0 | 0 | 0 |
 | GearUpToFit | `sitemap-lovable.xml` | 3 | 0 | 0 |  | 1 | 0 | 1 |
 | GearUpToFit | `(not in a sitemap; seen in analytics)` | 64 | 0 | 30 | 28 | 2 | 63 | 0 |

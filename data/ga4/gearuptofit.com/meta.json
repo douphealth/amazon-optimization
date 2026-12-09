@@ -18,6 +18,7 @@
  "engaged_sessions": 1692,
  "amazon_clicks": 85,
  "affiliate_click_events": 7,
+ "click_events": 87,
  "notes": [],
  "note": "Google Analytics Data API. Totals are GA4's own; rows are estimates and may not add up to them. Sessions by landing page are organic search only.",
  "page_weekly": {

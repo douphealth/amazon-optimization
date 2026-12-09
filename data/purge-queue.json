@@ -1,36 +1,6 @@
 {
  "entries": [
   {
-   "url": "https://efficientgptprompts.com/persuasive-writing-topics-for-teenagers/",
-   "expect": "data-asins=\"020530902X\"",
-   "saved": "2026-12-06T04:53:11Z",
-   "run": "refresh-2026-12-06-47610124480"
-  },
-  {
-   "url": "https://gearuptofit.com/nutrition/ranking-the-best-nuts-for-keto/",
-   "expect": "data-asins=\"B00GCZBZBA,B00XABKAWY,B083SDV93R\"",
-   "saved": "2026-12-06T04:53:11Z",
-   "run": "refresh-2026-12-06-47610124480"
-  },
-  {
-   "url": "https://gearuptofit.com/review/amazfit-gts-4-mini-review/",
-   "expect": "!data-ace-box",
-   "saved": "2026-12-06T04:53:11Z",
-   "run": "refresh-2026-12-06-47610124480"
-  },
-  {
-   "url": "https://gearuptofit.com/review/best-smartwatches-for-seniors/",
-   "expect": "data-asins=\"B0HJ9ZNRKT,B0HNW47KCX\"",
-   "saved": "2026-12-06T04:53:11Z",
-   "run": "refresh-2026-12-06-47610124480"
-  },
-  {
-   "url": "https://gearuptofit.com/review/oneplus-watch-3/",
-   "expect": "!data-ace-box",
-   "saved": "2026-12-06T04:53:11Z",
-   "run": "refresh-2026-12-06-47610124480"
-  },
-  {
    "url": "https://frenchyfab.com/nutritious-dog-food-toppers-french-bulldogs/",
    "expect": "data-asins=\"B07SN5W52J\"",
    "saved": "2026-12-07T04:52:50Z",
@@ -105,12 +75,6 @@
   {
    "url": "https://gearuptofit.com/nutrition/best-spirulina-supplements/",
    "expect": "data-asins=\"B01DPW5FWW,B01DPW5DC4,B01DPW5JSW\"",
-   "saved": "2026-12-08T04:53:29Z",
-   "run": "refresh-2026-12-08-47989560891"
-  },
-  {
-   "url": "https://gearuptofit.com/review/best-dumbbells-for-home-workouts/",
-   "expect": "data-asins=\"B0CQ9L2J1X,B0DCXFYTH7,B00A21NRNO\"",
    "saved": "2026-12-08T04:53:29Z",
    "run": "refresh-2026-12-08-47989560891"
   },
@@ -215,6 +179,132 @@
    "expect": "Macro Grams by Calories",
    "saved": "2026-12-08T21:10:58Z",
    "run": "seo-2026-12-08"
+  },
+  {
+   "url": "https://efficientgptprompts.com/art-and-inspiration-journal-prompts/",
+   "expect": "data-asins=\"B0FS61GHFV,B0BNDN87NX\"",
+   "saved": "2026-12-09T04:53:53Z",
+   "run": "refresh-2026-12-09-48231439784"
+  },
+  {
+   "url": "https://frenchyfab.com/addressing-french-bulldog-stubbornness/",
+   "expect": "data-asins=\"B08W74QDW5,B07F6FTTM7\"",
+   "saved": "2026-12-09T04:53:53Z",
+   "run": "refresh-2026-12-09-48231439784"
+  },
+  {
+   "url": "https://frenchyfab.com/agility-training-for-active-french-bulldogs/",
+   "expect": "data-asins=\"B0DGWN87HQ,B08W74QDW5\"",
+   "saved": "2026-12-09T04:53:53Z",
+   "run": "refresh-2026-12-09-48231439784"
+  },
+  {
+   "url": "https://frenchyfab.com/french-bulldog-diet-for-seniors/",
+   "expect": "data-asins=\"B01MTCOI2A,B01AMTU1ZM\"",
+   "saved": "2026-12-09T04:53:53Z",
+   "run": "refresh-2026-12-09-48231439784"
+  },
+  {
+   "url": "https://frenchyfab.com/french-bulldog-healthy-treats-guide/",
+   "expect": "data-asins=\"B08W74QDW5\"",
+   "saved": "2026-12-09T04:53:53Z",
+   "run": "refresh-2026-12-09-48231439784"
+  },
+  {
+   "url": "https://frenchyfab.com/french-bulldog-off-leash-training/",
+   "expect": "data-asins=\"B08629589S,B08W74QDW5\"",
+   "saved": "2026-12-09T04:53:53Z",
+   "run": "refresh-2026-12-09-48231439784"
+  },
+  {
+   "url": "https://frenchyfab.com/french-bulldog-socialization-guide/",
+   "expect": "data-asins=\"B08W74QDW5,B0CQQF67P1,B01M6YASY1\"",
+   "saved": "2026-12-09T04:53:53Z",
+   "run": "refresh-2026-12-09-48231439784"
+  },
+  {
+   "url": "https://frenchyfab.com/french-bulldog-training-essentials/",
+   "expect": "data-asins=\"B08W74QDW5,B07F6FTTM7,B0CQQF67P1\"",
+   "saved": "2026-12-09T04:53:53Z",
+   "run": "refresh-2026-12-09-48231439784"
+  },
+  {
+   "url": "https://frenchyfab.com/french-bulldog-training-tips/",
+   "expect": "data-asins=\"B08W74QDW5,B07F6FTTM7\"",
+   "saved": "2026-12-09T04:53:53Z",
+   "run": "refresh-2026-12-09-48231439784"
+  },
+  {
+   "url": "https://frenchyfab.com/french-bulldog-weight-guide/",
+   "expect": "data-asins=\"B0051ZCNIQ,B0787FVCBW\"",
+   "saved": "2026-12-09T04:53:53Z",
+   "run": "refresh-2026-12-09-48231439784"
+  },
+  {
+   "url": "https://frenchyfab.com/french-bulldog-weight-management-framework/",
+   "expect": "data-asins=\"B0051ZCNIQ,B0787FVCBW,B08W74QDW5\"",
+   "saved": "2026-12-09T04:53:53Z",
+   "run": "refresh-2026-12-09-48231439784"
+  },
+  {
+   "url": "https://frenchyfab.com/high-protein-diet-french-bulldogs-muscle-fat-energy/",
+   "expect": "data-asins=\"B086TXVC7C\"",
+   "saved": "2026-12-09T04:53:53Z",
+   "run": "refresh-2026-12-09-48231439784"
+  },
+  {
+   "url": "https://frenchyfab.com/positive-reinforcement-techniques-for-training-french-bulldogs/",
+   "expect": "data-asins=\"B08W74QDW5,B07F6FTTM7,B0CQQF67P1\"",
+   "saved": "2026-12-09T04:53:53Z",
+   "run": "refresh-2026-12-09-48231439784"
+  },
+  {
+   "url": "https://frenchyfab.com/recall-training-teaching-your-french-bulldog-to-come-when-called/",
+   "expect": "data-asins=\"B08629589S,B08W74QDW5\"",
+   "saved": "2026-12-09T04:53:53Z",
+   "run": "refresh-2026-12-09-48231439784"
+  },
+  {
+   "url": "https://frenchyfab.com/senior-french-bulldog-care-guide/",
+   "expect": "data-asins=\"B01MTCOI2A,B089QXMQXK\"",
+   "saved": "2026-12-09T04:53:53Z",
+   "run": "refresh-2026-12-09-48231439784"
+  },
+  {
+   "url": "https://gearuptofit.com/health/supplements/ranking-the-best-calcium-supplement-for-women/",
+   "expect": "data-asins=\"B01MZ6YI2A,B0716RWHX4,B09ZQ74495\"",
+   "saved": "2026-12-09T04:53:53Z",
+   "run": "refresh-2026-12-09-48231439784"
+  },
+  {
+   "url": "https://gearuptofit.com/nutrition/ranking-the-best-psyllium-husk/",
+   "expect": "data-asins=\"B000052Y5Q,B0013OW2KS,B0GHPKDZ9V\"",
+   "saved": "2026-12-09T04:53:53Z",
+   "run": "refresh-2026-12-09-48231439784"
+  },
+  {
+   "url": "https://gearuptofit.com/review/asics-gel-nimbus-28/",
+   "expect": "data-asins=\"B0FV7HQJ6K,B0DJVD9J6M\"",
+   "saved": "2026-12-09T04:53:53Z",
+   "run": "refresh-2026-12-09-48231439784"
+  },
+  {
+   "url": "https://gearuptofit.com/review/best-dumbbells-for-home-workouts/",
+   "expect": "data-asins=\"B0CQ9L2J1X,B00A21NRNO,B0G6Z84TQM\"",
+   "saved": "2026-12-09T04:53:53Z",
+   "run": "refresh-2026-12-09-48231439784"
+  },
+  {
+   "url": "https://gearuptofit.com/review/hoka-bondi-9/",
+   "expect": "data-asins=\"B0DN48ZL1X\"",
+   "saved": "2026-12-09T04:53:53Z",
+   "run": "refresh-2026-12-09-48231439784"
+  },
+  {
+   "url": "https://gearuptofit.com/review/puma-magmax-2/",
+   "expect": "data-asins=\"B0GD2LHJ1K\"",
+   "saved": "2026-12-09T04:53:53Z",
+   "run": "refresh-2026-12-09-48231439784"
   }
  ]
 }

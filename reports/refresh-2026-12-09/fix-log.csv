@@ -1,0 +1,22 @@
+site,url,post_id,fixes,status,changes,still_failing_on_live_page
+efficientgptprompts.com,https://efficientgptprompts.com/art-and-inspiration-journal-prompts/,1468,box,fixed,box_updated=1 | B0FS61GHFV (search); B0BNDN87NX (search),
+frenchyfab.com,https://frenchyfab.com/addressing-french-bulldog-stubbornness/,5177,box,fixed,box_updated=1 | B08W74QDW5 (search); B07F6FTTM7 (search),
+frenchyfab.com,https://frenchyfab.com/agility-training-for-active-french-bulldogs/,167,box,fixed,box_updated=1 | B0DGWN87HQ (search); B08W74QDW5 (search),
+frenchyfab.com,https://frenchyfab.com/french-bulldog-diet-for-seniors/,4316,box,fixed,box_updated=1 | B01MTCOI2A (search); B01AMTU1ZM (search),
+frenchyfab.com,https://frenchyfab.com/french-bulldog-healthy-treats-guide/,193,box,fixed,box_updated=1 | B08W74QDW5 (search),
+frenchyfab.com,https://frenchyfab.com/french-bulldog-off-leash-training/,159,box,fixed,box_updated=1 | B08629589S (search); B08W74QDW5 (search),
+frenchyfab.com,https://frenchyfab.com/french-bulldog-socialization-guide/,4264,box,fixed,box_updated=1 | B08W74QDW5 (search); B0CQQF67P1 (search); B01M6YASY1 (page),
+frenchyfab.com,https://frenchyfab.com/french-bulldog-training-essentials/,4134,box,fixed,box_updated=1 | B08W74QDW5 (search); B07F6FTTM7 (search); B0CQQF67P1 (search),
+frenchyfab.com,https://frenchyfab.com/french-bulldog-training-tips/,4164,box,fixed,box_updated=1 | B08W74QDW5 (search); B07F6FTTM7 (search),
+frenchyfab.com,https://frenchyfab.com/french-bulldog-weight-guide/,4188,box,live_stale_cache,box_updated=1 | B0051ZCNIQ (search); B0787FVCBW (search),box_not_live old_box_still_live
+frenchyfab.com,https://frenchyfab.com/french-bulldog-weight-management-framework/,4341,box,fixed,box_updated=1 | B0051ZCNIQ (search); B0787FVCBW (search); B08W74QDW5 (search),
+frenchyfab.com,https://frenchyfab.com/high-protein-diet-french-bulldogs-muscle-fat-energy/,4199,box,fixed,box_updated=1 | B086TXVC7C (search),
+frenchyfab.com,https://frenchyfab.com/positive-reinforcement-techniques-for-training-french-bulldogs/,181,box,fixed,box_updated=1 | B08W74QDW5 (search); B07F6FTTM7 (search); B0CQQF67P1 (search),
+frenchyfab.com,https://frenchyfab.com/recall-training-teaching-your-french-bulldog-to-come-when-called/,168,box,fixed,box_updated=1 | B08629589S (search); B08W74QDW5 (search),
+frenchyfab.com,https://frenchyfab.com/senior-french-bulldog-care-guide/,6648,box,live_stale_cache,box_updated=1 | B01MTCOI2A (search); B089QXMQXK (search),box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/health/supplements/ranking-the-best-calcium-supplement-for-women/,47626,box,live_stale_cache,box_updated=1 | B01MZ6YI2A (page); B0716RWHX4 (page); B09ZQ74495 (page),box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/nutrition/ranking-the-best-psyllium-husk/,7620,box,live_stale_cache,box_updated=1 | B000052Y5Q (page); B0013OW2KS (page); B0GHPKDZ9V (page),box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/review/asics-gel-nimbus-28/,86774,box,live_stale_cache,box_updated=1 | B0FV7HQJ6K (page); B0DJVD9J6M (page),box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/review/best-dumbbells-for-home-workouts/,64572,box,live_stale_cache,box_updated=1 | B0CQ9L2J1X (page); B00A21NRNO (page); B0G6Z84TQM (page),box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/review/hoka-bondi-9/,81146,box,live_stale_cache,box_updated=1 | B0DN48ZL1X (search),box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/review/puma-magmax-2/,86778,box,live_stale_cache,box_updated=1 | B0GD2LHJ1K (search),box_not_live old_box_still_live

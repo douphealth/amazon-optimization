@@ -392,6 +392,19 @@
    }
   ]
  },
+ "efficientgptprompts.com/art-and-inspiration-journal-prompts": {
+  "site": "efficientgptprompts.com",
+  "post_id": 1468,
+  "saves": [
+   {
+    "run": "refresh-2026-12-09",
+    "date": "2026-12-09",
+    "sha": "99271795dc9a0bed456a05d79c96e862c7304c462826a3b70f22c66eafb5d314",
+    "before": "1416bf3ca65fdb654c3296867d466c3ba1f82d81b3da88213f452d06d7288cd5",
+    "backup": "backups/efficientgptprompts.com/1468-refresh-2026-12-09.html"
+   }
+  ]
+ },
  "efficientgptprompts.com/futuristic-tech-scenarios": {
   "site": "efficientgptprompts.com",
   "post_id": 1531,
@@ -448,6 +461,32 @@
     "sha": "432112ef4d81fb8a0e3d7a7a63a5ce5d2455a7f0060aba42912ee83394d4e508",
     "before": "3efcc757137361b70d9efb5019d2d92ad2c8e234fb486fc483ef8fa8d5c5a9c3",
     "backup": "backups/efficientgptprompts.com/1448-refresh-2026-12-08.html"
+   }
+  ]
+ },
+ "frenchyfab.com/addressing-french-bulldog-stubbornness": {
+  "site": "frenchyfab.com",
+  "post_id": 5177,
+  "saves": [
+   {
+    "run": "refresh-2026-12-09",
+    "date": "2026-12-09",
+    "sha": "03ba321e1202145aa76515ecd7f5df47904d2ffc6c2af33dbde0c4b5b931fa73",
+    "before": "462f1f2bf55cccd6367487f5a8ef3a135a8f868ba6b3b4cf6433a8f254f420f6",
+    "backup": "backups/frenchyfab.com/5177-refresh-2026-12-09.html"
+   }
+  ]
+ },
+ "frenchyfab.com/agility-training-for-active-french-bulldogs": {
+  "site": "frenchyfab.com",
+  "post_id": 167,
+  "saves": [
+   {
+    "run": "refresh-2026-12-09",
+    "date": "2026-12-09",
+    "sha": "d3cc02ec2dd2bef8e77654bab9ef8fe51a0345302c178fff2895b2926f72bb20",
+    "before": "b409847e6cc1ad723479b244e360cf8ec2f1adc8dc83119667e841ee50b9b29a",
+    "backup": "backups/frenchyfab.com/167-refresh-2026-12-09.html"
    }
   ]
  },
@@ -529,6 +568,19 @@
    }
   ]
  },
+ "frenchyfab.com/french-bulldog-diet-for-seniors": {
+  "site": "frenchyfab.com",
+  "post_id": 4316,
+  "saves": [
+   {
+    "run": "refresh-2026-12-09",
+    "date": "2026-12-09",
+    "sha": "da9609fa240edc6cdcbd44665370a28cf4a720bd05146ab66f8b507a609221fd",
+    "before": "97a2fa9f4ed1af932a80e567a9877f17d9d933c70074bb73c18d0541448a105b",
+    "backup": "backups/frenchyfab.com/4316-refresh-2026-12-09.html"
+   }
+  ]
+ },
  "frenchyfab.com/french-bulldog-dietary-supplements-guide": {
   "site": "frenchyfab.com",
   "post_id": 4311,
@@ -578,6 +630,13 @@
     "sha": "6050f4b7ceedc81bbc8d625a8e4886c52fe926d3f3860fdea2426d6d752c3c3a",
     "before": "6bae544d9983ebb32a1b36754cbd03c927dc016a16b13e53fffaa840ccec947e",
     "backup": "backups/frenchyfab.com/193-2026-11-30.html"
+   },
+   {
+    "run": "refresh-2026-12-09",
+    "date": "2026-12-09",
+    "sha": "086cc0db653c532f7997b5dc505b08567474b25d1c21781effc090b21721693a",
+    "before": "da084d51dd1253c1228b37507a5e650497d14fb59142e638b7e73c78eca31f52",
+    "backup": "backups/frenchyfab.com/193-refresh-2026-12-09.html"
    }
   ]
  },
@@ -591,6 +650,19 @@
     "sha": "17011239310a5349b1f1a12d7f50aa0307fd51021fb6d25ca3cd97ebc49886f0",
     "before": "32e97412dce37e7a22e09d273d71873630988714f5a56e4e45a03a5bf4169061",
     "backup": "3544-refresh-content-2026-11-30.html"
+   }
+  ]
+ },
+ "frenchyfab.com/french-bulldog-off-leash-training": {
+  "site": "frenchyfab.com",
+  "post_id": 159,
+  "saves": [
+   {
+    "run": "refresh-2026-12-09",
+    "date": "2026-12-09",
+    "sha": "70aa67099a0b42e816257b5eaf06867e607efc38c7bbc45d7385afcf806aeace",
+    "before": "9807df1a4c7a3acddc02c2187b4948d56bbf8ed8f843d37b6688bd341fa2b5ee",
+    "backup": "backups/frenchyfab.com/159-refresh-2026-12-09.html"
    }
   ]
  },
@@ -640,6 +712,19 @@
    }
   ]
  },
+ "frenchyfab.com/french-bulldog-socialization-guide": {
+  "site": "frenchyfab.com",
+  "post_id": 4264,
+  "saves": [
+   {
+    "run": "refresh-2026-12-09",
+    "date": "2026-12-09",
+    "sha": "3ff738b0c4193570de21127a9db2f78ef826a6031b75a4c6f49bcf4dbfeb83a4",
+    "before": "6674a7b37ea885c51b42bba3f076f3a69d43282f33afbabb54f429ddc878bdd2",
+    "backup": "backups/frenchyfab.com/4264-refresh-2026-12-09.html"
+   }
+  ]
+ },
  "frenchyfab.com/french-bulldog-stress-signs-fixes": {
   "site": "frenchyfab.com",
   "post_id": 122,
@@ -666,6 +751,45 @@
    }
   ]
  },
+ "frenchyfab.com/french-bulldog-training-essentials": {
+  "site": "frenchyfab.com",
+  "post_id": 4134,
+  "saves": [
+   {
+    "run": "refresh-2026-12-09",
+    "date": "2026-12-09",
+    "sha": "b92b5b630b0356230a2950e0069db619c03b12c363a28d07dd77048869ef2ddb",
+    "before": "6a24224e12368b0843362da37c77f1e9a60489427e93389a299b3d9ebbdc6b34",
+    "backup": "backups/frenchyfab.com/4134-refresh-2026-12-09.html"
+   }
+  ]
+ },
+ "frenchyfab.com/french-bulldog-training-tips": {
+  "site": "frenchyfab.com",
+  "post_id": 4164,
+  "saves": [
+   {
+    "run": "refresh-2026-12-09",
+    "date": "2026-12-09",
+    "sha": "63da18e790092090a0c15d366fc606082d88fd7b9a74ffc145a15fe483275306",
+    "before": "23f3c49fd7d703ef01fe799212c31f31c3a171ba0d03aa7244352e7c36890f0b",
+    "backup": "backups/frenchyfab.com/4164-refresh-2026-12-09.html"
+   }
+  ]
+ },
+ "frenchyfab.com/french-bulldog-weight-guide": {
+  "site": "frenchyfab.com",
+  "post_id": 4188,
+  "saves": [
+   {
+    "run": "refresh-2026-12-09",
+    "date": "2026-12-09",
+    "sha": "0b2eeca935649aec4eef8ec2538ab4ea9fd6505bca77ff93134e6cbadb74e295",
+    "before": "71b82354bf846deb5c4eb3759f9a82f91f98cb51c0b183f9f36318d1a2de7b35",
+    "backup": "backups/frenchyfab.com/4188-refresh-2026-12-09.html"
+   }
+  ]
+ },
  "frenchyfab.com/french-bulldog-weight-management-framework": {
   "site": "frenchyfab.com",
   "post_id": 4341,
@@ -676,6 +800,13 @@
     "sha": "45dc0ad3b84cc7118b4b67fac5dbc5b530e566e35c08228f6252f311e627f55e",
     "before": "536aa66f28d908fa5297f26c56ca4be9943e1e0d4da05175229e9b2f82d1ae6b",
     "backup": "backups/frenchyfab.com/4341-2026-11-30.html"
+   },
+   {
+    "run": "refresh-2026-12-09",
+    "date": "2026-12-09",
+    "sha": "380e1de30eb8c59dbb51bc3f5def2dad1f61eca1f0dffe369bb89c4512fd3eab",
+    "before": "45dc0ad3b84cc7118b4b67fac5dbc5b530e566e35c08228f6252f311e627f55e",
+    "backup": "backups/frenchyfab.com/4341-refresh-2026-12-09.html"
    }
   ]
  },
@@ -689,6 +820,19 @@
     "sha": "62828221fcbb85f05d1de6ca8f76b350d6ec2d74fb92c71f8e2e74ba217475a2",
     "before": "22563d0fb6b4274d1a37ebdd8f155f37f3ddf2bb500ebdc8bc0bbb4adab141ac",
     "backup": "backups/frenchyfab.com/8808-refresh-2026-12-01.html"
+   }
+  ]
+ },
+ "frenchyfab.com/high-protein-diet-french-bulldogs-muscle-fat-energy": {
+  "site": "frenchyfab.com",
+  "post_id": 4199,
+  "saves": [
+   {
+    "run": "refresh-2026-12-09",
+    "date": "2026-12-09",
+    "sha": "a579a863fbfca111c47ea2e435952afeb3de4e9a992ea594ba926c5cd1f6106c",
+    "before": "6561d20f0ee026331a81d8138f21560dfe27ae3f4bba42d66fceada270af495d",
+    "backup": "backups/frenchyfab.com/4199-refresh-2026-12-09.html"
    }
   ]
  },
@@ -738,6 +882,32 @@
    }
   ]
  },
+ "frenchyfab.com/positive-reinforcement-techniques-for-training-french-bulldogs": {
+  "site": "frenchyfab.com",
+  "post_id": 181,
+  "saves": [
+   {
+    "run": "refresh-2026-12-09",
+    "date": "2026-12-09",
+    "sha": "e2af404bab86029a9dfc55a50e00aab47bdbee7691292f08ba3a0f2ef1341465",
+    "before": "4f04f2555834ecb92d8abba3d22c60835f6a95dd84b17177cb24a09a26287f5e",
+    "backup": "backups/frenchyfab.com/181-refresh-2026-12-09.html"
+   }
+  ]
+ },
+ "frenchyfab.com/recall-training-teaching-your-french-bulldog-to-come-when-called": {
+  "site": "frenchyfab.com",
+  "post_id": 168,
+  "saves": [
+   {
+    "run": "refresh-2026-12-09",
+    "date": "2026-12-09",
+    "sha": "4dddc95f4b93f2b523c315fbdc4858418fe4285c2e220f6f0b350b15d0d4d052",
+    "before": "1ba6364db78a9447d4f45203a5a549cd7c2d8f53901787dd57b36ca95446edbb",
+    "backup": "backups/frenchyfab.com/168-refresh-2026-12-09.html"
+   }
+  ]
+ },
  "frenchyfab.com/recognizing-and-managing-arthritis-in-french-bulldogs": {
   "site": "frenchyfab.com",
   "post_id": 123,
@@ -748,6 +918,19 @@
     "sha": "86f04b51077d0ea00a719e7b3ac644c25d30098a75bfa866a770baf40fa9b1bb",
     "before": "e3212be5aed34134c277eecd0205bfc324e9e768db53ae9b13eb371c5cc37ccc",
     "backup": "backups/frenchyfab.com/123-2026-11-30.html"
+   }
+  ]
+ },
+ "frenchyfab.com/senior-french-bulldog-care-guide": {
+  "site": "frenchyfab.com",
+  "post_id": 6648,
+  "saves": [
+   {
+    "run": "refresh-2026-12-09",
+    "date": "2026-12-09",
+    "sha": "ee9d6d2195d529098b138e2855763f62c43c7c0d16d013c0411a4bccfd8dbb5a",
+    "before": "c93ca148d0c37dd3d478bfcfeeeda36a2b31923c516ca5f05532c0e37b2c94f2",
+    "backup": "backups/frenchyfab.com/6648-refresh-2026-12-09.html"
    }
   ]
  },
@@ -1195,6 +1378,19 @@
    }
   ]
  },
+ "gearuptofit.com/health/supplements/ranking-the-best-calcium-supplement-for-women": {
+  "site": "gearuptofit.com",
+  "post_id": 47626,
+  "saves": [
+   {
+    "run": "refresh-2026-12-09",
+    "date": "2026-12-09",
+    "sha": "8e83530eeb07e09d5bbbf0923e74ab5da6556e3e64cc1deea3e34be471bcafd5",
+    "before": "426666645f8afdb8605ff90806e1a9f3ee5f86bbf07ecf8fc54e40fe78e80de2",
+    "backup": "backups/gearuptofit.com/47626-refresh-2026-12-09.html"
+   }
+  ]
+ },
  "gearuptofit.com/health/supplements/ranking-the-best-fish-oil-supplements": {
   "site": "gearuptofit.com",
   "post_id": 47373,
@@ -1310,6 +1506,19 @@
     "sha": "6cfcbc913f9ee28d19d2b5f82020bd4d93f88be2697ad3047f1ff38aa79537fb",
     "before": "96b8d8bd47faf956a4e85da484607d7d88dfa0c9594902bac5da0ab9b3867abb",
     "backup": "backups/gearuptofit.com/23082-refresh-2026-12-06.html"
+   }
+  ]
+ },
+ "gearuptofit.com/nutrition/ranking-the-best-psyllium-husk": {
+  "site": "gearuptofit.com",
+  "post_id": 7620,
+  "saves": [
+   {
+    "run": "refresh-2026-12-09",
+    "date": "2026-12-09",
+    "sha": "6397d007132c99c2d0292241aa513b923d5cb6565763e4a8919f02f98be7fc72",
+    "before": "ee1c8518cbb589cf904cea5f012fe44b86cb2c121980628aef04038e6a6097a2",
+    "backup": "backups/gearuptofit.com/7620-refresh-2026-12-09.html"
    }
   ]
  },
@@ -1509,6 +1718,19 @@
    }
   ]
  },
+ "gearuptofit.com/review/asics-gel-nimbus-28": {
+  "site": "gearuptofit.com",
+  "post_id": 86774,
+  "saves": [
+   {
+    "run": "refresh-2026-12-09",
+    "date": "2026-12-09",
+    "sha": "17344ecf397bfed9f58c5797a2477a9e7ca8b43a8722867187c84011b91ee359",
+    "before": "c1e2a48c4c4fffa878a083155595bfafec4d218427644ef7a91b6b38a025fe57",
+    "backup": "backups/gearuptofit.com/86774-refresh-2026-12-09.html"
+   }
+  ]
+ },
  "gearuptofit.com/review/best-budget-gps-running-watch-under-200": {
   "site": "gearuptofit.com",
   "post_id": 91493,
@@ -1558,6 +1780,13 @@
     "sha": "5184bad7d8ada8c6de0030b36320abe714a672a5e6cfdaeee0d7e221ab14c3f7",
     "before": "ddef192e0954ed966a1962bc56ee9acf97ce5adc09263ecfd5cef06db483f2ba",
     "backup": "backups/gearuptofit.com/64572-refresh-2026-12-08.html"
+   },
+   {
+    "run": "refresh-2026-12-09",
+    "date": "2026-12-09",
+    "sha": "f422f6f31a758b2ab05d867970076ee78aaa60aaa1cb32192b664dfc1c5d81e3",
+    "before": "5184bad7d8ada8c6de0030b36320abe714a672a5e6cfdaeee0d7e221ab14c3f7",
+    "backup": "backups/gearuptofit.com/64572-refresh-2026-12-09.html"
    }
   ]
  },
@@ -1935,6 +2164,19 @@
    }
   ]
  },
+ "gearuptofit.com/review/hoka-bondi-9": {
+  "site": "gearuptofit.com",
+  "post_id": 81146,
+  "saves": [
+   {
+    "run": "refresh-2026-12-09",
+    "date": "2026-12-09",
+    "sha": "a1844a80ab61c3f389e211eeff6b93e2dab31e7b8c22194aa6e0975c5ed4960d",
+    "before": "30a01e6adba0cd406df6582252014ff004d43998da54792df87e7bb5b67e5976",
+    "backup": "backups/gearuptofit.com/81146-refresh-2026-12-09.html"
+   }
+  ]
+ },
  "gearuptofit.com/review/hoka-clifton-pro": {
   "site": "gearuptofit.com",
   "post_id": 91612,
@@ -2043,6 +2285,19 @@
     "sha": "846a85b1ddb6a2993e8bb94f864c8164d503051922fac6c7c18740a870d66a0f",
     "before": "f9e475fd2c185d3406bcd269cb1a4beddd90a77569bb73486b84b951f895e9d6",
     "backup": "backups/gearuptofit.com/104369-refresh-2026-11-30.html"
+   }
+  ]
+ },
+ "gearuptofit.com/review/puma-magmax-2": {
+  "site": "gearuptofit.com",
+  "post_id": 86778,
+  "saves": [
+   {
+    "run": "refresh-2026-12-09",
+    "date": "2026-12-09",
+    "sha": "e3aafaf6755bd805b1c0c0ca51cad11bbedaed41385cfc708f3c01cf4f19410e",
+    "before": "24817a78a43ae493a21a0207086474a70ad2daea98fcf5eee03ecfa137df8442",
+    "backup": "backups/gearuptofit.com/86778-refresh-2026-12-09.html"
    }
   ]
  },

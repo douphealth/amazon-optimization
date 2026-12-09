@@ -1,17 +1,19 @@
 {
- "run_number": 16,
- "url": "https://github.com/douphealth/amazon-optimization/actions/runs/47798031127",
+ "run_number": 18,
+ "url": "https://github.com/douphealth/amazon-optimization/actions/runs/48308518655",
  "event": "workflow_dispatch",
  "workflow": "Weekly commission audit",
- "finished": "2026-12-07T10:25:43+00:00",
+ "finished": "2026-12-09T13:13:19+00:00",
  "audit": "success",
  "shortlinks": "success",
  "affiliates": "success",
  "pull": "success",
  "rank": "success",
  "plan": "success",
- "fix": "success",
- "submit": "success",
+ "fix": "skipped: not requested (apply_fixes was off for this manual run)",
+ "heal": "skipped: not requested (apply_fixes was off for this manual run)",
+ "seo": "skipped: not requested (apply_fixes was off for this manual run)",
+ "submit": "skipped: not requested (submit was off for this manual run)",
  "steps": {
   "audit": "ran",
   "shortlinks": "ran",
@@ -19,8 +21,10 @@
   "pull": "ran",
   "rank": "ran",
   "plan": "ran",
-  "fix": "ran",
-  "submit": "ran"
+  "fix": "skipped: not requested (apply_fixes was off for this manual run)",
+  "heal": "skipped: not requested (apply_fixes was off for this manual run)",
+  "seo": "skipped: not requested (apply_fixes was off for this manual run)",
+  "submit": "skipped: not requested (submit was off for this manual run)"
  },
  "did_work": true,
  "last_scheduled": "2026-12-07T06:31:56+00:00"

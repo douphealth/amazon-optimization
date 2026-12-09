@@ -1,0 +1,1493 @@
+{
+ "generated": "2026-12-09",
+ "sites": {
+  "affiliatemarketingforsuccess.com": {
+   "amazon_clicks_unindexed": 0.0,
+   "commercial_unindexed": 0,
+   "demand_unindexed": 13,
+   "index_priority": [
+    {
+     "amazon_clicks": 0,
+     "rank": 33,
+     "tier": "demand",
+     "url": "https://affiliatemarketingforsuccess.com/affiliate-marketing/affiliate-marketing-on-instagram/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 35,
+     "tier": "demand",
+     "url": "https://affiliatemarketingforsuccess.com/affiliate-marketing/affiliate-marketing-on-pinterest/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 174,
+     "tier": "demand",
+     "url": "https://affiliatemarketingforsuccess.com/affiliate-marketing/warriorplus-affiliate-program-unlock-lucrative-opportunities/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 223,
+     "tier": "demand",
+     "url": "https://affiliatemarketingforsuccess.com/affiliate-marketing/affiliate-marketing-strategies/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 224,
+     "tier": "demand",
+     "url": "https://affiliatemarketingforsuccess.com/affiliate-marketing/how-to-make-money-with-ai-2026/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 225,
+     "tier": "demand",
+     "url": "https://affiliatemarketingforsuccess.com/make-money-online/how-to-make-money-with-clickbank-the-ultimate-guide/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 332,
+     "tier": "demand",
+     "url": "https://affiliatemarketingforsuccess.com/review/awin-formerly-shareasale-vs-impact/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 340,
+     "tier": "demand",
+     "url": "https://affiliatemarketingforsuccess.com/affiliate-marketing/best-email-marketing-tools-affiliate-marketers/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 352,
+     "tier": "demand",
+     "url": "https://affiliatemarketingforsuccess.com/affiliate-marketing/how-to-promote-affiliate-products-without-a-website/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 367,
+     "tier": "demand",
+     "url": "https://affiliatemarketingforsuccess.com/affiliate-marketing/beginners-guide/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 390,
+     "tier": "demand",
+     "url": "https://affiliatemarketingforsuccess.com/blogging/monetize-your-blog-proven-strategies/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 391,
+     "tier": "demand",
+     "url": "https://affiliatemarketingforsuccess.com/review/getresponse-vs-mailchimp/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 392,
+     "tier": "demand",
+     "url": "https://affiliatemarketingforsuccess.com/seo/write-meta-descriptions-that-convert/"
+    }
+   ],
+   "index_suppressed": false,
+   "indexed": 1,
+   "indexed_share": 0.0108,
+   "inspected": 93,
+   "pages": 93
+  },
+  "efficientgptprompts.com": {
+   "amazon_clicks_unindexed": 0.0,
+   "commercial_unindexed": 0,
+   "demand_unindexed": 70,
+   "index_priority": [
+    {
+     "amazon_clicks": 0,
+     "rank": 97,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/coming-of-age-story-inspirations/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 106,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/magical-school-ya-story-prompts/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 126,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/philosophical-questions-for-high-schoolers/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 130,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/forbidden-love-scenarios/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 131,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/shadows-and-secrets-mystery-prompts/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 139,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/heros-journey-story-prompts-for-kids/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 165,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/the-art-of-war-conflict-and-resolution-prompts/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 170,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/pirate-adventure-writing-prompts/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 172,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/current-events-journaling-prompts/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 176,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/utopian-worlds-and-ideal-societies/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 177,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/world-war-ii-untold-stories/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 180,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/horror-comedy-writing-prompts/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 188,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/survival-scenario-challenges/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 192,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/climate-fiction-prompts/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 193,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/family-drama-dynamics/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 199,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/magical-realism-in-love-stories/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 204,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/journey-through-time-prompts/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 211,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/ancient-magic-and-forgotten-spells/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 212,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/artificial-intelligence-and-consciousness/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 213,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/cultivating-resilience-journal-prompts/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 214,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/dystopian-world-ya-prompts/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 215,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/paranormal-activity-writing-prompts/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 226,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/technology-and-society-essay-prompts/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 289,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/dark-fantasy-and-horror-prompts/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 292,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/underwater-horror-story-ideas/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 296,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/war-and-conflict-storylines/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 297,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/jungle-adventure-writing-ideas/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 301,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/lost-in-nature-wilderness-prompts/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 302,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/princess-and-prince-story-prompts/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 307,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/biographical-story-ideas/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 309,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/monster-and-creature-horror-prompts/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 310,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/mythology-and-legends/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 312,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/film-noir-style-stories/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 313,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/letting-go-journal-prompts/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 317,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/post-apocalyptic-survival-stories/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 319,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/childhood-memories-journal-prompts/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 320,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/persuasive-writing-topics-for-teenagers/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 321,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/teen-adventure-and-survival-prompts/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 322,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/underwater-world-story-prompts/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 325,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/exploring-poetry-thematic-prompts/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 326,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/heroes-and-villains-in-fantasy/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 327,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/love-in-the-time-of-war/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 328,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/social-studies-exploration-prompts/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 329,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/talking-animals-and-their-adventures/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 333,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/mythical-creatures-prompts-for-children/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 341,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/body-horror-writing-ideas/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 342,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/holiday-themed-story-prompts/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 343,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/magical-realism-writing-prompts/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 344,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/mystery-island-exploration-stories/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 345,
+     "tier": "demand",
+     "url": "https://efficientgptprompts.com/rebellion-and-revolution-in-dystopian-settings/"
+    }
+   ],
+   "index_suppressed": false,
+   "indexed": 128,
+   "indexed_share": 0.2607,
+   "inspected": 491,
+   "pages": 492
+  },
+  "frenchyfab.com": {
+   "amazon_clicks_unindexed": 0.0,
+   "commercial_unindexed": 0,
+   "demand_unindexed": 74,
+   "index_priority": [
+    {
+     "amazon_clicks": 0,
+     "rank": 54,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/french-bulldog-hydration-tips/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 60,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/french-bulldog-heat-cycle-guide/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 61,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/french-bulldog-tail-pocket-infections-guide/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 70,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/french-bulldog-behavior-issues-guide/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 71,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/french-bulldog-drooling-guide/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 81,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/french-bulldog-genetic-testing-complete-guide/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 96,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/french-bulldog-sleeping-habits/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 98,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/french-bulldog-puppy-nutrition/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 105,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/homemade-dog-treat-recipes-french-bulldogs/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 107,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/what-do-french-bulldogs-usually-die-from/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 108,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/french-bulldog-dietary-supplements-guide/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 116,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/french-bulldog-c-section-guide/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 117,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/french-bulldog-labor-whelping-guide/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 118,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/bite-prevention-in-french-bulldogs/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 119,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/french-bulldog-winter-care-bible/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 123,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/cost-of-owning-a-french-bulldog/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 127,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/french-bulldog-chewing-solutions/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 128,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/how-long-can-french-bulldogs-be-left-alone/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 133,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/french-bulldog-behavior-modification/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 134,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/are-french-bulldogs-good-with-kids/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 136,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/recognizing-and-managing-arthritis-in-french-bulldogs/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 143,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/training-games-and-fun-activities-for-french-bulldogs/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 155,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/the-origins-of-the-french-bulldog-breed/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 156,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/french-bulldog-weight-guide/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 157,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/french-bulldog-care-guide/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 159,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/fluffy-french-bulldog-guide/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 164,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/breeding-french-bulldogs-guide/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 169,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/french-bulldog-vet-check-ups-guide/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 171,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/why-do-french-bulldogs-have-no-tail/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 175,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/french-bulldog-ear-infection-blueprint/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 178,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/french-bulldog-body-language-and-communication-style/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 179,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/how-to-cut-french-bulldog-nails/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 181,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/understanding-common-health-issues-in-french-bulldogs/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 183,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/french-bulldog-eye-care-protocol/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 186,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/french-bulldog-tantrum-management/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 190,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/frenchie-homemade-dog-food-recipes/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 194,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/french-bulldog-diet-for-seniors/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 196,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/french-bulldog-potty-training/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 197,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/senior-french-bulldog-care-guide/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 198,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/the-ultimate-puppy-shopping-list-for-french-bulldog-owners/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 200,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/best-slow-feeder-bowl-for-french-bulldogs/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 201,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/french-bulldog-feeding-guide/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 202,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/leash-training-french-bulldogs/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 205,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/the-role-of-fiber-in-your-french-bulldogs-diet/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 216,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/best-hypoallergenic-dog-food-french-bulldogs/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 217,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/french-bulldog-training-essentials/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 218,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/managing-french-bulldog-hyperactivity/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 219,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/raw-food-diet-for-french-bulldogs/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 227,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/agility-training-for-active-french-bulldogs/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 228,
+     "tier": "demand",
+     "url": "https://frenchyfab.com/french-bulldog-hiking/"
+    }
+   ],
+   "index_suppressed": false,
+   "indexed": 29,
+   "indexed_share": 0.1933,
+   "inspected": 150,
+   "pages": 150
+  },
+  "gearuptofit.com": {
+   "amazon_clicks_unindexed": 78.0,
+   "commercial_unindexed": 31,
+   "demand_unindexed": 171,
+   "index_priority": [
+    {
+     "amazon_clicks": 13.0,
+     "rank": 1,
+     "tier": "commercial",
+     "url": "https://gearuptofit.com/review/best-smartwatches-for-kids/"
+    },
+    {
+     "amazon_clicks": 9.0,
+     "rank": 2,
+     "tier": "commercial",
+     "url": "https://gearuptofit.com/review/best-running-shoes-for-supination-high-arches/"
+    },
+    {
+     "amazon_clicks": 7.0,
+     "rank": 3,
+     "tier": "commercial",
+     "url": "https://gearuptofit.com/review/best-dumbbells-for-home-workouts/"
+    },
+    {
+     "amazon_clicks": 4.0,
+     "rank": 4,
+     "tier": "commercial",
+     "url": "https://gearuptofit.com/health/supplements/best-supplements-for-increasing-muscle-mass-after-60/"
+    },
+    {
+     "amazon_clicks": 4.0,
+     "rank": 5,
+     "tier": "commercial",
+     "url": "https://gearuptofit.com/shoe-finder/"
+    },
+    {
+     "amazon_clicks": 4.0,
+     "rank": 6,
+     "tier": "commercial",
+     "url": "https://gearuptofit.com/review/best-compression-boots/"
+    },
+    {
+     "amazon_clicks": 4.0,
+     "rank": 7,
+     "tier": "commercial",
+     "url": "https://gearuptofit.com/review/best-treadmills-for-home/"
+    },
+    {
+     "amazon_clicks": 3.0,
+     "rank": 8,
+     "tier": "commercial",
+     "url": "https://gearuptofit.com/nutrition/ranking-the-best-choline-supplements/"
+    },
+    {
+     "amazon_clicks": 3.0,
+     "rank": 9,
+     "tier": "commercial",
+     "url": "https://gearuptofit.com/review/best-running-shoes-for-shin-splints/"
+    },
+    {
+     "amazon_clicks": 3.0,
+     "rank": 10,
+     "tier": "commercial",
+     "url": "https://gearuptofit.com/review/best-walking-pads-for-weight-loss/"
+    },
+    {
+     "amazon_clicks": 2.0,
+     "rank": 11,
+     "tier": "commercial",
+     "url": "https://gearuptofit.com/review/li-ning-feidian-6-elite/"
+    },
+    {
+     "amazon_clicks": 2.0,
+     "rank": 12,
+     "tier": "commercial",
+     "url": "https://gearuptofit.com/review/best-running-shoes/"
+    },
+    {
+     "amazon_clicks": 2.0,
+     "rank": 13,
+     "tier": "commercial",
+     "url": "https://gearuptofit.com/running/vo2-max-calculator/"
+    },
+    {
+     "amazon_clicks": 1.0,
+     "rank": 14,
+     "tier": "commercial",
+     "url": "https://gearuptofit.com/running/how-to-choose-the-right-running-shoes/"
+    },
+    {
+     "amazon_clicks": 1.0,
+     "rank": 15,
+     "tier": "commercial",
+     "url": "https://gearuptofit.com/health/supplements/ranking-the-best-over-the-counter-weight-loss-pills/"
+    },
+    {
+     "amazon_clicks": 1.0,
+     "rank": 16,
+     "tier": "commercial",
+     "url": "https://gearuptofit.com/review/apple-watch-series-12/"
+    },
+    {
+     "amazon_clicks": 1.0,
+     "rank": 17,
+     "tier": "commercial",
+     "url": "https://gearuptofit.com/review/best-running-shoes-for-ball-of-foot-pain/"
+    },
+    {
+     "amazon_clicks": 1.0,
+     "rank": 18,
+     "tier": "commercial",
+     "url": "https://gearuptofit.com/review/garmin-fenix-8/"
+    },
+    {
+     "amazon_clicks": 1.0,
+     "rank": 19,
+     "tier": "commercial",
+     "url": "https://gearuptofit.com/review/most-comfortable-shoes/"
+    },
+    {
+     "amazon_clicks": 1.0,
+     "rank": 20,
+     "tier": "commercial",
+     "url": "https://gearuptofit.com/review/adidas-evo-sl/"
+    },
+    {
+     "amazon_clicks": 1.0,
+     "rank": 21,
+     "tier": "commercial",
+     "url": "https://gearuptofit.com/review/adidas-takumi-sen-11/"
+    },
+    {
+     "amazon_clicks": 1.0,
+     "rank": 22,
+     "tier": "commercial",
+     "url": "https://gearuptofit.com/review/garmin-forerunner-165/"
+    },
+    {
+     "amazon_clicks": 1.0,
+     "rank": 23,
+     "tier": "commercial",
+     "url": "https://gearuptofit.com/review/amazfit-falcon/"
+    },
+    {
+     "amazon_clicks": 1.0,
+     "rank": 24,
+     "tier": "commercial",
+     "url": "https://gearuptofit.com/review/smartwatch-awards/"
+    },
+    {
+     "amazon_clicks": 1.0,
+     "rank": 25,
+     "tier": "commercial",
+     "url": "https://gearuptofit.com/review/nike-vomero-plus/"
+    },
+    {
+     "amazon_clicks": 1.0,
+     "rank": 26,
+     "tier": "commercial",
+     "url": "https://gearuptofit.com/review/adidas-adios-9/"
+    },
+    {
+     "amazon_clicks": 1.0,
+     "rank": 27,
+     "tier": "commercial",
+     "url": "https://gearuptofit.com/nutrition/ranking-the-best-multivitamins-for-women/"
+    },
+    {
+     "amazon_clicks": 1.0,
+     "rank": 28,
+     "tier": "commercial",
+     "url": "https://gearuptofit.com/review/best-running-shoes-for-heavy-runners/"
+    },
+    {
+     "amazon_clicks": 1.0,
+     "rank": 29,
+     "tier": "commercial",
+     "url": "https://gearuptofit.com/review/garmin-forerunner-970/"
+    },
+    {
+     "amazon_clicks": 1.0,
+     "rank": 30,
+     "tier": "commercial",
+     "url": "https://gearuptofit.com/review/nordictrack-treadmill-the-ultimate-buying-guide/"
+    },
+    {
+     "amazon_clicks": 1.0,
+     "rank": 31,
+     "tier": "commercial",
+     "url": "https://gearuptofit.com/running/best-running-sunglasses/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 32,
+     "tier": "demand",
+     "url": "https://gearuptofit.com/review/adidas-adizero-evo-sl-exo/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 34,
+     "tier": "demand",
+     "url": "https://gearuptofit.com/review/nike-acg-pegasus-trail/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 36,
+     "tier": "demand",
+     "url": "https://gearuptofit.com/fitness/low-impact-workout/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 37,
+     "tier": "demand",
+     "url": "https://gearuptofit.com/review/nike-pegasus-turbo-review/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 38,
+     "tier": "demand",
+     "url": "https://gearuptofit.com/weight-loss/how-to-lose-weight-in-2-weeks/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 40,
+     "tier": "demand",
+     "url": "https://gearuptofit.com/nutrition/nutrition-plan-for-an-athlete/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 41,
+     "tier": "demand",
+     "url": "https://gearuptofit.com/fitness/strength-training-with-dumbbells-at-home-for-women-over-60/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 42,
+     "tier": "demand",
+     "url": "https://gearuptofit.com/fitness/fascia-release-methods/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 43,
+     "tier": "demand",
+     "url": "https://gearuptofit.com/running/cool-down-stretches-outdoor-running/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 44,
+     "tier": "demand",
+     "url": "https://gearuptofit.com/review/best-running-shoes-without-a-carbon-plate/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 45,
+     "tier": "demand",
+     "url": "https://gearuptofit.com/weight-loss/40-40-20-diet-meal-plans/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 46,
+     "tier": "demand",
+     "url": "https://gearuptofit.com/review/garmin-forerunner-170-music/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 50,
+     "tier": "demand",
+     "url": "https://gearuptofit.com/fitness/sample-weekly-meal-plan-for-vegetarian-athletes/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 51,
+     "tier": "demand",
+     "url": "https://gearuptofit.com/review/best-yoga-mats-for-beginners/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 52,
+     "tier": "demand",
+     "url": "https://gearuptofit.com/review/best-budget-smartwatches-for-fitness-tracking/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 53,
+     "tier": "demand",
+     "url": "https://gearuptofit.com/fitness/negative-side-effects-of-rebounding/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 55,
+     "tier": "demand",
+     "url": "https://gearuptofit.com/fitness/swimming-workouts-for-runners/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 57,
+     "tier": "demand",
+     "url": "https://gearuptofit.com/nutrition/does-beer-ruin-your-workout/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 59,
+     "tier": "demand",
+     "url": "https://gearuptofit.com/nutrition/36-hour-fasting/"
+    }
+   ],
+   "index_suppressed": true,
+   "indexed": 1,
+   "indexed_share": 0.0019,
+   "inspected": 513,
+   "pages": 533
+  },
+  "gearuptogrow.com": {
+   "amazon_clicks_unindexed": 0.0,
+   "commercial_unindexed": 0,
+   "demand_unindexed": 13,
+   "index_priority": [
+    {
+     "amazon_clicks": 0,
+     "rank": 113,
+     "tier": "demand",
+     "url": "https://gearuptogrow.com/learning-development/chunking-method/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 161,
+     "tier": "demand",
+     "url": "https://gearuptogrow.com/personal-development/development-plan/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 269,
+     "tier": "demand",
+     "url": "https://gearuptogrow.com/personal-development/habit-stacking/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 270,
+     "tier": "demand",
+     "url": "https://gearuptogrow.com/productivity/80-20-rule/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 287,
+     "tier": "demand",
+     "url": "https://gearuptogrow.com/productivity/how-to-prioritize-tasks-when-everything-feels-urgent/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 316,
+     "tier": "demand",
+     "url": "https://gearuptogrow.com/productivity/interleaving-vs-blocked-practice/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 318,
+     "tier": "demand",
+     "url": "https://gearuptogrow.com/productivity/deep-work-schedule-examples/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 336,
+     "tier": "demand",
+     "url": "https://gearuptogrow.com/personal-development/life-management/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 358,
+     "tier": "demand",
+     "url": "https://gearuptogrow.com/focus-habit-reset/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 359,
+     "tier": "demand",
+     "url": "https://gearuptogrow.com/mental-wellness/mindfulness-exercises/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 360,
+     "tier": "demand",
+     "url": "https://gearuptogrow.com/personal-development/goal-achievement/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 385,
+     "tier": "demand",
+     "url": "https://gearuptogrow.com/personal-development/mini-habits/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 418,
+     "tier": "demand",
+     "url": "https://gearuptogrow.com/personal-development/reward-yourself/"
+    }
+   ],
+   "index_suppressed": false,
+   "indexed": 38,
+   "indexed_share": 0.481,
+   "inspected": 79,
+   "pages": 81
+  },
+  "micegoneguide.com": {
+   "amazon_clicks_unindexed": 0.0,
+   "commercial_unindexed": 0,
+   "demand_unindexed": 16,
+   "index_priority": [
+    {
+     "amazon_clicks": 0,
+     "rank": 39,
+     "tier": "demand",
+     "url": "https://micegoneguide.com/the-mouse-life-cycle-from-birth-to-maturity/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 47,
+     "tier": "demand",
+     "url": "https://micegoneguide.com/rodent-infestation-cleanup-protocols/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 48,
+     "tier": "demand",
+     "url": "https://micegoneguide.com/mice-allergy-risks/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 49,
+     "tier": "demand",
+     "url": "https://micegoneguide.com/best-bait-for-mouse-traps/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 56,
+     "tier": "demand",
+     "url": "https://micegoneguide.com/diseases-from-mice/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 58,
+     "tier": "demand",
+     "url": "https://micegoneguide.com/safely-remove-mice/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 63,
+     "tier": "demand",
+     "url": "https://micegoneguide.com/snap-traps-for-mice/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 65,
+     "tier": "demand",
+     "url": "https://micegoneguide.com/diy-mouse-traps/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 83,
+     "tier": "demand",
+     "url": "https://micegoneguide.com/natural-mouse-repellents/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 88,
+     "tier": "demand",
+     "url": "https://micegoneguide.com/how-to-get-rid-of-mice-in-garage/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 100,
+     "tier": "demand",
+     "url": "https://micegoneguide.com/role-of-cats-in-controlling-mice-populations/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 129,
+     "tier": "demand",
+     "url": "https://micegoneguide.com/prevent-mice-in-kitchen/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 142,
+     "tier": "demand",
+     "url": "https://micegoneguide.com/rats-vs-mice-whats-the-difference/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 189,
+     "tier": "demand",
+     "url": "https://micegoneguide.com/how-to-get-rid-of-mice-in-apartment/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 271,
+     "tier": "demand",
+     "url": "https://micegoneguide.com/mouse-cleanup-safety/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 272,
+     "tier": "demand",
+     "url": "https://micegoneguide.com/mouse-elimination-plan/"
+    }
+   ],
+   "index_suppressed": false,
+   "indexed": 27,
+   "indexed_share": 0.5745,
+   "inspected": 47,
+   "pages": 47
+  },
+  "mysticaldigits.com": {
+   "amazon_clicks_unindexed": 0.0,
+   "commercial_unindexed": 0,
+   "demand_unindexed": 29,
+   "index_priority": [
+    {
+     "amazon_clicks": 0,
+     "rank": 154,
+     "tier": "demand",
+     "url": "https://mysticaldigits.com/the-power-and-symbolism-of-number-seven-in-numerology/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 195,
+     "tier": "demand",
+     "url": "https://mysticaldigits.com/how-to-pick-lottery-numbers-using-numerology/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 203,
+     "tier": "demand",
+     "url": "https://mysticaldigits.com/exploring-the-magic-of-life-path-number-32-in-numerology/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 210,
+     "tier": "demand",
+     "url": "https://mysticaldigits.com/personality-number-33-6-in-numerology/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 273,
+     "tier": "demand",
+     "url": "https://mysticaldigits.com/delve-into-the-meaning-of-26-through-number-numerology/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 274,
+     "tier": "demand",
+     "url": "https://mysticaldigits.com/how-to-calculate-your-gift-number-in-numerology/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 275,
+     "tier": "demand",
+     "url": "https://mysticaldigits.com/love-and-harmony-numerology-number-9-marriage/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 276,
+     "tier": "demand",
+     "url": "https://mysticaldigits.com/revealing-insights-into-16-numerology/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 277,
+     "tier": "demand",
+     "url": "https://mysticaldigits.com/the-zodiac-signs-and-their-planetary-rulers/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 278,
+     "tier": "demand",
+     "url": "https://mysticaldigits.com/the-enigmatic-life-path-17-8/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 304,
+     "tier": "demand",
+     "url": "https://mysticaldigits.com/numerology-911-what-does-it-mean-and-how-to-interpret-it/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 314,
+     "tier": "demand",
+     "url": "https://mysticaldigits.com/zodiac-12-september-sign/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 324,
+     "tier": "demand",
+     "url": "https://mysticaldigits.com/understanding-the-essence-of-house-three/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 337,
+     "tier": "demand",
+     "url": "https://mysticaldigits.com/birth-number-4-and-destiny-number-4-a-perfect-match/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 350,
+     "tier": "demand",
+     "url": "https://mysticaldigits.com/angel-number-666-meaning/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 361,
+     "tier": "demand",
+     "url": "https://mysticaldigits.com/angel-number-1221-meaning/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 362,
+     "tier": "demand",
+     "url": "https://mysticaldigits.com/astrological-birth-chart/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 363,
+     "tier": "demand",
+     "url": "https://mysticaldigits.com/dive-into-enigmatic-world-number-2-numerology/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 364,
+     "tier": "demand",
+     "url": "https://mysticaldigits.com/life-path-number-4-compatibility/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 386,
+     "tier": "demand",
+     "url": "https://mysticaldigits.com/the-numerology-of-angel-numbers-what-do-angel-numbers-mean/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 387,
+     "tier": "demand",
+     "url": "https://mysticaldigits.com/the-numerology-of-historical-events-what-do-the-numbers-reveal/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 388,
+     "tier": "demand",
+     "url": "https://mysticaldigits.com/the-zodiac-signs-in-numerology/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 419,
+     "tier": "demand",
+     "url": "https://mysticaldigits.com/how-effective-is-numerology-2025/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 420,
+     "tier": "demand",
+     "url": "https://mysticaldigits.com/how-numerology-can-help-you-manifest-your-dreams/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 421,
+     "tier": "demand",
+     "url": "https://mysticaldigits.com/numerology-and-the-zodiac/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 422,
+     "tier": "demand",
+     "url": "https://mysticaldigits.com/numerology-house-number-1-meaning/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 423,
+     "tier": "demand",
+     "url": "https://mysticaldigits.com/numerology-in-relationship-counseling/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 424,
+     "tier": "demand",
+     "url": "https://mysticaldigits.com/street-address-residence-number-compatibility-calculator/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 425,
+     "tier": "demand",
+     "url": "https://mysticaldigits.com/unlocking-the-secrets-behind-your-birthday-numerology-26/"
+    }
+   ],
+   "index_suppressed": false,
+   "indexed": 45,
+   "indexed_share": 0.1172,
+   "inspected": 384,
+   "pages": 384
+  },
+  "outdoormisting.com": {
+   "amazon_clicks_unindexed": 0.0,
+   "commercial_unindexed": 0,
+   "demand_unindexed": 8,
+   "index_priority": [
+    {
+     "amazon_clicks": 0,
+     "rank": 330,
+     "tier": "demand",
+     "url": "https://www.outdoormisting.com/case-studies-outdoor-cooling-solutions/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 331,
+     "tier": "demand",
+     "url": "https://www.outdoormisting.com/troubleshooting-outdoor-cooling-solutions/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 339,
+     "tier": "demand",
+     "url": "https://www.outdoormisting.com/outdoor-cooling-solutions-hot-climates/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 351,
+     "tier": "demand",
+     "url": "https://www.outdoormisting.com/cost-efficiency-outdoor-cooling-solutions/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 365,
+     "tier": "demand",
+     "url": "https://www.outdoormisting.com/installation-tips-outdoor-cooling-solutions/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 366,
+     "tier": "demand",
+     "url": "https://www.outdoormisting.com/types-outdoor-cooling-solutions/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 389,
+     "tier": "demand",
+     "url": "https://www.outdoormisting.com/benefits-outdoor-cooling-solutions/"
+    },
+    {
+     "amazon_clicks": 0,
+     "rank": 426,
+     "tier": "demand",
+     "url": "https://www.outdoormisting.com/outdoor-cooling-solutions/"
+    }
+   ],
+   "index_suppressed": false,
+   "indexed": 8,
+   "indexed_share": 0.381,
+   "inspected": 21,
+   "pages": 21
+  },
+  "plantastichaven.com": {
+   "amazon_clicks_unindexed": 0.0,
+   "commercial_unindexed": 0,
+   "demand_unindexed": 1,
+   "index_priority": [
+    {
+     "amazon_clicks": 0,
+     "rank": 338,
+     "tier": "demand",
+     "url": "https://plantastichaven.com/fuzzy-petiole-philodendron-care/"
+    }
+   ],
+   "index_suppressed": false,
+   "indexed": 153,
+   "indexed_share": 0.9387,
+   "inspected": 163,
+   "pages": 163
+  }
+ }
+}

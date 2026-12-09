@@ -1,0 +1,131 @@
+{
+ "generated": "2026-12-09T13:13:09+00:00",
+ "lift_generated": "2026-12-09T13:13:07+00:00",
+ "window_days": 28,
+ "hard_rule_limit": 2,
+ "expansion_cap": 10,
+ "sites": {
+  "gearuptofit.com": {
+   "state": "open",
+   "since": "2026-12-09",
+   "reasons": [
+    "13 pages broke a hard rule (lost index, noindex or Amazon links gone) after an engine edit since 2026-11-11"
+   ],
+   "expansion": {
+    "box_added": {
+     "allowed": false,
+     "reason": "pending"
+    },
+    "affiliate_link_added": {
+     "allowed": false,
+     "reason": "no measured edits yet"
+    }
+   }
+  },
+  "plantastichaven.com": {
+   "state": "closed",
+   "since": "2026-12-09",
+   "reasons": [],
+   "expansion": {
+    "box_added": {
+     "allowed": false,
+     "reason": "pending"
+    },
+    "affiliate_link_added": {
+     "allowed": false,
+     "reason": "no measured edits yet"
+    }
+   }
+  },
+  "micegoneguide.com": {
+   "state": "closed",
+   "since": "2026-12-09",
+   "reasons": [],
+   "expansion": {
+    "box_added": {
+     "allowed": false,
+     "reason": "pending"
+    },
+    "affiliate_link_added": {
+     "allowed": false,
+     "reason": "no measured edits yet"
+    }
+   }
+  },
+  "gearuptogrow.com": {
+   "state": "closed",
+   "since": "2026-12-09",
+   "reasons": [],
+   "expansion": {
+    "box_added": {
+     "allowed": false,
+     "reason": "pending"
+    },
+    "affiliate_link_added": {
+     "allowed": false,
+     "reason": "no measured edits yet"
+    }
+   }
+  },
+  "affiliatemarketingforsuccess.com": {
+   "state": "closed",
+   "since": "2026-12-09",
+   "reasons": [],
+   "expansion": {
+    "box_added": {
+     "allowed": false,
+     "reason": "pending"
+    },
+    "affiliate_link_added": {
+     "allowed": false,
+     "reason": "pending"
+    }
+   }
+  },
+  "frenchyfab.com": {
+   "state": "closed",
+   "since": "2026-12-09",
+   "reasons": [],
+   "expansion": {
+    "box_added": {
+     "allowed": false,
+     "reason": "pending"
+    },
+    "affiliate_link_added": {
+     "allowed": false,
+     "reason": "no measured edits yet"
+    }
+   }
+  },
+  "mysticaldigits.com": {
+   "state": "closed",
+   "since": "2026-12-09",
+   "reasons": [],
+   "expansion": {
+    "box_added": {
+     "allowed": false,
+     "reason": "pending"
+    },
+    "affiliate_link_added": {
+     "allowed": false,
+     "reason": "no measured edits yet"
+    }
+   }
+  },
+  "efficientgptprompts.com": {
+   "state": "closed",
+   "since": "2026-12-09",
+   "reasons": [],
+   "expansion": {
+    "box_added": {
+     "allowed": false,
+     "reason": "pending"
+    },
+    "affiliate_link_added": {
+     "allowed": false,
+     "reason": "no measured edits yet"
+    }
+   }
+  }
+ }
+}

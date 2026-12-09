@@ -1,11 +1,11 @@
 {
  "property": "sc-domain:micegoneguide.com",
- "start": "2026-11-07",
- "end": "2026-12-04",
- "pulled": "2026-12-07",
+ "start": "2026-11-09",
+ "end": "2026-12-06",
+ "pulled": "2026-12-09",
  "note": "Search Console API, every page with impressions",
  "page_weekly": {
   "start": "2026-08-03",
-  "end": "2026-11-29"
+  "end": "2026-12-06"
  }
 }

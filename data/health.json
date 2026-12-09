@@ -1,14 +1,51 @@
 {
- "generated": "2026-12-09T04:53:53+00:00",
+ "generated": "2026-12-09T13:13:19+00:00",
  "run": {
-  "workflow": "Daily product box refresh",
-  "event": "catch_up",
+  "workflow": "Weekly commission audit",
+  "event": "workflow_dispatch",
   "steps": {
-   "refresh": "ran"
+   "audit": "ran",
+   "shortlinks": "ran",
+   "affiliates": "ran",
+   "pull": "ran",
+   "rank": "ran",
+   "plan": "ran",
+   "fix": "skipped: not requested (apply_fixes was off for this manual run)",
+   "heal": "skipped: not requested (apply_fixes was off for this manual run)",
+   "seo": "skipped: not requested (apply_fixes was off for this manual run)",
+   "submit": "skipped: not requested (submit was off for this manual run)"
   }
  },
  "did_work": true,
  "breaker_tripped": false,
  "stale_sources": [],
- "creators_calls": 107
+ "creators_calls": 8,
+ "revenue": {
+  "as_of": "2026-12-09",
+  "stale_days": 10,
+  "sites": {
+   "gearuptofit.com": "missing",
+   "plantastichaven.com": "missing",
+   "micegoneguide.com": "missing",
+   "gearuptogrow.com": "missing",
+   "affiliatemarketingforsuccess.com": "missing",
+   "frenchyfab.com": "missing",
+   "mysticaldigits.com": "missing",
+   "outdoormisting.com": "missing",
+   "efficientgptprompts.com": "missing"
+  },
+  "tags": {
+   "papalex-gutf-20": "missing",
+   "papalex-ph-20": "missing",
+   "papalex-mgg-20": "missing",
+   "papalex-gutg-20": "missing",
+   "papalex-amfs-20": "missing",
+   "papalex-ff-20": "missing",
+   "papalex-md-20": "missing",
+   "papalex-20": "missing"
+  }
+ },
+ "site_guard_open": {
+  "gearuptofit.com": "since 2026-12-09: 13 pages broke a hard rule (lost index, noindex or Amazon links gone) after an engine edit since 2026-11-11"
+ }
 }

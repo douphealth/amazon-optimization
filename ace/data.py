@@ -12,6 +12,7 @@ import io
 import json
 import re
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 
 from .config import norm_url
@@ -135,6 +136,38 @@ def load_ga4(domain: str, root: str | Path = "data/ga4") -> dict[str, dict]:
             entry = out.setdefault(norm_url(url), {"url": url, "amazon_clicks": 0.0, "sessions": 0.0})
             entry[key] += _num(row.get(key, ""))
     return out
+
+
+TELEMETRY_STALE_DAYS = 10   # the same freshness limit as every other source
+
+
+def amazon_click_telemetry(domain: str, root: str | Path = "data/ga4", today: date | None = None) -> str:
+    """Whether a site's Amazon click count is a measurement: `measured` (the stream records outbound
+    clicks, so a zero is a real zero), `unmeasured` (no outbound click event of any kind arrived:
+    enhanced measurement off or a tag that loads late; a zero means nothing), `missing` (no Analytics
+    data) or `stale` (the last pull is over TELEMETRY_STALE_DAYS old). Only `measured` zeros count."""
+    try:
+        meta = json.loads((Path(root) / domain / "meta.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return "missing"
+    if not isinstance(meta, dict) or not meta.get("property") or not meta.get("sessions"):
+        return "missing"
+    try:
+        pulled = date.fromisoformat(str(meta.get("pulled", ""))[:10])
+    except ValueError:
+        return "stale"
+    if ((today or date.today()) - pulled).days > TELEMETRY_STALE_DAYS:
+        return "stale"
+    if (meta.get("amazon_clicks") or 0) > 0:
+        return "measured"
+    clicks = meta.get("click_events")
+    if clicks is None:  # a pull from before click_events was recorded: the read-only GA4 audit may know
+        try:
+            audit = json.loads((Path(root) / "audit.json").read_text(encoding="utf-8"))
+            clicks = ((((audit.get("sites") or {}).get(domain) or {}).get("events") or {}).get("events") or {}).get("click")
+        except (OSError, ValueError, AttributeError):
+            clicks = None
+    return "measured" if clicks else "unmeasured"
 
 
 @dataclass

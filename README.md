@@ -792,7 +792,11 @@ The score orders the work; it is not a revenue forecast.
   - `ace fix --apply` saves post bodies, only the fixes named in `auto_fix` (weekly, unattended),
     including links to the owner's other affiliate programs, only from `data/affiliates/programs.yaml`;
     new boxes and affiliate links pause on a site whose circuit breaker is open and go on at most
-    10 new pages per site and run until measured against matched controls (`data/guard.json`);
+    10 new pages per site and run until measured against matched controls (`data/guard.json`),
+    and fail closed: no new box or link while `data/guard.json` is missing, over 8 days old, came
+    from a failed `ace lift`, has no entry for the site, or the site's Search Console pull is over
+    10 days old or its Analytics click telemetry is missing or stale (compliance repairs and the
+    upkeep of live boxes still run);
   - `ace refresh-boxes --apply` rebuilds or removes live product boxes (daily, unattended);
   - `ace rollback --apply` restores a post body from `backups/`;
   - `ace withdraw --apply` takes the engine's product box off a page and marks it withdrawn in the plan;

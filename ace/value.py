@@ -2,19 +2,27 @@
 
     expected = visits x amazon_click_rate x uplift x (1 - risk)  -  risk x clicks_at_stake
     profit   = expected x EPC                                   (only where revenue is measured)
-    priority = profit (or expected clicks) per minute of execution
+    priority = expected clicks x relative EPC, per minute of execution
 
-Units are Amazon clicks per 28 days unless EPC is measured, then dollars. Nothing here invents
-money: without a measured EPC the profit is None and the ranking uses clicks.
+One unit for every action: click-equivalents, i.e. expected Amazon clicks weighted by the site's EPC
+relative to the portfolio's (1.0 where the EPC is unknown). Dollars (`profit`) are reported only where
+earnings are measured and never mixed into the ranking with clicks. Nothing here invents money.
 
 - amazon_click_rate: the page's own rate, shrunk toward its site's rate (empirical Bayes, RATE_PRIOR
   visits of weight), so a page with 3 visits and 1 click does not outrank one with 300 and 40.
-- uplift: the measured cohort ratio for (site, change) from data/lift.json when lift decided one,
-  else the prior in UPLIFT_PRIOR (confidence "prior"). Priors are assumptions, said as such.
-- risk: hard-rule regressions / decided edits of that change type in lift.json, smoothed toward
-  RISK_PRIOR. A regression costs the clicks the page already produces.
-- EPC: per site, earnings / clicks from the Associates reports, shrunk toward the portfolio EPC
-  (EPC_PRIOR_CLICKS clicks of weight); None when no report covers the site.
+- telemetry: a site whose Analytics records no outbound clicks (data.amazon_click_telemetry) has no
+  measured Amazon clicks; its pages get the portfolio rate of measured sites, never a measured zero.
+- uplift: the measured cohort ratio for (site, change) from data/lift.json when lift decided one
+  (a ratio of 0, every click lost, included), else the prior in UPLIFT_PRIOR. Several fixes on one
+  page compose multiplicatively, (1+u1)(1+u2)-1, as they act on the same clicks.
+- risk: regressions (hard rule or statistical) / decided edits of that change type in lift.json,
+  smoothed toward RISK_PRIOR; several fixes combine as 1 - prod(1 - r). A regression costs the clicks
+  the page already produces.
+- confidence: "measured" when every monetising fix's uplift was measured and the site's telemetry is,
+  "mixed" when some were, "prior" when none, "no_telemetry" when the site's clicks are not measured.
+- EPC: per site, earnings / clicks from the current Associates reports, shrunk toward the portfolio
+  EPC (EPC_PRIOR_CLICKS clicks of weight); None when no current report covers the site. A tracking ID
+  shared by several sites counts once in the portfolio EPC.
 - cost: minutes of execution per fix (COST_MINUTES), including the purge and check.
 """
 from __future__ import annotations
@@ -34,44 +42,65 @@ CHANGE_OF = {"box": "box_added", "affiliate_links": "affiliate_link_added"}
 @dataclass
 class Value:
     expected_clicks: float
-    profit: float | None
-    confidence: str          # "measured" when the uplift came from lift, else "prior"
+    profit: float | None     # dollars, only where the site's EPC is measured; never used to rank
+    confidence: str          # measured | mixed | prior | no_telemetry
     risk: float
     minutes: float
+    weight: float = 1.0      # the site's EPC relative to the portfolio's (1.0 when unknown)
 
     @property
     def per_minute(self) -> float:
-        return (self.profit if self.profit is not None else self.expected_clicks) / max(self.minutes, 0.1)
+        """Click-equivalents per minute: one unit for every action, whatever is measured where."""
+        return self.expected_clicks * self.weight / max(self.minutes, 0.1)
 
 
-def site_rates(rows) -> dict[str, float]:
-    """{domain: Amazon clicks per visit} over the rows, with the portfolio rate for a site without visits."""
+def site_rates(rows, telemetry: dict[str, str] | None = None) -> dict[str, float]:
+    """{domain: Amazon clicks per visit}. Only sites whose telemetry is `measured` (default: all) give a
+    rate of their own; the others, and measured sites without visits, get the measured portfolio rate."""
+    measured = lambda d: telemetry is None or telemetry.get(d) == "measured"
     clicks, visits = {}, {}
     for r in rows:
         d = r.site.domain
         clicks[d] = clicks.get(d, 0.0) + r.amazon_clicks
         visits[d] = visits.get(d, 0.0) + r.visits
-    total = sum(visits.values())
-    portfolio = sum(clicks.values()) / total if total else 0.0
-    return {d: (clicks[d] / visits[d] if visits[d] else portfolio) for d in clicks}
+    total = sum(v for d, v in visits.items() if measured(d))
+    if total:
+        portfolio = sum(c for d, c in clicks.items() if measured(d)) / total
+    else:  # no site measured: the clicks seen anywhere are the only (lower-bound) evidence
+        everywhere = sum(visits.values())
+        portfolio = sum(clicks.values()) / everywhere if everywhere else 0.0
+    return {d: (clicks[d] / visits[d] if measured(d) and visits[d] else portfolio) for d in clicks}
 
 
-def smoothed_rate(row, site_rate: float) -> float:
+def smoothed_rate(row, site_rate: float, measured: bool = True) -> float:
+    """The page's Amazon click rate shrunk toward its site's. Without measured telemetry the page's own
+    zero clicks are no evidence: the site (portfolio) rate stands alone."""
+    if not measured:
+        return site_rate
     return (row.amazon_clicks + RATE_PRIOR * site_rate) / (row.visits + RATE_PRIOR)
 
 
 def smoothed_epc(tag_stats: dict, tags_by_site: dict[str, list[str]]) -> dict[str, float | None]:
     """{domain: EPC} shrunk toward the portfolio EPC; None where no current report counts clicks for the
-    site (a missing or stale export is unknown, never $0: see associates.revenue_states)."""
+    site (a missing or stale export is unknown, never $0: see associates.revenue_states). The portfolio
+    EPC counts each tracking ID once, however many sites share it."""
     usable = {t: s for t, s in tag_stats.items() if getattr(s, "current", True)}
-    stats = {d: [usable[t] for t in tags if t in usable] for d, tags in tags_by_site.items()}
-    all_clicks = sum(s.clicks for v in stats.values() for s in v)
-    portfolio = sum(s.earnings for v in stats.values() for s in v) / all_clicks if all_clicks else None
+    stats = {d: [usable[t] for t in dict.fromkeys(tags) if t in usable] for d, tags in tags_by_site.items()}
+    unique = {t: usable[t] for tags in tags_by_site.values() for t in tags if t in usable}
+    all_clicks = sum(s.clicks for s in unique.values())
+    portfolio = sum(s.earnings for s in unique.values()) / all_clicks if all_clicks else None
     out = {}
     for d, v in stats.items():
         c, e = sum(s.clicks for s in v), sum(s.earnings for s in v)
         out[d] = None if not v or portfolio is None else (e + EPC_PRIOR_CLICKS * portfolio) / (c + EPC_PRIOR_CLICKS)
     return out
+
+
+def epc_weights(epc: dict[str, float | None]) -> dict[str, float]:
+    """{domain: site EPC / mean known EPC}; 1.0 where the EPC is unknown (no evidence either way)."""
+    known = [v for v in epc.values() if v is not None]
+    mean = sum(known) / len(known) if known else 0.0
+    return {d: (v / mean if v is not None and mean > 0 else 1.0) for d, v in epc.items()}
 
 
 def evidence(lift: dict | None) -> tuple[dict, dict]:
@@ -80,32 +109,47 @@ def evidence(lift: dict | None) -> tuple[dict, dict]:
     for c in (lift or {}).get("cohorts") or []:
         if c.get("status") in ("improved", "no_change", "regression"):
             w = next((c["windows"][d] for d in sorted(c.get("windows") or {}, key=int, reverse=True)
-                      if (c["windows"][d] or {}).get("status") == c["status"]), None)
-            ratio = (w or {}).get("adjusted_ratio") or (w or {}).get("ratio")
-            if ratio:
-                uplift[(c["site"], c["change"])] = ratio - 1
+                      if (c["windows"][d] or {}).get("status") == c["status"]), None) or {}
+            ratio = w.get("adjusted_ratio") if w.get("adjusted_ratio") is not None else w.get("ratio")
+            if ratio is not None:   # 0.0 is a measurement (every click lost), not a missing value
+                uplift[(c["site"], c["change"])] = float(ratio) - 1
     for e in (lift or {}).get("edits") or []:
-        if e.get("status") in ("improved", "no_change", "regression"):
+        if e.get("status") in ("improved", "no_change", "regression") and not e.get("undone"):
             decided[e["change"]] = decided.get(e["change"], 0) + 1
-            bad[e["change"]] = bad.get(e["change"], 0) + (1 if e.get("hard_rules") else 0)
+            bad[e["change"]] = bad.get(e["change"], 0) + (1 if e.get("status") == "regression" else 0)
     risk = {ch: (bad.get(ch, 0) + RISK_PRIOR * RISK_WEIGHT) / (n + RISK_WEIGHT) for ch, n in decided.items()}
     return uplift, risk
 
 
-def estimate(row, fixes: list[str], site_rate: float, epc: float | None, uplift: dict, risk: dict) -> Value:
-    rate = smoothed_rate(row, site_rate)
+def estimate(row, fixes: list[str], site_rate: float, epc: float | None, uplift: dict, risk: dict,
+             telemetry: str = "measured", weight: float = 1.0) -> Value:
+    measured_clicks = telemetry == "measured"
+    rate = smoothed_rate(row, site_rate, measured_clicks)
     at_stake = row.visits * rate
-    gain, minutes, worst, measured = 0.0, 0.0, 0.0, False
+    factor, survive, minutes, measured, priors = 1.0, 1.0, 0.0, 0, 0
     for f in fixes:
         if f in COMPLIANCE:
             minutes += 0.5
             continue
         change = CHANGE_OF.get(f, f)
         u = uplift.get((row.site.domain, change))
-        measured = measured or u is not None
-        gain += at_stake * (u if u is not None else UPLIFT_PRIOR.get(f, 0.0))
-        worst = max(worst, risk.get(change, RISK_PRIOR))
+        if u is None:
+            u = UPLIFT_PRIOR.get(f, 0.0)
+            priors += 1
+        else:
+            measured += 1
+        factor *= 1 + u
+        survive *= 1 - risk.get(change, RISK_PRIOR)
         minutes += COST_MINUTES.get(f, 1.0)
-    expected = gain * (1 - worst) - worst * at_stake
+    worst = 1 - survive
+    expected = at_stake * (factor - 1) * (1 - worst) - worst * at_stake
+    if not measured_clicks:
+        confidence = "no_telemetry"
+    elif measured and not priors:
+        confidence = "measured"
+    elif measured:
+        confidence = "mixed"
+    else:
+        confidence = "prior"
     return Value(round(expected, 4), None if epc is None else round(expected * epc, 4),
-                 "measured" if measured else "prior", round(worst, 4), minutes or 0.5)
+                 confidence, round(worst, 4), minutes or 0.5, weight)

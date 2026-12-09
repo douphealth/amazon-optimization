@@ -743,10 +743,14 @@ def test_site_build(tmp_path, monkeypatch):
                  sites=[Site(domain="example.com", name="Example", tags=["me-20"], gsc_property="sc-domain:example.com")])
     out = site.build(tmp_path / "dist", cfg=cfg, reports=tmp_path / "reports", docs=docs, state=state, gsc=tmp_path / "gsc",
                      ga4=tmp_path / "ga4", mirrors=[tmp_path / "public"])
-    for name in ("index.html", "app.css", "app.js", "data.json", "links.json", "_headers", "robots.txt", "downloads/pages.csv"):
+    import re
+    names = [p.name for p in out.iterdir()]
+    for pattern in (r"app\.[0-9a-f]{8}\.css", r"app\.[0-9a-f]{8}\.js", r"theme\.[0-9a-f]{8}\.js", r"data-pages\.[0-9a-f]{8}\.json"):
+        assert sum(bool(re.fullmatch(pattern, n)) for n in names) == 1, (pattern, names)
+    for name in ("index.html", "data.json", "links.json", "_headers", "robots.txt", "downloads/pages.csv", *[n for n in names if "." in n]):
         assert (out / name).exists() and (tmp_path / "public" / name).exists(), name
     assert 'name="robots" content="noindex, nofollow"' in (out / "index.html").read_text()
-    data = json.loads((out / "data.json").read_text())
+    data = site.read_built(out)
     assert data["generated"] == "2026-11-26" and data["previous"] == "2026-11-25" and data["repository"] == "owner/repo"
     s = data["sites"][0]
     assert (s["pages"], s["with_links"], s["links"], s["early"], s["late"], s["ga_clicks"], s["submitted"]) == (3, 2, 4, 1, 1, 2, 2)

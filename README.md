@@ -29,6 +29,15 @@ the buttons, the alerts and the few things only you can do.
 stylesheet, one script, `data.json` and `links.json`. No framework and no files loaded from other
 servers. Light and dark themes; works on a phone.
 
+For a fast first screen, `data.json` holds only what Today needs to start drawing (sites, alerts,
+findings, the monetization summary). The big sections (pages, the edit ledger, fix log, lift,
+product boxes, notes, monetization leaders) are `data-<section>.<hash>.json` files, named in
+`data.json` → `parts`, that a view fetches the first time it needs them (with a loading card, and a
+"Try again" card if a fetch fails). The script and stylesheet are named by their content
+(`app.<hash>.js`), so the sign-in middleware lets a signed-in browser keep them for a year; HTML and
+every JSON file are never stored. Every response carries a Content-Security-Policy with no inline
+script (`CSP` in `ace/site.py` and `functions/_middleware.js`).
+
 | View | What it shows |
 |---|---|
 | Overview | A briefing written from the data, the engine's last and next run, totals with the change since the previous report (trend lines once three reports exist), what needs a decision, what changed, the pages sending most people to Amazon, one card per site |
@@ -59,7 +68,7 @@ site (information only) and action packs (`data/actionpacks/`). One card that ca
 an inline error; the rest of the view still renders.
 
 Every build checks `data.json` first (`validate()` in `ace/dashdata.py`): required sections and
-types, a size budget (warning above 1.5 MB, failure above 5 MB) and no Amazon product content
+types, a size budget for all of the data (warning above 1.5 MB, failure above 5 MB) and no Amazon product content
 (no image URLs, no price next to a product ID, no product name stored beside an ASIN). A failed
 check stops the build before anything is written, so the host keeps the last good deployment.
 `.github/workflows/dashboard.yml` builds it and runs the browser smoke test on every push.

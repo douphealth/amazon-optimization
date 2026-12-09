@@ -26,7 +26,7 @@ SEVERITIES = ("critical", "warning", "info")
 LIFT_STATUSES = ("pending", "insufficient_data", "no_change", "improved", "regression")
 EDIT_FIELDS = ("date", "site", "url", "post_id", "change", "asins", "run", "detail")
 
-WARN_BYTES = 1_500_000   # above this the build warns: the page gets slow on a phone
+WARN_BYTES = 1_500_000   # above this the build warns: the views that load it all get slow on a phone
 MAX_BYTES = 5_000_000    # above this the build fails
 
 # data.json may name products by ASIN only. Anything else Amazon returns stays out of the repository.
@@ -150,9 +150,9 @@ def validate(data, raw: str | None = None) -> list[str]:
     raw = raw if raw is not None else json.dumps(data, separators=(",", ":"))
     size = len(raw.encode())
     if size > MAX_BYTES:
-        problems.append(f"data.json is {size / 1e6:.1f} MB, over the {MAX_BYTES / 1e6:.0f} MB limit")
+        problems.append(f"the dashboard data is {size / 1e6:.1f} MB, over the {MAX_BYTES / 1e6:.0f} MB limit")
     elif size > WARN_BYTES:
-        warnings.append(f"data.json is {size / 1e6:.1f} MB; above {WARN_BYTES / 1e6:.1f} MB it loads slowly on a phone")
+        warnings.append(f"the dashboard data is {size / 1e6:.1f} MB in all; above {WARN_BYTES / 1e6:.1f} MB it loads slowly on a phone")
     problems += forbidden_content(data, raw)
     if problems:
         raise DataError(problems)

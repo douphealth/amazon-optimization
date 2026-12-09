@@ -24,7 +24,7 @@
 // Missing sign-in settings lock the door rather than open it; a missing GitHub setting only turns
 // the buttons off. No secret is ever put into a response.
 
-import { accessIdentity } from "./_middleware.mjs";
+import { accessIdentity, cacheControl, CSP } from "./_middleware.mjs";
 
 const DROP = ["WWW-Authenticate", "Set-Cookie", "CDN-Cache-Control", "Cloudflare-CDN-Cache-Control", "Surrogate-Control", "Expires"];
 
@@ -516,7 +516,8 @@ export default {
     });
     const out = new Response(upstream.body, upstream);
     for (const h of DROP) out.headers.delete(h);
-    out.headers.set("Cache-Control", "private, no-store");
+    out.headers.set("Cache-Control", cacheControl(target.pathname, upstream));  // only content-named assets are kept
+    out.headers.set("Content-Security-Policy", CSP);
     out.headers.set("X-Frame-Options", "DENY");
     out.headers.set("X-Content-Type-Options", "nosniff");
     out.headers.set("Referrer-Policy", "no-referrer");

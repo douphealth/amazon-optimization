@@ -335,6 +335,9 @@ def load_associates_summary(path: Path = Path("data/associates/summary.json")) -
         sources = t.get("sources") if isinstance(t.get("sources"), dict) else {}
         entry = {"sources": {_str(k): _str(v) for k, v in sources.items()},
                  "period_start": _str(t.get("period_start")), "period_end": _str(t.get("period_end"))}
+        for key in ("earnings_period_start", "earnings_period_end"):  # what the revenue state is dated by
+            if t.get(key):
+                entry[key] = _str(t.get(key))
         for metric in ("clicks", "earnings"):
             try:
                 entry[metric] = float(t.get(metric) or 0)
@@ -343,6 +346,22 @@ def load_associates_summary(path: Path = Path("data/associates/summary.json")) -
                 entry["sources"].pop(metric, None)  # an unreadable figure is not measured
         tags[_str(tag)] = entry
     return {"generated": _str(raw.get("generated")), "tags": tags} if tags else None
+
+
+def load_ga4_audit(path: Path = Path("data/ga4/audit.json")) -> dict:
+    """{domain: {generated, findings: [{code, severity, fact, fix}]}} from `ace ga4-audit`
+    (data/ga4/audit.json); {} without it. Facts and fixes only, no raw event rows."""
+    raw = _json(path)
+    if not isinstance(raw, dict) or not isinstance(raw.get("sites"), dict):
+        return {}
+    out = {}
+    for domain, site in raw["sites"].items():
+        if not isinstance(site, dict):
+            continue
+        findings = [{k: _str(f.get(k))[:600] for k in ("code", "severity", "fact", "fix")}
+                    for f in site.get("findings") or [] if isinstance(f, dict) and f.get("code")]
+        out[_str(domain)] = {"generated": _str(raw.get("generated")), "window": _str(raw.get("window")), "findings": findings[:20]}
+    return out
 
 
 def removed_boxes(registry: Path = Path("data/products/boxes.json")) -> dict:

@@ -360,15 +360,20 @@ def _signed(value):
     return result if isfinite(result) else None
 
 
-def associates_epc(associates, tags):
+def associates_epc(associates, tags, today=None):
     """Measured Amazon EPC (earnings per Associates click) for a site's tracking IDs, or (None, reason).
-    Clicks and earnings must come from the same Associates report (so the same period): associates.py
-    may take clicks from daily trends and earnings from the earnings report, which can cover different
-    ranges and would skew the ratio. An unreadable earnings figure is unmeasured, never 0."""
+    Uses the revenue state of each tag (associates.tag_state): a `missing` tag (no earnings export) is
+    unknown, never $0; a `stale` one (newest day over 10 days before `today`) is not a current EPC; a
+    `measured_zero` tag is a real $0. Clicks and earnings must come from the same Associates report (so
+    the same period): associates.py may take clicks from daily trends and earnings from the earnings
+    report, which can cover different ranges and would skew the ratio. Without `today` staleness is
+    not judged (the caller has no date)."""
+    from . import associates as assoc
     if not associates or not isinstance(associates.get("tags"), dict) or not associates["tags"]:
         return None, NO_ASSOCIATES
+    when = _date(today) or date.max
     earnings = clicks = 0.0
-    found = False
+    found, stale = False, []
     for tag in tags or []:
         entry = associates["tags"].get(tag)
         if not isinstance(entry, dict):
@@ -381,9 +386,14 @@ def associates_epc(associates, tags):
         tag_earnings, tag_clicks = _signed(entry.get("earnings")), numeric(entry.get("clicks"))
         if tag_earnings is None or tag_clicks is None:
             return None, "Associates clicks or earnings not readable for this site's tracking IDs"
+        if today is not None and assoc.tag_state(entry, when)["state"] == "stale":
+            stale.append(tag)
+            continue
         found = True
         earnings += tag_earnings
         clicks += tag_clicks
+    if not found and stale:
+        return None, f"Associates data stale for {', '.join(stale)} (newest day over {assoc.STALE_DAYS} days old): re-export"
     if not found:
         return None, "No Associates earnings for this site's tracking IDs"
     if clicks <= 0:
@@ -664,11 +674,17 @@ def build(rows, sites, affiliates=None, settings=None, pull_status=None, lift=No
     overall, _ = summarize(rows, metadata, affiliates, settings, calibration, ga)
     scorecards, leaders_raw = [], {k: [] for k in CATEGORIES}
     epc_by_site = {}
+    from . import associates as assoc
+    states = assoc.revenue_states(associates, {d: list(metadata.get(d, {}).get("revenue_tags") or metadata.get(d, {}).get("expected_tags") or [])
+                                               for d in sorted(set(grouped) | set(metadata), key=str) if d},
+                                  _date(fresh["as_of"]))
     for domain in sorted(grouped, key=str):
         result, candidates = summarize(grouped[domain], metadata, affiliates, settings, calibration, ga)
         site_meta = metadata.get(domain, {})
-        epc, epc_reason = associates_epc(associates, site_meta.get("expected_tags"))
-        epc_by_site[domain] = {"epc": epc, "reason": epc_reason}
+        epc, epc_reason = associates_epc(associates, site_meta.get("revenue_tags") or site_meta.get("expected_tags"), fresh["as_of"])
+        site_state = states["sites"].get(domain) or {}
+        epc_by_site[domain] = {"epc": epc, "reason": epc_reason, "state": site_state.get("state", "missing"),
+                               "state_reason": site_state.get("reason", "")}
         site_ga = ga.get(domain) or {}
         windows = {}
         for source, key in (("Google", "gsc_window"), ("Bing", "bing_window")):
@@ -704,8 +720,11 @@ def build(rows, sites, affiliates=None, settings=None, pull_status=None, lift=No
                                       "at the bucket's 95% upper bound."},
             "freshness": fresh, "ga": list(ga.values()),
             "revenue": {"measured": any_epc, "reason": None if any_epc else (NO_ASSOCIATES if not (associates or {}).get("tags")
-                                                                              else "No Associates earnings for the portfolio's tracking IDs"),
-                        "epc_by_site": epc_by_site},
+                                                                              else "No current Associates earnings for the portfolio's tracking IDs"),
+                        "epc_by_site": epc_by_site, "states": {"as_of": states["as_of"], "stale_days": states["stale_days"],
+                                                               "tags": {t: {k: v.get(k) for k in ("state", "reason", "newest_day", "last")}
+                                                                        for t, v in states["tags"].items()},
+                                                               "counts": dict(Counter(v["state"] for v in states["sites"].values()))}},
             "programs": {"active": sum(prog.get("status") == "active" for prog in programs),
                          "listed": len(programs), "inventory_available": affiliates is not None},
             "method": "Equal-weight mean of observed pillars; no missing pillar scored zero and pages without a metric are "

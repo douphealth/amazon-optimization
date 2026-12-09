@@ -331,6 +331,7 @@ python -m ace ledger --backfill       # add past edits to data/edits.csv from fi
 python -m ace lift                    # clicks before/after each edit at 7, 14, 28 days (data/lift.json)
 python -m ace evidence                # per-URL evidence and edit leases for the other engines (data/evidence/)
 python -m ace associates              # read Associates exports into data/associates/summary.json
+python -m ace ga4-audit               # read-only GA4 attribution audit per site (data/ga4/audit.json)
 python -m ace site                    # build the dashboard into dist/
 python -m ace alerts                  # what needs a person, into data/alerts.json (--publish: GitHub issues)
 python -m ace plan-new                # plan boxes for pages plan.json does not cover (data/products/plan-auto.json)
@@ -350,7 +351,8 @@ cap that matters and no third-party connector: each source is pulled in full eve
 | Google Analytics Data API | Organic sessions per landing page, Amazon clicks per page (outbound `click` events to Amazon), traffic sources, daily sessions | `data/ga4/<domain>/*.csv`, `meta.json` | `GSC_SERVICE_ACCOUNT_JSON` |
 | Per-page weekly series (for lift) | Search Console clicks/impressions/position per page and ISO week, Bing's weekly page rows (all of them, not only the last four), GA4 Amazon clicks and organic landing sessions per page and ISO week; complete weeks only, older weeks kept (up to two years) | `data/{gsc,bing,ga4}/<domain>/page_weekly.csv`, range in `meta.json` | same as each source |
 | Index history | Each change of Google's URL Inspection verdict for a page, dated | `data/gsc/<domain>/index_history.csv` | `GSC_SERVICE_ACCOUNT_JSON` |
-| Amazon Associates (optional) | Earnings per click by tracking ID, used to weight sites | exports dropped in `data/associates/` (download by hand); aggregates kept in `summary.json` | none |
+| Amazon Associates (optional) | Earnings per click by tracking ID, used to weight sites; revenue state per site and tracking ID | exports dropped in `data/associates/` (download by hand); aggregates kept in `summary.json` | none |
+| GA4 attribution audit (`ace ga4-audit`, read only) | Per site: property readable?, tags on the live home page vs the property's streams (duplicates), enhanced-measurement switches and whether `click`/`scroll` events arrive, Amazon vs other outbound clicks, custom affiliate events and whether they can be attributed to Amazon, possible double counting, the owner's fix per finding | `data/ga4/audit.json` (shown on each site's Analytics card) | `GSC_SERVICE_ACCOUNT_JSON` (or `_FILE`) |
 
 Setup, once:
 
@@ -373,15 +375,61 @@ How the numbers are used:
 - Analytics: when a site lists several properties, the first that records visits for that hostname
   is used, so visits are never counted twice. The dashboard warns when a property records no visits
   or far fewer organic visits than the search engines report sending (a missing or blocked tag).
+- Amazon clicks are GA4 `click` events (enhanced measurement, outbound clicks) whose link domain is
+  Amazon's. The sites' own `affiliate_click` events cover every network and usually carry no link
+  domain, so they are counted apart and never added to `click`. `python -m ace ga4-audit` (read
+  only) checks, per site, which of these GA4 actually records and why not (enhanced measurement off,
+  a tag loaded only after interaction, two tags, custom parameters not registered), and writes the
+  owner's fix per finding to `data/ga4/audit.json`; the dashboard shows them on each site's Analytics
+  card. The live home page is read with base64 `data:` scripts decoded (LiteSpeed/WP Rocket put the
+  gtag config there). Tag Manager containers are read from googletagmanager.com when it answers.
 
-Associates exports: any of the tracking-ID summary, earnings, orders or daily-trends downloads, CSV
-or TSV. `ace associates` (and every `ace rank`) reads them into `data/associates/summary.json`:
-sums per tracking ID and period only, with a validation report (rows skipped and why, duplicate days,
-overlapping periods). Earnings and orders exports list product titles, so they are moved into
-`data/associates/raw/`, which git ignores. Upload only the tracking-ID summary through GitHub; drop
-per-item exports into a local checkout. In the score, a tracking ID's earnings per click counts once
-it has 50 clicks; a tag that earned nothing counts as 0; only tags in `sites.yaml` (and
-`default_tag`) count.
+Associates exports: what the owner downloads, and where it goes.
+
+1. Associates Central > Reports. Set the date range to the **last 30 days** (at least the days since
+   the previous export; overlapping exports are de-duplicated, never double counted) and download:
+   - **Tracking ID Summary** (one row per tracking ID: clicks, items ordered/shipped, revenue, ad
+     fees / earnings). This is the report the engine needs: clicks and earnings from one report and
+     period, per tracking ID, so it gives each site's earnings per click.
+   - optionally the **Earnings** (fee-earnings) and **Orders** reports: per item, with the tracking
+     ID in a column. They add items shipped and ordered; they name products, so the loader moves them
+     into `data/associates/raw/` (git-ignored).
+   - optionally **Daily Trends** per tracking ID (clicks and items ordered per day). Clicks alone give
+     no earnings: a tracking ID with only this report stays `missing`, never $0.
+2. Format: CSV (Amazon may save it as `.txt`), TSV or Excel `.xlsx`. XML is not read. Keep the title
+   line Amazon puts above the header ("... from 2026-11-09 to 2026-12-06"): it dates the report; without
+   it the file name must carry the dates.
+3. Put the files in `data/associates/` (the tracking-ID summary can be uploaded through GitHub; drop
+   per-item exports into a local checkout) and run `python -m ace associates` (every `ace rank` does
+   it too). It writes `data/associates/summary.json` (sums per tracking ID and period only, with a
+   validation report: rows skipped and why, duplicate days, overlapping periods) and prints each
+   site's revenue state.
+
+Export formats checked against the parser's documented layouts and synthetic fixtures
+(`tests/fixtures/associates/`, `tests/test_revenue_ga4_audit_dec9.py`), not against a real download:
+Associates' help pages ("How to Download Reports") could not be opened from the build sandbox, and a
+search summary of them names Excel (.xlsx), CSV (saved as .txt) and XML downloads. Column names in the
+current Associates Central export are therefore **unverified**: run `ace associates` on the first real
+download and check its validation report (a file it cannot read says `not read` with the reason).
+
+Revenue state, per tracking ID and per site (`associates.revenue_states`), judged on the day it is used:
+
+| State | Meaning | Score weight | Revenue / EPC |
+|---|---|---|---|
+| `missing` | no export reports earnings for the tracking ID (none imported, clicks only, unreadable) | neutral 1.0 | not measured |
+| `stale` | the newest day an export covers is more than **10 days** old (or undated) | neutral 1.0 | not measured ("stale: re-export") |
+| `measured_zero` | a current export shows $0 (or less) earned | its EPC, 0 | $0 measured |
+| `measured` | a current export shows earnings above $0 | its EPC | measured |
+
+10 days is the threshold every other source uses (`STALE_DAYS`): exporting before each weekly run
+keeps data current; a monthly export goes stale. A site is `measured` when a current tag of it
+earned, `measured_zero` when its current tags all show $0, `stale` when only old data exists,
+`missing` otherwise (`complete: false` lists tags still missing). In the score, a tracking ID's
+earnings per click counts once it has 50 clicks and a current state, with clicks and earnings from
+the same report; only tags in `sites.yaml` (and `default_tag`) count. The states show in
+`data/health.json` (`revenue`), on each site's page and the Monetization view of the dashboard, in
+the summary report's tracking-ID table, and, once anything has been imported, as the `revenue-data`
+alert while a site is `missing` (info) or `stale` (warning). A measured $0 raises no alert.
 
 Files can still be dropped in by hand (Search Console's Pages export as `data/gsc/<domain>/pages.csv`,
 `page,amazon_clicks` and `page,sessions` CSVs in `data/ga4/<domain>/`); the next pull replaces them.
@@ -515,7 +563,8 @@ the condition's key in a hidden comment) per open condition: the run did nothing
 Amazon breaker tripped, data is stale (skipped in the last pull or older than 10 days), a site lost
 more than 10% of its Amazon links on the pages both of the latest two reports crawled, a page with
 Amazon links turned noindex (paths listed in a site's `noindex_ok` regex in `sites.yaml` are
-exempt), Analytics records about zero organic visits against 30 or more search clicks, or the weekly
+exempt), Analytics records about zero organic visits against 30 or more search clicks, Associates
+earnings are missing or stale for a site once exports have been imported (`revenue-data`), or the weekly
 audit missed its schedule (none in 8 days; the daily refresh checks this too). An issue is rewritten
 when its condition changes and closed when a run that could check it finds it clear. The repository
 is public, so issues hold only the sites' public URLs, counts and secret *names*; other links and
@@ -606,7 +655,8 @@ the save the old values are in `backups/<domain>/<id>-seo-<run>.json`, the ledge
 | Fixer: rel and disclosure edits | Unit-tested and dry-run against live content. Not applied to a live site |
 | Change tracking between reports | Unit-tested, and run live once (no changes between the two days) |
 | Search Console API pull, URL Inspection, Bing Webmaster pull, Analytics pull (`ace pull`) | Run live for all 9 sites on 2026-11-27 with the real credentials; unit-tested against fake APIs |
-| Associates import (`ace associates`) | Unit-tested with the four report layouts (CSV, TSV, UTF-16, Total rows, duplicates, overlaps). Not yet run on a real Associates export |
+| Associates import (`ace associates`) | Unit-tested with the four report layouts (CSV, TSV, XLSX, UTF-16, Total rows, duplicates, overlaps) and end to end on synthetic exports (revenue states through weights, EPC, dashboard, health and alerts). Not yet run on a real Associates export |
+| GA4 attribution audit (`ace ga4-audit`) | Run live 2026-12-09 on all nine sites (`data/ga4/audit.json`); unit-tested with canned Admin/Data API answers |
 | Weekly series, index history, lift (`ace lift`) | Unit-tested against fake APIs and series; run on the real ledger (every edit pending until the first pull with credentials writes the weekly series) |
 | GitHub Actions: tests | Passed on GitHub on 2026-11-26 |
 | GitHub Actions: weekly audit | Ran on GitHub on 2026-11-26: all 2,384 pages loaded, report committed in about 100 seconds. The fixer step ran with no login secrets, so it changed nothing there |
@@ -654,8 +704,9 @@ the build already has and never edits a site.
   100 impressions from a source (`MIN_PAGE_IMPRESSIONS`) at positions 1-12 for a CTR target.
   Revenue is filled in only from measured Associates earnings per click (`ace associates` →
   `data/associates/summary.json`), and only when clicks and earnings come from the same
-  Associates report; negative net earnings give no EPC. Without it revenue is "Not measured -
-  import Associates reports".
+  Associates report, and only from tags whose revenue state is current (`measured` or
+  `measured_zero`; `missing` and `stale` give no EPC); negative net earnings give no EPC. Without it
+  revenue is "Not measured - import Associates reports". Each site's state is listed beside it.
 - **Confidence.** From the sample: CTR uses the page's impressions (under 300 low, 300-999
   medium, 1,000+ high); indexation, outbound and commercial use their own demand thresholds in
   `ace/intelligence.py`. Then one step down for each of: a stale (over 10 days, judged per site

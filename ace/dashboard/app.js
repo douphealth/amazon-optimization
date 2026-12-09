@@ -122,7 +122,7 @@ const DEFAULTS = {
 const SITE_DEFAULTS = {
   domain: "", name: "", pages: 0, ok: 0, with_links: 0, links: 0, early: 0, late: 0, to_fix: 0, ga_clicks: 0, issues: {},
   tags_seen: {}, expected_tags: [], history: [], coverage: {}, ga_sources: [], sitemaps: [], trend: {}, prev: null, ga: null,
-  ga_health: null, onelink: null, wordpress: true, has_gsc: false, has_bing: false, has_ga: false, google_inspected: 0,
+  ga_health: null, ga_audit: null, revenue: null, revenue_tags: [], onelink: null, wordpress: true, has_gsc: false, has_bing: false, has_ga: false, google_inspected: 0,
   google_indexed: 0, submitted: 0,
 };
 /* Fill in what is missing, null or of the wrong shape; keep everything else as the build wrote it. */
@@ -1111,7 +1111,7 @@ function overview() {
       <dl><div><dt>Google clicks</dt><dd>${num(g28(s))}</dd></div><div><dt>Bing clicks</dt><dd>${num(b28(s))}</dd></div><div><dt>Amazon clicks</dt><dd>${s.has_ga ? num(s.ga_clicks) : "–"}</dd></div></dl>
       ${split(s)}
       <p class="small muted" style="margin-top:8px">${num(s.early)} near top · ${num(s.late)} late · ${num(s.ok - s.with_links)} none</p>
-      <div class="chips">${siteHealth(s)}${indexHealth(s)}${s.ga_health ? status("warning", s.ga_health.title) : ""}${s.has_gsc ? "" : status("info", "No Search Console data")}${s.onelink && s.onelink.checked && s.with_links ? status("info", s.onelink.pages ? (s.onelink.config ? "OneLink" : "OneLink not recorded") : "No OneLink") : ""}</div>
+      <div class="chips">${siteHealth(s)}${indexHealth(s)}${s.ga_health ? status("warning", s.ga_health.title) : ""}${s.with_links ? revenueChip(s.revenue) : ""}${s.has_gsc ? "" : status("info", "No Search Console data")}${s.onelink && s.onelink.checked && s.with_links ? status("info", s.onelink.pages ? (s.onelink.config ? "OneLink" : "OneLink not recorded") : "No OneLink") : ""}</div>
     </a>`);
   return head("Overview", `${plural(S.length, "site")} · ${plural(P.length, "page")} audited${D.previous ? ` · compared with ${day(D.previous)}` : ""}`,
       `<a class="btn" href="downloads/pages.csv" download>${icon("down")}Download CSV</a>`) +
@@ -1170,6 +1170,7 @@ function site(route) {
   const ga = s.ga;
   const gaBody = () => !ga ? `<p class="muted">No Analytics property is configured for this site (<code>ga4_properties</code> in sites.yaml).</p>` :
     (s.ga_health ? `<p style="margin-bottom:12px">${status("warning", s.ga_health.title)} <span class="muted small">${esc(s.ga_health.detail)}</span></p>` : "") +
+    gaAuditBody(s.ga_audit) +
     `<div class="kv" style="margin-bottom:12px"><span>Property <b>${esc(ga.property || "none")}</b></span><span><b>${num(ga.sessions)}</b> sessions</span><span><b>${num(ga.organic_sessions)}</b> organic</span><span><b>${num(ga.amazon_clicks)}</b> Amazon clicks</span><span>${day(ga.start, 1)} to ${day(ga.end)}</span></div>` +
     (s.ga_sources.length ? `<div class="scroll"><table><thead><tr><th>Source / medium</th><th class="n">Sessions</th><th class="n">Engaged</th></tr></thead><tbody>${s.ga_sources.slice(0, 8).map(r => `<tr><td>${esc(r.source)} / ${esc(r.medium)}</td><td class="n">${num(+r.sessions)}</td><td class="n">${pct(+r.sessions ? +r.engaged_sessions / +r.sessions : null)}</td></tr>`).join("")}</tbody></table></div>` : "");
   const moved = s.new_pages == null ? "" : ` · ${num(s.new_pages)} new since ${day(D.previous, 1)}`;
@@ -1471,6 +1472,18 @@ function exportCsv(rows) {
 const MONEY_PILLARS = [["tracking","Tracking integrity"],["placement","Early link placement"],["ctr","Search CTR attainment"],["indexation","Google index capture"],["commercial","Commercial link coverage"]];
 // [key, title, unit, value column, affiliate-click column]
 const MONEY_LEVERS = [["tracking","Tracking integrity","pages","Recorded demand","Amazon clicks at stake (loss findings)"],["ctr","SERP CTR recovery","pages","Modeled extra search clicks","Expected affiliate clicks"],["indexation","Indexation recovery","pages","Observed Bing clicks","Affiliate clicks"],["outbound","Outbound tracking and CTA review","pages","Organic landing sessions","Affiliate clicks"],["commercial","Commercial link review","pages","Recorded demand","Affiliate clicks if linked"]];
+/* What `ace ga4-audit` found for a site (data/ga4/audit.json): one line per finding, with the owner's fix. */
+function gaAuditBody(audit) {
+  const findings = audit && Array.isArray(audit.findings) ? audit.findings : [];
+  if (!findings.length) return "";
+  const level = f => f.severity === "warning" ? "warning" : f.severity === "good" ? "good" : "info";
+  return `<ul class="small" style="margin:0 0 12px;padding-left:18px">${findings.map(f => `<li>${status(level(f), "Tracking audit")} ${esc(f.fact)}${f.fix ? ` <span class="muted">Fix: ${esc(f.fix)}</span>` : ""}</li>`).join("")}</ul><p class="muted small" style="margin-bottom:12px">GA4 attribution audit ${day(audit.generated)} (${esc(audit.window || "")}).</p>`;
+}
+const REVENUE_STATE = {measured: ["good", "Earnings measured"], measured_zero: ["info", "Measured $0"], stale: ["warning", "Associates data stale"], missing: ["info", "Earnings not imported"]};
+function revenueChip(rev) {
+  const [kind, label] = REVENUE_STATE[rev && rev.state] || REVENUE_STATE.missing;
+  return `<span ${tipAttr(esc((rev && rev.reason) || "No Associates export imported (ace associates)"))}>${status(kind, label)}</span>`;
+}
 const MONEY_SOURCES = [["gsc","Google Search Console"],["bing","Bing Webmaster Tools"],["ga4","Google Analytics 4"],["inspect","URL inspection"],["audit","Site audit"],["associates","Amazon Associates"]];
 const MONEY_GA = {measured: ["good","Measured"], events_not_measured: ["warning","Event tracking not measured"], affiliate_events_only: ["info","Affiliate events only"], unreliable: ["warning","GA unknown"], no_sessions: ["warning","No sessions"], not_configured: ["info","Not configured"]};
 const MONEY_NO_ASSOCIATES = "No Associates earnings imported";
@@ -1540,7 +1553,8 @@ function money(route) {
   const leverNote = leverMeta.effort ? `<p class="muted small">Effort ${esc(leverMeta.effort)}, risk ${esc(leverMeta.risk)}: ${esc(leverMeta.risk_note)} ${moneyCoverage(leverMeta.coverage)}. ${lever[4]}: ${moneyValue(leverMeta.affiliate_clicks)} across ${plural(leverMeta.affiliate_clicks_measured || 0, "measured page")} of ${num(leverMeta.candidates)}. Revenue: ${moneyRevenue(leverMeta.revenue, i.revenue?.reason)}.${measurement ? ` Measure with ${esc(measurement.engine)} on ${esc(measurement.metric.replace(/_/g, " "))}, ${measurement.windows.join("/")}-day windows before and after each logged edit; ${plural(measurement.edited_pages, "candidate page")} already edited by the engine.` : ""}</p>` : "";
   const ref = (i.ga || []).filter(ga => Number.isFinite(ga.rate));
   const refLine = ref.length ? "Measured Amazon clicks per session: " + ref.map(ga => esc(siteName(ga.domain)) + " " + moneyRate(ga.rate)).join(", ") + "." : "No site has a measured Amazon click rate.";
-  const revenueLine = i.revenue?.measured ? "Measured EPC: " + Object.entries(i.revenue.epc_by_site || {}).filter(([, v]) => Number.isFinite(v.epc)).map(([d, v]) => esc(siteName(d)) + " " + moneyUsd(v.epc)).join(", ") + "." : "Revenue: Not measured - import Associates reports (ace associates).";
+  const stateLine = Object.entries(i.revenue?.epc_by_site || {}).filter(([, v]) => v.state).map(([d, v]) => esc(siteName(d)) + ": " + esc((REVENUE_STATE[v.state] || REVENUE_STATE.missing)[1])).join(", ");
+  const revenueLine = (i.revenue?.measured ? "Measured EPC: " + Object.entries(i.revenue.epc_by_site || {}).filter(([, v]) => Number.isFinite(v.epc)).map(([d, v]) => esc(siteName(d)) + " " + moneyUsd(v.epc)).join(", ") + "." : "Revenue: Not measured - import Associates reports (ace associates).") + (stateLine ? " Revenue state: " + stateLine + "." : "");
   const form = `<form class="money-inputs" id="money-scenario"><label>Amazon click rate (%, assumption)<input name="amazonRate" type="number" min="0" max="100" step="0.1" required></label><label>Amazon EPC (USD, assumption)<input name="amazonEpc" type="number" min="0" max="1000" step="0.01" required></label><label>Other affiliate click rate (%, assumption)<input name="otherRate" type="number" min="0" max="100" step="0.1" required></label><label>Other affiliate EPC (USD, assumption)<input name="otherEpc" type="number" min="0" max="1000" step="0.01" required></label></form><output id="money-estimate" aria-live="polite" class="money-estimate">Enter assumptions</output><p class="muted small">Modeled scenario, not a forecast and not measured revenue: modeled extra search clicks times your assumed rates and EPC, assuming each extra click becomes a visit. Rates are mutually exclusive. No indexation or CTA uplift added, to avoid double counting. ${refLine} ${revenueLine}</p>`;
   return head("Monetization", "Find commercial opportunities, prioritize evidence and verify outcomes.") +
     `<div class="stack"><div class="money-hero">${card("Portfolio readiness", `<div class="money-score"><strong>${num(portfolio.score)}</strong><span>/100</span></div><p class="muted">${portfolio.measured_pillars} of 5 pillars measured · ${num(portfolio.loaded)} loaded pages</p><p class="muted small">${esc(i.method)}</p>`)}${card("Measured pillars", bars)}</div>

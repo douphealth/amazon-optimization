@@ -8,7 +8,8 @@ Accepted exports (Associates Central > Reports > Download), detected from their 
     earnings           per item: Name, ASIN, Tracking ID, Date Shipped, Items Shipped, Revenue, Ad Fees
     orders             per item: Name, ASIN, Date, Qty, Tag
 
-CSV or TSV, with or without a byte-order mark, with the header row anywhere in the first 10 lines
+CSV, TSV (Associates' "CSV" download may arrive as a .txt file) or Excel .xlsx (first worksheet, read
+with the standard library), with or without a byte-order mark, with the header row anywhere in the first 10 lines
 (Associates puts a title line such as "Fee-Earnings report from 2026-11-01 to 2026-11-30" above it),
 numbers with thousands separators and currency symbols. "Total" rows are dropped. The report's
 period comes from that title line, else from the file name, else from the rows' own dates.
@@ -16,12 +17,25 @@ period comes from that title line, else from the file name, else from the rows' 
 Per-item exports name products (titles, prices): they never stay where git would commit them.
 The loader reads them, writes the per-tag aggregates to summary.json and moves the file into
 data/associates/raw/, which .gitignore keeps out of the repository. summary.json holds tags,
-periods and sums only.
+periods and sums only. XML downloads are not read: download CSV (or XLSX) instead.
 
 Duplicate and overlapping exports: dated rows are de-duplicated per (report type, tag, day); the
 rolled-up records are then kept per (report type, tag) only where their periods do not overlap,
 the longest (then newest) first. summary.json is itself the durable store: records already in it
 stay unless a new export covers the same period.
+
+Revenue state, per tracking ID and per site (`revenue_states`), judged on the day it is asked:
+
+    missing         no imported export reports earnings for the tracking ID (none at all, clicks only, or
+                    an unreadable figure). Never read as $0.
+    stale           an export does, but its newest covered day is more than STALE_DAYS (10) days old,
+                    or it has no known period. `last` keeps what it showed (measured / measured_zero);
+                    stale figures are not used as current EPC or weights.
+    measured_zero   a current export covers the tracking ID and shows earnings of $0 or less.
+    measured        a current export shows earnings above $0.
+
+10 days: the same threshold as every other source (ace/health.py, ace/intelligence.py); a weekly
+export (or one per weekly run) always stays current, a monthly one does not.
 """
 from __future__ import annotations
 
@@ -38,7 +52,10 @@ from . import safeio
 ROOT = Path("data/associates")
 SUMMARY = "summary.json"
 RAW = "raw"
-EXTENSIONS = {".csv", ".tsv", ".txt"}
+EXTENSIONS = {".csv", ".tsv", ".txt", ".xlsx"}
+STALE_DAYS = 10
+STATES = ("missing", "stale", "measured_zero", "measured")
+CURRENT = ("measured", "measured_zero")      # states whose figures count as current measurements
 HEADER_LINES = 10
 METRICS = ("clicks", "items_ordered", "items_shipped", "revenue", "earnings")
 ITEM_TYPES = ("earnings", "orders")   # exports that list products
@@ -113,6 +130,8 @@ def parse_date(value: str) -> date | None:
     if re.search(r"[a-z]\.", v, re.I):  # "Sept. 3, 2026"
         v = re.sub(r"\bsept\b", "Sep", v.replace(".", ""), flags=re.I)
     v = re.sub(r"\s+", " ", v)
+    if re.fullmatch(r"\d{5}(\.\d+)?", v) and 36526 <= float(v) <= 73051:  # an Excel date serial (2000..2100)
+        return date(1899, 12, 30) + timedelta(days=int(float(v)))
     if re.match(r"\d{4}-\d{2}-\d{2}[T ]", v):
         v = v[:10]  # a timestamp: the day is enough
     for fmt in DATE_FORMATS:
@@ -247,8 +266,50 @@ def parse_text(text: str, name: str = "export.csv") -> Parsed:
     return Parsed(name, kind, out, start, end, has_items, read, skipped)
 
 
+def xlsx_text(raw: bytes) -> str:
+    """The first worksheet of an .xlsx workbook as tab-separated text (shared and inline strings,
+    numbers as written). Standard library only; formulas give their cached value."""
+    import zipfile
+    from xml.etree import ElementTree as ET
+    ns = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
+    with zipfile.ZipFile(io.BytesIO(raw)) as z:
+        names = z.namelist()
+        shared = []
+        if "xl/sharedStrings.xml" in names:
+            for si in ET.fromstring(z.read("xl/sharedStrings.xml")).findall("m:si", ns):
+                shared.append("".join(t.text or "" for t in si.iter(f"{{{ns['m']}}}t")))
+        sheets = sorted((n for n in names if re.fullmatch(r"xl/worksheets/sheet\d+\.xml", n)),
+                        key=lambda n: int(re.findall(r"\d+", n)[-1]))
+        if not sheets:
+            return ""
+        root = ET.fromstring(z.read(sheets[0]))
+    lines = []
+    for row in root.iter(f"{{{ns['m']}}}row"):
+        cells: dict[int, str] = {}
+        for c in row.findall("m:c", ns):
+            ref = re.match(r"([A-Z]+)", c.get("r") or "")
+            col = 0
+            for ch in (ref.group(1) if ref else ""):
+                col = col * 26 + ord(ch) - 64
+            col = (col - 1) if ref else len(cells)
+            kind, v = c.get("t"), c.find("m:v", ns)
+            if kind == "s" and v is not None:
+                text = shared[int(v.text)] if (v.text or "").isdigit() and int(v.text) < len(shared) else ""
+            elif kind == "inlineStr":
+                text = "".join(t.text or "" for t in c.iter(f"{{{ns['m']}}}t"))
+            else:
+                text = v.text if v is not None and v.text is not None else ""
+            cells[col] = text.replace("\t", " ").replace("\n", " ")
+        if cells:
+            lines.append("\t".join(cells.get(i, "") for i in range(max(cells) + 1)))
+    return "\n".join(lines) + "\n"
+
+
 def parse_file(path: Path) -> Parsed:
-    return parse_text(_decode(Path(path).read_bytes()), Path(path).name)
+    path = Path(path)
+    if path.suffix.lower() == ".xlsx":
+        return parse_text(xlsx_text(path.read_bytes()), path.name)
+    return parse_text(_decode(path.read_bytes()), path.name)
 
 
 # ---------- records ----------
@@ -403,8 +464,110 @@ def tag_totals(records: list[dict]) -> dict[str, dict]:
         starts = [r["period_start"] for r in used if r.get("period_start")]
         ends = [r["period_end"] for r in used if r.get("period_end")]
         t["period_start"], t["period_end"] = (min(starts) if starts else ""), (max(ends) if ends else "")
+        if "earnings" in t["sources"]:  # the days the earnings figure covers (what the revenue state is judged on)
+            earned = kinds[t["sources"]["earnings"]]
+            e_starts = [r["period_start"] for r in earned if r.get("period_start")]
+            e_ends = [r["period_end"] for r in earned if r.get("period_end")]
+            t["earnings_period_start"] = min(e_starts) if e_starts else ""
+            t["earnings_period_end"] = max(e_ends) if e_ends else ""
         out[tag] = t
     return out
+
+
+# ---------- revenue state ----------
+
+def _figure(value) -> float | None:
+    """A finite number (negative allowed: net earnings after refunds) or None for a blank or unreadable one."""
+    if value is None or isinstance(value, bool) or value == "":
+        return None
+    try:
+        x = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return x if x == x and abs(x) != float("inf") else None
+
+
+def _day(value) -> date | None:
+    try:
+        return date.fromisoformat(str(value)[:10])
+    except (TypeError, ValueError):
+        return None
+
+
+def tag_state(entry: dict | None, today: date, stale_days: int = STALE_DAYS) -> dict:
+    """The revenue state of one tracking ID from its summary.json `tags` entry (see the module notes):
+    {state, reason, clicks, earnings, newest_day, age_days, same_report, [last]}. `same_report` says the
+    clicks and earnings come from the same Associates report (so the same period): only then is
+    earnings / clicks an EPC."""
+    if not isinstance(entry, dict):
+        return {"state": "missing", "reason": "no imported Associates export covers this tracking ID",
+                "clicks": None, "earnings": None, "newest_day": None, "age_days": None, "same_report": False}
+    sources = entry.get("sources") if isinstance(entry.get("sources"), dict) else {}
+    clicks = _figure(entry.get("clicks")) if "clicks" in sources else None
+    earnings = _figure(entry.get("earnings")) if "earnings" in sources else None
+    same = "earnings" in sources and sources.get("earnings") == sources.get("clicks")
+    out = {"clicks": clicks, "earnings": earnings, "same_report": bool(same and clicks is not None and earnings is not None)}
+    if "earnings" not in sources:
+        return {**out, "state": "missing", "newest_day": None, "age_days": None,
+                "reason": "the imported exports hold no earnings for this tracking ID (clicks or orders only)"}
+    if earnings is None:
+        return {**out, "state": "missing", "newest_day": None, "age_days": None,
+                "reason": "the earnings figure for this tracking ID is not readable"}
+    newest = _day(entry.get("earnings_period_end") or entry.get("period_end"))
+    shown = "measured" if earnings > 0 else "measured_zero"
+    if newest is None:
+        return {**out, "state": "stale", "last": shown, "newest_day": None, "age_days": None,
+                "reason": "the export has no report period (title line or file name), so it cannot be dated"}
+    age = (today - newest).days
+    out.update({"newest_day": newest.isoformat(), "age_days": age})
+    if age > stale_days:
+        return {**out, "state": "stale", "last": shown,
+                "reason": f"newest day covered is {newest.isoformat()}, {age} days ago (more than {stale_days})"}
+    if shown == "measured":
+        return {**out, "state": "measured", "reason": f"${earnings:,.2f} earned through {newest.isoformat()}"}
+    return {**out, "state": "measured_zero",
+            "reason": f"an export through {newest.isoformat()} shows ${earnings:,.2f} earned"
+                      + (f" from {clicks:,.0f} clicks" if clicks is not None else "")}
+
+
+def site_state(tags: list[str], states: dict[str, dict]) -> dict:
+    """A site's revenue state from its tracking IDs' states: measured when a current tag earned,
+    measured_zero when current tags all show $0, stale when the only data is old, missing otherwise.
+    `complete` is False when some of its tags are not current (their sites' EPC then covers only part)."""
+    tags = list(dict.fromkeys(t for t in tags or [] if t))
+    per = {t: (states.get(t) or {"state": "missing"})["state"] for t in tags}
+    current = [t for t in tags if per[t] in CURRENT]
+    if not tags:
+        state, reason = "missing", "no tracking ID is set for this site (sites.yaml tags or default_tag)"
+    elif any(per[t] == "measured" for t in current):
+        state, reason = "measured", "earnings measured for " + ", ".join(t for t in current if per[t] == "measured")
+    elif current:
+        state, reason = "measured_zero", "current exports show $0 earned for " + ", ".join(current)
+    elif any(v == "stale" for v in per.values()):
+        state, reason = "stale", "only old exports for " + ", ".join(t for t in tags if per[t] == "stale")
+    else:
+        state, reason = "missing", "no Associates export covers " + ", ".join(tags)
+    return {"state": state, "reason": reason, "tags": per, "complete": bool(tags) and len(current) == len(tags),
+            "missing_tags": [t for t in tags if per[t] == "missing"], "stale_tags": [t for t in tags if per[t] == "stale"]}
+
+
+def revenue_states(summary: dict | None, sites: dict[str, list[str]], today: date | None = None,
+                   stale_days: int = STALE_DAYS) -> dict:
+    """{as_of, stale_days, tags: {tag: tag_state}, sites: {domain: site_state}} for every tracking ID in
+    summary.json and every tag a site expects (`sites`: {domain: [tags]}). A tag no export covers is
+    `missing`, never $0."""
+    today = today or date.today()
+    entries = (summary or {}).get("tags") if isinstance((summary or {}).get("tags"), dict) else {}
+    names = [t for t in entries if t != "(all)"] + [t for tags in sites.values() for t in tags or []]
+    tag_states = {t: tag_state(entries.get(t), today, stale_days) for t in dict.fromkeys(names) if t}
+    return {"as_of": today.isoformat(), "stale_days": stale_days, "tags": tag_states,
+            "sites": {d: site_state(tags, tag_states) for d, tags in sites.items()}}
+
+
+def expected_tags(cfg) -> dict[str, list[str]]:
+    """{domain: the tracking IDs it earns through}: its own tags, else default_tag (as score.site_tags)."""
+    default = [cfg.default_tag] if getattr(cfg, "default_tag", "") else []
+    return {s.domain: list(s.tags) or default for s in cfg.sites}
 
 
 # ---------- the loader ----------
@@ -501,10 +664,18 @@ def validation_report(summary: dict) -> str:
     return "\n".join(lines)
 
 
-def load_tag_stats(root: Path = ROOT, write: bool = True):
-    """{tag: data.TagStats} from the exports and summary.json (see `ingest`)."""
+def load_tag_stats(root: Path = ROOT, write: bool = True, today: date | None = None):
+    """{tag: data.TagStats} from the exports and summary.json (see `ingest`), each with its revenue
+    state (`tag_state`), so a tag without earnings is never read as one that earned $0."""
     from .data import TagStats
     summary = ingest(root, write=write)
-    return {tag: TagStats(clicks=t.get("clicks", 0.0), items=t.get("items_shipped") or t.get("items_ordered") or 0.0,
-                          earnings=t.get("earnings", 0.0))
-            for tag, t in (summary.get("tags") or {}).items() if tag != "(all)"}
+    today = today or date.today()
+    out = {}
+    for tag, t in (summary.get("tags") or {}).items():
+        if tag == "(all)" or not isinstance(t, dict):
+            continue
+        st = tag_state(t, today)
+        out[tag] = TagStats(clicks=st["clicks"] or 0.0, items=t.get("items_shipped") or t.get("items_ordered") or 0.0,
+                            earnings=st["earnings"] or 0.0, state=st["state"], same_report=st["same_report"],
+                            reason=st["reason"])
+    return out

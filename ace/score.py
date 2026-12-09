@@ -55,11 +55,14 @@ def site_tags(site: Site, cfg: Config) -> list[str]:
 
 def value_weights(cfg: Config, tag_stats: dict[str, TagStats]) -> dict[str, float]:
     """{domain: site EPC / portfolio EPC}. Only tracking IDs named in sites.yaml (or default_tag) with
-    at least MIN_EPC_CLICKS clicks count; a tag that earned $0 counts as an EPC of 0. Both EPCs are
-    click-weighted (total earnings / total clicks). A site with no counted tag, or a portfolio with
-    no earnings at all, gets the neutral 1.0."""
+    at least MIN_EPC_CLICKS clicks count, and only when their revenue state is current (`measured` or
+    `measured_zero`, see associates.revenue_states) with clicks and earnings from the same report: a
+    `measured_zero` tag counts as an EPC of 0, while a `missing` tag (no earnings export, e.g. clicks
+    from daily trends only) or a `stale` one (newest day over 10 days old) is unknown and left out,
+    never read as $0. Both EPCs are click-weighted (total earnings / total clicks). A site with no
+    counted tag, or a portfolio with no earnings at all, gets the neutral 1.0."""
     known = {t for site in cfg.sites for t in site_tags(site, cfg)}
-    counted = {t: s for t, s in tag_stats.items() if t in known and s.clicks >= MIN_EPC_CLICKS}
+    counted = {t: s for t, s in tag_stats.items() if t in known and s.current and s.clicks >= MIN_EPC_CLICKS}
     clicks = sum(s.clicks for s in counted.values())
     portfolio = sum(s.earnings for s in counted.values()) / clicks if clicks else 0.0
     weights = {}

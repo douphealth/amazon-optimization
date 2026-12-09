@@ -17,6 +17,11 @@ Conditions (each has a stable key; one open issue per key):
                             such a page is still noindex in the latest report
     ga4-organic:<site>      Google Analytics records ~0 organic visits while Search Console and
                             Bing report 30 or more clicks (the tag or the property is wrong)
+    revenue-data            once Associates exports are imported (data/associates/summary.json), some
+                            site's earnings are not current: a tracking ID no export covers
+                            (`missing`, info) or whose newest covered day is over 10 days old
+                            (`stale`, warning). States per site and tracking ID, no amounts
+                            (ace/associates.py revenue_states). A measured $0 is no alert.
     regression:<site>       edits after which the page did worse (data/lift.json, ace/lift.py): a
                             significant fall, a page that turned noindex, left Google's index or
                             lost its Amazon links, or a whole group of edits down 25% or more
@@ -388,6 +393,40 @@ def ga4_alerts(domains: list[str], data_root: Path = Path("data"), unchecked: li
     return out
 
 
+def revenue_alerts(cfg, data_root: Path = Path("data"), today: date | None = None) -> list[Alert]:
+    """One `revenue-data` alert while some site's Associates earnings are missing or stale (see
+    associates.revenue_states). The body names states, tracking IDs and dates only: no amounts."""
+    from . import associates
+    try:
+        summary = json.loads((data_root / "associates" / "summary.json").read_text())
+    except (OSError, ValueError):
+        summary = None
+    if not isinstance(summary, dict) or not summary.get("tags"):
+        # Nothing imported yet: health.json and the dashboard show every site as `missing`; an issue
+        # opens once imports start and some site's earnings are missing or go stale.
+        return []
+    states = associates.revenue_states(summary, associates.expected_tags(cfg), today)
+    bad = {d: s for d, s in states["sites"].items() if s["state"] in ("missing", "stale")}
+    if not bad:
+        return []
+    stale = sorted(d for d, s in bad.items() if s["state"] == "stale")
+    lines = []
+    for d, s in sorted(bad.items()):
+        tags = ", ".join(f"`{t}` {st.replace('_', ' ')}" + (f" (newest day {states['tags'][t]['newest_day']})"
+                                                           if states["tags"].get(t, {}).get("newest_day") else "")
+                         for t, st in s["tags"].items()) or "no tracking ID"
+        lines.append(f"- {d}: **{s['state']}** ({tags})")
+    title = (f"Associates data stale for {len(stale)} site(s)" if stale
+             else f"Associates earnings not imported for {len(bad)} site(s)")
+    return [Alert("revenue-data", "warning" if stale else "info", title,
+                  "Revenue per site is not measured where the Associates earnings are missing (no export covers the "
+                  f"tracking ID) or stale (newest day over {associates.STALE_DAYS} days old). Missing is never counted as $0: "
+                  "scores stay neutral and revenue shows as not measured.\n\n" + "\n".join(lines)
+                  + "\n\nFix: in Associates Central > Reports, download the Tracking ID Summary (and the Earnings report) "
+                  "for the last 30 days as CSV, put the files in `data/associates/` and run `ace associates` "
+                  "(see the README, \"Associates exports\").")]
+
+
 def _read_lift(path: Path) -> dict | None:
     try:
         raw = json.loads(path.read_text()) if path.exists() else None
@@ -572,6 +611,8 @@ def compute(cfg, h: dict | None = None, reports_root: Path = Path("reports"), da
     alerts += ga4_alerts([s.domain for s in cfg.sites], data_root, unread)
     checked.append("ga4-organic")
     keep |= {f"ga4-organic:{d}" for d in unread}
+    alerts += revenue_alerts(cfg, data_root, now.date())
+    checked.append("revenue-data")
     lift = _read_lift(data_root / "lift.json")
     if lift is not None:  # without lift.json nothing was checked, so no regression issue closes
         alerts += regression_alerts(lift)

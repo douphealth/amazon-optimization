@@ -142,6 +142,16 @@ class TagStats:
     clicks: float = 0
     items: float = 0
     earnings: float = 0
+    # Revenue state from ace/associates.py (missing / stale / measured_zero / measured). "" = built by
+    # hand with known figures (tests, callers that measured them): read as current.
+    state: str = ""
+    same_report: bool = True   # clicks and earnings from the same Associates report (so an EPC)
+    reason: str = ""
+
+    @property
+    def current(self) -> bool:
+        """Earnings measured, from a current export (or given directly): a figure, $0 included, that counts."""
+        return self.state in ("", "measured", "measured_zero") and self.same_report
 
     @property
     def epc(self) -> float | None:

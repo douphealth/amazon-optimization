@@ -31,7 +31,8 @@ def go(tmp_path, data, apply=True, limit=3, withdrawn=frozenset(), ledger="", ou
 
 def test_boxes_are_withdrawn_links_rolled_back_others_left(tmp_path):
     data = lift(("https://a.com/box/", "2026-11-28", "box_added", "regression", ["lost_index"]),
-                ("https://a.com/link/", "2026-11-29", "affiliate_link_added", "regression", ["noindex"]),
+                ("https://a.com/link/", "2026-11-29", "affiliate_link_added", "regression", ["lost_index"]),
+                ("https://a.com/pruned/", "2026-11-29", "box_added", "regression", ["noindex"]),            # someone else's noindex: never
                 ("https://a.com/disc/", "2026-11-29", "disclosure_added", "regression", ["lost_index"]),   # compliance: never
                 ("https://a.com/stat/", "2026-11-29", "box_added", "regression", []),                       # statistics only
                 ("https://a.com/ok/", "2026-11-29", "box_added", "pending", ["lost_index"]))

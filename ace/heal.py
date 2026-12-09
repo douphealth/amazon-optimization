@@ -1,8 +1,8 @@
 """`ace heal`: undo engine edits that a hard rule says made a page worse, without waiting for the owner.
 
 Reads data/lift.json (written by `ace lift`). An edit qualifies when its status is `regression`
-through a rule that needs no statistics (HEAL_RULES: the page dropped out of Google's index or
-turned noindex after the edit), it is an engine edit (HEAL_CHANGES), and the page has not been
+through a rule that needs no statistics (HEAL_RULES: the page dropped out of Google's index after
+the edit; a noindex is set outside the engine, lift.EXTERNAL_RULES, and never healed), it is an engine edit (HEAL_CHANGES), and the page has not been
 rolled back or had its box withdrawn since. A product box is taken off with `ace withdraw` (only the
 box goes; the plan entry becomes withdrawn, so no later run places it again: the page is held; the
 fixer keeps the backup, ledger row and fix-log line the purge queue reads). Added affiliate links
@@ -22,7 +22,7 @@ from pathlib import Path
 from .config import Config, norm_url
 
 LIFT = Path("data/lift.json")
-HEAL_RULES = {"lost_index", "noindex"}
+HEAL_RULES = {"lost_index"}   # noindex is set outside the engine (lift.EXTERNAL_RULES): never healed
 HEAL_CHANGES = {"box_added", "box_updated", "affiliate_link_added"}  # never compliance fixes (disclosure, rel, blocked)
 
 

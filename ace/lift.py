@@ -24,7 +24,7 @@ rate ratio, through the binomial test conditional on the total, equal exposure) 
 `no_change`. Impressions are not independent events, so their p-values are optimistic; they are
 used only for pages with too few clicks to say anything else.
 
-Hard rules, independent of statistics, make an edit a `regression` at once:
+Hard rules, independent of statistics, make an edit a `regression` at once (except `noindex`, below):
 
     noindex             the page was indexable in the last report on or before the edit day and
                         a later report found it noindex (unless sites.yaml's noindex_ok allows it)
@@ -32,6 +32,10 @@ Hard rules, independent of statistics, make an edit a `regression` at once:
                         inspection is not (data/gsc/<site>/index_history.csv), and Google's last
                         crawl (index.csv) is not older than the edit: a page Google has not
                         crawled since the edit was dropped for its old version
+    (noindex is recorded as `external` instead: the engine writes post bodies and Yoast's title and
+    description, never a robots directive, so a page that turns noindex after an edit was switched by
+    someone else, e.g. a prune. It never makes the edit a regression, opens a site breaker or triggers
+    `ace heal`; the separate noindex alert still reports it.)
     amazon_links_gone   the page had Amazon links in the report on or before the edit day and
                         none in a later report. Not for edits that take links down on purpose
                         (box_removed, rollback, restored, affiliate_link_removed), and only up to
@@ -335,6 +339,8 @@ def edit_status(windows: dict[str, dict], rules: list[str]) -> str:
 
 
 # ---------- hard rules ----------
+
+EXTERNAL_RULES = {"noindex"}   # robots directives: never set by the engine's writes (see the module docstring)
 
 def load_reports(root: Path = Path("reports")) -> list[tuple[str, dict[str, dict]]]:
     """[(date, {normalised url: {status, amazon_links, issues}})] of every dated report, oldest first."""
@@ -661,11 +667,15 @@ def build(cfg, edits: list[dict], today: date | None = None, data_root: Path = P
         rules = hard_rules(url, day, reports, history.get(site) or gsc.load_index_history(site, Path(data_root) / "gsc"),
                            allow.get(site, ""), change=e.get("change", ""), removed_on=removed_on,
                            last_crawl=crawled.get(site) if site in crawled else gsc.load_last_crawl(site, Path(data_root) / "gsc"))
+        external = [r for r in rules if r in EXTERNAL_RULES]
+        rules = [r for r in rules if r not in EXTERNAL_RULES]
         entry = {"url": url, "site": site, "date": day, "change": e.get("change", ""),
                  "status": _deliberate(e.get("change", ""), edit_status(windows, rules)),
                  "windows": windows}
         if rules:
             entry["hard_rules"] = rules
+        if external:
+            entry["external"] = external
         if e.get("change") not in AMAZON_REMOVALS:  # undone later by `ace rollback` (or a restore): no longer the engine's
             undone = min((d for d in undone_by.get(key, []) if d >= day), default="")
             if undone:

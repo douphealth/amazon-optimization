@@ -23,7 +23,7 @@ ROOT = Path("data/evidence")
 LEASES = ROOT / "leases"
 ENGINE = "ace"
 LEASE_DAYS = 28                 # the longest lift window (ace/lift.py): an edit is measured that long
-SUPPRESSED_MIN_INSPECTED = 100  # enough inspected pages to call a site-wide pattern
+SUPPRESSED_MIN_INSPECTED = 50   # enough inspected pages to call a site-wide pattern (1 of 50 is not chance)
 SUPPRESSED_SHARE = 0.05         # under 5% of inspected pages indexed: a site-level problem, not per URL
 SCOPES = {"content", "meta", "links", "index"}
 

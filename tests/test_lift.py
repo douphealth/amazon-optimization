@@ -381,7 +381,8 @@ def test_lift_hard_rules_make_a_regression_whatever_the_statistics(tmp_path, dat
     rows = [edit(p) for p in ("/n/", "/g/", "/i/", "/ok/", "/x/")]
     result = lift.build(cfg(noindex_ok=r"^/ok/"), rows, today=date(2026, 11, 12), data_root=data_root, reports_root=reports)
     by = {e["url"].rsplit("/", 2)[-2]: e for e in result["edits"]}
-    assert by["n"]["hard_rules"] == ["noindex"] and by["n"]["status"] == "regression"  # pending statistically, still a regression
+    # noindex comes from outside the engine (a prune, a person): recorded, never the edit's regression
+    assert "hard_rules" not in by["n"] and by["n"]["external"] == ["noindex"] and by["n"]["status"] != "regression"
     assert by["g"]["hard_rules"] == ["amazon_links_gone"]
     assert by["i"]["hard_rules"] == ["lost_index"]
     assert "hard_rules" not in by["ok"] and by["ok"]["status"] == "insufficient_data"  # noindex allowed; never PASS before the edit

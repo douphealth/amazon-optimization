@@ -30,7 +30,7 @@ more Amazon clicks, then visits, then impressions.
 ## data/evidence/sites.json
 
 Per site: pages, inspected, indexed, `indexed_share`, counts of commercial and demand candidates,
-their Amazon clicks, the top 50 of the index-priority list, and `index_suppressed`: at least 100
+their Amazon clicks, the top 50 of the index-priority list, and `index_suppressed`: at least 50
 pages inspected and under 5% indexed. A suppressed site has a site-level cause (quality, manual
 action, a crawl or render pattern); submitting URLs one by one will not fix it, so the Index Engine
 should treat the flag as "diagnose the site first".

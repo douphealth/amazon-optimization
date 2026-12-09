@@ -82,14 +82,34 @@ class Action:
     programs: list | None = field(default=None, repr=False)  # the affiliate programs plan() used
     skip: set = field(default_factory=set)        # programs never to link again on this page (opt-outs)
     kept: set = field(default_factory=set)        # retired programs whose removal the owner rolled back here
+    value: object = None                          # value.Value: expected incremental clicks/profit per minute
 
 
 COMPLIANCE = {"rel", "disclosure", "blocked", "affiliate_rel", "affiliate_retired"}
 
 
 def priority(action) -> tuple:
-    """Sort key: compliance fixes first, then by score, then by visitors."""
-    return (not set(action.fixes) & COMPLIANCE, -(action.row.score or 0), -(action.row.visits or 0))
+    """Sort key: compliance fixes first, then expected incremental value per minute (ace/value.py),
+    then score and visitors (ties, and actions planned without a value)."""
+    per_minute = action.value.per_minute if getattr(action, "value", None) is not None else 0.0
+    return (not set(action.fixes) & COMPLIANCE, -per_minute, -(action.row.score or 0), -(action.row.visits or 0))
+
+
+def annotate(actions, rows, lift_path=None, epc: dict | None = None) -> None:
+    """Give each action its expected value (ace/value.py) from the rows and data/lift.json."""
+    import json
+    from pathlib import Path
+    from . import value
+    path = Path(lift_path or "data/lift.json")
+    try:
+        lift = json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+    except ValueError:
+        lift = None
+    uplift, risk = value.evidence(lift)
+    rates = value.site_rates(rows)
+    for a in actions:
+        d = a.row.site.domain
+        a.value = value.estimate(a.row, a.fixes, rates.get(d, 0.0), (epc or {}).get(d), uplift, risk)
 
 
 def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=None, programs=None,
@@ -157,6 +177,7 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
     # Per-site caps and the time budget take actions in this order: compliance first (missing rel,
     # disclosure, blocked or retired links), then the pages worth most, so a cap never spends a run on
     # pages nobody visits while a visited page waits for next week. Ties keep the audit order.
+    annotate(actions, rows)
     actions.sort(key=priority)
     return actions
 

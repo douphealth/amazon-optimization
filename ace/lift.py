@@ -48,6 +48,30 @@ once. One page rarely has enough clicks to show a 25% change; a cohort with at l
 in its before window does: it is a `regression` when the after window is 25% or more below the
 before window, `improved` when 25% or more above, else `no_change`. Under 175 it is
 `insufficient_data`.
+
+Matched controls. A site-wide swing (a season, a Google update, a crawl wave) moves edited and
+unedited pages alike, so it is read off pages the engine did not touch. For each window, a control
+is a page on the same site with no engine edit (upkeep box refreshes do not count) anywhere from the
+before window's first day to the after window's last, whose count of the same metric in the before
+window is half to twice the edited page's: matched on level, since pages picked for an edit are
+rarely average ones. The controls are used with at least CONTROL_MIN_PAGES (10) such pages: each
+has at least half the edited page's count, so together they hold at least 5 times its events and
+their ratio is the steadier side. The control ratio is their after / before.
+
+  one edit   with enough controls, the exact test asks whether the after count differs from the
+             before count times the control ratio (the after window's exposure is the control
+             ratio): `control_pages`, `control_ratio`, `adjusted_ratio` (the edit's ratio / the
+             control ratio) and `raw_status` (the verdict without controls) are added to the window.
+  cohort     each member's before count is weighted by its own controls' ratio: `control_before`
+             (the matched members' before), `control_after` (what they would have had, moving as
+             their controls did), `control_ratio`, `adjusted_ratio` = the cohort's ratio / the
+             control ratio (a difference-in-differences on the log scale) and `coverage` (the share
+             of the cohort's before count with enough controls). With coverage of at least 80%
+             (CONTROL_MIN_COVERAGE) the window is `control: "matched"` and the 25% rule applies to
+             the adjusted ratio (`raw_status` keeps the unadjusted verdict); otherwise it is
+             `control: "none"` and decided as before. The cohort's `control` is that of the window
+             its status comes from. A pending window reports the controls its members' complete
+             before windows already have (`control_pages`, `coverage`).
 """
 from __future__ import annotations
 
@@ -55,6 +79,7 @@ import csv
 import json
 import math
 import re
+from bisect import bisect_left, bisect_right
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -72,6 +97,8 @@ MIN_IMPRESSIONS = 30
 COHORT_MIN_EVENTS = 175
 COHORT_MIN_IMPRESSIONS = 3000   # a cohort read on impressions (its sites have too few clicks)
 COHORT_CHANGE = 0.25
+CONTROL_MIN_PAGES = 10       # unedited pages at half to twice an edited page's level before their ratio stands in for a site-wide swing
+CONTROL_MIN_COVERAGE = 0.8   # share of a cohort's before count that must have such controls
 LAG_DAYS = {"gsc": gsc.LAG_DAYS, "ga4": 2, "bing": 1}   # Bing: its last complete week, never later than yesterday
 SOURCES = ("gsc", "bing", "ga4")
 # (metric, [(source, column)], minimum in the before window)
@@ -250,9 +277,22 @@ def _window(metric: str, status: str, before=None, after=None, ratio=None, p=Non
             "ratio": None if ratio is None else round(ratio, 3), "p": _sig(p), "status": status}
 
 
-def evaluate_window(series: dict[str, Series], key: str, edit: date, days: int) -> dict:
+def _verdict(before: float, after: float, exposure_after: float = 1.0) -> tuple[float, str]:
+    """(p, status) of the exact test: after against before x exposure_after."""
+    fell, rose = rate_test(before, after, 1.0, exposure_after)
+    expected = before * exposure_after
+    if after < expected:
+        return fell, "regression" if fell < ALPHA else "no_change"
+    if after > expected:
+        return rose, "improved" if rose < ALPHA else "no_change"
+    return min(fell, rose), "no_change"
+
+
+def evaluate_window(series: dict[str, Series], key: str, edit: date, days: int, match=None) -> dict:
     """{metric, before, after, ratio, p, status} for one window: the first metric whose before
-    window holds enough data is tested; a metric still waiting for data makes the window pending."""
+    window holds enough data is tested; a metric still waiting for data makes the window pending.
+    `match(metric, edit, days, before)` -> (control pages, control ratio) or None (Controls.matcher):
+    with controls the test is against the before count moved by the control ratio."""
     waiting, first = None, None
     for metric, _, minimum in METRICS:
         state, before, after = metric_values(series, key, edit, days, metric)
@@ -266,14 +306,15 @@ def evaluate_window(series: dict[str, Series], key: str, edit: date, days: int) 
             continue
         if state == "after_pending":
             return _window(metric, "pending", before)
-        fell, rose = rate_test(before, after)
-        if after < before:
-            p, status = fell, "regression" if fell < ALPHA else "no_change"
-        elif after > before:
-            p, status = rose, "improved" if rose < ALPHA else "no_change"
-        else:
-            p, status = min(fell, rose), "no_change"
-        return _window(metric, status, before, after, after / before, p)
+        p, status = _verdict(before, after)
+        window = _window(metric, status, before, after, after / before, p)
+        control = match(metric, edit, days, before) if match else None
+        if control:
+            pages, ratio = control
+            adjusted_p, adjusted = _verdict(before, after, ratio)
+            window.update(p=_sig(adjusted_p), status=adjusted, raw_status=status, control_pages=pages,
+                          control_ratio=round(ratio, 3), adjusted_ratio=round(after / before / ratio, 3))
+        return window
     if waiting or not series:  # no weekly data yet, or not far enough
         return _window(waiting or "search_clicks", "pending")
     metric, before = first or ("search_clicks", None)
@@ -371,51 +412,181 @@ def upkeep(e: dict) -> bool:
     return e.get("change") == "box_updated" and (e.get("run") or "").startswith("refresh-")
 
 
+# ---------- matched controls ----------
+
+class Controls:
+    """The pages of each site the engine did not edit around a window, by before-window count.
+
+    `edited`: {normalised url: [edit days]} of every engine edit (upkeep refreshes left out)."""
+
+    def __init__(self, series_by_site: dict[str, dict[str, Series]], edited: dict[str, list[str]]):
+        self.series_by_site = series_by_site
+        self.edited = {k: sorted(v) for k, v in edited.items()}
+        self._sums: dict[tuple, dict] = {}
+        self._tables: dict[tuple, tuple | None] = {}
+
+    def _cumulative(self, site: str, s: Series, column: str) -> dict[str, tuple[list[date], list[float]]]:
+        key = (site, s.source, column)
+        if key not in self._sums:
+            out = {}
+            for page, cells in s.pages.items():
+                weeks_, acc, cum = sorted(cells), 0.0, [0.0]
+                for w in weeks_:
+                    acc += cells[w].get(column, 0.0)
+                    cum.append(acc)
+                out[page] = (weeks_, cum)
+            self._sums[key] = out
+        return self._sums[key]
+
+    def _touched(self, page: str, lo: date, hi: date) -> bool:
+        days = self.edited.get(page) or []
+        i = bisect_left(days, lo.isoformat())
+        return i < len(days) and days[i] <= hi.isoformat()
+
+    def table(self, site: str, metric: str, edit: date, days: int):
+        """(table key, after complete, sorted before counts, their running sums, the running sums
+        of their after counts) of the site's control pages for this window, or None while the before
+        window is not covered by every source."""
+        series = self.series_by_site.get(site) or {}
+        parts = [(series[src], col) for src, col in next(p for m, p, _ in METRICS if m == metric) if src in series]
+        if not parts:
+            return None
+        spans = tuple(s.windows(edit, days) for s, _ in parts)
+        key = (site, metric, spans)
+        if key in self._tables:
+            return self._tables[key]
+        result = None
+        if all(b0 >= s.start and b1 <= s.end for (s, _), ((b0, b1), _) in zip(parts, spans)):
+            complete = all(a1 <= s.end for (s, _), (_, (_, a1)) in zip(parts, spans))
+            lo, hi = min(b[0] for b, _ in spans), max(a[1] for _, a in spans)
+            totals: dict[str, list[float]] = {}
+            for (s, col), ((b0, b1), (a0, a1)) in zip(parts, spans):
+                for page, (weeks_, cum) in self._cumulative(site, s, col).items():
+                    t = totals.setdefault(page, [0.0, 0.0])
+                    t[0] += cum[bisect_right(weeks_, b1)] - cum[bisect_left(weeks_, b0)]
+                    t[1] += cum[bisect_right(weeks_, a1)] - cum[bisect_left(weeks_, a0)]
+            pool = sorted((b, a) for page, (b, a) in totals.items() if b > 0 and not self._touched(page, lo, hi))
+            sum_b, sum_a = [0.0], [0.0]
+            for b, a in pool:
+                sum_b.append(sum_b[-1] + b)
+                sum_a.append(sum_a[-1] + a)
+            result = (key, complete, [b for b, _ in pool], sum_b, sum_a)
+        self._tables[key] = result
+        return result
+
+    def band(self, site: str, metric: str, edit: date, days: int, before: float):
+        """((table key, first, last + 1), control pages, control ratio or None while the after window
+        is incomplete) for a page with `before` in the before window: the unedited pages with half to
+        twice that count, when there are CONTROL_MIN_PAGES of them; else None."""
+        table = self.table(site, metric, edit, days)
+        if table is None or before <= 0:
+            return None
+        key, complete, befores, sum_b, sum_a = table
+        i, j = bisect_left(befores, before / 2), bisect_right(befores, before * 2)
+        after = sum_a[j] - sum_a[i]
+        if j - i < CONTROL_MIN_PAGES or (complete and after <= 0):
+            return None
+        return (key, i, j), j - i, (after / (sum_b[j] - sum_b[i]) if complete else None)
+
+    @staticmethod
+    def pages(bands) -> int:
+        """Distinct control pages in these bands (a page counted once per window it serves)."""
+        by_table: dict[tuple, list[tuple[int, int]]] = {}
+        for key, i, j in bands:
+            by_table.setdefault(key, []).append((i, j))
+        total = 0
+        for ranges in by_table.values():
+            end = -1
+            for i, j in sorted(ranges):
+                total += max(0, j - max(i, end))
+                end = max(end, j)
+        return total
+
+    def matcher(self, site: str):
+        """match(metric, edit, days, before) -> (control pages, control ratio) or None, for one site."""
+        def match(metric, edit, days, before):
+            found = self.band(site, metric, edit, days, before)
+            return (found[1], found[2]) if found and found[2] is not None else None
+        return match
+
+
 # ---------- cohorts ----------
 
 def _cohort_min(metric: str) -> int:
     return COHORT_MIN_IMPRESSIONS if metric == "impressions" else COHORT_MIN_EVENTS
 
 
-def _cohort_windows(members: list[dict], series: dict, metric: str) -> dict:
+def _rule(ratio: float | None, before: float, metric: str) -> str:
+    if before < _cohort_min(metric):
+        return "insufficient_data"
+    if ratio <= 1 - COHORT_CHANGE:
+        return "regression"
+    if ratio >= 1 + COHORT_CHANGE:
+        return "improved"
+    return "no_change"
+
+
+def _cohort_windows(members: list[dict], series: dict, metric: str, controls: Controls | None = None) -> dict:
     windows = {}
     for days in WINDOWS:
         before = after = 0.0
         counted, pending, seen = 0, 0, set()
+        # controls: matched before, before x control ratio, the bands used; for pending members on their before alone
+        matched = expected = waiting = matched_waiting = 0.0
+        bands: set[tuple] = set()
         for e in sorted(members, key=lambda e: e["date"]):
             key = norm_url(e["url"])
             if key in seen:
                 continue
-            state, b, a = metric_values(series, key, date.fromisoformat(e["date"]), days, metric)
+            day = date.fromisoformat(e["date"])
+            state, b, a = metric_values(series, key, day, days, metric)
             if state in ("before_pending", "after_pending"):
                 pending += 1
+                if state == "after_pending" and controls is not None:
+                    seen.add(key)
+                    found = controls.band(e["site"], metric, day, days, b)
+                    waiting += b
+                    if found:
+                        bands.add(found[0])
+                        matched_waiting += b
                 continue
             if state != "ok":
                 continue
             seen.add(key)
             before, after, counted = before + b, after + a, counted + 1
+            found = controls.band(e["site"], metric, day, days, b) if controls is not None else None
+            if found and found[2] is not None:
+                bands.add(found[0])
+                matched, expected = matched + b, expected + b * found[2]
         if not counted:
             status = "pending" if pending or not series else "insufficient_data"
-            windows[str(days)] = {"metric": metric, "edits": 0, "before": None, "after": None, "ratio": None, "p": None, "status": status}
+            windows[str(days)] = {"metric": metric, "edits": 0, "before": None, "after": None, "ratio": None, "p": None,
+                                  "status": status, "control": "none"}
+            if bands:  # the controls the pending members' before windows already have
+                windows[str(days)].update(control_pages=Controls.pages(bands), coverage=round(matched_waiting / waiting, 3))
             continue
         ratio = after / before if before else None
         fell, rose = rate_test(before, after)
-        if before < _cohort_min(metric):
-            status = "insufficient_data"
-        elif ratio <= 1 - COHORT_CHANGE:
-            status = "regression"
-        elif ratio >= 1 + COHORT_CHANGE:
-            status = "improved"
-        else:
-            status = "no_change"
-        windows[str(days)] = {"metric": metric, "edits": counted, "before": _int(before), "after": _int(after),
-                              "ratio": round(ratio, 3) if ratio is not None else None,
-                              "p": _sig(fell if after < before else rose), "status": status}
+        status = _rule(ratio, before, metric)
+        w = {"metric": metric, "edits": counted, "before": _int(before), "after": _int(after),
+             "ratio": round(ratio, 3) if ratio is not None else None,
+             "p": _sig(fell if after < before else rose), "status": status, "control": "none"}
+        if matched and expected:
+            control_ratio = expected / matched
+            coverage = matched / before
+            w.update(control_pages=Controls.pages(bands), control_before=_int(round(matched, 2)), control_after=_int(round(expected, 2)),
+                     control_ratio=round(control_ratio, 3), coverage=round(coverage, 3))
+            if ratio is not None:
+                w["adjusted_ratio"] = round(ratio / control_ratio, 3)
+            if ratio is not None and coverage >= CONTROL_MIN_COVERAGE:
+                w.update(control="matched", raw_status=status, status=_rule(ratio / control_ratio, before, metric))
+        windows[str(days)] = w
     return windows
 
 
-def cohorts(entries: list[dict], series_by_site: dict[str, dict[str, Series]]) -> list[dict]:
-    """Site x change type: the members' before and after counts added up, each page once."""
+def cohorts(entries: list[dict], series_by_site: dict[str, dict[str, Series]], controls: Controls | None = None) -> list[dict]:
+    """Site x change type: the members' before and after counts added up, each page once; with
+    `controls`, each window against the matched unedited pages too (see the module docstring)."""
     groups: dict[tuple[str, str], list[dict]] = {}
     for e in entries:
         groups.setdefault((e["site"], e["change"]), []).append(e)
@@ -425,7 +596,7 @@ def cohorts(entries: list[dict], series_by_site: dict[str, dict[str, Series]]) -
         # Amazon clicks first, as for single edits; a site whose members together never reach
         # COHORT_MIN_EVENTS in the before window is read on search clicks, then on impressions.
         for metric in [m for m, _, _ in METRICS if m != "amazon_clicks" or "ga4" in series]:
-            windows = _cohort_windows(members, series, metric)
+            windows = _cohort_windows(members, series, metric, controls)
             if any((w["before"] or 0) >= _cohort_min(metric) for w in windows.values()):
                 break
         status = _deliberate(change, edit_status(windows, []))
@@ -435,8 +606,12 @@ def cohorts(entries: list[dict], series_by_site: dict[str, dict[str, Series]]) -
             w = windows[decided]
             detail = (f"{decided} days: {w['before']} -> {w['after']} {metric.replace('_', ' ')} "
                       f"({(w['ratio'] - 1):+.0%}) on {w['edits']} pages")
+            if w["control"] == "matched":
+                detail += (f"; {w['control_pages']} unedited control pages {(w['control_ratio'] - 1):+.0%}, "
+                           f"adjusted {(w['adjusted_ratio'] - 1):+.0%}")
         out.append({"site": site, "change": change, "n": len({norm_url(e['url']) for e in members}), "metric": metric,
-                    "status": status, "detail": detail, "windows": windows})
+                    "status": status, "control": windows[decided]["control"] if decided else "none",
+                    "detail": detail, "windows": windows})
     return out
 
 
@@ -464,6 +639,7 @@ def build(cfg, edits: list[dict], today: date | None = None, data_root: Path = P
                 removals.setdefault(norm_url(e["url"]), []).append(e["date"].strip())
             if e.get("change") in ("rollback", "restored"):
                 undone_by.setdefault(norm_url(e["url"]), []).append(e["date"].strip())
+    controls = Controls(series_by_site, by_url)
     entries, skipped = [], 0
     for e in edits:
         url, day, site = (e.get("url") or "").strip(), (e.get("date") or "").strip(), (e.get("site") or "").strip()
@@ -479,7 +655,7 @@ def build(cfg, edits: list[dict], today: date | None = None, data_root: Path = P
         series = series_by_site.get(site)
         if series is None:  # a site no longer in sites.yaml: still measured from whatever data it has
             series = series_by_site.setdefault(site, load_site_series(site, data_root, today))
-        windows = {str(d): evaluate_window(series, key, edit_day, d) for d in WINDOWS}
+        windows = {str(d): evaluate_window(series, key, edit_day, d, controls.matcher(site)) for d in WINDOWS}
         removed_on = min((d for d in removals.get(key, []) if d >= day), default="")
         rules = hard_rules(url, day, reports, history.get(site) or gsc.load_index_history(site, Path(data_root) / "gsc"),
                            allow.get(site, ""), change=e.get("change", ""), removed_on=removed_on,
@@ -509,7 +685,7 @@ def build(cfg, edits: list[dict], today: date | None = None, data_root: Path = P
         counts[e["status"]] = counts.get(e["status"], 0) + 1
     return {"generated": now.isoformat(), "data_through": {k: through[k] for k in SOURCES if k in through},
             "data_through_by_site": through_by_site, "counts": counts, "skipped_rows": skipped,
-            "edits": entries, "cohorts": cohorts(entries, series_by_site)}
+            "edits": entries, "cohorts": cohorts(entries, series_by_site, controls)}
 
 
 def write(result: dict, path: Path = LIFT) -> None:

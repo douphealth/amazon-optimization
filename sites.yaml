@@ -126,3 +126,4 @@ sites:
 #   purge: true                    # ace/cdn.py may purge this site's changed URLs from Cloudflare
 #   purge_everything_ok: true      # if a URL stays stale after its own purge, purge the whole zone once
 #   default_tag_ok: true           # the Action Pack may offer default_tag for untagged links on this site
+#   guard: off                     # no circuit breaker or 10-new-pages-a-run expansion cap on this site (ace/guard.py)

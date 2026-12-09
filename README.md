@@ -229,6 +229,19 @@ page and `webmarketingbooks.com` now shows an unrelated business.
   one row per kind of change, never rewritten), the dated history lift is measured against.
   `python -m ace ledger --backfill` adds the edits made before the ledger existed, from every
   `reports/*/fix-log.csv` and the `backups/` file names, skipping rows already there.
+- Site circuit breakers and bounded expansion (`ace/guard.py`, `data/guard.json`, written by `ace lift`).
+  A site's breaker opens when 2 or more of its pages broke a hard rule (lost Google's index, turned
+  noindex, lost their Amazon links) after engine edits of the last 28 days, or when a cohort of its
+  edits is a `regression` against matched controls (see Lift after edits). While it is open the
+  fixer places no new product box and inserts no affiliate link on that site (fix-log status
+  `held_site_guard_open`); compliance fixes (rel, disclosure, blocked, affiliate rel, retired
+  programs), boxes already live being kept current or withdrawn, hand-written boxes, `ace heal` and
+  `ace rollback` are never paused. It closes on the first `ace lift` that finds neither sign.
+  New boxes and new affiliate links also go on at most 10 new pages per site and run (highest
+  priority first; the rest `left_for_next_run_expansion_cap`) until the site's `box_added` or
+  `affiliate_link_added` cohort has a control-adjusted verdict of `no_change` or `improved`.
+  `guard: off` under a site in `sites.yaml` switches both off for that site (the owner's override).
+  A single page fixed by name (`ace fix --url`, the dashboard's rebuild-box) is not held.
 - `expand_short` (not in `auto_fix`; add it to switch it on) replaces a resolved `amzn.to` link with
   `https://www.amazon.com/dp/<ASIN>?tag=<the same tag>`, only when that tag is one of the site's own
   `tags`. Any other short link is left as it is; a tracking ID is never changed.
@@ -428,7 +441,8 @@ page's affiliate links in its detail panel.
    of every site inspected took 7 min 20 s on 2026-12-04, against 26 min for the one-at-a-time version.
    Data files are replaced in one step (`ace/safeio.py`), so a cancelled run never leaves half a file.
 5. `ace rank`: score pages and write the report.
-6. `ace lift`: clicks before and after each edit (see below).
+6. `ace lift`: clicks before and after each edit (see below), then each site's circuit breaker and
+   expansion caps (`data/guard.json`, see The fixer).
 7. `ace evidence`: writes what ACE knows per URL for the other engines and its edit leases
    (`data/evidence/`, contract in `docs/evidence-contract.md`): status, noindex, canonical, Google's
    verdict and last crawl, Search Console, Bing, GA4 and Amazon clicks, the last engine edit, the
@@ -437,7 +451,8 @@ page's affiliate links in its detail panel.
    The fix and seo-copy steps leave a page another engine has leased alone, compliance fixes excepted.
 8. `ace plan-new --verify`: plan product boxes for new pages; with the Creators API secrets,
    `--verify` calls the Creators API to check that real products pass each entry's checks.
-9. `ace fix --apply`: writes to live posts (see Safety).
+9. `ace fix --apply`: writes to live posts (see Safety); new boxes and affiliate links only as
+   `data/guard.json` allows.
 10. `ace purge-queue --from-log`: queues every page this run saved in `data/purge-queue.json` (also
    the ones a visitor fetch already showed fresh: other edge servers can keep the old page for hours); the gateway Worker purges them from Cloudflare within about
    10 minutes of the commit and checks they now see the change (see Remote control).
@@ -471,6 +486,19 @@ Google's PASS verdict or lost all its Amazon links afterwards. Groups of edits (
 apply a 25% rule, only once their before window holds 175 events. Regressions open one
 `regression:<site>` alert each (URLs and counts only). Details: `ace/lift.py`.
 
+Matched controls separate an edit from a site-wide swing (a season, a Google update, a crawl wave).
+For each window, the controls are pages on the same site with no engine edit from the before
+window's first day to the after window's last (daily box refreshes do not count), whose count of the
+same metric in the before window is half to twice the edited page's. With at least 10 of them, a
+single edit is tested against its before count moved by their ratio, and a cohort's 25% rule applies
+to its adjusted ratio (its ratio / its members' controls' ratio, a difference-in-differences on the
+log scale) once members with controls hold 80% of its before count: the window says
+`control: "matched"`, with `control_pages`, `control_ratio`, `adjusted_ratio` and the unadjusted
+`raw_status`. With fewer, the window is decided as before and says `control: "none"`. On the data
+of 2026-12-09 every after window was still pending; 20 of 39 cohorts already had controls for some
+pending window, and 6 had them for 80% of their before count (most sites' visited pages have all
+been edited, so their controls are few).
+
 ### Run records, health and alerts
 
 A green step is not proof of work: a step with no credentials skips and still ends green. After the
@@ -478,7 +506,7 @@ WordPress steps each run calls `ace health`, which writes:
 
 | File | What it says |
 |---|---|
-| `data/health.json` | Each step as `ran`, `skipped: <why>` or `failed: <why>` (a pull that skipped every source is `skipped`, whatever its exit code), `did_work` (false when every data and fix step skipped), whether the Amazon circuit breaker tripped, the run's Creators API calls (from `data/amazon-breaker.json`, written by `ace fix` and `ace refresh-boxes`) and the stale data sources |
+| `data/health.json` | Each step as `ran`, `skipped: <why>` or `failed: <why>` (a pull that skipped every source is `skipped`, whatever its exit code), `did_work` (false when every data and fix step skipped), whether the Amazon circuit breaker tripped, the run's Creators API calls (from `data/amazon-breaker.json`, written by `ace fix` and `ace refresh-boxes`), the stale data sources and, in `site_guard_open`, each site whose circuit breaker is open (`data/guard.json`) with its reasons |
 | `data/last-run.json` | The weekly run record the dashboard reads; a skipped step says `skipped: <why>`, never `success`. `last_scheduled` is the last run started by the schedule |
 | `data/last-refresh.json` | The same record for the daily box refresh |
 
@@ -655,6 +683,8 @@ The score orders the work; it is not a revenue forecast.
   (without it each is a dry run):
   - `ace fix --apply` saves post bodies, only the fixes named in `auto_fix` (weekly, unattended),
     including links to the owner's other affiliate programs, only from `data/affiliates/programs.yaml`;
+    new boxes and affiliate links pause on a site whose circuit breaker is open and go on at most
+    10 new pages per site and run until measured against matched controls (`data/guard.json`);
   - `ace refresh-boxes --apply` rebuilds or removes live product boxes (daily, unattended);
   - `ace rollback --apply` restores a post body from `backups/`;
   - `ace withdraw --apply` takes the engine's product box off a page and marks it withdrawn in the plan;

@@ -9,7 +9,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 from . import amazon, bing, changes, config, crawl, data, fixer, fixes, ga4, gcp, gsc, indexnow, products, report, score, site
-from . import ledger, safeio, shortlinks
+from . import guard, ledger, safeio, shortlinks
 from .page import Page
 from .config import norm_url
 
@@ -188,7 +188,8 @@ def cmd_fix(cfg, args) -> None:
     actions = fixer.run(cfg, rows, args.out, apply=args.apply, sites=args.site, limit=args.limit,
                         require_login=args.only_with_login, picker=picker,
                         registry=products.REGISTRY if picker else None, max_minutes=args.max_minutes, pause=args.pause,
-                        edits=ledger.EDITS, only=fixer.BOX_FIXES if urls else None)  # one page (rebuild-box): its box only
+                        edits=ledger.EDITS, only=fixer.BOX_FIXES if urls else None,  # one page (rebuild-box): its box only
+                        guard=None if urls else guard.load(guard.GUARD))  # a page asked for by name is the owner's call
     _record_creators(picker.client if picker else None, "fix", args.out)  # for data/health.json
     if picker:
         print(f"Creators API calls: {picker.client.calls}")
@@ -634,12 +635,18 @@ def cmd_associates(cfg, args) -> None:
 
 
 def cmd_lift(cfg, args) -> None:
-    """Measure every ledger edit against the per-page weekly series: data/lift.json."""
+    """Measure every ledger edit against the per-page weekly series: data/lift.json; then each
+    site's circuit breaker and expansion caps from it: data/guard.json (ace/guard.py)."""
     from . import lift
     result = lift.build(cfg, ledger.load(ledger.EDITS))
     lift.write(result, lift.LIFT)
     print(lift.summarize(result))
     print(f"lift: {lift.LIFT}")
+    previous = guard.load(guard.GUARD) if guard.GUARD.exists() else None
+    doc = guard.build(cfg, result, previous)
+    guard.write(doc, guard.GUARD)
+    print(guard.summarize(doc))
+    print(f"guard: {guard.GUARD}")
 
 
 def cmd_evidence(cfg, args) -> None:

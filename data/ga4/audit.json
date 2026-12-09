@@ -1,0 +1,923 @@
+{
+ "generated": "2026-12-09T10:54:16+00:00",
+ "window": "2026-11-10..2026-12-07",
+ "note": "Read-only audit (ace/ga4audit.py). Counts are GA4's own for the window; findings are facts with the owner's fix.",
+ "sites": {
+  "gearuptofit.com": {
+   "domain": "gearuptofit.com",
+   "window": "2026-11-10..2026-12-07",
+   "page": {
+    "checked": true,
+    "ga": [],
+    "gtm": [
+     "GTM-PFNB895"
+    ],
+    "gt": [],
+    "gtag_loaders": [],
+    "gtag_config": [],
+    "data_uri_tag": false,
+    "loads_on_interaction_only": false,
+    "affiliate_events": [
+     "affiliate_click"
+    ],
+    "affiliate_params": [
+     "affiliate_host",
+     "affiliate_url",
+     "merchant",
+     "event_label"
+    ],
+    "gtm_containers": {
+     "GTM-PFNB895": {
+      "checked": false,
+      "ga": []
+     }
+    }
+   },
+   "properties_checked": [
+    {
+     "id": "250003756",
+     "source": "sites.yaml",
+     "accessible": true,
+     "sessions": 14285,
+     "error": ""
+    },
+    {
+     "id": "375653719",
+     "source": "sites.yaml",
+     "accessible": false,
+     "sessions": null,
+     "error": "no access (403)"
+    }
+   ],
+   "inventory_complete": true,
+   "property": {
+    "id": "250003756",
+    "name": "gearuptofit.com"
+   },
+   "streams": [
+    {
+     "measurement_id": "G-8T5PRFG3LE",
+     "stream_id": "2120703740",
+     "default_uri": "http://gearuptofit.com",
+     "enhanced": {
+      "stream_enabled": true,
+      "scrolls": true,
+      "outbound_clicks": true,
+      "site_search": true,
+      "video": true,
+      "file_downloads": true,
+      "page_changes": true,
+      "form_interactions": false
+     }
+    }
+   ],
+   "amazon_link_pages": 405,
+   "events": {
+    "events": {
+     "page_view": 14827,
+     "session_start": 14397,
+     "first_visit": 14047,
+     "user_engagement": 2161,
+     "scroll": 1548,
+     "quiz_step": 369,
+     "cta_click": 250,
+     "quiz_view": 91,
+     "click": 87,
+     "quiz_start": 48,
+     "result_view": 38,
+     "exit_intent_shown": 35,
+     "quiz_complete": 30,
+     "video_progress": 17,
+     "video_start": 15,
+     "view_search_results": 15,
+     "app_error": 14,
+     "affiliate_click": 7
+    },
+    "outbound": {
+     "click_events": 87,
+     "amazon": 85,
+     "non_amazon": 2,
+     "by_domain": {
+      "amazon.com": 85,
+      "linkz.ai": 1,
+      "withings.com": 1
+     }
+    },
+    "custom_dimensions": [
+     "customEvent:event_category",
+     "customEvent:event_label"
+    ],
+    "affiliate": {
+     "affiliate_click": {
+      "count": 7,
+      "link_domains": {
+       "(not set)": 7
+      },
+      "custom_dimensions": {
+       "customEvent:event_label": {
+        "filled": 0,
+        "not_set": 7,
+        "amazon": 0
+       }
+      },
+      "amazon": null,
+      "same_minute_as_click": 2,
+      "same_minute_as_amazon_click": 2
+     }
+    }
+   },
+   "findings": [
+    {
+     "code": "property_not_readable",
+     "severity": "warning",
+     "fact": "Property 375653719 (sites.yaml) cannot be queried by the service account: no access (403).",
+     "fix": "In GA4 Admin > Property access management of 375653719, add the service account as Viewer, or remove 375653719 from ga4_properties in sites.yaml if it is not this site's."
+    },
+    {
+     "code": "gtm_not_verified",
+     "severity": "info",
+     "fact": "The page loads Tag Manager container GTM-PFNB895 only; its contents could not be read here, so which property it sends to is inferred from the data (property 250003756 records the site's visits).",
+     "fix": "In Tag Manager GTM-PFNB895, check there is exactly one GA4 configuration (Google tag) for G-8T5PRFG3LE and no second one."
+    },
+    {
+     "code": "outbound_clicks",
+     "severity": "good",
+     "fact": "85 outbound clicks to Amazon and 2 to other domains in 2026-11-10..2026-12-07.",
+     "fix": ""
+    },
+    {
+     "code": "affiliate_not_attributable",
+     "severity": "warning",
+     "fact": "7 `affiliate_click` events in 2026-11-10..2026-12-07 with no link domain; registered custom dimension(s) customEvent:event_label are empty on all of them: GA4 cannot tell Amazon clicks from other networks. The page's script sends affiliate_host, affiliate_url, merchant, event_label.",
+     "fix": "In Tag Manager, add the link parameters (affiliate_host, affiliate_url, merchant, event_label) to the GA4 event tag that sends `affiliate_click` (they are not forwarded now)."
+    },
+    {
+     "code": "possible_double_count",
+     "severity": "info",
+     "fact": "2 of 7 `affiliate_click` events fall in the same page and minute as a `click` event (2 an Amazon click): likely the same click recorded twice. The engine counts Amazon clicks from `click` only and never adds the two.",
+     "fix": "Do not add `affiliate_click` to `click` in GA4 reports or key events; use one of them as the Amazon click measure."
+    }
+   ]
+  },
+  "plantastichaven.com": {
+   "domain": "plantastichaven.com",
+   "window": "2026-11-10..2026-12-07",
+   "page": {
+    "checked": true,
+    "ga": [
+     "G-NP9KW420V3"
+    ],
+    "gtm": [],
+    "gt": [],
+    "gtag_loaders": [],
+    "gtag_config": [],
+    "data_uri_tag": false,
+    "loads_on_interaction_only": false,
+    "affiliate_events": [],
+    "affiliate_params": [],
+    "gtm_containers": {}
+   },
+   "properties_checked": [
+    {
+     "id": "378647208",
+     "source": "live tag",
+     "accessible": true,
+     "sessions": 424,
+     "error": ""
+    }
+   ],
+   "inventory_complete": true,
+   "property": {
+    "id": "378647208",
+    "name": "Plantastichaven.com"
+   },
+   "streams": [
+    {
+     "measurement_id": "G-NP9KW420V3",
+     "stream_id": "5268206089",
+     "default_uri": "https://plantastichaven.com",
+     "enhanced": {
+      "stream_enabled": true,
+      "scrolls": true,
+      "outbound_clicks": true,
+      "site_search": true,
+      "video": true,
+      "file_downloads": true,
+      "page_changes": true,
+      "form_interactions": true
+     }
+    }
+   ],
+   "amazon_link_pages": 137,
+   "events": {
+    "events": {
+     "page_view": 511,
+     "session_start": 423,
+     "first_visit": 412,
+     "user_engagement": 231,
+     "scroll": 75,
+     "view_search_results": 6
+    },
+    "outbound": {
+     "click_events": 0,
+     "amazon": 0,
+     "non_amazon": 0,
+     "by_domain": {}
+    },
+    "custom_dimensions": [],
+    "affiliate": {}
+   },
+   "findings": [
+    {
+     "code": "no_outbound_clicks",
+     "severity": "info",
+     "fact": "No outbound click event in 2026-11-10..2026-12-07 although 137 audited pages carry Amazon links and Outbound clicks is on (511 page views).",
+     "fix": "Click an Amazon link on a live article with Tag Assistant open: a `click` event with link_domain amazon.com must fire. If it does not, the tag is not on article pages or the links open through a same-site redirect."
+    }
+   ]
+  },
+  "micegoneguide.com": {
+   "domain": "micegoneguide.com",
+   "window": "2026-11-10..2026-12-07",
+   "page": {
+    "checked": true,
+    "ga": [
+     "G-TLYBYKC4EH"
+    ],
+    "gtm": [],
+    "gt": [],
+    "gtag_loaders": [
+     "G-TLYBYKC4EH"
+    ],
+    "gtag_config": [
+     "G-TLYBYKC4EH"
+    ],
+    "data_uri_tag": false,
+    "loads_on_interaction_only": false,
+    "affiliate_events": [
+     "affiliate_click"
+    ],
+    "affiliate_params": [
+     "affiliate_host",
+     "affiliate_url",
+     "event_label"
+    ],
+    "gtm_containers": {}
+   },
+   "properties_checked": [
+    {
+     "id": "546636374",
+     "source": "live tag",
+     "accessible": true,
+     "sessions": 1183,
+     "error": ""
+    }
+   ],
+   "inventory_complete": true,
+   "property": {
+    "id": "546636374",
+    "name": "micegoneguide.com - GA4"
+   },
+   "streams": [
+    {
+     "measurement_id": "G-TLYBYKC4EH",
+     "stream_id": "15301629753",
+     "default_uri": "https://micegoneguide.com",
+     "enhanced": {
+      "stream_enabled": false,
+      "scrolls": true,
+      "outbound_clicks": true,
+      "site_search": true,
+      "video": true,
+      "file_downloads": true,
+      "page_changes": true,
+      "form_interactions": true
+     }
+    }
+   ],
+   "amazon_link_pages": 35,
+   "events": {
+    "events": {
+     "page_view": 1263,
+     "session_start": 1177,
+     "first_visit": 1053,
+     "user_engagement": 408,
+     "affiliate_click": 4
+    },
+    "outbound": {
+     "click_events": 0,
+     "amazon": 0,
+     "non_amazon": 0,
+     "by_domain": {}
+    },
+    "custom_dimensions": [],
+    "affiliate": {
+     "affiliate_click": {
+      "count": 4,
+      "link_domains": {
+       "(not set)": 4
+      },
+      "custom_dimensions": {},
+      "amazon": null,
+      "same_minute_as_click": 0,
+      "same_minute_as_amazon_click": 0
+     }
+    }
+   },
+   "findings": [
+    {
+     "code": "enhanced_measurement_off",
+     "severity": "warning",
+     "fact": "enhanced measurement is off for the stream (G-TLYBYKC4EH); 0 click and 0 scroll events in 2026-11-10..2026-12-07.",
+     "fix": "GA4 Admin > Data streams > the web stream > Enhanced measurement: switch it on with Outbound clicks and Scrolls; Amazon clicks then arrive as `click` events with the link domain (the engine's measure). Not retroactive."
+    },
+    {
+     "code": "affiliate_not_attributable",
+     "severity": "warning",
+     "fact": "4 `affiliate_click` events in 2026-11-10..2026-12-07 with no link domain; no custom dimension holds its link: GA4 cannot tell Amazon clicks from other networks. The page's script sends affiliate_host, affiliate_url, event_label.",
+     "fix": "GA4 Admin > Custom definitions > Create custom dimension: event-scoped, parameter `affiliate_host` (the script already sends it). Not retroactive: Amazon's share shows from then on."
+    }
+   ]
+  },
+  "gearuptogrow.com": {
+   "domain": "gearuptogrow.com",
+   "window": "2026-11-10..2026-12-07",
+   "page": {
+    "checked": true,
+    "ga": [
+     "G-EFBF2HX7F7"
+    ],
+    "gtm": [],
+    "gt": [],
+    "gtag_loaders": [
+     "G-EFBF2HX7F7"
+    ],
+    "gtag_config": [
+     "G-EFBF2HX7F7"
+    ],
+    "data_uri_tag": false,
+    "loads_on_interaction_only": false,
+    "affiliate_events": [
+     "affiliate_click"
+    ],
+    "affiliate_params": [
+     "affiliate_host",
+     "affiliate_url",
+     "event_label"
+    ],
+    "gtm_containers": {}
+   },
+   "properties_checked": [
+    {
+     "id": "300847192",
+     "source": "live tag",
+     "accessible": true,
+     "sessions": 430,
+     "error": ""
+    }
+   ],
+   "inventory_complete": true,
+   "property": {
+    "id": "300847192",
+    "name": "gearuptogrow.com - GA4"
+   },
+   "streams": [
+    {
+     "measurement_id": "G-EFBF2HX7F7",
+     "stream_id": "3211740116",
+     "default_uri": "https://gearuptogrow.com",
+     "enhanced": {
+      "stream_enabled": true,
+      "scrolls": true,
+      "outbound_clicks": true,
+      "site_search": true,
+      "video": true,
+      "file_downloads": true,
+      "page_changes": true,
+      "form_interactions": false
+     }
+    }
+   ],
+   "amazon_link_pages": 48,
+   "events": {
+    "events": {
+     "page_view": 474,
+     "session_start": 429,
+     "first_visit": 427,
+     "user_engagement": 119,
+     "scroll": 7,
+     "growos_cta_click": 2
+    },
+    "outbound": {
+     "click_events": 0,
+     "amazon": 0,
+     "non_amazon": 0,
+     "by_domain": {}
+    },
+    "custom_dimensions": [
+     "customEvent:affiliate_label",
+     "customEvent:aioseo_focus_keyphrase",
+     "customEvent:aioseo_truseo_score",
+     "customEvent:author",
+     "customEvent:category",
+     "customEvent:email_address",
+     "customEvent:event_category",
+     "customEvent:event_label",
+     "customEvent:focus_keyword",
+     "customEvent:form_id",
+     "customEvent:is_affiliate_link",
+     "customEvent:link_action",
+     "customEvent:link_label",
+     "customEvent:link_text",
+     "customEvent:logged_in",
+     "customEvent:outbound",
+     "customEvent:percentage",
+     "customEvent:post_type",
+     "customEvent:published_at",
+     "customEvent:scroll_depth",
+     "customEvent:scroll_timing",
+     "customEvent:seo_score",
+     "customEvent:tags",
+     "customEvent:tel_number",
+     "customEvent:user_id"
+    ],
+    "affiliate": {
+     "affiliate_click": {
+      "count": 0,
+      "link_domains": {},
+      "custom_dimensions": {},
+      "amazon": null,
+      "same_minute_as_click": 0,
+      "same_minute_as_amazon_click": 0
+     }
+    }
+   },
+   "findings": [
+    {
+     "code": "no_outbound_clicks",
+     "severity": "info",
+     "fact": "No outbound click event in 2026-11-10..2026-12-07 although 48 audited pages carry Amazon links and Outbound clicks is on (474 page views).",
+     "fix": "Click an Amazon link on a live article with Tag Assistant open: a `click` event with link_domain amazon.com must fire. If it does not, the tag is not on article pages or the links open through a same-site redirect."
+    },
+    {
+     "code": "affiliate_event_silent",
+     "severity": "info",
+     "fact": "The page's script sends `affiliate_click` but GA4 recorded none in 2026-11-10..2026-12-07.",
+     "fix": "Check that `affiliate_click` reaches this property (300847192): it may go to another property, or only to the dataLayer with no GA4 tag listening."
+    }
+   ]
+  },
+  "affiliatemarketingforsuccess.com": {
+   "domain": "affiliatemarketingforsuccess.com",
+   "window": "2026-11-10..2026-12-07",
+   "page": {
+    "checked": true,
+    "ga": [
+     "G-00DTGKCX5E"
+    ],
+    "gtm": [],
+    "gt": [],
+    "gtag_loaders": [
+     "G-00DTGKCX5E"
+    ],
+    "gtag_config": [
+     "G-00DTGKCX5E"
+    ],
+    "data_uri_tag": true,
+    "loads_on_interaction_only": true,
+    "affiliate_events": [
+     "affiliate_click"
+    ],
+    "affiliate_params": [
+     "affiliate_host",
+     "merchant"
+    ],
+    "gtm_containers": {}
+   },
+   "properties_checked": [
+    {
+     "id": "260509481",
+     "source": "live tag",
+     "accessible": true,
+     "sessions": 3392,
+     "error": ""
+    }
+   ],
+   "inventory_complete": true,
+   "property": {
+    "id": "260509481",
+    "name": "affiliatemarketingforsuccess - GA4"
+   },
+   "streams": [
+    {
+     "measurement_id": "G-00DTGKCX5E",
+     "stream_id": "2269019066",
+     "default_uri": "https://affiliatemarketingforsuccess.com/",
+     "enhanced": {
+      "stream_enabled": true,
+      "scrolls": true,
+      "outbound_clicks": true,
+      "site_search": true,
+      "video": true,
+      "file_downloads": true,
+      "page_changes": true,
+      "form_interactions": false
+     }
+    }
+   ],
+   "amazon_link_pages": 3,
+   "events": {
+    "events": {
+     "page_view": 3470,
+     "session_start": 3401,
+     "first_visit": 3363,
+     "scroll": 530,
+     "user_engagement": 385,
+     "view_search_results": 3
+    },
+    "outbound": {
+     "click_events": 0,
+     "amazon": 0,
+     "non_amazon": 0,
+     "by_domain": {}
+    },
+    "custom_dimensions": [],
+    "affiliate": {
+     "affiliate_click": {
+      "count": 0,
+      "link_domains": {},
+      "custom_dimensions": {},
+      "amazon": null,
+      "same_minute_as_click": 0,
+      "same_minute_as_amazon_click": 0
+     }
+    }
+   },
+   "findings": [
+    {
+     "code": "tag_on_interaction",
+     "severity": "warning",
+     "fact": "The Google tag is injected by script only after the first scroll, click or key press: visits without interaction, and the first click itself, are not recorded.",
+     "fix": "Load the Google tag normally in the header (exclude it from the optimiser's delayed/lazy JavaScript)."
+    },
+    {
+     "code": "no_outbound_clicks",
+     "severity": "info",
+     "fact": "No outbound click event in 2026-11-10..2026-12-07 although 3 audited pages carry Amazon links and Outbound clicks is on (3470 page views).",
+     "fix": "Click an Amazon link on a live article with Tag Assistant open: a `click` event with link_domain amazon.com must fire. If it does not, the tag is not on article pages or the links open through a same-site redirect."
+    },
+    {
+     "code": "affiliate_event_silent",
+     "severity": "info",
+     "fact": "The page's script sends `affiliate_click` but GA4 recorded none in 2026-11-10..2026-12-07.",
+     "fix": "Check that `affiliate_click` reaches this property (260509481): it may go to another property, or only to the dataLayer with no GA4 tag listening."
+    }
+   ]
+  },
+  "frenchyfab.com": {
+   "domain": "frenchyfab.com",
+   "window": "2026-11-10..2026-12-07",
+   "page": {
+    "checked": true,
+    "ga": [
+     "G-K8XBLM8WGT",
+     "G-YV1B96PPY2"
+    ],
+    "gtm": [],
+    "gt": [],
+    "gtag_loaders": [
+     "G-K8XBLM8WGT"
+    ],
+    "gtag_config": [
+     "G-K8XBLM8WGT",
+     "G-YV1B96PPY2"
+    ],
+    "data_uri_tag": false,
+    "loads_on_interaction_only": false,
+    "affiliate_events": [
+     "ff_affiliate_click"
+    ],
+    "affiliate_params": [
+     "link_domain",
+     "link_url",
+     "merchant"
+    ],
+    "gtm_containers": {}
+   },
+   "properties_checked": [
+    {
+     "id": "407291494",
+     "source": "live tag",
+     "accessible": true,
+     "sessions": 472,
+     "error": ""
+    },
+    {
+     "id": "409497113",
+     "source": "sites.yaml",
+     "accessible": false,
+     "sessions": null,
+     "error": "no access (403)"
+    }
+   ],
+   "inventory_complete": true,
+   "property": {
+    "id": "407291494",
+    "name": "FrenchyFab"
+   },
+   "streams": [
+    {
+     "measurement_id": "G-YV1B96PPY2",
+     "stream_id": "6112853380",
+     "default_uri": "https://FrenchyFab.com",
+     "enhanced": {
+      "stream_enabled": true,
+      "scrolls": true,
+      "outbound_clicks": true,
+      "site_search": true,
+      "video": true,
+      "file_downloads": true,
+      "page_changes": true,
+      "form_interactions": true
+     }
+    }
+   ],
+   "amazon_link_pages": 91,
+   "events": {
+    "events": {
+     "page_view": 488,
+     "session_start": 466,
+     "first_visit": 444,
+     "user_engagement": 102,
+     "scroll": 50,
+     "click": 1
+    },
+    "outbound": {
+     "click_events": 1,
+     "amazon": 0,
+     "non_amazon": 1,
+     "by_domain": {
+      "vcahospitals.com": 1
+     }
+    },
+    "custom_dimensions": [],
+    "affiliate": {
+     "ff_affiliate_click": {
+      "count": 0,
+      "link_domains": {},
+      "custom_dimensions": {},
+      "amazon": null,
+      "same_minute_as_click": 0,
+      "same_minute_as_amazon_click": 0
+     }
+    }
+   },
+   "findings": [
+    {
+     "code": "property_not_readable",
+     "severity": "warning",
+     "fact": "Property 409497113 (sites.yaml) cannot be queried by the service account: no access (403).",
+     "fix": "In GA4 Admin > Property access management of 409497113, add the service account as Viewer, or remove 409497113 from ga4_properties in sites.yaml if it is not this site's."
+    },
+    {
+     "code": "duplicate_tags",
+     "severity": "warning",
+     "fact": "The home page sends to 2 Analytics IDs (G-K8XBLM8WGT, G-YV1B96PPY2); G-YV1B96PPY2 belong to the property the engine reads (407291494).",
+     "fix": "Keep one Google tag per site: remove the ID that belongs to an old or unused property from the site's header scripts (or give the service account access if that one is the real property)."
+    },
+    {
+     "code": "tag_unreadable",
+     "severity": "warning",
+     "fact": "The page's tag G-K8XBLM8WGT belongs to no property the service account can read.",
+     "fix": "Give the service account Viewer access to that property (find it by measurement ID in GA4 Admin > Data streams), or remove the tag if the property is unused."
+    },
+    {
+     "code": "outbound_clicks",
+     "severity": "info",
+     "fact": "0 outbound clicks to Amazon and 1 to other domains in 2026-11-10..2026-12-07.",
+     "fix": ""
+    },
+    {
+     "code": "affiliate_event_silent",
+     "severity": "info",
+     "fact": "The page's script sends `ff_affiliate_click` but GA4 recorded none in 2026-11-10..2026-12-07.",
+     "fix": "Check that `ff_affiliate_click` reaches this property (407291494): it may go to another property, or only to the dataLayer with no GA4 tag listening."
+    }
+   ]
+  },
+  "mysticaldigits.com": {
+   "domain": "mysticaldigits.com",
+   "window": "2026-11-10..2026-12-07",
+   "page": {
+    "checked": true,
+    "ga": [
+     "G-CNC2E0141J"
+    ],
+    "gtm": [],
+    "gt": [],
+    "gtag_loaders": [
+     "G-CNC2E0141J"
+    ],
+    "gtag_config": [
+     "G-CNC2E0141J"
+    ],
+    "data_uri_tag": false,
+    "loads_on_interaction_only": false,
+    "affiliate_events": [
+     "affiliate_click"
+    ],
+    "affiliate_params": [
+     "affiliate_host",
+     "affiliate_url",
+     "event_label"
+    ],
+    "gtm_containers": {}
+   },
+   "properties_checked": [
+    {
+     "id": "387055444",
+     "source": "live tag",
+     "accessible": true,
+     "sessions": 2282,
+     "error": ""
+    }
+   ],
+   "inventory_complete": true,
+   "property": {
+    "id": "387055444",
+    "name": "MysticalDigits.com"
+   },
+   "streams": [
+    {
+     "measurement_id": "G-CNC2E0141J",
+     "stream_id": "5528340946",
+     "default_uri": "https://mysticaldigits.com",
+     "enhanced": {
+      "stream_enabled": true,
+      "scrolls": true,
+      "outbound_clicks": true,
+      "site_search": true,
+      "video": true,
+      "file_downloads": true,
+      "page_changes": true,
+      "form_interactions": true
+     }
+    }
+   ],
+   "amazon_link_pages": 402,
+   "events": {
+    "events": {
+     "page_view": 2313,
+     "session_start": 2261,
+     "first_visit": 2252,
+     "user_engagement": 186,
+     "scroll": 183,
+     "blueprint_cta_click": 3
+    },
+    "outbound": {
+     "click_events": 0,
+     "amazon": 0,
+     "non_amazon": 0,
+     "by_domain": {}
+    },
+    "custom_dimensions": [],
+    "affiliate": {
+     "affiliate_click": {
+      "count": 0,
+      "link_domains": {},
+      "custom_dimensions": {},
+      "amazon": null,
+      "same_minute_as_click": 0,
+      "same_minute_as_amazon_click": 0
+     }
+    }
+   },
+   "findings": [
+    {
+     "code": "no_outbound_clicks",
+     "severity": "info",
+     "fact": "No outbound click event in 2026-11-10..2026-12-07 although 402 audited pages carry Amazon links and Outbound clicks is on (2313 page views).",
+     "fix": "Click an Amazon link on a live article with Tag Assistant open: a `click` event with link_domain amazon.com must fire. If it does not, the tag is not on article pages or the links open through a same-site redirect."
+    },
+    {
+     "code": "affiliate_event_silent",
+     "severity": "info",
+     "fact": "The page's script sends `affiliate_click` but GA4 recorded none in 2026-11-10..2026-12-07.",
+     "fix": "Check that `affiliate_click` reaches this property (387055444): it may go to another property, or only to the dataLayer with no GA4 tag listening."
+    }
+   ]
+  },
+  "outdoormisting.com": {
+   "domain": "outdoormisting.com",
+   "window": "2026-11-10..2026-12-07",
+   "page": {
+    "checked": true,
+    "ga": [],
+    "gtm": [],
+    "gt": [],
+    "gtag_loaders": [],
+    "gtag_config": [],
+    "data_uri_tag": false,
+    "loads_on_interaction_only": false,
+    "affiliate_events": [],
+    "affiliate_params": [],
+    "gtm_containers": {}
+   },
+   "properties_checked": [],
+   "inventory_complete": true,
+   "property": {
+    "id": null,
+    "name": ""
+   },
+   "streams": [],
+   "amazon_link_pages": 1,
+   "findings": [
+    {
+     "code": "no_analytics",
+     "severity": "warning",
+     "fact": "No Google Analytics tag on the live home page and no readable GA4 property for outdoormisting.com.",
+     "fix": "Create a GA4 property and web stream for outdoormisting.com, add its Google tag to the site header, give the service account Viewer access and add the property ID to ga4_properties in sites.yaml."
+    }
+   ]
+  },
+  "efficientgptprompts.com": {
+   "domain": "efficientgptprompts.com",
+   "window": "2026-11-10..2026-12-07",
+   "page": {
+    "checked": true,
+    "ga": [
+     "G-0ZX6CKJQNF"
+    ],
+    "gtm": [],
+    "gt": [],
+    "gtag_loaders": [
+     "G-0ZX6CKJQNF"
+    ],
+    "gtag_config": [
+     "G-0ZX6CKJQNF"
+    ],
+    "data_uri_tag": false,
+    "loads_on_interaction_only": false,
+    "affiliate_events": [],
+    "affiliate_params": [],
+    "gtm_containers": {}
+   },
+   "properties_checked": [
+    {
+     "id": "546666742",
+     "source": "live tag",
+     "accessible": true,
+     "sessions": 158,
+     "error": ""
+    }
+   ],
+   "inventory_complete": true,
+   "property": {
+    "id": "546666742",
+    "name": "efficientgptprompts.com - GA4"
+   },
+   "streams": [
+    {
+     "measurement_id": "G-0ZX6CKJQNF",
+     "stream_id": "15301664491",
+     "default_uri": "https://efficientgptprompts.com",
+     "enhanced": {
+      "stream_enabled": false,
+      "scrolls": true,
+      "outbound_clicks": true,
+      "site_search": true,
+      "video": true,
+      "file_downloads": true,
+      "page_changes": true,
+      "form_interactions": true
+     }
+    }
+   ],
+   "amazon_link_pages": 45,
+   "events": {
+    "events": {
+     "page_view": 170,
+     "session_start": 158,
+     "first_visit": 157,
+     "user_engagement": 58
+    },
+    "outbound": {
+     "click_events": 0,
+     "amazon": 0,
+     "non_amazon": 0,
+     "by_domain": {}
+    },
+    "custom_dimensions": [],
+    "affiliate": {}
+   },
+   "findings": [
+    {
+     "code": "enhanced_measurement_off",
+     "severity": "warning",
+     "fact": "enhanced measurement is off for the stream (G-0ZX6CKJQNF); 0 click and 0 scroll events in 2026-11-10..2026-12-07.",
+     "fix": "GA4 Admin > Data streams > the web stream > Enhanced measurement: switch it on with Outbound clicks and Scrolls; Amazon clicks then arrive as `click` events with the link domain (the engine's measure). Not retroactive."
+    }
+   ]
+  }
+ }
+}

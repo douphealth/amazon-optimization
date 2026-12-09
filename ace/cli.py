@@ -642,6 +642,19 @@ def cmd_lift(cfg, args) -> None:
     print(f"lift: {lift.LIFT}")
 
 
+def cmd_evidence(cfg, args) -> None:
+    """Write the shared URL evidence (data/evidence/urls.csv, sites.json) and ACE's leases."""
+    from . import evidence
+    rows = _scored(cfg, args)
+    records, sites, mine = evidence.build(cfg, rows, ledger.load(ledger.EDITS))
+    evidence.write(records, sites, mine)
+    for domain, s in sorted(sites.items()):
+        flag = "  SITE-LEVEL: Google indexes almost none of it" if s["index_suppressed"] else ""
+        share = f"{s['indexed']}/{s['inspected']} indexed" if s["inspected"] else "not inspected"
+        print(f"{domain}: {share}; unindexed with Amazon clicks {s['commercial_unindexed']}, with demand {s['demand_unindexed']}{flag}")
+    print(f"evidence: {evidence.ROOT}/urls.csv ({len(records)} URLs), {len(mine)} ACE lease(s)")
+
+
 def cmd_resolve_short(cfg, args) -> None:
     """Resolve the audit's amzn.to / amzn.com / a.co links into data/products/shortlinks.json."""
     audits = sorted(Path("reports").glob("*/audit.json"))
@@ -899,6 +912,7 @@ def main(argv=None) -> None:
         ("rollback", cmd_rollback, "restore a post from its backup, undoing an engine save (dry run unless --apply)"),
         ("ledger", cmd_ledger, "show the edit ledger (data/edits.csv); --backfill adds edits from fix logs and backups"),
         ("associates", cmd_associates, "read Associates exports into data/associates/summary.json (aggregates only) and validate them"),
+        ("evidence", cmd_evidence, "write per-URL evidence for the other engines and ACE's edit leases (data/evidence/)"),
         ("lift", cmd_lift,"measure clicks before and after each ledger edit at 7, 14 and 28 days (data/lift.json)"),
         ("resolve-short", cmd_resolve_short, "resolve amzn.to short links to their product and tracking ID (data/products/shortlinks.json)"),
         ("plan-new", cmd_plan_new, "plan product boxes for pages the reviewed plan does not cover (writes data/products/plan-auto.json)"),

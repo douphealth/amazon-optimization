@@ -130,6 +130,15 @@ jobs:
         continue-on-error: true
         run: python -m ace lift
 
+      # Per-URL evidence for the Index Engine, AEO and Backlink Command Center (data/evidence/urls.csv,
+      # sites.json with the index-priority list) and ACE's own edit leases (data/evidence/leases/ace.json).
+      # Written before the fix step, which leaves pages another engine has leased alone (compliance
+      # fixes excepted). Needs no secret; never fails the run.
+      - name: Share URL evidence and edit leases
+        id: evidence
+        continue-on-error: true
+        run: python -m ace evidence --out "$RUN_REPORT"
+
       # Pages the reviewed plan does not cover (new posts) get a deterministic plan behind a critic
       # (data/products/plan-auto.json). With the Creators API secrets, --verify checks that at
       # least one real product passes each entry's checks.

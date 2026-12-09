@@ -113,7 +113,7 @@ def annotate(actions, rows, lift_path=None, epc: dict | None = None) -> None:
 
 
 def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=None, programs=None,
-         only=None, inventory=None) -> list[Action]:
+         only=None, inventory=None, leases: dict | None = None) -> list[Action]:
     """Decide which fixes each audited page needs. Reads only the audit (and the product plan),
     not WordPress or Amazon.
 
@@ -127,7 +127,13 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
     product plan says so, when it links Amazon products late in the article, or when it already
     carries a generated box (kept current: dead products replaced, old text boxes upgraded).
 
-    `only`: when given, only these fixes are planned (an allow-list on top of cfg.auto_fix)."""
+    `only`: when given, only these fixes are planned (an allow-list on top of cfg.auto_fix).
+
+    `leases` ({url: lease}, default data/evidence/leases/*.json of the other engines, see
+    ace/evidence.py): a page another engine is changing or measuring gets compliance fixes only."""
+    from . import evidence
+    leases = evidence.load_leases() if leases is None else leases
+    leased = 0
     programs = affiliates.usable_programs() if programs is None else programs
     listed = {}
     if any(p.status == "retired" for p in programs):
@@ -172,11 +178,18 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
         elif late and wanted_demand and clicks >= cfg.box_min_clicks and fixes.box(row, cfg.blocked_asins, cfg.account_tag_prefix):
             wanted.append("box")
         wanted = [f for f in wanted if (f in cfg.auto_fix or RIDES_WITH.get(f) in cfg.auto_fix) and (only is None or f in only)]
+        lease = leases.get(norm_url(row.page.url))
+        if lease and (evidence.blocks(lease, "content") or evidence.blocks(lease, "links")):
+            kept = [f for f in wanted if f in COMPLIANCE]
+            leased += len(kept) < len(wanted)
+            wanted = kept
         if wanted:
             actions.append(Action(row=row, fixes=wanted, programs=programs))
     # Per-site caps and the time budget take actions in this order: compliance first (missing rel,
     # disclosure, blocked or retired links), then the pages worth most, so a cap never spends a run on
     # pages nobody visits while a visited page waits for next week. Ties keep the audit order.
+    if leased:
+        print(f"{leased} page(s) leased by another engine (data/evidence/leases): compliance fixes only")
     annotate(actions, rows)
     actions.sort(key=priority)
     return actions

@@ -316,6 +316,7 @@ python -m ace submit --apply          # tell Bing and other engines about new an
 python -m ace resolve-short           # where each amzn.to link leads (product and tracking ID)
 python -m ace ledger --backfill       # add past edits to data/edits.csv from fix logs and backups
 python -m ace lift                    # clicks before/after each edit at 7, 14, 28 days (data/lift.json)
+python -m ace evidence                # per-URL evidence and edit leases for the other engines (data/evidence/)
 python -m ace associates              # read Associates exports into data/associates/summary.json
 python -m ace site                    # build the dashboard into dist/
 python -m ace alerts                  # what needs a person, into data/alerts.json (--publish: GitHub issues)
@@ -428,21 +429,27 @@ page's affiliate links in its detail panel.
    Data files are replaced in one step (`ace/safeio.py`), so a cancelled run never leaves half a file.
 5. `ace rank`: score pages and write the report.
 6. `ace lift`: clicks before and after each edit (see below).
-7. `ace plan-new --verify`: plan product boxes for new pages; with the Creators API secrets,
+7. `ace evidence`: writes what ACE knows per URL for the other engines and its edit leases
+   (`data/evidence/`, contract in `docs/evidence-contract.md`): status, noindex, canonical, Google's
+   verdict and last crawl, Search Console, Bing, GA4 and Amazon clicks, the last engine edit, the
+   lease on the page and its index priority (unindexed pages that already send Amazon clicks first;
+   `sites.json` flags a site Google indexes almost none of, where per-URL submission will not help).
+   The fix and seo-copy steps leave a page another engine has leased alone, compliance fixes excepted.
+8. `ace plan-new --verify`: plan product boxes for new pages; with the Creators API secrets,
    `--verify` calls the Creators API to check that real products pass each entry's checks.
-8. `ace fix --apply`: writes to live posts (see Safety).
-9. `ace purge-queue --from-log`: queues every page this run saved in `data/purge-queue.json` (also
+9. `ace fix --apply`: writes to live posts (see Safety).
+10. `ace purge-queue --from-log`: queues every page this run saved in `data/purge-queue.json` (also
    the ones a visitor fetch already showed fresh: other edge servers can keep the old page for hours); the gateway Worker purges them from Cloudflare within about
    10 minutes of the commit and checks they now see the change (see Remote control).
-10. `ace heal --apply`: undoes engine edits after which a page left Google's index or turned noindex
+11. `ace heal --apply`: undoes engine edits after which a page left Google's index or turned noindex
     (`data/lift.json` hard rules), at most 3 pages a run: a product box is withdrawn for good, added
     affiliate links are rolled back. Its fix log (`reports/heal-<date>/`) is queued for the purge like the fix step's.
-11. `ace seo-copy --apply`: saves the reviewed titles and meta descriptions in `data/seo/copy.csv` on
+12. `ace seo-copy --apply`: saves the reviewed titles and meta descriptions in `data/seo/copy.csv` on
     Yoast sites (backup, ledger row `seo_copy`, purge entry); rows already live are left alone.
-12. `ace submit --apply`: sends new and changed URLs to IndexNow.
-13. `ace health`: records what each step really did.
-14. `ace alerts --publish`: opens, updates and closes GitHub issues.
-15. Commit and push (`tools/push.sh`).
+13. `ace submit --apply`: sends new and changed URLs to IndexNow.
+14. `ace health`: records what each step really did.
+15. `ace alerts --publish`: opens, updates and closes GitHub issues.
+16. Commit and push (`tools/push.sh`).
 
 The fixer only touches sites whose `WP_AUTH_<DOMAIN>` repository secret is set; with no secrets it
 changes nothing. `.github/workflows/daily-boxes.yml` also runs `ace refresh-boxes --apply` every day,

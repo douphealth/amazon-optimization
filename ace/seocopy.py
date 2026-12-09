@@ -154,7 +154,7 @@ def _backup_path(domain: str, post_id: int, run: str, root: Path = BACKUPS) -> P
 
 def run(cfg: Config, rows: list[dict], run_id: str, apply: bool = False, user_agent: str = "", fetch=None,
         wp_factory=None, yoast=None, backups: Path = BACKUPS, ledger_path: Path | None = None,
-        queue_path: Path | None = None, log=print, named: bool = False) -> list[Result]:
+        queue_path: Path | None = None, log=print, named: bool = False, leases: dict | None = None) -> list[Result]:
     """Apply (or dry-run) each reviewed row; see the module docstring. `fetch(url) -> html`,
     `wp_factory(domain) -> WordPress` and `yoast(domain) -> bool` are injectable for tests."""
     from . import ledger, purgequeue
@@ -165,6 +165,8 @@ def run(cfg: Config, rows: list[dict], run_id: str, apply: bool = False, user_ag
     make = wp_factory or (lambda d: WordPress(d, ua))
     wp_factory = lambda d: clients[d] if d in clients else clients.setdefault(d, make(d))
     held = {} if named else rolled_back(ledger_path)
+    from . import evidence
+    leases = {} if named else (evidence.load_leases() if leases is None else leases)
     cache: dict[str, bool] = {}
     yoast = yoast or (lambda d: cache.setdefault(d, uses_yoast(d, ua)))
     domains = {s.domain: s for s in cfg.sites}
@@ -184,6 +186,10 @@ def run(cfg: Config, rows: list[dict], run_id: str, apply: bool = False, user_ag
             continue
         if norm_url(url) in held:
             results.append(Result(url, "skipped", f"rolled back on {held[norm_url(url)]}; apply it again with --apply --url"))
+            continue
+        lease = leases.get(norm_url(url))
+        if evidence.blocks(lease, "meta"):
+            results.append(Result(url, "skipped", f"leased by {lease['engine']} until {lease['until']}; apply it with --apply --url"))
             continue
         if auth_for(domain) is None and not injected:
             results.append(Result(url, "skipped", f"no WP_AUTH for {domain}"))

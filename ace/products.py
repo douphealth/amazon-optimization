@@ -187,13 +187,21 @@ def role_for(item: Item, picks: tuple[Pick, ...]) -> str:
     return ""
 
 
+_IMAGE_SESSION = None
+
+
 def image_loads(url: str) -> bool | None:
     """True when Amazon's image server answers the image URL with an image, False when it answers
     plainly that there is none (404/410, or a page that is not an image), and None when there was
     no answer to go by (a timeout, a network error, 401/403/429 or a server error): unknown is not broken."""
     import requests
+    global _IMAGE_SESSION
+    if _IMAGE_SESSION is None:  # one connection pool for every check: no new TLS handshake per image
+        _IMAGE_SESSION = requests.Session()
     try:
-        r = requests.get(url, timeout=15, stream=True)
+        r = _IMAGE_SESSION.head(url, timeout=15, allow_redirects=True)
+        if r.status_code not in (200, 404, 410):  # a server that will not answer HEAD: ask for the image
+            r = _IMAGE_SESSION.get(url, timeout=15, stream=True)
         status, ctype = r.status_code, r.headers.get("Content-Type", "")
         r.close()
     except requests.RequestException:

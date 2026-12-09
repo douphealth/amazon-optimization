@@ -189,6 +189,29 @@ jobs:
         continue-on-error: true
         run: python -m ace purge-queue --from-log "$RUN_REPORT/fix-log.csv" --run "$(basename "$RUN_REPORT")-$GITHUB_RUN_ID"
 
+      # Self-healing: an engine edit after which the page left Google's index or turned noindex
+      # (data/lift.json hard rules) is undone, at most 3 pages a run: boxes are withdrawn for good,
+      # added affiliate links rolled back (ace/heal.py). Its own fix log, queued for the purge.
+      - name: Undo edits that lost a page its index
+        id: heal
+        if: github.event_name != 'workflow_dispatch' || inputs.apply_fixes
+        continue-on-error: true
+        env:
+          WP_AUTH_PLANTASTICHAVEN_COM: ${{ secrets.WP_AUTH_PLANTASTICHAVEN_COM }}
+          WP_AUTH_GEARUPTOFIT_COM: ${{ secrets.WP_AUTH_GEARUPTOFIT_COM }}
+          WP_AUTH_MICEGONEGUIDE_COM: ${{ secrets.WP_AUTH_MICEGONEGUIDE_COM }}
+          WP_AUTH_GEARUPTOGROW_COM: ${{ secrets.WP_AUTH_GEARUPTOGROW_COM }}
+          WP_AUTH_AFFILIATEMARKETINGFORSUCCESS_COM: ${{ secrets.WP_AUTH_AFFILIATEMARKETINGFORSUCCESS_COM }}
+          WP_AUTH_FRENCHYFAB_COM: ${{ secrets.WP_AUTH_FRENCHYFAB_COM }}
+          WP_AUTH_MYSTICALDIGITS_COM: ${{ secrets.WP_AUTH_MYSTICALDIGITS_COM }}
+          WP_AUTH_EFFICIENTGPTPROMPTS_COM: ${{ secrets.WP_AUTH_EFFICIENTGPTPROMPTS_COM }}
+        run: |
+          HEAL="reports/heal-$(date -u +%F)"   # its own folder: never "the latest report" (no pages.csv)
+          python -m ace heal --apply --out "$HEAL"
+          if [ -f "$HEAL/fix-log.csv" ]; then
+            python -m ace purge-queue --from-log "$HEAL/fix-log.csv" --run "$(basename "$HEAL")-$GITHUB_RUN_ID"
+          fi
+
       # Reviewed search titles and meta descriptions (data/seo/copy.csv) on Yoast sites: saved with a
       # backup and a ledger row, queued for the purge; rows already live are left alone (ace/seocopy.py).
       - name: Apply reviewed SEO titles and descriptions
@@ -235,12 +258,13 @@ jobs:
           S_PLAN: "${{ steps.plan.outcome }}:${{ steps.plan.outputs.skip }}"
           # A step skipped on purpose says why; one skipped with no reason was not reached (a step failed).
           S_FIX: "${{ steps.fix.outcome }}:${{ steps.fix.outputs.skip || (github.event_name == 'workflow_dispatch' && !inputs.apply_fixes && 'not requested (apply_fixes was off for this manual run)' || '') }}"
+          S_HEAL: "${{ steps.heal.outcome }}:${{ steps.heal.outputs.skip || (github.event_name == 'workflow_dispatch' && !inputs.apply_fixes && 'not requested (apply_fixes was off for this manual run)' || '') }}"
           S_SEO: "${{ steps.seo.outcome }}:${{ steps.seo.outputs.skip || (github.event_name == 'workflow_dispatch' && !inputs.apply_fixes && 'not requested (apply_fixes was off for this manual run)' || '') }}"
           S_SUBMIT: "${{ steps.submit.outcome }}:${{ steps.submit.outputs.skip || (github.event_name == 'workflow_dispatch' && !inputs.submit && 'not requested (submit was off for this manual run)' || '') }}"
         run: >-
           python -m ace health --record data/last-run.json --event "${{ inputs.catch_up && 'catch_up' || github.event_name }}"
           --step "audit=$S_AUDIT" --step "shortlinks=$S_SHORTLINKS" --step "affiliates=$S_AFFILIATES" --step "pull=$S_PULL" --step "rank=$S_RANK"
-          --step "plan=$S_PLAN" --step "fix=$S_FIX" --step "seo=$S_SEO" --step "submit=$S_SUBMIT"
+          --step "plan=$S_PLAN" --step "fix=$S_FIX" --step "heal=$S_HEAL" --step "seo=$S_SEO" --step "submit=$S_SUBMIT"
 
       # One GitHub issue per open condition (label ace-alert), updated when it changes and closed
       # when it clears. Runs after the WordPress steps and never fails the run.

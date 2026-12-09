@@ -190,6 +190,12 @@ def page_issues(page: Page, site: Site, cfg: Config) -> tuple[list[str], float]:
     return issues, gap
 
 
+def has_demand(row: Row) -> bool:
+    """The page is in Google's index or someone shows interest: visits, Amazon clicks or Bing impressions."""
+    return bool((row.index or {}).get("verdict") == "PASS" or row.visits > 0 or row.amazon_clicks > 0
+                or (row.bing is not None and row.bing.impressions >= DEMAND_BING_IMPRESSIONS))
+
+
 def index_issues(row: Row) -> list[str]:
     """Findings from Google's URL Inspection verdict, for pages that are meant to be indexed."""
     ix, page = row.index, row.page

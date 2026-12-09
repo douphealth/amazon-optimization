@@ -1,0 +1,55 @@
+"""ace heal: engine edits a hard rule marks as regressions are undone, a few per run, never twice."""
+import json
+from types import SimpleNamespace as NS
+
+from ace import heal
+from ace.config import Config, Site
+
+CFG = Config("papalex", "www.amazon.com", [Site(domain="a.com", name="A", wordpress=True)])
+
+
+def lift(*edits):
+    return {"edits": [{"url": u, "site": "a.com", "date": d, "change": c, "status": st, "hard_rules": rules}
+                      for u, d, c, st, rules in edits]}
+
+
+def go(tmp_path, data, apply=True, limit=3, withdrawn=frozenset(), ledger=""):
+    (tmp_path / "lift.json").write_text(json.dumps(data))
+    (tmp_path / "edits.csv").write_text("date,site,url,post_id,change,asins,run,detail\n" + ledger)
+    pulled, undone = [], []
+    out = heal.run(CFG, apply=apply, limit=limit, lift_path=tmp_path / "lift.json", ledger_path=tmp_path / "edits.csv",
+                   withdraw=pulled.extend, undo=lambda u: undone.append(u) or NS(status="restored", detail=""),
+                   withdrawn=set(withdrawn), log=lambda *a: None)
+    return out, pulled, undone
+
+
+def test_boxes_are_withdrawn_links_rolled_back_others_left(tmp_path):
+    data = lift(("https://a.com/box/", "2026-11-28", "box_added", "regression", ["lost_index"]),
+                ("https://a.com/link/", "2026-11-29", "affiliate_link_added", "regression", ["noindex"]),
+                ("https://a.com/disc/", "2026-11-29", "disclosure_added", "regression", ["lost_index"]),   # compliance: never
+                ("https://a.com/stat/", "2026-11-29", "box_added", "regression", []),                       # statistics only
+                ("https://a.com/ok/", "2026-11-29", "box_added", "pending", ["lost_index"]))
+    out, pulled, undone = go(tmp_path, data)
+    assert pulled == ["https://a.com/box/"] and undone == ["https://a.com/link/"]
+    assert sorted(s for _, s, _ in out) == ["box_withdrawn", "restored"]
+
+
+def test_limit_and_pages_already_undone(tmp_path):
+    data = lift(*[(f"https://a.com/p{i}/", f"2026-11-2{i}", "box_added", "regression", ["lost_index"]) for i in range(5)])
+    out, pulled, _ = go(tmp_path, data, limit=2, withdrawn={"a.com/p4"},
+                        ledger="2026-11-30,a.com,https://a.com/p3/,1,box_removed,,r,\n")
+    assert pulled == ["https://a.com/p2/", "https://a.com/p1/"]                       # newest first, two per run
+    assert [u for u, s, _ in out if s == "waiting"] == ["https://a.com/p0/"]
+
+
+def test_dry_run_says_what_it_would_do(tmp_path):
+    out, pulled, _ = go(tmp_path, lift(("https://a.com/b/", "2026-11-28", "box_updated", "regression", ["lost_index"])), apply=False)
+    assert out[0][1] == "would_withdraw_box" and pulled == ["https://a.com/b/"]   # withdraw() itself is a dry run then
+
+
+def test_demand_means_indexed_visited_or_seen_on_bing():
+    from ace.data import GscRow
+    from ace.score import has_demand
+    row = lambda **kw: NS(**{"index": None, "visits": 0, "amazon_clicks": 0, "bing": None, **kw})
+    assert not has_demand(row()) and not has_demand(row(bing=GscRow(0, 5, 9)))
+    assert has_demand(row(index={"verdict": "PASS"})) and has_demand(row(visits=1)) and has_demand(row(bing=GscRow(0, 20, 9)))

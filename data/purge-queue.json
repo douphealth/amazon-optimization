@@ -305,6 +305,24 @@
    "expect": "data-asins=\"B0GD2LHJ1K\"",
    "saved": "2026-12-09T04:53:53Z",
    "run": "refresh-2026-12-09-48231439784"
+  },
+  {
+   "url": "https://frenchyfab.com/french-bulldog-genetic-testing-complete-guide/",
+   "expect": "!data-ace-box",
+   "saved": "2026-12-09T08:50:49Z",
+   "run": "heal-2026-12-09"
+  },
+  {
+   "url": "https://mysticaldigits.com/numerology-911-what-does-it-mean-and-how-to-interpret-it/",
+   "expect": "!data-ace-box",
+   "saved": "2026-12-09T08:50:49Z",
+   "run": "heal-2026-12-09"
+  },
+  {
+   "url": "https://plantastichaven.com/fuzzy-petiole-philodendron-care/",
+   "expect": "!data-ace-box",
+   "saved": "2026-12-09T08:50:49Z",
+   "run": "heal-2026-12-09"
   }
  ]
 }

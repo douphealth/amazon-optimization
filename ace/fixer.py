@@ -43,7 +43,7 @@ from urllib.parse import urlsplit
 from . import affiliates, crawl, fixes, htmlscan, ledger, products, saves, shortlinks, transform, verification
 from .config import Config, norm_url
 from .page import AFFILIATE_NOTICE
-from .score import Row, page_issues
+from .score import Row, has_demand, page_issues
 from .wp import NoAccess, WordPress, auth_for
 
 FIXES = ("tags", "rel", "disclosure", "blocked", "box", "affiliate_links", "affiliate_rel")
@@ -136,6 +136,9 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
             wanted.append("affiliate_retired")
         clicks = row.visits  # real visitors from any source, not only Google
         late = issues & {"first_link_late", "first_link_very_late"}
+        # A new box only where it can be seen: an unindexed page nobody visits earns nothing from one,
+        # and every box costs a daily Creators API check. Existing and hand-made boxes are unaffected.
+        wanted_demand = not cfg.box_needs_demand or has_demand(row)
         if fixes.curated(row):
             wanted.append("box")
         elif picker is not None:
@@ -143,9 +146,10 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
             fresh = row.page.url not in picker.known  # registered boxes are kept current by refresh-boxes
             if picker.withdrawn(row.page.url) and row.page.url in picker.registered:
                 wanted.append("box")  # the plan took this box back: the box step removes the engine's box
-            elif fresh and (picker.wants_box(row.page.url, row.page.h1 or row.page.title) or row.page.has_box or (late and own and clicks >= cfg.box_min_clicks)):
+            elif fresh and (row.page.has_box or (wanted_demand and (picker.wants_box(row.page.url, row.page.h1 or row.page.title)
+                                                                    or (late and own and clicks >= cfg.box_min_clicks)))):
                 wanted.append("box")
-        elif late and clicks >= cfg.box_min_clicks and fixes.box(row, cfg.blocked_asins, cfg.account_tag_prefix):
+        elif late and wanted_demand and clicks >= cfg.box_min_clicks and fixes.box(row, cfg.blocked_asins, cfg.account_tag_prefix):
             wanted.append("box")
         wanted = [f for f in wanted if (f in cfg.auto_fix or RIDES_WITH.get(f) in cfg.auto_fix) and (only is None or f in only)]
         if wanted:

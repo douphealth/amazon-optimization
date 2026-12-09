@@ -109,9 +109,17 @@ def test_rollback_restores_the_backup(tmp_path):
     wp = FakeWP({seocopy.TITLE_KEY: "Old", seocopy.DESC_KEY: "Old desc"})
     go(tmp_path, wp)
     r = seocopy.rollback(cfg(), URL, apply=True, wp_factory=lambda d: wp, backups=tmp_path / "b",
-                         ledger_path=tmp_path / "edits.csv", today="2026-12-09")
+                         ledger_path=tmp_path / "edits.csv", today="2026-12-09", queue_path=tmp_path / "q.json")
     assert r.status == "rolled_back" and wp.meta[seocopy.TITLE_KEY] == "Old"
     assert [x["change"] for x in rows(tmp_path / "edits.csv")] == ["seo_copy", "seo_copy_rolled_back"]
+    from ace import purgequeue
+    assert purgequeue.load(tmp_path / "q.json")[-1]["run"] == "seo-rollback-2026-12-09"   # the old title gets purged
+    [again] = go(tmp_path, wp)                                    # the weekly run leaves it rolled back
+    assert again.status == "skipped" and "rolled back on 2026-12-09" in again.detail and wp.meta[seocopy.TITLE_KEY] == "Old"
+    [named] = seocopy.run(cfg(), [ROW], "2026-12-10", apply=True, fetch=lambda u: "", wp_factory=lambda d: wp,
+                          yoast=lambda d: True, backups=tmp_path / "b", ledger_path=tmp_path / "edits.csv",
+                          queue_path=tmp_path / "q.json", log=lambda *a: None, named=True)
+    assert wp.meta[seocopy.TITLE_KEY] == ROW["new_title"]       # naming the URL applies it again
 
 
 def test_load_keeps_reviewed_rows_only(tmp_path):

@@ -281,7 +281,8 @@ def withdraw_in_plan(url: str, who: str, path: Path | None = None) -> dict:
     plan = json.loads(path.read_text()) if path.exists() else {}
     key = norm_url(url)
     entry = {**{"url": url, "topic": "", "picks": []}, **(plan.get(key) or {}),
-             "box": False, "withdrawn": True, "why": f"removed from the dashboard by {who}"}
+             "box": False, "withdrawn": True,
+             "why": f"removed by {who}" if who.startswith("ace ") else f"removed from the dashboard by {who}"}
     plan[key] = entry
     path.parent.mkdir(parents=True, exist_ok=True)
     safeio.write_text(path, json.dumps(plan, indent=1, ensure_ascii=False) + "\n")
@@ -305,7 +306,8 @@ def cmd_withdraw(cfg, args) -> None:
             entry = withdraw_in_plan(url, who)
         else:
             entry = {"url": url, "topic": "", "picks": [], **(reviewed.get(key) or {}),
-                     "box": False, "withdrawn": True, "why": f"removed from the dashboard by {who}"}
+                     "box": False, "withdrawn": True,
+                     "why": f"removed by {who}" if who.startswith("ace ") else f"removed from the dashboard by {who}"}
         picker.plan[key] = products.entry_from_dict(key, entry)
         picker.registered.add(url)  # take down an engine box even when the registry does not list it
         print(f"{url}: plan entry {'set' if args.apply else 'would be set'} to box:false, withdrawn ({entry['why']})")
@@ -594,6 +596,20 @@ def cmd_rollback(cfg, args) -> None:
         print("(dry run: nothing was changed; add --apply)")
 
 
+def cmd_heal(cfg, args) -> None:
+    """Undo engine edits a hard rule in data/lift.json marks as regressions (ace/heal.py)."""
+    from . import heal
+    import argparse
+
+    def withdraw(urls):  # the same path as the dashboard's "remove box", named as the engine's own call
+        cmd_withdraw(cfg, argparse.Namespace(**{**vars(args), "url": urls, "requested_by": "ace heal (page left Google's index after the edit)"}))
+    out = heal.run(cfg, apply=args.apply, limit=args.limit or 3, withdraw=withdraw)
+    counts = {}
+    for _, status, _ in out:
+        counts[status] = counts.get(status, 0) + 1
+    print("heal:", ", ".join(f"{v} {k}" for k, v in sorted(counts.items())) or "no regressions to undo")
+
+
 def cmd_ledger(cfg, args) -> None:
     """Show the edit ledger; with --backfill, first add the edits made before it existed."""
     if args.backfill:
@@ -795,7 +811,8 @@ def cmd_seo_copy(cfg, args) -> None:
         return
     rows = [r for r in seocopy.load(args.copy) if (not args.site or any(d in r["url"] for d in args.site))
             and (not args.url or any(seocopy.norm_url(u) == seocopy.norm_url(r["url"]) for u in args.url))]
-    results = seocopy.run(cfg, rows, run_id=args.run or date.today().isoformat(), apply=args.apply)
+    # A URL named on the command line is applied even after a rollback; the weekly run skips those.
+    results = seocopy.run(cfg, rows, run_id=args.run or date.today().isoformat(), apply=args.apply, named=bool(args.url))
     counts = {}
     for r in results:
         counts[r.status] = counts.get(r.status, 0) + 1
@@ -875,6 +892,7 @@ def main(argv=None) -> None:
         ("site", cmd_site, "build the static dashboard from the latest report"),
         ("health", cmd_health, "record what this workflow run really did (data/health.json)"),
         ("alerts", cmd_alerts, "compute alerts (data/alerts.json); --publish mirrors them as GitHub Issues"),
+        ("heal", cmd_heal, "undo engine edits after which a page left Google's index or turned noindex (dry run unless --apply)"),
         ("rollback", cmd_rollback, "restore a post from its backup, undoing an engine save (dry run unless --apply)"),
         ("ledger", cmd_ledger, "show the edit ledger (data/edits.csv); --backfill adds edits from fix logs and backups"),
         ("associates", cmd_associates, "read Associates exports into data/associates/summary.json (aggregates only) and validate them"),

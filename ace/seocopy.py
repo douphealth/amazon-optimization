@@ -64,6 +64,21 @@ def load(path: Path = COPY) -> list[dict]:
     return list({norm_url(r["url"]): r for r in rows}.values())
 
 
+def rolled_back(path: Path | None = None) -> dict[str, str]:
+    """{normalised URL: date} for pages whose newest seo-copy ledger row is a rollback. The weekly run
+    leaves them alone: a rolled-back title stays off until someone applies it again by naming the URL."""
+    from . import ledger
+    path = Path(path or ledger.EDITS)
+    if not path.exists():
+        return {}
+    last: dict[str, tuple[str, str]] = {}
+    with path.open(newline="", encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            if r.get("change") in ("seo_copy", "seo_copy_rolled_back"):
+                last[norm_url(r.get("url", ""))] = (r["change"], r.get("date", ""))
+    return {u: d for u, (c, d) in last.items() if c == "seo_copy_rolled_back"}
+
+
 def problems(title: str, desc: str) -> list[str]:
     """Why this copy must not go live (empty = fine). Empty fields are not checked: they stay as they are."""
     out = []
@@ -139,14 +154,17 @@ def _backup_path(domain: str, post_id: int, run: str, root: Path = BACKUPS) -> P
 
 def run(cfg: Config, rows: list[dict], run_id: str, apply: bool = False, user_agent: str = "", fetch=None,
         wp_factory=None, yoast=None, backups: Path = BACKUPS, ledger_path: Path | None = None,
-        queue_path: Path | None = None, log=print) -> list[Result]:
+        queue_path: Path | None = None, log=print, named: bool = False) -> list[Result]:
     """Apply (or dry-run) each reviewed row; see the module docstring. `fetch(url) -> html`,
     `wp_factory(domain) -> WordPress` and `yoast(domain) -> bool` are injectable for tests."""
     from . import ledger, purgequeue
     ua = user_agent or (cfg.sites[0].user_agent if cfg.sites else "Mozilla/5.0")
     fetch = fetch or (lambda u: requests.get(u, headers={"User-Agent": ua}, timeout=60).text)
     injected = wp_factory is not None   # tests bring their own WordPress; a real run needs the login
-    wp_factory = wp_factory or (lambda d: WordPress(d, ua))
+    clients: dict[str, WordPress] = {}   # one session (and connection pool) per site, not per row
+    make = wp_factory or (lambda d: WordPress(d, ua))
+    wp_factory = lambda d: clients[d] if d in clients else clients.setdefault(d, make(d))
+    held = {} if named else rolled_back(ledger_path)
     cache: dict[str, bool] = {}
     yoast = yoast or (lambda d: cache.setdefault(d, uses_yoast(d, ua)))
     domains = {s.domain: s for s in cfg.sites}
@@ -163,6 +181,9 @@ def run(cfg: Config, rows: list[dict], run_id: str, apply: bool = False, user_ag
         bad = problems(new.get(TITLE_KEY, ""), new.get(DESC_KEY, ""))
         if bad:
             results.append(Result(url, "skipped", "; ".join(bad)))
+            continue
+        if norm_url(url) in held:
+            results.append(Result(url, "skipped", f"rolled back on {held[norm_url(url)]}; apply it again with --apply --url"))
             continue
         if auth_for(domain) is None and not injected:
             results.append(Result(url, "skipped", f"no WP_AUTH for {domain}"))
@@ -227,9 +248,9 @@ def run(cfg: Config, rows: list[dict], run_id: str, apply: bool = False, user_ag
 
 
 def rollback(cfg: Config, url: str, apply: bool = False, user_agent: str = "", wp_factory=None, backups: Path = BACKUPS,
-             ledger_path: Path | None = None, today: str | None = None) -> Result:
+             ledger_path: Path | None = None, today: str | None = None, queue_path: Path | None = None) -> Result:
     """Write the newest seo backup's values for `url` back to the post."""
-    from . import ledger
+    from . import ledger, purgequeue
     domain = re.sub(r"^www\.", "", url.split("/")[2])
     found = []
     for p in (backups / domain).glob("*-seo-*.json"):
@@ -250,4 +271,7 @@ def rollback(cfg: Config, url: str, apply: bool = False, user_agent: str = "", w
     ledger.record(ledger_path or ledger.EDITS, [{"date": day, "site": domain, "url": url, "post_id": backup["post_id"],
                                                  "change": "seo_copy_rolled_back", "asins": "", "run": f"seo-rollback-{day}",
                                                  "detail": f"restored values from run {run_id}"}])
+    # The page cache still serves the rolled-back title: queue the page for the same purge as a save.
+    purgequeue.add([purgequeue.entry(cfg, url, marker(backup["meta"].get(TITLE_KEY, "")), f"seo-rollback-{day}")],
+                   queue_path or purgequeue.QUEUE)
     return Result(url, "rolled_back", f"restored run {run_id}", backup["post_id"], new=backup["meta"])

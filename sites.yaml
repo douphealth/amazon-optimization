@@ -35,6 +35,11 @@ auto_fix: [rel, blocked, box, disclosure, affiliate_links, affiliate_rel]
 # A box only repeats products the page already links to.
 box_min_clicks: 0
 
+# New product boxes only on pages Google has indexed or that show demand (visits, Amazon clicks or
+# 20+ Bing impressions); boxes already live stay and keep being refreshed. Owner's request 2026-12-09:
+# 78% of boxes had gone onto pages with no visits, most of them not in Google's index.
+box_needs_demand: true
+
 defaults:
   user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
   max_urls: 1500

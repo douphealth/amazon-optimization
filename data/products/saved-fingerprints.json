@@ -620,6 +620,19 @@
    }
   ]
  },
+ "frenchyfab.com/french-bulldog-genetic-testing-complete-guide": {
+  "site": "frenchyfab.com",
+  "post_id": 8842,
+  "saves": [
+   {
+    "run": "heal-2026-12-09",
+    "date": "2026-12-09",
+    "sha": "c7d3f4c9c7661cbc5de46d7a31e95ecb2cd3b209337a2ffe44a49e28709d5101",
+    "before": "f8feabad1282ef5a7e9526b2af3c657aced99edf230fe7b79e67a2b4213f8e38",
+    "backup": "backups/frenchyfab.com/8842-heal-2026-12-09.html"
+   }
+  ]
+ },
  "frenchyfab.com/french-bulldog-healthy-treats-guide": {
   "site": "frenchyfab.com",
   "post_id": 193,
@@ -4354,6 +4367,13 @@
     "sha": "79e523a7ef4dcff36d24aeb86602e5e76865a6a79765792368e37cc4a2a5ab22",
     "before": "6d09469032123399e9320013bd6beda7aded204a75993a8029029a46b3895eb6",
     "backup": "backups/mysticaldigits.com/256-2026-11-28.html"
+   },
+   {
+    "run": "heal-2026-12-09",
+    "date": "2026-12-09",
+    "sha": "c25fa0daf014890e0e50f2d9d6c74cbc076947c5ff72a3af933d519e995bd7ca",
+    "before": "79e523a7ef4dcff36d24aeb86602e5e76865a6a79765792368e37cc4a2a5ab22",
+    "backup": "backups/mysticaldigits.com/256-heal-2026-12-09.html"
    }
   ]
  },
@@ -6083,6 +6103,19 @@
     "sha": "2d05a34d0f5766a872fba2b915625e1665e4c73acfbc4023d1747c65a85fbb0e",
     "before": "ec16351ee30b8b5d141071fb4edd67a2801cf3eb93722de05d5a1c540ee31b9e",
     "backup": "backups/mysticaldigits.com/5610-2026-11-28.html"
+   }
+  ]
+ },
+ "plantastichaven.com/fuzzy-petiole-philodendron-care": {
+  "site": "plantastichaven.com",
+  "post_id": 3344,
+  "saves": [
+   {
+    "run": "heal-2026-12-09",
+    "date": "2026-12-09",
+    "sha": "7e845006675e0737e27461c6b6aeaa5ffc2885a501fc3b5436697908a5d6b3f7",
+    "before": "0907304dfabe091b20314e16f3197053eb7af9a11ff451b3c797fff460249dcd",
+    "backup": "backups/plantastichaven.com/3344-heal-2026-12-09.html"
    }
   ]
  },

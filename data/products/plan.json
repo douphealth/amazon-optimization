@@ -5857,8 +5857,6 @@
  },
  "frenchyfab.com/french-bulldog-genetic-testing-complete-guide": {
   "url": "https://frenchyfab.com/french-bulldog-genetic-testing-complete-guide/",
-  "box": true,
-  "why": "Page is about DNA tests; a test kit fits",
   "topic": "dog dna testing",
   "picks": [
    {
@@ -5870,7 +5868,10 @@
     "role": "At-home cheek swab test for breed and health markers",
     "avoid": []
    }
-  ]
+  ],
+  "box": false,
+  "why": "removed by ace heal (page left Google's index after the edit)",
+  "withdrawn": true
  },
  "frenchyfab.com/french-bulldog-health-101-guide": {
   "url": "https://frenchyfab.com/french-bulldog-health-101-guide/",
@@ -28311,8 +28312,6 @@
  },
  "mysticaldigits.com/numerology-911-what-does-it-mean-and-how-to-interpret-it": {
   "url": "https://mysticaldigits.com/numerology-911-what-does-it-mean-and-how-to-interpret-it/",
-  "box": true,
-  "why": "Angel number topic; an angel numbers book fits",
   "topic": "angel number 911",
   "picks": [
    {
@@ -28324,7 +28323,10 @@
     ],
     "role": "Reference to repeating number sequences and meanings"
    }
-  ]
+  ],
+  "box": false,
+  "why": "removed by ace heal (page left Google's index after the edit)",
+  "withdrawn": true
  },
  "mysticaldigits.com/numerology-and-anniversary-date-selection": {
   "url": "https://mysticaldigits.com/numerology-and-anniversary-date-selection/",
@@ -34052,8 +34054,6 @@
  },
  "plantastichaven.com/fuzzy-petiole-philodendron-care": {
   "url": "https://plantastichaven.com/fuzzy-petiole-philodendron-care/",
-  "box": true,
-  "why": "Aroid care guide with existing products",
   "topic": "fuzzy petiole philodendron",
   "picks": [
    {
@@ -34088,7 +34088,10 @@
      "diffuser"
     ]
    }
-  ]
+  ],
+  "box": false,
+  "why": "removed by ace heal (page left Google's index after the edit)",
+  "withdrawn": true
  },
  "plantastichaven.com/heart-shaped-leaves": {
   "url": "https://plantastichaven.com/heart-shaped-leaves/",

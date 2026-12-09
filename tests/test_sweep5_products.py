@@ -28,12 +28,27 @@ class Resp:
     (requests.Timeout("slow"), None), (requests.ConnectionError("blip"), None),
 ])
 def test_image_loads_tells_a_definite_answer_from_no_answer(monkeypatch, answer, want):
-    def get(url, **kw):
+    def answer_with(url, **kw):
         if isinstance(answer, Exception):
             raise answer
         return answer
-    monkeypatch.setattr(requests, "get", get)
+    class Session:
+        head = get = staticmethod(answer_with)
+    monkeypatch.setattr(products, "_IMAGE_SESSION", Session())
     assert products.image_loads("https://m.media-amazon.com/x.jpg") is want
+
+
+def test_image_check_asks_for_the_image_when_head_is_refused(monkeypatch):
+    asked = []
+
+    class Session:
+        def head(self, url, **kw):
+            asked.append("HEAD"); return Resp(405, "text/html")
+
+        def get(self, url, **kw):
+            asked.append("GET"); return Resp(200)
+    monkeypatch.setattr(products, "_IMAGE_SESSION", Session())
+    assert products.image_loads("https://m.media-amazon.com/x.jpg") is True and asked == ["HEAD", "GET"]
 
 
 def _picker(api, check):

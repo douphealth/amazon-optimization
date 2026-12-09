@@ -425,12 +425,15 @@ page's affiliate links in its detail panel.
 9. `ace purge-queue --from-log`: queues every page this run saved in `data/purge-queue.json` (also
    the ones a visitor fetch already showed fresh: other edge servers can keep the old page for hours); the gateway Worker purges them from Cloudflare within about
    10 minutes of the commit and checks they now see the change (see Remote control).
-10. `ace seo-copy --apply`: saves the reviewed titles and meta descriptions in `data/seo/copy.csv` on
+10. `ace heal --apply`: undoes engine edits after which a page left Google's index or turned noindex
+    (`data/lift.json` hard rules), at most 3 pages a run: a product box is withdrawn for good, added
+    affiliate links are rolled back. Its fix log (`reports/heal-<date>/`) is queued for the purge like the fix step's.
+11. `ace seo-copy --apply`: saves the reviewed titles and meta descriptions in `data/seo/copy.csv` on
     Yoast sites (backup, ledger row `seo_copy`, purge entry); rows already live are left alone.
-11. `ace submit --apply`: sends new and changed URLs to IndexNow.
-12. `ace health`: records what each step really did.
-13. `ace alerts --publish`: opens, updates and closes GitHub issues.
-14. Commit and push (`tools/push.sh`).
+12. `ace submit --apply`: sends new and changed URLs to IndexNow.
+13. `ace health`: records what each step really did.
+14. `ace alerts --publish`: opens, updates and closes GitHub issues.
+15. Commit and push (`tools/push.sh`).
 
 The fixer only touches sites whose `WP_AUTH_<DOMAIN>` repository secret is set; with no secrets it
 changes nothing. `.github/workflows/daily-boxes.yml` also runs `ace refresh-boxes --apply` every day,

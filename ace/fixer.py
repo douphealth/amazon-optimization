@@ -100,8 +100,9 @@ def priority(action) -> tuple:
     return (not set(action.fixes) & COMPLIANCE, -per_minute, -(action.row.score or 0), -(action.row.visits or 0))
 
 
-def annotate(actions, rows, lift_path=None, epc: dict | None = None) -> None:
-    """Give each action its expected value (ace/value.py) from the rows and data/lift.json."""
+def annotate(actions, rows, lift_path=None, epc: dict | None = None, cfg=None) -> None:
+    """Give each action its expected value (ace/value.py) from the rows, data/lift.json and, with `cfg`,
+    the current Associates earnings per click (dollars only where revenue is measured)."""
     import json
     from pathlib import Path
     from . import value
@@ -112,6 +113,13 @@ def annotate(actions, rows, lift_path=None, epc: dict | None = None) -> None:
         lift = None
     uplift, risk = value.evidence(lift)
     rates = value.site_rates(rows)
+    if epc is None and cfg is not None:
+        from . import data, score
+        try:
+            epc = value.smoothed_epc(data.load_associates(), {s.domain: score.site_tags(s, cfg) for s in cfg.sites})
+        except Exception as exc:  # the ordering must never fail on an unreadable export: clicks are the unit then
+            print(f"Associates EPC not used ({exc}): actions are ranked by expected clicks")
+            epc = None
     for a in actions:
         d = a.row.site.domain
         a.value = value.estimate(a.row, a.fixes, rates.get(d, 0.0), (epc or {}).get(d), uplift, risk)
@@ -202,7 +210,7 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
     # pages nobody visits while a visited page waits for next week. Ties keep the audit order.
     if leased:
         print(f"{leased} page(s) leased by another engine (data/evidence/leases): compliance fixes only")
-    annotate(actions, rows)
+    annotate(actions, rows, cfg=cfg)
     actions.sort(key=priority)
     if guard is not None:  # site circuit breakers and bounded expansion, in this priority order
         sitegate.hold(actions, guard)

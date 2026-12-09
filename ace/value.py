@@ -61,8 +61,10 @@ def smoothed_rate(row, site_rate: float) -> float:
 
 
 def smoothed_epc(tag_stats: dict, tags_by_site: dict[str, list[str]]) -> dict[str, float | None]:
-    """{domain: EPC} shrunk toward the portfolio EPC; None where no report counts clicks for the site."""
-    stats = {d: [tag_stats[t] for t in tags if t in tag_stats] for d, tags in tags_by_site.items()}
+    """{domain: EPC} shrunk toward the portfolio EPC; None where no current report counts clicks for the
+    site (a missing or stale export is unknown, never $0: see associates.revenue_states)."""
+    usable = {t: s for t, s in tag_stats.items() if getattr(s, "current", True)}
+    stats = {d: [usable[t] for t in tags if t in usable] for d, tags in tags_by_site.items()}
     all_clicks = sum(s.clicks for v in stats.values() for s in v)
     portfolio = sum(s.earnings for v in stats.values() for s in v) / all_clicks if all_clicks else None
     out = {}

@@ -427,6 +427,50 @@ def revenue_alerts(cfg, data_root: Path = Path("data"), today: date | None = Non
                   "(see the README, \"Associates exports\").")]
 
 
+def guard_alerts(data_root: Path = Path("data")) -> tuple[list[Alert], bool]:
+    """One `site-guard:<domain>` alert per site whose circuit breaker is open (data/guard.json, see
+    ace/guard.py): new boxes and affiliate links are paused there until the regression is dealt with.
+    The second value says whether guard.json was read (without it nothing was checked)."""
+    try:
+        doc = json.loads((data_root / "guard.json").read_text())
+    except (OSError, ValueError):
+        return [], False
+    out = []
+    for domain, s in sorted((doc.get("sites") or {}).items() if isinstance(doc, dict) else []):
+        if not isinstance(s, dict) or s.get("state") != "open":
+            continue
+        reasons = "\n".join(f"- {r}" for r in s.get("reasons") or []) or "- (no reason recorded)"
+        out.append(Alert(f"site-guard:{domain}", "warning", f"New boxes and affiliate links paused on {domain}",
+                         f"The site's circuit breaker opened on {s.get('since', '')}:\n\n{reasons}\n\n"
+                         "Compliance fixes and box upkeep continue. The breaker closes by itself once the edits "
+                         "behind it are rolled back (`ace heal`) or measured as no worse; `guard: off` for the site "
+                         "in sites.yaml disables it."))
+    return out, True
+
+
+def index_alerts(data_root: Path = Path("data")) -> tuple[list[Alert], bool]:
+    """One `index-suppressed:<domain>` alert per site Google indexes almost none of
+    (data/evidence/sites.json, see ace/evidence.py): a site-level cause, not something per-URL
+    submission fixes. Counts and URLs only."""
+    try:
+        doc = json.loads((data_root / "evidence" / "sites.json").read_text())
+    except (OSError, ValueError):
+        return [], False
+    out = []
+    for domain, s in sorted((doc.get("sites") or {}).items() if isinstance(doc, dict) else []):
+        if not isinstance(s, dict) or not s.get("index_suppressed"):
+            continue
+        top = [p["url"] for p in s.get("index_priority") or [] if p.get("tier") == "commercial"][:10]
+        out.append(Alert(f"index-suppressed:{domain}", "warning", f"Google indexes almost none of {domain}",
+                         f"{s.get('indexed', 0)} of {s.get('inspected', 0)} inspected pages are indexed; "
+                         f"{s.get('commercial_unindexed', 0)} unindexed pages already send Amazon clicks. Google can fetch "
+                         "the pages (robots, status and canonical are checked weekly), so the cause is site-wide: check "
+                         "Search Console > Manual actions and Security issues, then the site's thin or duplicate pages. "
+                         "Per-URL submission will not fix it.\n\nUnindexed pages with Amazon clicks, most first:",
+                         urls=top))
+    return out, True
+
+
 def _read_lift(path: Path) -> dict | None:
     try:
         raw = json.loads(path.read_text()) if path.exists() else None
@@ -613,6 +657,10 @@ def compute(cfg, h: dict | None = None, reports_root: Path = Path("reports"), da
     keep |= {f"ga4-organic:{d}" for d in unread}
     alerts += revenue_alerts(cfg, data_root, now.date())
     checked.append("revenue-data")
+    for found, read, scope in (*guard_alerts(data_root), "site-guard"), (*index_alerts(data_root), "index-suppressed"):
+        alerts += found
+        if read:
+            checked.append(scope)
     lift = _read_lift(data_root / "lift.json")
     if lift is not None:  # without lift.json nothing was checked, so no regression issue closes
         alerts += regression_alerts(lift)

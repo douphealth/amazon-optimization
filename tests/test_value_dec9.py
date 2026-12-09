@@ -39,3 +39,19 @@ def test_fixer_orders_compliance_then_value_per_minute():
     V = lambda c: value.Value(c, None, "prior", 0.0, 1.0)
     low, high, comp = a(["box"], V(0.1)), a(["box"], V(2.0)), a(["rel"], V(0.0))
     assert sorted([low, high, comp], key=fixer.priority) == [comp, high, low]
+
+
+def test_stale_or_missing_earnings_give_no_dollars():
+    S = lambda c, e, cur: NS(clicks=c, earnings=e, current=cur)
+    epc = value.smoothed_epc({"t1": S(500, 200.0, False), "t2": S(800, 300.0, True)}, {"a.com": ["t1"], "b.com": ["t2"]})
+    assert epc["a.com"] is None and epc["b.com"] is not None
+
+
+def test_plan_ranks_in_dollars_once_earnings_are_measured(monkeypatch):
+    from ace import data
+    S = lambda c, e: NS(clicks=c, earnings=e, current=True)
+    monkeypatch.setattr(data, "load_associates", lambda *a, **k: {"a-20": S(1000, 400.0)})
+    cfg = NS(sites=[NS(domain="a.com", tags=["a-20"])], default_tag="a-20")
+    act = NS(row=row(visits=100, clicks=5), fixes=["box"], value=None)
+    fixer.annotate([act], [act.row], lift_path="/nonexistent", cfg=cfg)
+    assert act.value.profit is not None and act.value.profit > 0

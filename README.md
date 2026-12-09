@@ -512,7 +512,9 @@ page's affiliate links in its detail panel.
 
 `.github/workflows/weekly-audit.yml` runs every Monday, in this order:
 
-1. `ace audit`: crawl and audit every site (read-only).
+1. `ace audit`: crawl and audit every site (read-only). Incremental: only pages whose sitemap lastmod
+   moved, new pages and a rotating quarter are fetched; a template change seen on unchanged pages
+   fetches every page (`ace/crawlcache.py`, fingerprints in the Actions cache; `--full-crawl` for all).
 2. `ace resolve-short`: follow each amzn.to short link's redirects (outbound requests to the
    short-link hosts; stores only product ID, tracking ID and store).
 3. `ace affiliates --discover --check`: inventory the owner's other affiliate programs from the audit
@@ -547,7 +549,9 @@ page's affiliate links in its detail panel.
 13. `ace submit --apply`: sends new and changed URLs to IndexNow.
 14. `ace health`: records what each step really did.
 15. `ace alerts --publish`: opens, updates and closes GitHub issues.
-16. Commit and push (`tools/push.sh`).
+16. `ace vault push` and `ace vault verify`: copy backups and private analytics to the access-controlled
+    store and prove each copy restores (only once the `ACE_VAULT_URL` secret is set; deletes nothing).
+17. Commit and push (`tools/push.sh`).
 
 The fixer only touches sites whose `WP_AUTH_<DOMAIN>` repository secret is set; with no secrets it
 changes nothing. `.github/workflows/daily-boxes.yml` also runs `ace refresh-boxes --apply` every day,

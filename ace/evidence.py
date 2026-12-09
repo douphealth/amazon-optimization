@@ -30,7 +30,22 @@ SCOPES = {"content", "meta", "links", "index"}
 FIELDS = ["url", "site", "status", "noindex", "noindex_intended", "canonical", "google_verdict",
           "google_coverage", "google_canonical", "last_crawl", "inspected", "gsc_clicks", "gsc_impressions",
           "gsc_position", "bing_clicks", "bing_impressions", "ga4_sessions", "amazon_clicks", "has_box",
-          "last_mutation", "last_change", "lease_engine", "lease_until", "lease_scope", "index_tier", "index_priority"]
+          "last_mutation", "last_change", "lease_engine", "lease_until", "lease_scope", "index_tier", "index_priority",
+          "amazon_telemetry", "est_amazon_clicks_28d", "index_action", "index_reason"]
+OPPORTUNITY_FIELDS = ["rank", "url", "site", "index_tier", "est_amazon_clicks_28d", "amazon_clicks", "amazon_telemetry",
+                      "index_action", "index_reason", "google_coverage", "inspected", "noindex", "noindex_intended",
+                      "has_box", "submitted_unchanged", "lease_engine", "lease_until"]
+INSPECT_STALE_DAYS = 28
+# What an engine may do for an unindexed URL (index_action). None of them removes a noindex or sends
+# a URL again whose content has not changed since it was last sent.
+ACTIONS = {
+    "inspect": "no URL inspection, or older than 28 days: inspect before anything else",
+    "submit": "Google does not know the page (or only discovered it) and it changed since it was last sent",
+    "wait_submitted_unchanged": "already sent with this content: sending it again changes nothing",
+    "improve_content": "Google crawled it and chose not to index it: resubmitting the same page will not help",
+    "hold_site_suppressed": "Google indexes almost none of this site: per-URL requests will not help; diagnose the site",
+    "review_noindex": "noindex the site's rules do not intend, on a page with demand or Amazon links: a person decides",
+}
 
 
 def _day(s: str) -> date | None:
@@ -106,25 +121,56 @@ def last_mutations(edits: list[dict]) -> dict[str, tuple[str, str]]:
     return out
 
 
-def index_tier(row, intended: bool) -> str:
-    """Why an unindexed URL deserves Google's attention: 'commercial' (it already sends Amazon clicks),
-    'demand' (visits or search impressions), '' (not a candidate: indexed, broken, noindex or canonicalised away)."""
+def index_tier(row, intended: bool, telemetry: str = "measured") -> str:
+    """Why an unindexed URL deserves Google's attention: 'commercial' (it sends Amazon clicks, or it
+    carries Amazon links on a site whose Analytics cannot see the clicks: there zero clicks is not a
+    measurement), 'demand' (visits or search impressions), '' (not a candidate: indexed, broken,
+    noindex or canonicalised away)."""
     page, idx = row.page, row.index or {}
     if idx.get("verdict") == "PASS" or page.status != 200 or page.noindex or intended:
         return ""
     canonical = norm_url(page.canonical) if page.canonical else ""
     if canonical and canonical != norm_url(page.final_url or page.url):
         return ""
-    if row.amazon_clicks > 0:
-        return "commercial"
     impressions = (row.gsc.impressions if row.gsc else 0) + (row.bing.impressions if row.bing else 0)
-    return "demand" if row.visits > 0 or impressions > 0 else ""
+    demand = row.visits > 0 or impressions > 0
+    if row.amazon_clicks > 0 or (telemetry != "measured" and demand and (getattr(page, "links", None) or getattr(page, "has_box", False))):
+        return "commercial"
+    return "demand" if demand else ""
 
 
-def build(cfg, rows, edits: list[dict], today: date | None = None, leases: dict[str, dict] | None = None):
-    """(per-URL records, per-site summary, ACE's leases)."""
+def index_action(rec: dict, suppressed: bool, submitted_unchanged: bool, today: date) -> tuple[str, str]:
+    """(action, reason) for one URL record; ('', '') when it needs none. See ACTIONS."""
+    monetized = rec.get("has_box") or rec.get("amazon_clicks") or rec.get("_links")
+    if rec["noindex"] and not rec["noindex_intended"] and (monetized or rec.get("ga4_sessions") or rec.get("gsc_impressions")):
+        return "review_noindex", ACTIONS["review_noindex"]
+    if not rec["index_tier"]:
+        return "", ""
+    if suppressed:
+        return "hold_site_suppressed", ACTIONS["hold_site_suppressed"]
+    day = _day(rec.get("inspected", ""))
+    if day is None or (today - day).days > INSPECT_STALE_DAYS:
+        return "inspect", ACTIONS["inspect"]
+    coverage = (rec.get("google_coverage") or "").lower()
+    if coverage.startswith("url is unknown") or coverage.startswith("discovered"):
+        return ("wait_submitted_unchanged", ACTIONS["wait_submitted_unchanged"]) if submitted_unchanged else ("submit", ACTIONS["submit"])
+    if coverage.startswith("crawled"):
+        return "improve_content", ACTIONS["improve_content"]
+    return "inspect", ACTIONS["inspect"]
+
+
+def build(cfg, rows, edits: list[dict], today: date | None = None, leases: dict[str, dict] | None = None,
+          telemetry: dict[str, str] | None = None, submitted=None):
+    """(per-URL records, per-site summary, ACE's leases). `telemetry`: {domain: data.amazon_click_telemetry};
+    `submitted(row) -> bool`: the page was already sent to search engines with its current content."""
+    from . import value
     from .score import noindex_intended
     today = today or date.today()
+    if telemetry is None:
+        from . import data
+        telemetry = {d: data.amazon_click_telemetry(d) for d in {r.site.domain for r in rows}}
+    rates = value.site_rates(rows, telemetry)
+    unchanged: dict[str, bool] = {}
     mine = ace_leases(edits, today)
     others = leases if leases is not None else load_leases(today=today)
     mutated = last_mutations(edits)
@@ -133,7 +179,9 @@ def build(cfg, rows, edits: list[dict], today: date | None = None, leases: dict[
     for row in rows:
         page, idx, key = row.page, row.index or {}, norm_url(row.page.url)
         intended = noindex_intended(sites.get(row.site.domain, row.site), page.url)
-        tier = index_tier(row, intended)
+        measured = telemetry.get(row.site.domain, "missing")
+        tier = index_tier(row, intended, measured)
+        est = value.smoothed_rate(row, rates.get(row.site.domain, 0.0), measured == "measured") * row.visits
         lease = others.get(key) or ({**mine[key], "engine": ENGINE} if key in mine else None)
         day, change = mutated.get(key, ("", ""))
         rec = {
@@ -148,15 +196,24 @@ def build(cfg, rows, edits: list[dict], today: date | None = None, leases: dict[
             "last_mutation": day, "last_change": change,
             "lease_engine": lease["engine"] if lease else "", "lease_until": lease["until"] if lease else "",
             "lease_scope": " ".join(lease["scope"]) if lease else "", "index_tier": tier, "index_priority": "",
+            "amazon_telemetry": measured, "est_amazon_clicks_28d": round(est, 2) if est else "",
+            "index_action": "", "index_reason": "", "_links": int(bool(getattr(page, "links", None))),
         }
+        unchanged[page.url] = bool(submitted(row)) if submitted else False
         records.append(rec)
         if tier:
             impressions = (row.gsc.impressions if row.gsc else 0) + (row.bing.impressions if row.bing else 0)
-            ranked.append(((tier != "commercial", -row.amazon_clicks, -row.visits, -impressions, page.url), rec))
+            ranked.append(((tier != "commercial", -est, -row.amazon_clicks, -row.visits, -impressions, page.url), rec))
     ranked.sort(key=lambda t: t[0])
     for n, (_, rec) in enumerate(ranked, 1):
         rec["index_priority"] = n
-    return records, summarize(records), mine
+    sites = summarize(records)
+    for rec in records:
+        suppressed = (sites.get(rec["site"]) or {}).get("index_suppressed", False)
+        rec["index_action"], rec["index_reason"] = index_action(rec, suppressed, unchanged.get(rec["url"], False), today)
+        rec["submitted_unchanged"] = int(unchanged.get(rec["url"], False))
+        rec.pop("_links", None)
+    return records, sites, mine
 
 
 def summarize(records: list[dict]) -> dict:
@@ -186,7 +243,12 @@ def write(records: list[dict], sites: dict, mine: dict[str, dict], root: Path = 
     from .safeio import write_csv, write_text
     root = Path(root)
     day = (today or date.today()).isoformat()
-    write_csv(root / "urls.csv", FIELDS, sorted(records, key=lambda r: (r["site"], r["url"])))
+    write_csv(root / "urls.csv", FIELDS, sorted(({k: r.get(k, "") for k in FIELDS} for r in records), key=lambda r: (r["site"], r["url"])))
+    # For the Index Engine: the URLs worth Google's attention, best first, each with what may be done.
+    opp = sorted((r for r in records if r.get("index_tier") or r.get("index_action")),
+                 key=lambda r: (r["index_priority"] == "", r["index_priority"] or 0, r["site"], r["url"]))
+    write_csv(root / "index-opportunities.csv", OPPORTUNITY_FIELDS,
+              [{**{k: r.get(k, "") for k in OPPORTUNITY_FIELDS}, "rank": n} for n, r in enumerate(opp, 1)])
     write_text(root / "sites.json", json.dumps({"generated": day, "sites": sites}, indent=1, sort_keys=True) + "\n")
     lines = ",\n".join(json.dumps(l, separators=(",", ":")) for l in sorted(mine.values(), key=lambda l: l["url"]))
     write_text(root / "leases" / f"{ENGINE}.json",

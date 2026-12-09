@@ -49,3 +49,5 @@ data/amazon/
 /.claude/
 # half-written files left by a killed run (atomic writes: temp file, then rename)
 *.tmp
+# incremental crawl fingerprints: kept in the Actions cache (ace/crawlcache.py)
+data/crawl/

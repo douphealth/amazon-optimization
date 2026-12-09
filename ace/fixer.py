@@ -40,7 +40,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from . import affiliates, crawl, fixes, guard as sitegate, htmlscan, ledger, products, saves, shortlinks, transform, verification
+from . import affiliates, crawl, fixes, guard as sitegate, htmlscan, ledger, locks, products, saves, shortlinks, transform, verification
 from .config import Config, norm_url
 from .page import AFFILIATE_NOTICE
 from .score import Row, has_demand, page_issues
@@ -89,6 +89,8 @@ class Action:
 
 COMPLIANCE = {"rel", "disclosure", "blocked", "affiliate_rel", "affiliate_retired"}
 # New automatic content: a product box placed on a page without one, an affiliate link inserted. The
+HELD_LOCKED = "held_locked_by_another_engine"      # ace/locks.py: another engine holds the page's lock
+CHANGED_DURING_RUN = "skipped_post_changed_during_run"  # the body changed between our read and our save
 # site guard (data/guard.json) may pause or cap these; never a compliance fix or the upkeep of a box.
 NEW_CONTENT = {"box", "affiliate_links"}
 
@@ -346,7 +348,8 @@ def run(
     require_login: bool = False,
     wp_factory=WordPress, verify=verification.live_page, log=print, picker=None, registry: Path | None = None,
     max_minutes: float | None = None, fingerprints: Path | None = None, edits: Path | None = None,
-    programs=None, skip: Path | None = None, only=None, inventory=None, guard=None,
+    programs=None, skip: Path | None = None, only=None, inventory=None, guard=None, leases: dict | None = None,
+    locker=None,
 ) -> list[Action]:
     """Plan, apply and verify the fixes. With `edits` (the ledger, data/edits.csv), every save is
     appended to it, one row per kind of change. `programs`: the affiliate programs (default:
@@ -358,7 +361,7 @@ def run(
     programs = affiliates.usable_programs() if programs is None else programs
     skip = skip or (edits.parent / "affiliates" / "skip.json" if edits is not None else None)
     history: list | None = None  # the ledger's rows, read once, when a page needs them
-    actions = plan(cfg, rows, sites, picker, programs, only=only, inventory=inventory, guard=guard)
+    actions = plan(cfg, rows, sites, picker, programs, only=only, inventory=inventory, guard=guard, leases=leases)
     if require_login:  # unattended runs: leave sites alone unless their login is configured
         actions = [a for a in actions if auth_for(a.row.site.domain)]
     actions = actions[: limit or None]
@@ -483,6 +486,20 @@ def run(
                 action.status = "would_change"
                 per_site[site.domain] += 1
                 continue
+            lock = None
+            if locker is not None:  # the shared URL lock (ace/locks.py): taken before the write, checked right before it
+                lock = locker.acquire(url, ["content", "links"], revision=locks.revision(post["raw"]), key=f"{out.name}:{post['id']}")
+                if not lock.ok:
+                    action.status, action.detail = HELD_LOCKED, lock.detail
+                    continue
+                again = (wp.find_by_id(post["id"], url) if hasattr(wp, "find_by_id") else wp.find(url)) or {}
+                if locks.revision(again.get("raw", "")) != lock.revision:  # changed since we read it: never overwrite
+                    locker.release(lock)
+                    action.status, action.detail = CHANGED_DURING_RUN, "the post changed after it was read; next run"
+                    continue
+                if not locker.check(lock):
+                    action.status, action.detail = HELD_LOCKED, "lost the lock before saving"
+                    continue
             backup = _backup_file(backups / site.domain, post["id"], out.name, transform.backup_copy(post["raw"]))
             try:
                 stored = wp.save(post["kind"], post["id"], new)
@@ -491,6 +508,11 @@ def run(
             except Exception as exc:  # a timeout or 5xx can arrive after WordPress applied the save
                 stored = _stored_despite(wp, post, url, new, exc)
                 log(f"[{site.domain}] {url}: the save answered {type(exc).__name__}, but the post holds the new body: recorded as saved")
+            finally:
+                if lock is not None:
+                    locker.release(lock)
+            if lock is not None:
+                action.detail += f" | lock token {lock.token}"
             if stored == post["raw"]:
                 action.status = "save_had_no_effect"
                 continue

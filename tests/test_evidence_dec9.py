@@ -73,3 +73,47 @@ def test_fixer_keeps_only_compliance_fixes_on_a_leased_page(tmp_path):
     assert f.plan(c, rows, leases={}) and f.plan(c, rows, leases=lease) == []   # tags wait for the lease
     c.auto_fix = ["rel", "tags"]
     assert [a.fixes for a in f.plan(c, rows, leases=lease)] == [["rel"]]       # compliance does not
+
+
+# ---------- commercial index recovery: telemetry-aware tiers and what may be done per URL ----------
+
+def _linked(r):
+    r.page.links = [NS(href="https://www.amazon.com/dp/B000000001?tag=papalex-20")]
+    return r
+
+
+def test_amazon_links_on_an_unmeasured_site_are_commercial_not_zero():
+    rows = [_linked(row("https://a.com/linked/", "NEUTRAL", sessions=40)), row("https://a.com/plain/", "NEUTRAL", sessions=90)]
+    unmeasured, _, _ = evidence.build(cfg(), rows, [], TODAY, leases={}, telemetry={"a.com": "unmeasured"})
+    measured, _, _ = evidence.build(cfg(), rows, [], TODAY, leases={}, telemetry={"a.com": "measured"})
+    tier = lambda recs: {r["url"].split("/")[3]: r["index_tier"] for r in recs}
+    assert tier(unmeasured) == {"linked": "commercial", "plain": "demand"}
+    assert tier(measured) == {"linked": "demand", "plain": "demand"}   # measured zero clicks: a real zero
+    assert all(r["amazon_telemetry"] == "unmeasured" for r in unmeasured)
+
+
+def test_index_actions_never_resubmit_unchanged_pages_or_remove_noindex():
+    def r(url, coverage, inspected="2026-12-05", **kw):
+        x = row(url, "NEUTRAL", amazon=5, **kw)
+        x.index = {"verdict": "NEUTRAL", "coverage": coverage, "inspected": inspected}
+        return x
+    rows = [r("https://a.com/new/", "URL is unknown to Google"), r("https://a.com/sent/", "URL is unknown to Google"),
+            r("https://a.com/crawled/", "Crawled - currently not indexed"), r("https://a.com/stale/", "Discovered - currently not indexed", "2026-10-01"),
+            row("https://a.com/hidden/", amazon=9, noindex=True)]
+    records, _, _ = evidence.build(cfg(), rows, [], TODAY, leases={}, telemetry={"a.com": "measured"},
+                                   submitted=lambda x: x.page.url.endswith("/sent/"))
+    act = {x["url"].split("/")[3]: x["index_action"] for x in records}
+    assert act == {"new": "submit", "sent": "wait_submitted_unchanged", "crawled": "improve_content",
+                   "stale": "inspect", "hidden": "review_noindex"}
+
+
+def test_a_suppressed_site_gets_no_per_url_requests(tmp_path):
+    rows = [row(f"https://b.com/{n}/", "PASS" if n == 0 else "NEUTRAL", amazon=2, site="b.com") for n in range(60)]
+    records, sites, mine = evidence.build(cfg("b.com"), rows, [], TODAY, leases={}, telemetry={"b.com": "measured"})
+    assert sites["b.com"]["index_suppressed"]
+    assert {x["index_action"] for x in records if x["index_tier"]} == {"hold_site_suppressed"}
+    evidence.write(records, sites, mine, root=tmp_path, today=TODAY)
+    import csv
+    with (tmp_path / "index-opportunities.csv").open() as f:
+        opp = list(csv.DictReader(f))
+    assert len(opp) == 59 and opp[0]["rank"] == "1" and opp[0]["index_action"] == "hold_site_suppressed"

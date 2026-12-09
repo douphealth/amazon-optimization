@@ -9,7 +9,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 from . import amazon, bing, changes, config, crawl, data, fixer, fixes, ga4, gcp, gsc, indexnow, products, report, score, site
-from . import guard, ledger, safeio, shortlinks
+from . import coord, guard, ledger, safeio, shortlinks
 from .page import Page
 from .config import norm_url
 
@@ -19,18 +19,28 @@ def _sites(cfg, only):
 
 
 def cmd_audit(cfg, args) -> None:
+    """Crawl every site. Incremental by default (ace/crawlcache.py, data/crawl/): only pages whose
+    sitemap lastmod moved, new pages, a rotating quarter and, after a template change, everything;
+    --full-crawl fetches every page."""
+    from . import crawlcache
     sites = _sites(cfg, args.site)
+    caches = {s.domain: crawlcache.load(s.domain) for s in sites}
+
     def one(site):  # also crawl pages analytics shows visitors on, even if no sitemap lists them
-        return crawl.crawl(site, extra_urls=[v["url"] for v in data.load_ga4(site.domain).values()])
+        return crawl.crawl(site, extra_urls=[v["url"] for v in data.load_ga4(site.domain).values()],
+                           cache=caches[site.domain], full=getattr(args, "full_crawl", False))
 
     with ThreadPoolExecutor(max_workers=3) as pool:
         results = list(pool.map(one, sites))
     pages_by_site = {s.domain: pages for s, (pages, _) in zip(sites, results)}
     sitemaps = {s.domain: sm for s, (_, sm) in zip(sites, results)}
-    share = crawl.loaded_share(pages_by_site)
+    # judged on the pages fetched this run: reused copies say nothing about whether the sites answer now
+    share = crawl.loaded_share({d: crawl.FETCHED.get(d, []) for d in pages_by_site})
     if share < 0.5:  # blocked crawl (e.g. a firewall challenge): never overwrite a good report with it
         raise SystemExit(f"Only {share:.0%} of pages loaded. The crawl looks blocked; nothing was saved.")
     report.save_audit(args.out, pages_by_site, sitemaps)
+    for domain, cache in caches.items():
+        crawlcache.save(domain, cache)
     print(f"audit saved to {args.out}/audit.json")
 
 
@@ -185,7 +195,17 @@ def cmd_fix(cfg, args) -> None:
     if picker and urls:
         picker.known -= set(urls)  # a registered box on these pages is rebuilt now, not left to the daily refresh
     rows = _rows_for_urls(cfg, urls) if urls else _scored(cfg, args)
-    actions = fixer.run(cfg, rows, args.out, apply=args.apply, sites=args.site, limit=args.limit,
+    leases = None
+    if not urls:  # other engines' leases, plus posts the AEO engine saved in the last 3 days (ace/coord.py)
+        from . import evidence
+        leases = evidence.load_leases()
+        for s in _sites(cfg, args.site):
+            for key, lease in coord.sibling_leases(s.domain).items():
+                leases.setdefault(key, lease)
+    from . import locks
+    store = locks.store_from()
+    actions = fixer.run(cfg, rows, args.out, apply=args.apply, sites=args.site, limit=args.limit, leases=leases,
+                        locker=locks.Locker(store) if store is not None else None,
                         require_login=args.only_with_login, picker=picker,
                         registry=products.REGISTRY if picker else None, max_minutes=args.max_minutes, pause=args.pause,
                         edits=ledger.EDITS, only=fixer.BOX_FIXES if urls else None,  # one page (rebuild-box): its box only
@@ -502,7 +522,7 @@ def cmd_pull(cfg, args) -> None:
     steps = [("gsc", "Search Console", lambda log: gsc.pull(sites, days=args.days, log=log)),
              ("bing", "Bing", lambda log: bing.pull(sites, log=log)),
              ("ga4", "Analytics", lambda log: ga4.pull(sites, days=args.days, log=log)),
-             ("inspect", "URL inspection", lambda log: gsc.inspect(_inspection_targets(cfg, args), log=log))]
+             ("inspect", "URL inspection", lambda log: gsc.inspect(_inspection_targets(cfg, args), log=log, sibling_rows=coord.sibling_index))]
     path = Path("data") / "pull-status.json"
     try:  # sources not requested this time keep their last status
         status = json.loads(path.read_text()).get("sources", {}) if path.exists() else {}
@@ -776,13 +796,18 @@ def cmd_evidence(cfg, args) -> None:
     """Write the shared URL evidence (data/evidence/urls.csv, sites.json) and ACE's leases."""
     from . import evidence
     rows = _scored(cfg, args)
-    records, sites, mine = evidence.build(cfg, rows, ledger.load(ledger.EDITS))
+    sent = {s.domain: indexnow.load_state(s.domain, Path("data/indexnow")) for s in cfg.sites}
+    records, sites, mine = evidence.build(cfg, rows, ledger.load(ledger.EDITS),
+                                          submitted=lambda r: sent.get(r.site.domain, {}).get(r.page.url) == indexnow.fingerprint(r))
     evidence.write(records, sites, mine)
     for domain, s in sorted(sites.items()):
         flag = "  SITE-LEVEL: Google indexes almost none of it" if s["index_suppressed"] else ""
         share = f"{s['indexed']}/{s['inspected']} indexed" if s["inspected"] else "not inspected"
         print(f"{domain}: {share}; unindexed with Amazon clicks {s['commercial_unindexed']}, with demand {s['demand_unindexed']}{flag}")
-    print(f"evidence: {evidence.ROOT}/urls.csv ({len(records)} URLs), {len(mine)} ACE lease(s)")
+    from collections import Counter
+    acts = Counter(r["index_action"] for r in records if r["index_action"])
+    print("index actions: " + (", ".join(f"{k} {v}" for k, v in sorted(acts.items())) or "none"))
+    print(f"evidence: {evidence.ROOT}/urls.csv ({len(records)} URLs), index-opportunities.csv, {len(mine)} ACE lease(s)")
 
 
 def cmd_resolve_short(cfg, args) -> None:
@@ -1073,6 +1098,8 @@ def main(argv=None) -> None:
         p.add_argument("--rebuild-boxes", action="store_true", help="fix: also rebuild product boxes that are already live")
         p.add_argument("--sources", help="pull: comma-separated subset of gsc,bing,ga4,inspect (default: all)")
     _ci_alert_flags(sub.choices)
+    for name in ("audit", "run"):
+        sub.choices[name].add_argument("--full-crawl", action="store_true", help=f"{name}: fetch every page, not only the ones that may have changed")
     rollback_parser = sub.choices["rollback"]
     rollback_parser.add_argument("--url", help="rollback: the post's public URL")
     rollback_parser.add_argument("--run", help="rollback: the run (report folder name) whose save to undo; default: the latest")

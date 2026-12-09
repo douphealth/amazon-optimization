@@ -41,6 +41,7 @@ API = "https://ssl.bing.com/webmaster/api.svc/json/"
 WEEKS = 4
 QUERIES_PER_PAGE = 10
 MAX_PAGE_QUERY_CALLS = 40    # per site and run; pages with the most impressions first
+MIN_QUERY_IMPRESSIONS = 20   # below this (and no click) a page's query list is noise: skip its call
 PAUSE = 1.0                  # seconds between calls: Bing throttles bursts ("ThrottleHost"/"ThrottleUser")
 THROTTLE_WAITS = (30, 60, 120, 240)
 
@@ -219,7 +220,8 @@ def pull_site(client: Client, site, site_url: str, root: Path, weeks: int = WEEK
     safeio.write_text(folder / "meta.json", json.dumps(meta, indent=1))
 
     # Top queries for each page Bing reported, busiest pages first.
-    targets = [p["page"] for p in page_list if p["impressions"]][:MAX_PAGE_QUERY_CALLS]
+    targets = [p["page"] for p in page_list
+               if p["clicks"] or p["impressions"] >= MIN_QUERY_IMPRESSIONS][:MAX_PAGE_QUERY_CALLS]  # each call costs 1 s+
 
     # Optional extra: one call per page, made one at a time. On throttling, keep what was fetched.
     pq, done = [], 0

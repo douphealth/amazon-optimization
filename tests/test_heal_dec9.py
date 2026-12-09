@@ -53,3 +53,20 @@ def test_demand_means_indexed_visited_or_seen_on_bing():
     row = lambda **kw: NS(**{"index": None, "visits": 0, "amazon_clicks": 0, "bing": None, **kw})
     assert not has_demand(row()) and not has_demand(row(bing=GscRow(0, 5, 9)))
     assert has_demand(row(index={"verdict": "PASS"})) and has_demand(row(visits=1)) and has_demand(row(bing=GscRow(0, 20, 9)))
+
+
+def test_bing_skips_query_calls_for_pages_with_almost_no_impressions(tmp_path):
+    from datetime import date
+    from ace import bing
+    asked = []
+
+    class Client:
+        def get(self, method, patient=True, **kw):
+            if method == "GetPageQueryStats":
+                asked.append(kw["page"]); return []
+            if method == "GetPageStats":
+                return [{"Date": "/Date(1764460800000)/", "Query": u, "Clicks": c, "Impressions": i, "AvgImpressionPosition": 5}
+                        for u, c, i in (("https://a.com/busy/", 0, 50), ("https://a.com/clicked/", 1, 3), ("https://a.com/quiet/", 0, 4))]
+            return []
+    bing.pull_site(Client(), NS(domain="a.com"), "https://a.com/", tmp_path, today=date(2026, 12, 9), log=lambda *a: None)
+    assert sorted(asked) == ["https://a.com/busy/", "https://a.com/clicked/"]

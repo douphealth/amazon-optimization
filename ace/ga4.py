@@ -157,6 +157,36 @@ def _amazon_click_filter(host: dict) -> dict:
                 {"filter": {"fieldName": "linkDomain", "stringFilter": {"matchType": "FULL_REGEXP", "value": AMAZON_LINK}}})
 
 
+def _affiliate_amazon(session, pid: str, host: dict, dims: list[dict], dr: list[dict]) -> list[list[str]]:
+    """The site's own `affiliate_click` events whose `affiliate_host` (an event-scoped custom dimension)
+    is Amazon's, by `dims`. A property without that dimension registered answers 400: no rows, not an error."""
+    flt = _and(host, {"filter": {"fieldName": "eventName", "stringFilter": {"value": "affiliate_click"}}},
+               {"filter": {"fieldName": "customEvent:affiliate_host", "stringFilter": {"matchType": "FULL_REGEXP", "value": AMAZON_LINK}}})
+    try:
+        return _report(session, pid, {"dateRanges": dr, "dimensions": dims, "metrics": [{"name": "eventCount"}], "dimensionFilter": flt})
+    except requests.HTTPError as exc:
+        if getattr(exc.response, "status_code", None) == 400:
+            return []
+        raise
+
+
+def _max_merge(a: list[list[str]], b: list[list[str]], keys: int) -> list[list[str]]:
+    """Per key (the first `keys` values), the larger count: a click both the Google tag and the site's
+    own script record is one click, never two."""
+    out: dict[tuple, int] = {}
+    for rows in (a, b):
+        best: dict[tuple, int] = {}
+        for r in rows:
+            if len(r) > keys:
+                try:
+                    best[tuple(r[:keys])] = best.get(tuple(r[:keys]), 0) + int(float(r[keys]))
+                except ValueError:
+                    continue
+        for k, n in best.items():
+            out[k] = max(out.get(k, 0), n)
+    return [[*k, str(n)] for k, n in out.items()]
+
+
 def _organic() -> dict:
     return {"filter": {"fieldName": "sessionDefaultChannelGroup", "stringFilter": {"value": "Organic Search"}}}
 
@@ -166,8 +196,10 @@ def pull_page_weekly(session, pid: str, domain: str, start: date, end: date) -> 
     reports (the same Amazon click events and organic landing sessions as the 28-day files)."""
     dr = [{"startDate": start.isoformat(), "endDate": end.isoformat()}]
     host = _host_filter(domain)
-    clicks = _report(session, pid, {"dateRanges": dr, "dimensions": [{"name": "pagePath"}, {"name": "date"}],
-                                    "metrics": [{"name": "eventCount"}], "dimensionFilter": _amazon_click_filter(host)})
+    dims = [{"name": "pagePath"}, {"name": "date"}]
+    clicks = _max_merge(_report(session, pid, {"dateRanges": dr, "dimensions": dims, "metrics": [{"name": "eventCount"}],
+                                               "dimensionFilter": _amazon_click_filter(host)}),
+                        _affiliate_amazon(session, pid, host, dims, dr), 2)
     landing = _report(session, pid, {"dateRanges": dr, "dimensions": [{"name": "landingPage"}, {"name": "date"}],
                                      "metrics": [{"name": "sessions"}], "dimensionFilter": _and(host, _organic())})
 
@@ -189,8 +221,9 @@ def pull_property(session, pid: str, domain: str, start: date, end: date) -> dic
     organic = _organic()
     landing = _report(session, pid, {"dateRanges": dr, "dimensions": [{"name": "landingPage"}],
                                      "metrics": [{"name": "sessions"}, {"name": "engagedSessions"}], "dimensionFilter": _and(host, organic)})
-    clicks = _report(session, pid, {"dateRanges": dr, "dimensions": [{"name": "pagePath"}], "metrics": [{"name": "eventCount"}],
-                                    "dimensionFilter": _amazon_click_filter(host)})
+    clicks = _max_merge(_report(session, pid, {"dateRanges": dr, "dimensions": [{"name": "pagePath"}], "metrics": [{"name": "eventCount"}],
+                                               "dimensionFilter": _amazon_click_filter(host)}),
+                        _affiliate_amazon(session, pid, host, [{"name": "pagePath"}], dr), 1)
     sources = _report(session, pid, {"dateRanges": dr, "dimensions": [{"name": "sessionSource"}, {"name": "sessionMedium"}, {"name": "sessionDefaultChannelGroup"}],
                                      "metrics": [{"name": "sessions"}, {"name": "engagedSessions"}], "dimensionFilter": host})
     daily = _report(session, pid, {"dateRanges": [{"startDate": (end - timedelta(days=89)).isoformat(), "endDate": end.isoformat()}],
@@ -202,8 +235,8 @@ def pull_property(session, pid: str, domain: str, start: date, end: date) -> dic
                                       "dimensionFilter": _and(host, extra) if extra else host})
         return (int(rows[0][0]), int(rows[0][1])) if rows else (0, 0)
     sessions_total, engaged_total = total()
-    # The sites' own affiliate_click events (all networks: GA4 holds no custom dimension that tells Amazon
-    # from the rest), counted so a site that tracks clicks this way is not read as "not measured".
+    # The sites' own affiliate_click events (all networks), counted so a site that tracks clicks this way
+    # is not read as "not measured". Those whose `affiliate_host` dimension is Amazon's are Amazon clicks above.
     affiliate_rows = _report(session, pid, {"dateRanges": dr, "metrics": [{"name": "eventCount"}],
                                             "dimensionFilter": _and(host, {"filter": {"fieldName": "eventName", "stringFilter": {"value": "affiliate_click"}}})})
     affiliate_events = int(affiliate_rows[0][0]) if affiliate_rows else 0

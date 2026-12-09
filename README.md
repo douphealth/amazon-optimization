@@ -285,7 +285,10 @@ meaningless required words. The result, `data/products/plan-auto.json`, is for r
 uses `plan.json` first, then the plan-auto entries the critic passed, then a title plan only if the
 critic passes it too. `--critic-report FILE` runs the same critic over `plan.json` and lists what it
 flags without changing it (`docs/plan-critic-2026-11-30.md`). Pages that already link Amazon
-products late in the article get a box of their own products.
+products late in the article get a box of their own products. A page Amazon had no qualifying
+product for is written to `data/products/no-product.json` (only on an applied run, never during an
+Amazon outage) and is not planned, fetched or searched for a box again for 28 days, unless its
+title changes; its other fixes still run.
 
 **Which products.** `ace/products.py`, through `ace/amazon.py` (Creators API; PA-API 5 was shut off
 on 2026-05-15): the page's main product type first (a review's product leads its box; a "best X"
@@ -587,6 +590,16 @@ log scale) once members with controls hold 80% of its before count: the window s
 of 2026-12-09 every after window was still pending; 20 of 39 cohorts already had controls for some
 pending window, and 6 had them for 80% of their before count (most sites' visited pages have all
 been edited, so their controls are few).
+
+Overdispersion. Page counts move far more from week to week than independent events would
+(impressions come in clusters), so the exact test alone called ordinary swings significant: applied to
+pages the engine never edited, with a fake edit date, it flagged 43-62% as regressions and 14-27% as
+improvements (2026-12-09 data). Each site's dispersion per metric and window length is now read off its
+own history (every pair of adjacent windows of every untouched page; Pearson's estimate, around "no
+change", or around the site's ratio when controls are matched), and both counts are divided by it before
+the test (quasi-Poisson). On the same placebo: 0-5% regressions, 0-4% improvements. A site with under 30
+such pairs uses the portfolio's estimate. A fall to zero alone is not evidence (8.6-12% of untouched
+pages with 30+ impressions had none in the next window): a page Google dropped is the `lost_index` rule.
 
 ### Randomized holdout experiments
 

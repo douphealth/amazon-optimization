@@ -281,16 +281,30 @@ def _open_block(html: str, at: int) -> str | None:
     return stack[-1] if stack else None
 
 
+# Blocks whose content is stored and rendered as plain HTML: a box inside one is a plain HTML insert.
+RAW_HTML_BLOCKS = {"html", "freeform"}
+STEP_OUT_MAX_WORDS = 120   # text a box may skip to leave the block its spot falls in (e.g. a contents list)
+
+
 def _place(html: str, fragment: str, at: int) -> str | None:
     """Insert `fragment` at `at`, respecting the block editor's structure.
 
-    Top level of a block post: wrap in an HTML block. Inside an HTML block, or in a classic
-    post: insert as is. Inside any other block: refuse (None), since that would corrupt it."""
+    Top level of a block post: wrap in an HTML block. Inside an HTML block, a Classic block
+    (`wp:freeform`, whose content WordPress renders as plain HTML, as in a classic post) or in a
+    classic post: insert as is. Inside any other block: refuse (None), since that would corrupt it."""
     inside = _open_block(html, at)
+    if inside in RAW_HTML_BLOCKS:
+        inside = "html"
     if inside not in (None, "html"):
-        # Right at the end of a paragraph-like block: step past its closing comment instead.
-        closing = re.compile(rf"\s*<!--\s*/wp:{re.escape(inside)}\s*-->", re.I).match(html, at)
+        # Inside another block: step past its closing comment instead, when only a little comes before
+        # it (an empty paragraph, a contents list a plugin put in the block) and no H2, so the box stays
+        # near the top. Otherwise refuse.
+        closing = re.compile(rf"<!--\s*/wp:{re.escape(inside)}\s*-->", re.I).search(html, at)
         if not closing:
+            return None
+        between = html[at:closing.start()]
+        if (re.search(r"<h2\b|<!--\s*wp:", between, re.I)
+                or len(htmlscan.visible_text(between).split()) > STEP_OUT_MAX_WORDS):
             return None
         at = closing.end()
         inside = _open_block(html, at)
@@ -346,6 +360,8 @@ def _intro_spot(html: str) -> int | None:
        callout, a link card) that hold the first such paragraph, never inside either, but still
        inside the article body that holds them (BODY_TAGS, HERO_MAX_WORDS);
     3. else just before the H2 when the post has an intro.
+    When the first H2 has no intro before it (a short opening section such as key takeaways or a
+    quick answer under its own H2), the same rules are tried once more at the next H2.
     None (no box) when none of these is a safe place. Everything comes from htmlscan's tokens, so a
     </p> or <h2> inside a comment, a <style>/<script> or a shortcode attribute is never a candidate."""
     cuts = affiliates._shortcode_spans(html)
@@ -353,6 +369,7 @@ def _intro_spot(html: str) -> int | None:
     closed: dict[tuple[str, int], int] = {}      # wrapper -> offset after its end tag
     p_at, p_class = None, False
     notice_words = 0                             # words in affiliate statements so far
+    skipped = False                              # one leading H2 with no intro before it was passed over
     ends: list[tuple[int, tuple]] = []           # (offset after </p>, open wrappers there)
 
     def chrome(elements) -> bool:  # also no place for a box even when the H2 is inside it too
@@ -366,6 +383,8 @@ def _intro_spot(html: str) -> int | None:
             if tok.name == "h2":
                 here = tuple(stack)
                 words = len(htmlscan.visible_text(html[:tok.start]).split()) - notice_words
+                if skipped and words < MIN_INTRO_WORDS:
+                    return None  # still no intro after the opening section: no place near the top
                 for at, opened in ends:
                     if here[:len(opened)] == opened and not chrome(opened) and not _in_shortcode(cuts, at):
                         return at
@@ -384,6 +403,10 @@ def _intro_spot(html: str) -> int | None:
                             return at
                 if words >= MIN_INTRO_WORDS and not chrome(here) and not _in_shortcode(cuts, tok.start):
                     return tok.start
+                if words < MIN_INTRO_WORDS and not skipped:
+                    skipped = True  # a short opening section (key takeaways, a quick answer): try the next H2,
+                    ends = []       # with only the paragraphs that come after this one
+                    continue
                 return None
             if tok.name in WRAPPER_TAGS and not tok.self_closing:
                 stack.append((tok.name, tok.start))

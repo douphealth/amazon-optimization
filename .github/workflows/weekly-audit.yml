@@ -290,6 +290,19 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/actions/workflows/weekly-audit.yml/runs?per_page=30" > "$RUNNER_TEMP/runs.json" || rm -f "$RUNNER_TEMP/runs.json"
           python -m ace alerts --publish --runs "$RUNNER_TEMP/runs.json"
 
+      # Copies backups/ and the private analytics to the access-controlled store and proves each
+      # copy restores (ace/vault.py). Off until the owner sets the ACE_VAULT_URL secret; deletes nothing.
+      - name: Copy backups and private analytics to the vault
+        if: ${{ always() }}
+        continue-on-error: true
+        env:
+          ACE_VAULT_URL: ${{ secrets.ACE_VAULT_URL }}
+          ACE_VAULT_SA_JSON: ${{ secrets.ACE_VAULT_SA_JSON }}
+          GSC_SERVICE_ACCOUNT_JSON: ${{ secrets.GSC_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -z "$ACE_VAULT_URL" ]; then echo "vault: not configured (no ACE_VAULT_URL secret)"; exit 0; fi
+          python -m ace vault push && python -m ace vault verify
+
       # Fails the job if the work cannot be pushed; the next step then keeps the backups and the box
       # registry as an artifact.
       - name: Commit and push the report

@@ -662,6 +662,30 @@ def _ci_alert_flags(choices) -> None:
                    "workflow artifact (adds a critical push-failed:<workflow>:<run id> alert)")
 
 
+def cmd_vault(cfg, args) -> None:
+    """Copy backups and private analytics to the access-controlled store and prove they restore (ace/vault.py)."""
+    from . import vault
+    if args.action == "plan":
+        plan = vault.untrack_plan()
+        print(f"vault: {len(plan['ready'])} private files have a verified copy, {len(plan['blocked'])} do not")
+        for rel in plan["blocked"][:20]:
+            print(f"  not yet: {rel}")
+        return
+    store = vault.store_from()
+    if store is None:
+        raise SystemExit("vault: set ACE_VAULT_URL (gs://<bucket>/<prefix> or file:///<path>)")
+    if args.action == "restore":
+        if not args.path:
+            raise SystemExit("vault restore needs --path")
+        for rel in args.path:
+            print(f"restored: {vault.restore(store, rel) or rel + ' (not in the manifest)'}")
+        return
+    rep = vault.push(store, paths=args.path) if args.action == "push" else vault.verify(store, paths=args.path)
+    print(rep.line())
+    if rep.failed:
+        raise SystemExit(1)
+
+
 def cmd_rollback(cfg, args) -> None:
     """Put a post back as it was before an engine save, from backups/ (dry run unless --apply)."""
     from . import rollback
@@ -1030,6 +1054,7 @@ def main(argv=None) -> None:
         ("withdraw", cmd_withdraw, "take the engine's product box off a page for good (dry run unless --apply)"),
         ("seo-copy", cmd_seo_copy, "put reviewed titles and meta descriptions from data/seo/copy.csv live on Yoast sites (dry run unless --apply)"),
         ("check-url", cmd_check_url, "exit non-zero unless URL is an https page on a site in sites.yaml"),
+        ("vault", cmd_vault, "copy backups/ and private analytics to the access-controlled store (ACE_VAULT_URL); push, verify, restore, plan"),
         ("affiliates", cmd_affiliates, "other affiliate programs: --discover writes data/affiliates/inventory.json, --check tests each program's link"),
     ]:
         p = sub.add_parser(name, help=help_text)
@@ -1073,6 +1098,9 @@ def main(argv=None) -> None:
     queue.add_argument("--run", help="purge-queue: the run these saves belong to (default: the log's folder name)")
     queue.add_argument("--queue", type=Path, default=Path("data/purge-queue.json"))
     sub.choices["check-url"].add_argument("target", metavar="URL")
+    vault_parser = sub.choices["vault"]
+    vault_parser.add_argument("action", choices=["push", "verify", "restore", "plan"])
+    vault_parser.add_argument("--path", action="append", help="vault: only this repository path (repeatable)")
     affiliates_parser = sub.choices["affiliates"]
     affiliates_parser.add_argument("--discover", action="store_true", help="affiliates: write data/affiliates/inventory.json from the audit")
     affiliates_parser.add_argument("--check", action="store_true", help="affiliates: open each program's link; record active/dead in data/affiliates/inventory.json")

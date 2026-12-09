@@ -81,6 +81,13 @@ def rollback(
     name = Path(chosen["backup"]).name if chosen.get("backup") else f"{post_id}-{chosen['run']}.html"
     backup = backups / site.domain / name
     result = Result("", "", url, post_id, chosen["run"], str(backup))
+    if not backup.exists():  # moved to the access-controlled store (ace/vault.py): fetch it, hash-checked
+        from . import vault
+        try:
+            vault.ensure([f"{backups.name}/{site.domain}/{name}"], backups.parent, backups.parent / vault.MANIFEST)
+        except vault.VaultError as e:
+            result.status, result.detail = "refused_no_backup", f"{backup} could not be restored from the vault: {e}"
+            return result
     if not backup.exists():
         result.status, result.detail = "refused_no_backup", f"{backup} does not exist"
         return result

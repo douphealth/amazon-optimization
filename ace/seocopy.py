@@ -259,6 +259,11 @@ def rollback(cfg: Config, url: str, apply: bool = False, user_agent: str = "", w
     from . import ledger, purgequeue
     domain = re.sub(r"^www\.", "", url.split("/")[2])
     found = []
+    from . import vault
+    try:  # seo backups moved to the access-controlled store come back first (hash-checked)
+        vault.ensure_glob(f"{backups.name}/{domain}/*-seo-*.json", backups.parent, backups.parent / vault.MANIFEST)
+    except vault.VaultError as e:
+        return Result(url, "error", f"seo backups could not be restored from the vault: {e}")
     for p in (backups / domain).glob("*-seo-*.json"):
         b = json.loads(p.read_text(encoding="utf-8"))
         if norm_url(b.get("url", "")) == norm_url(url):

@@ -37,7 +37,7 @@ ASSETS = Path(__file__).parent / "dashboard"
 # Sections of the dashboard data that stay out of data.json, so the first screen loads fast on a phone.
 # Each goes to its own file, named in data.json's "parts", and the dashboard fetches it when a view
 # needs it. "leaders" is intelligence.leaders (only the Monetization view lists them).
-PARTS = ("pages", "edits", "fixes", "lift", "product_boxes", "box_plan", "notes", "leaders")
+PARTS = ("pages", "edits", "fixes", "lift", "product_boxes", "box_plan", "notes", "leaders")  # keep in step with dashdata.validate's `lazy`
 # Assets named by their content (app.<8 hex>.js): the host may let browsers keep these for a year.
 HASHED = ("app.js", "app.css", "theme.js")
 IMMUTABLE = "private, max-age=31536000, immutable"
@@ -959,8 +959,10 @@ def build(out: Path, cfg=None, reports: Path = Path("reports"), docs: Path = Pat
     data = build_data(cfg, reports, docs, state, gsc, ga4, bing)
     raw = json.dumps(data, separators=(",", ":"))
     try:  # before anything is written: a bad build must leave the last good dashboard in place
-        for warning in validate(data, raw):
-            print(f"dashboard warning: {warning}")
+        warnings = validate(data, raw)
+        first_size = len(json.dumps(split_data(data)[0], separators=(",", ":")).encode())
+        for warning in warnings:  # the split sections load when a view needs them: name the first load too
+            print(f"dashboard warning: {warning} (first load: data.json, {first_size / 1e3:.0f} KB)")
     except DataError as exc:
         raise SystemExit("dashboard not built, data.json failed its checks:\n  " + "\n  ".join(exc.problems)) from None
     report = report_dirs(reports)[-1]

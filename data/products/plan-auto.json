@@ -72,18 +72,6 @@
    "reasons": []
   }
  },
- "gearuptofit.com/fitness/what-are-the-top-exercises-for-belly-fat": {
-  "url": "https://gearuptofit.com/fitness/what-are-the-top-exercises-for-belly-fat/",
-  "box": false,
-  "topic": "",
-  "why": "auto: the title, links and searches name no product",
-  "picks": [],
-  "source": "auto",
-  "critic": {
-   "passed": true,
-   "reasons": []
-  }
- },
  "gearuptofit.com/fitness/why-your-gym-needs-stationary-recumbent-bikes": {
   "url": "https://gearuptofit.com/fitness/why-your-gym-needs-stationary-recumbent-bikes/",
   "box": false,
@@ -121,6 +109,18 @@
     "medical wording in topic: 'anxiety'",
     "medical wording in keywords: 'anxiety'"
    ]
+  }
+ },
+ "gearuptofit.com/nutrition/how-to-get-the-nutrients-your-body-needs": {
+  "url": "https://gearuptofit.com/nutrition/how-to-get-the-nutrients-your-body-needs/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
   }
  },
  "gearuptofit.com/review/adidas-dropset-pro-hybrid": {
@@ -422,54 +422,43 @@
    "reasons": []
   }
  },
- "micegoneguide.com/verified-mouse-control-tools-safety-gear": {
-  "url": "https://micegoneguide.com/verified-mouse-control-tools-safety-gear/",
-  "box": true,
-  "topic": "copper mesh rodent exclusion sealant",
-  "why": "auto: from page's Amazon searches, link text",
-  "picks": [
-   {
-    "keywords": "copper mesh rodent exclusion sealant",
-    "index": "ToolsAndHomeImprovement",
-    "must": [
-     "copper mesh"
-    ],
-    "avoid": [],
-    "role": ""
-   },
-   {
-    "keywords": "gloves",
-    "index": "All",
-    "must": [
-     "glove"
-    ],
-    "avoid": [],
-    "role": ""
-   },
-   {
-    "keywords": "enclosed mouse traps",
-    "index": "ToolsAndHomeImprovement",
-    "must": [
-     "trap"
-    ],
-    "avoid": [
-     "bait refill"
-    ],
-    "role": ""
-   }
-  ],
-  "source": "auto",
-  "critic": {
-   "passed": true,
-   "reasons": []
-  }
- },
  "plantastichaven.com/category/monstera": {
   "url": "https://plantastichaven.com/category/monstera/",
   "box": false,
   "topic": "",
   "why": "auto: category, tag or author archive",
   "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "plantastichaven.com/houseplant-propagation-station": {
+  "url": "https://plantastichaven.com/houseplant-propagation-station/",
+  "box": true,
+  "topic": "propagation station",
+  "why": "auto: from link text, headings",
+  "picks": [
+   {
+    "keywords": "propagation station",
+    "index": "HomeAndKitchen",
+    "must": [
+     "propagation"
+    ],
+    "avoid": [],
+    "role": ""
+   },
+   {
+    "keywords": "rooting hormone",
+    "index": "GardenAndOutdoor",
+    "must": [
+     "rooting"
+    ],
+    "avoid": [],
+    "role": ""
+   }
+  ],
   "source": "auto",
   "critic": {
    "passed": true,

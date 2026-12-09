@@ -4,10 +4,10 @@
 
 | Site | Pages crawled | Loaded OK | Pages with Amazon links | Amazon links | Typical first-link depth | Pages Google showed | Google clicks | Bing clicks (pages) | In Google's index |
 |---|---|---|---|---|---|---|---|---|---|
-| GearUpToFit | 533 | 532 | 375 | 2750 | 4% | 1 | 1 | 386 | 1 of 513 inspected |
-| Plantastic Haven | 163 | 163 | 137 | 1336 | 3% | 141 | 87 | 9 | 153 of 163 inspected |
-| Mice Gone Guide | 47 | 47 | 35 | 258 | 2% | 30 | 1 | 190 | 27 of 47 inspected |
-| GearUpToGrow | 81 | 79 | 36 | 230 | 4% | 38 | 4 | 1 | 38 of 79 inspected |
+| GearUpToFit | 532 | 531 | 373 | 2742 | 4% | 1 | 1 | 386 | 1 of 511 inspected |
+| Plantastic Haven | 164 | 164 | 138 | 1342 | 3% | 141 | 87 | 9 | 153 of 163 inspected |
+| Mice Gone Guide | 46 | 46 | 34 | 249 | 2% | 30 | 1 | 190 | 27 of 46 inspected |
+| GearUpToGrow | 80 | 79 | 36 | 230 | 4% | 38 | 4 | 1 | 38 of 79 inspected |
 | Affiliate Marketing for Success | 93 | 93 | 2 | 4 | 10% | 1 | 4 | 15 | 1 of 93 inspected |
 | FrenchyFab | 150 | 150 | 88 | 520 | 2% | 29 | 0 | 82 | 29 of 150 inspected |
 | Mystical Digits | 384 | 384 | 321 | 765 | 3% | 48 | 1 | 4 | 45 of 384 inspected |
@@ -15,11 +15,11 @@
 | Efficient GPT Prompts | 492 | 492 | 45 | 161 | 6% | 53 | 11 | 38 | 128 of 491 inspected |
 
 ### GearUpToFit (gearuptofit.com)
-- Tracking IDs in use: `papalex-gutf-20` (2683 links), `papalex-20` (74 links)
-- 482 pages: an Amazon script setting is still a template placeholder, or a widget has no tracking ID
-- 482 pages: loads a legacy Amazon widget (Native Shopping Ads / link enhancement): not OneLink
+- Tracking IDs in use: `papalex-gutf-20` (2675 links), `papalex-20` (74 links)
+- 481 pages: an Amazon script setting is still a template placeholder, or a widget has no tracking ID
+- 481 pages: loads a legacy Amazon widget (Native Shopping Ads / link enhancement): not OneLink
 - 177 pages: has search demand (visits, Amazon clicks or 20+ Bing impressions) but is not in Google's index
-- 157 pages: no Amazon link in the article
+- 158 pages: no Amazon link in the article
 - 38 pages: uses a tracking ID that is not this site's (clicks cannot be attributed to it)
 - 14 pages: Bing shows it but few people click (title/description)
 - 7 pages: first Amazon link is 30-50% down
@@ -30,21 +30,21 @@
 - 2 pages: only Amazon search links, no product links
 - 1 pages: produces Amazon clicks but is set to noindex, so search engines will drop it
 - 1 crawled URLs (from the sitemaps or Analytics landing pages) returned 404
-- Amazon script half set up. 482 pages load an Amazon script with amzn_assoc_linkid is an unfilled placeholder. An Amazon script on the site is half set up (a template placeholder or no tracking ID). Remove it from the render-time snippet, or fill it in from Associates Central; this engine never edits it.
-- Legacy Amazon widget loads. 482 pages load a legacy Amazon widget (getscript_loader, link_enhancement_widget). A legacy Amazon widget (Native Shopping Ads or link enhancement) loads. Amazon has published a deprecation notice for Native Shopping Ads; remove the widget from the render-time snippet. It is not OneLink.
-- OneLink not confirmed. Nothing says OneLink is set up: sites.yaml has no `onelink:` entry and no page loads Amazon's ad-instance script. OneLink needs no change on the site, so the pages cannot show it either way. Set it up (or confirm it) in Associates Central > Tools > OneLink, then record it under `onelink:` in sites.yaml (global_earning or regional_tags, and verified). 482 pages load the Native Shopping Ads widget, which is not OneLink.
+- Amazon script half set up. 481 pages load an Amazon script with amzn_assoc_linkid is an unfilled placeholder. An Amazon script on the site is half set up (a template placeholder or no tracking ID). Remove it from the render-time snippet, or fill it in from Associates Central; this engine never edits it.
+- Legacy Amazon widget loads. 481 pages load a legacy Amazon widget (getscript_loader, link_enhancement_widget). A legacy Amazon widget (Native Shopping Ads or link enhancement) loads. Amazon has published a deprecation notice for Native Shopping Ads; remove the widget from the render-time snippet. It is not OneLink.
+- OneLink not confirmed. Nothing says OneLink is set up: sites.yaml has no `onelink:` entry and no page loads Amazon's ad-instance script. OneLink needs no change on the site, so the pages cannot show it either way. Set it up (or confirm it) in Associates Central > Tools > OneLink, then record it under `onelink:` in sites.yaml (global_earning or regional_tags, and verified). 481 pages load the Native Shopping Ads widget, which is not OneLink.
 
 ### Plantastic Haven (plantastichaven.com)
-- Tracking IDs in use: `papalex-ph-20` (1330 links), `papalex-20` (6 links)
+- Tracking IDs in use: `papalex-ph-20` (1336 links), `papalex-20` (6 links)
 - 26 pages: no Amazon link in the article
 - 5 pages: Google shows it but few people click (title/description)
+- 2 pages: first Amazon link is in the bottom half
 - 1 pages: uses a tracking ID that is not this site's (clicks cannot be attributed to it)
-- 1 pages: first Amazon link is in the bottom half
 - 1 pages: only Amazon search links, no product links
 - OneLink not confirmed. Nothing says OneLink is set up: sites.yaml has no `onelink:` entry and no page loads Amazon's ad-instance script. OneLink needs no change on the site, so the pages cannot show it either way. Set it up (or confirm it) in Associates Central > Tools > OneLink, then record it under `onelink:` in sites.yaml (global_earning or regional_tags, and verified).
 
 ### Mice Gone Guide (micegoneguide.com)
-- Tracking IDs in use: `papalex-mgg-20` (258 links)
+- Tracking IDs in use: `papalex-mgg-20` (249 links)
 - 16 pages: has search demand (visits, Amazon clicks or 20+ Bing impressions) but is not in Google's index
 - 15 pages: Bing shows it but few people click (title/description)
 - 12 pages: no Amazon link in the article
@@ -55,8 +55,8 @@
 - 43 pages: no Amazon link in the article
 - 5 pages: has search demand (visits, Amazon clicks or 20+ Bing impressions) but is not in Google's index
 - 2 pages: first Amazon link is in the bottom half
-- 2 crawled URLs (from the sitemaps or Analytics landing pages) returned 404
 - 1 pages: only Amazon search links, no product links
+- 1 crawled URLs (from the sitemaps or Analytics landing pages) returned 404
 - OneLink not confirmed. Nothing says OneLink is set up: sites.yaml has no `onelink:` entry and no page loads Amazon's ad-instance script. OneLink needs no change on the site, so the pages cannot show it either way. Set it up (or confirm it) in Associates Central > Tools > OneLink, then record it under `onelink:` in sites.yaml (global_earning or regional_tags, and verified).
 
 ### Affiliate Marketing for Success (affiliatemarketingforsuccess.com)
@@ -115,9 +115,11 @@
 
 | Site | Check | Before | Now | Change |
 |---|---|---|---|---|
-| gearuptofit.com | no Amazon link in the article | 175 | 157 | -18 |
+| gearuptofit.com | no Amazon link in the article | 175 | 158 | -17 |
 | gearuptofit.com | uses a tracking ID that is not this site's (clicks cannot be attributed to it) | 39 | 38 | -1 |
+| gearuptofit.com | shares half or more of its text with another page on the site | 37 | 38 | +1 |
 | plantastichaven.com | no Amazon link in the article | 25 | 26 | +1 |
+| plantastichaven.com | first Amazon link is in the bottom half | 1 | 2 | +1 |
 | gearuptogrow.com | no Amazon link in the article | 61 | 43 | -18 |
 | gearuptogrow.com | first Amazon link is in the bottom half | 3 | 2 | -1 |
 | gearuptogrow.com | under 300 words of article text | 5 | 3 | -2 |
@@ -227,9 +229,9 @@
 
 | Site | URL is unknown to Google | Crawled - currently not indexed | Submitted and indexed | Discovered - currently not indexed | Excluded by ‘noindex’ tag | Not found (404) |
 |---|---|---|---|---|---|---|
-| GearUpToFit | 411 | 101 | 1 |  |  |  |
+| GearUpToFit | 409 | 101 | 1 |  |  |  |
 | Plantastic Haven |  | 10 | 153 |  |  |  |
-| Mice Gone Guide | 1 | 16 | 27 | 3 |  |  |
+| Mice Gone Guide | 1 | 15 | 27 | 3 |  |  |
 | GearUpToGrow | 7 | 13 | 38 | 20 | 1 |  |
 | Affiliate Marketing for Success | 72 | 20 | 1 |  |  |  |
 | FrenchyFab | 26 | 27 | 29 | 68 |  |  |
@@ -246,14 +248,13 @@ Google tends to stop indexing sites where many pages are thin or near-copies of 
 | GearUpToFit | `sitemap-posts.xml` | 438 | 2 | 8 | 4 | 0 | 0 | 0 |
 | GearUpToFit | `sitemap-pages.xml` | 26 | 8 | 0 |  | 0 | 0 | 0 |
 | GearUpToFit | `sitemap-lovable.xml` | 3 | 0 | 0 |  | 1 | 0 | 1 |
-| GearUpToFit | `(not in a sitemap; seen in analytics)` | 65 | 0 | 29 | 27 | 2 | 64 | 0 |
+| GearUpToFit | `(not in a sitemap; seen in analytics)` | 64 | 0 | 30 | 28 | 2 | 63 | 0 |
 | Plantastic Haven | `post-sitemap.xml` | 135 | 0 | 0 |  | 0 | 0 | 117 |
 | Plantastic Haven | `page-sitemap.xml` | 27 | 5 | 0 |  | 0 | 0 | 23 |
-| Plantastic Haven | `(not in a sitemap; seen in analytics)` | 1 | 1 | 0 |  | 0 | 0 | 1 |
+| Plantastic Haven | `(not in a sitemap; seen in analytics)` | 2 | 1 | 0 |  | 0 | 1 | 1 |
 | Mice Gone Guide | `sitemap-home.xml` | 1 | 0 | 0 |  | 0 | 0 | 1 |
 | Mice Gone Guide | `sitemap-posts.xml` | 29 | 0 | 0 |  | 0 | 0 | 17 |
 | Mice Gone Guide | `sitemap-pages.xml` | 16 | 6 | 0 |  | 0 | 4 | 12 |
-| Mice Gone Guide | `(not in a sitemap; seen in analytics)` | 1 | 0 | 0 |  | 0 | 1 | 0 |
 | GearUpToGrow | `post-sitemap.xml` | 57 | 0 | 4 | 4 | 0 | 0 | 18 |
 | GearUpToGrow | `page-sitemap.xml` | 22 | 3 | 0 |  | 0 | 0 | 20 |
 | Affiliate Marketing for Success | `post-sitemap.xml` | 77 | 0 | 6 | 2 | 0 | 0 | 0 |

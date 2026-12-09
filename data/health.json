@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-09T13:13:19+00:00",
+ "generated": "2026-12-09T13:26:01+00:00",
  "run": {
   "workflow": "Weekly commission audit",
   "event": "workflow_dispatch",
@@ -19,7 +19,7 @@
  "did_work": true,
  "breaker_tripped": false,
  "stale_sources": [],
- "creators_calls": 8,
+ "creators_calls": 7,
  "revenue": {
   "as_of": "2026-12-09",
   "stale_days": 10,
@@ -44,8 +44,5 @@
    "papalex-md-20": "missing",
    "papalex-20": "missing"
   }
- },
- "site_guard_open": {
-  "gearuptofit.com": "since 2026-12-09: 13 pages broke a hard rule (lost index, noindex or Amazon links gone) after an engine edit since 2026-11-11"
  }
 }

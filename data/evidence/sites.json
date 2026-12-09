@@ -85,7 +85,7 @@
      "url": "https://affiliatemarketingforsuccess.com/seo/write-meta-descriptions-that-convert/"
     }
    ],
-   "index_suppressed": false,
+   "index_suppressed": true,
    "indexed": 1,
    "indexed_share": 0.0108,
    "inspected": 93,
@@ -1023,9 +1023,9 @@
    ],
    "index_suppressed": true,
    "indexed": 1,
-   "indexed_share": 0.0019,
-   "inspected": 513,
-   "pages": 533
+   "indexed_share": 0.002,
+   "inspected": 511,
+   "pages": 532
   },
   "gearuptogrow.com": {
    "amazon_clicks_unindexed": 0.0,
@@ -1115,7 +1115,7 @@
    "indexed": 38,
    "indexed_share": 0.481,
    "inspected": 79,
-   "pages": 81
+   "pages": 80
   },
   "micegoneguide.com": {
    "amazon_clicks_unindexed": 0.0,
@@ -1221,9 +1221,9 @@
    ],
    "index_suppressed": false,
    "indexed": 27,
-   "indexed_share": 0.5745,
-   "inspected": 47,
-   "pages": 47
+   "indexed_share": 0.587,
+   "inspected": 46,
+   "pages": 46
   },
   "mysticaldigits.com": {
    "amazon_clicks_unindexed": 0.0,
@@ -1487,7 +1487,7 @@
    "indexed": 153,
    "indexed_share": 0.9387,
    "inspected": 163,
-   "pages": 163
+   "pages": 164
   }
  }
 }

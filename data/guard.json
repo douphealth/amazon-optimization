@@ -1,16 +1,14 @@
 {
- "generated": "2026-12-09T13:13:09+00:00",
- "lift_generated": "2026-12-09T13:13:07+00:00",
+ "generated": "2026-12-09T13:25:51+00:00",
+ "lift_generated": "2026-12-09T13:25:50+00:00",
  "window_days": 28,
  "hard_rule_limit": 2,
  "expansion_cap": 10,
  "sites": {
   "gearuptofit.com": {
-   "state": "open",
+   "state": "closed",
    "since": "2026-12-09",
-   "reasons": [
-    "13 pages broke a hard rule (lost index, noindex or Amazon links gone) after an engine edit since 2026-11-11"
-   ],
+   "reasons": [],
    "expansion": {
     "box_added": {
      "allowed": false,

@@ -1,19 +1,17 @@
 {
- "generated": "2026-12-09T13:13:22+00:00",
+ "generated": "2026-12-09T13:26:04+00:00",
  "alerts": [
   {
    "key": "noindex:gearuptofit.com",
    "severity": "critical",
-   "title": "gearuptofit.com: 12 page(s) with Amazon links turned noindex",
-   "body": "These pages carry Amazon links (or recorded Amazon clicks) and were indexable on 2026-12-07; on 2026-12-09 they ask search engines not to index them, so they will lose their search traffic. If that is intended, add the paths to `noindex_ok` for the site in sites.yaml.\n\n- https://gearuptofit.com/fitness/alternatives-to-hiit/\n- https://gearuptofit.com/nutrition/best-vitamin-e-supplements/\n- https://gearuptofit.com/fitness/benefits-of-squats-for-men/\n- https://gearuptofit.com/health/how-to-speed-up-metabolism-after-60/\n- https://gearuptofit.com/running/running-for-weight-loss/\n- https://gearuptofit.com/weight-loss/how-to-get-rid-of-a-pooch-stomach/\n- https://gearuptofit.com/fitness/video-workout/10-min-abs-workout-for-beginners/\n- https://gearuptofit.com/weight-loss/24-hour-fast/\n- https://gearuptofit.com/health/ranking-the-best-vitamins-for-energy-and-tiredness/\n- https://gearuptofit.com/fitness/roller-skating-vs-running-which-is-better-for-your-health/\n- https://gearuptofit.com/fitness/hiit-for-endurance-athletes/\n- https://gearuptofit.com/review/calisthenics-bars/",
+   "title": "gearuptofit.com: 10 page(s) with Amazon links turned noindex",
+   "body": "These pages carry Amazon links (or recorded Amazon clicks) and were indexable on 2026-12-07; on 2026-12-09 they ask search engines not to index them, so they will lose their search traffic. If that is intended, add the paths to `noindex_ok` for the site in sites.yaml.\n\n- https://gearuptofit.com/nutrition/best-vitamin-e-supplements/\n- https://gearuptofit.com/fitness/benefits-of-squats-for-men/\n- https://gearuptofit.com/health/how-to-speed-up-metabolism-after-60/\n- https://gearuptofit.com/running/running-for-weight-loss/\n- https://gearuptofit.com/weight-loss/how-to-get-rid-of-a-pooch-stomach/\n- https://gearuptofit.com/weight-loss/24-hour-fast/\n- https://gearuptofit.com/health/ranking-the-best-vitamins-for-energy-and-tiredness/\n- https://gearuptofit.com/fitness/roller-skating-vs-running-which-is-better-for-your-health/\n- https://gearuptofit.com/fitness/hiit-for-endurance-athletes/\n- https://gearuptofit.com/review/calisthenics-bars/",
    "urls": [
-    "https://gearuptofit.com/fitness/alternatives-to-hiit/",
     "https://gearuptofit.com/nutrition/best-vitamin-e-supplements/",
     "https://gearuptofit.com/fitness/benefits-of-squats-for-men/",
     "https://gearuptofit.com/health/how-to-speed-up-metabolism-after-60/",
     "https://gearuptofit.com/running/running-for-weight-loss/",
     "https://gearuptofit.com/weight-loss/how-to-get-rid-of-a-pooch-stomach/",
-    "https://gearuptofit.com/fitness/video-workout/10-min-abs-workout-for-beginners/",
     "https://gearuptofit.com/weight-loss/24-hour-fast/",
     "https://gearuptofit.com/health/ranking-the-best-vitamins-for-energy-and-tiredness/",
     "https://gearuptofit.com/fitness/roller-skating-vs-running-which-is-better-for-your-health/",
@@ -31,31 +29,6 @@
     "https://frenchyfab.com/french-bulldog-genetic-testing-complete-guide/"
    ],
    "since": "2026-12-04"
-  },
-  {
-   "key": "regression:gearuptofit.com",
-   "severity": "critical",
-   "title": "gearuptofit.com: 16 page(s) did worse after an edit",
-   "body": "16 page(s) on gearuptofit.com did worse after an engine edit (32 edit(s)); 13 by a rule that needs no statistics.\n\n- turned noindex after the edit: 29\n\nPages:\n\n- https://gearuptofit.com/running/running-for-weight-loss/\n- https://gearuptofit.com/fitness/alternatives-to-hiit/\n- https://gearuptofit.com/fitness/benefits-of-squats-for-men/\n- https://gearuptofit.com/fitness/hiit-for-endurance-athletes/\n- https://gearuptofit.com/fitness/roller-skating-vs-running-which-is-better-for-your-health/\n- https://gearuptofit.com/fitness/video-workout/10-min-abs-workout-for-beginners/\n- https://gearuptofit.com/health/how-to-speed-up-metabolism-after-60/\n- https://gearuptofit.com/health/ranking-the-best-vitamins-for-energy-and-tiredness/\n- https://gearuptofit.com/nutrition/best-vitamin-e-supplements/\n- https://gearuptofit.com/review/calisthenics-bars/\n- https://gearuptofit.com/weight-loss/24-hour-fast/\n- https://gearuptofit.com/weight-loss/how-to-get-rid-of-a-pooch-stomach/\n- https://gearuptofit.com/weight-loss/how-to-lose-weight-after-a-tummy-tuck/\n- https://gearuptofit.com/review/adidas-adizero-dropset-pro/\n- https://gearuptofit.com/review/best-running-shoes-without-a-carbon-plate/\n- https://gearuptofit.com/running/running-outside-for-beginners/\n\nEach page's before/after numbers are in data/lift.json and on the dashboard; `python -m ace rollback --url <page>` undoes an engine save.",
-   "urls": [
-    "https://gearuptofit.com/running/running-for-weight-loss/",
-    "https://gearuptofit.com/fitness/alternatives-to-hiit/",
-    "https://gearuptofit.com/fitness/benefits-of-squats-for-men/",
-    "https://gearuptofit.com/fitness/hiit-for-endurance-athletes/",
-    "https://gearuptofit.com/fitness/roller-skating-vs-running-which-is-better-for-your-health/",
-    "https://gearuptofit.com/fitness/video-workout/10-min-abs-workout-for-beginners/",
-    "https://gearuptofit.com/health/how-to-speed-up-metabolism-after-60/",
-    "https://gearuptofit.com/health/ranking-the-best-vitamins-for-energy-and-tiredness/",
-    "https://gearuptofit.com/nutrition/best-vitamin-e-supplements/",
-    "https://gearuptofit.com/review/calisthenics-bars/",
-    "https://gearuptofit.com/weight-loss/24-hour-fast/",
-    "https://gearuptofit.com/weight-loss/how-to-get-rid-of-a-pooch-stomach/",
-    "https://gearuptofit.com/weight-loss/how-to-lose-weight-after-a-tummy-tuck/",
-    "https://gearuptofit.com/review/adidas-adizero-dropset-pro/",
-    "https://gearuptofit.com/review/best-running-shoes-without-a-carbon-plate/",
-    "https://gearuptofit.com/running/running-outside-for-beginners/"
-   ],
-   "since": "2026-12-09"
   },
   {
    "key": "regression:mysticaldigits.com",
@@ -82,10 +55,18 @@
    "since": "2026-12-04"
   },
   {
+   "key": "index-suppressed:affiliatemarketingforsuccess.com",
+   "severity": "warning",
+   "title": "Google indexes almost none of affiliatemarketingforsuccess.com",
+   "body": "1 of 93 inspected pages are indexed; 0 unindexed pages already send Amazon clicks. Google can fetch the pages (robots, status and canonical are checked weekly), so the cause is site-wide: check Search Console > Manual actions and Security issues, then the site's thin or duplicate pages. Per-URL submission will not fix it.\n\nUnindexed pages with Amazon clicks, most first:",
+   "urls": [],
+   "since": "2026-12-09"
+  },
+  {
    "key": "index-suppressed:gearuptofit.com",
    "severity": "warning",
    "title": "Google indexes almost none of gearuptofit.com",
-   "body": "1 of 513 inspected pages are indexed; 31 unindexed pages already send Amazon clicks. Google can fetch the pages (robots, status and canonical are checked weekly), so the cause is site-wide: check Search Console > Manual actions and Security issues, then the site's thin or duplicate pages. Per-URL submission will not fix it.\n\nUnindexed pages with Amazon clicks, most first:",
+   "body": "1 of 511 inspected pages are indexed; 31 unindexed pages already send Amazon clicks. Google can fetch the pages (robots, status and canonical are checked weekly), so the cause is site-wide: check Search Console > Manual actions and Security issues, then the site's thin or duplicate pages. Per-URL submission will not fix it.\n\nUnindexed pages with Amazon clicks, most first:",
    "urls": [
     "https://gearuptofit.com/review/best-smartwatches-for-kids/",
     "https://gearuptofit.com/review/best-running-shoes-for-supination-high-arches/",
@@ -101,6 +82,18 @@
    "since": "2026-12-09"
   },
   {
+   "key": "regression:gearuptofit.com",
+   "severity": "warning",
+   "title": "gearuptofit.com: 3 page(s) did worse after an edit",
+   "body": "3 page(s) on gearuptofit.com did worse after an engine edit (3 edit(s)); 0 by a rule that needs no statistics.\n\nPages:\n\n- https://gearuptofit.com/review/adidas-adizero-dropset-pro/\n- https://gearuptofit.com/review/best-running-shoes-without-a-carbon-plate/\n- https://gearuptofit.com/running/running-outside-for-beginners/\n\nEach page's before/after numbers are in data/lift.json and on the dashboard; `python -m ace rollback --url <page>` undoes an engine save.",
+   "urls": [
+    "https://gearuptofit.com/review/adidas-adizero-dropset-pro/",
+    "https://gearuptofit.com/review/best-running-shoes-without-a-carbon-plate/",
+    "https://gearuptofit.com/running/running-outside-for-beginners/"
+   ],
+   "since": "2026-12-09"
+  },
+  {
    "key": "regression:micegoneguide.com",
    "severity": "warning",
    "title": "micegoneguide.com: 2 page(s) did worse after an edit",
@@ -109,14 +102,6 @@
     "https://micegoneguide.com/best-bait-for-mouse-traps/",
     "https://micegoneguide.com/where-to-place-mouse-traps/"
    ],
-   "since": "2026-12-09"
-  },
-  {
-   "key": "site-guard:gearuptofit.com",
-   "severity": "warning",
-   "title": "New boxes and affiliate links paused on gearuptofit.com",
-   "body": "The site's circuit breaker opened on 2026-12-09:\n\n- 13 pages broke a hard rule (lost index, noindex or Amazon links gone) after an engine edit since 2026-11-11\n\nCompliance fixes and box upkeep continue. The breaker closes by itself once the edits behind it are rolled back (`ace heal`) or measured as no worse; `guard: off` for the site in sites.yaml disables it.",
-   "urls": [],
    "since": "2026-12-09"
   }
  ],

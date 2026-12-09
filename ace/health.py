@@ -16,6 +16,8 @@ step skipped.
 data/health.json:
     {"generated": iso, "run": {"workflow": str, "event": str, "steps": {name: state}},
      "did_work": bool, "breaker_tripped": bool, "stale_sources": [names], "creators_calls": int,
+     "revenue": {"as_of", "stale_days", "sites": {domain: missing|stale|measured_zero|measured},
+                 "tags": {tracking ID: state}} (Associates revenue state, ace/associates.py),
      "affiliate_programs_error": str (only when data/affiliates/programs.yaml does not load: the
      audit and the fixer then use no other affiliate program at all)}
 """
@@ -157,7 +159,8 @@ def stale_details(pull_status: dict | None = None, data_root: Path = Path("data"
 
 def build(steps: dict[str, str], workflow: str, event: str, pull_status: dict | None = None,
           breaker: dict | None = None, run_id: str = "", now: datetime | None = None,
-          work_steps=WORK_STEPS, data_root: Path = Path("data"), programs_error: str = "") -> dict:
+          work_steps=WORK_STEPS, data_root: Path = Path("data"), programs_error: str = "",
+          revenue: dict | None = None) -> dict:
     now = now or _now()
     today = now.date().isoformat()
     states: dict[str, str] = {}
@@ -180,6 +183,10 @@ def build(steps: dict[str, str], workflow: str, event: str, pull_status: dict | 
         "stale_sources": sorted(stale_details(pull_status, data_root, now.date())),
         "creators_calls": int(breaker.get("creators_calls") or 0) if mine else 0,
     }
+    if revenue:  # associates.revenue_states: states only, never amounts
+        out["revenue"] = {"as_of": revenue.get("as_of"), "stale_days": revenue.get("stale_days"),
+                          "sites": {d: s["state"] for d, s in (revenue.get("sites") or {}).items()},
+                          "tags": {t: s["state"] for t, s in (revenue.get("tags") or {}).items()}}
     if programs_error:
         out["affiliate_programs_error"] = programs_error[:1000]
     return out
@@ -229,6 +236,11 @@ def summarize(health: dict) -> str:
     lines.append(f"Creators API calls: {health['creators_calls']}")
     if health["stale_sources"]:
         lines.append(f"stale data: {', '.join(health['stale_sources'])}")
+    if health.get("revenue"):
+        counts: dict[str, int] = {}
+        for state in health["revenue"]["sites"].values():
+            counts[state] = counts.get(state, 0) + 1
+        lines.append("revenue state per site: " + ", ".join(f"{n} {k}" for k, n in sorted(counts.items())))
     if health.get("affiliate_programs_error"):
         lines.append(f"affiliate programs OFF, programs.yaml does not load: {health['affiliate_programs_error']}")
     return "\n".join(lines)

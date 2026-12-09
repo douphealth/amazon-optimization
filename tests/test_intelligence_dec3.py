@@ -156,9 +156,11 @@ def test_ranked_by_affiliate_clicks_and_revenue_null_without_associates():
     other = leaders[-1]
     assert other["affiliate_clicks"] is None and other["confidence"] != "high"
     assert "not measured: affiliate clicks" in other["confidence_reasons"]
-    assert out["revenue"] == {"measured": False, "reason": "No Associates earnings imported",
-                              "epc_by_site": {"example.com": {"epc": None, "reason": "No Associates earnings imported"},
-                                              "other.com": {"epc": None, "reason": "No Associates earnings imported"}}}
+    assert {k: out["revenue"][k] for k in ("measured", "reason")} == {"measured": False, "reason": "No Associates earnings imported"}
+    assert {d: (v["epc"], v["reason"], v["state"]) for d, v in out["revenue"]["epc_by_site"].items()} == {
+        "example.com": (None, "No Associates earnings imported", "missing"),
+        "other.com": (None, "No Associates earnings imported", "missing")}
+    assert out["revenue"]["states"]["counts"] == {"missing": 2}  # no tracking IDs, no exports: missing, never $0
     assert out["levers"]["ctr"]["revenue"] is None and out["levers"]["ctr"]["affiliate_clicks_measured"] == 2
 
 

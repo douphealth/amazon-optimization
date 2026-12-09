@@ -495,7 +495,8 @@ def cmd_health(cfg, args) -> None:
                      pull_status=health._read_json(health.PULL_STATUS), breaker=health._read_json(health.BREAKER),
                      run_id=os.environ.get("GITHUB_RUN_ID", ""),
                      work_steps=tuple(args.work_steps.split(",")) if args.work_steps else health.WORK_STEPS,
-                     programs_error=affiliates.load_problem(known_sites={s.domain for s in cfg.sites}))
+                     programs_error=affiliates.load_problem(known_sites={s.domain for s in cfg.sites}),
+                     revenue=_revenue_states(cfg))
     health.write(h, args.health_out)
     if args.record:
         number = os.environ.get("GITHUB_RUN_NUMBER")
@@ -504,6 +505,20 @@ def cmd_health(cfg, args) -> None:
         health.write_record(record, args.record)
     print(health.summarize(h))
     print(f"health: {args.health_out}" + (f" | run record: {args.record}" if args.record else ""))
+
+
+def _revenue_states(cfg, root: Path = Path("data/associates")) -> dict:
+    """Associates revenue state per site and tracking ID from summary.json (ace/associates.py)."""
+    from . import associates
+    summary = health_json(root / associates.SUMMARY)
+    return associates.revenue_states(summary if isinstance(summary, dict) else None, associates.expected_tags(cfg))
+
+
+def health_json(path: Path):
+    try:
+        return json.loads(path.read_text()) if path.exists() else None
+    except (OSError, ValueError):
+        return None
 
 
 def cmd_alerts(cfg, args) -> None:
@@ -624,10 +639,26 @@ def cmd_associates(cfg, args) -> None:
     from . import associates
     summary = associates.ingest(associates.ROOT)
     print(associates.validation_report(summary))
+    states = associates.revenue_states(summary, associates.expected_tags(cfg))
+    print(f"revenue state on {states['as_of']} (stale after {states['stale_days']} days):")
+    for domain, st in states["sites"].items():
+        print(f"  {domain}: {st['state']} ({', '.join(f'{t} {v}' for t, v in st['tags'].items()) or 'no tracking ID'})")
     known = {t for s in cfg.sites for t in s.tags} | ({cfg.default_tag} if cfg.default_tag else set())
     other = sorted(set(summary.get("tags") or {}) - known - {"(all)"})
     if other:
         print(f"not in sites.yaml (left out of earnings per click): {', '.join(other)}")
+
+
+def cmd_ga4_audit(cfg, args) -> None:
+    """Read-only GA4 attribution audit per site: data/ga4/audit.json (ace/ga4audit.py)."""
+    from . import ga4audit
+    if not gcp.available():
+        raise SystemExit("ga4-audit needs the Google service account: set GSC_SERVICE_ACCOUNT_JSON or GSC_SERVICE_ACCOUNT_FILE (see ace/gcp.py).")
+    sites = [s for s in cfg.sites if not args.site or s.domain in args.site]
+    result = ga4audit.run(cfg, sites=sites)
+    for domain, codes in ga4audit.summary(result).items():
+        print(f"{domain}: {', '.join(codes) or 'no warning'}")
+    print(f"GA4 audit: {ga4audit.AUDIT}")
 
 
 def cmd_lift(cfg, args) -> None:
@@ -896,6 +927,7 @@ def main(argv=None) -> None:
         ("rollback", cmd_rollback, "restore a post from its backup, undoing an engine save (dry run unless --apply)"),
         ("ledger", cmd_ledger, "show the edit ledger (data/edits.csv); --backfill adds edits from fix logs and backups"),
         ("associates", cmd_associates, "read Associates exports into data/associates/summary.json (aggregates only) and validate them"),
+        ("ga4-audit", cmd_ga4_audit, "read-only GA4 attribution audit per site: tags, streams, enhanced measurement, Amazon vs other clicks (data/ga4/audit.json)"),
         ("lift", cmd_lift,"measure clicks before and after each ledger edit at 7, 14 and 28 days (data/lift.json)"),
         ("resolve-short", cmd_resolve_short, "resolve amzn.to short links to their product and tracking ID (data/products/shortlinks.json)"),
         ("plan-new", cmd_plan_new, "plan product boxes for pages the reviewed plan does not cover (writes data/products/plan-auto.json)"),

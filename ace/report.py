@@ -232,10 +232,12 @@ def write_summary(
 
     if tag_stats:
         lines += ["## Earnings per click by tracking ID (Associates report)", "",
-                  "| Tracking ID | Clicks | Items | Earnings | Earnings per click |", "|---|---|---|---|---|"]
+                  "| Tracking ID | Revenue state | Clicks | Items | Earnings | Earnings per click |", "|---|---|---|---|---|---|"]
         for tag, s in sorted(tag_stats.items(), key=lambda kv: -kv[1].earnings):
-            epc = f"${s.epc:.3f}" if s.epc is not None else "n/a"
-            lines.append(f"| `{tag}` | {int(s.clicks)} | {int(s.items)} | ${s.earnings:.2f} | {epc} |")
+            known = s.state not in ("missing",)  # a missing earnings figure is not $0
+            epc = f"${s.epc:.3f}" if s.epc is not None and known and s.same_report else "n/a"
+            earned = f"${s.earnings:.2f}" if known else "not measured"
+            lines.append(f"| `{tag}` | {(s.state or 'measured').replace('_', ' ')} | {int(s.clicks)} | {int(s.items)} | {earned} | {epc} |")
         lines.append("")
 
     earners = sorted((r for r in rows if r.amazon_clicks), key=lambda r: -r.amazon_clicks)

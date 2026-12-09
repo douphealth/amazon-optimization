@@ -18,7 +18,8 @@ Files written per site, under data/ga4/<domain>/:
   meta.json           property, start, end, pulled, totals, notes and page_weekly {start, end}
 
 Amazon clicks are GA4's `click` events (enhanced measurement, outbound links) whose link domain is
-an Amazon or amzn.to address.
+an Amazon or amzn.to address. `ace ga4-audit` (ace/ga4audit.py) checks per site whether those events
+can arrive at all and how they relate to the sites' own affiliate_click events.
 """
 from __future__ import annotations
 
@@ -71,6 +72,23 @@ def readable_streams(session) -> tuple[dict[str, str], bool]:
             return out, complete
 
 
+DATA_SCRIPT = re.compile(r"data:(?:text|application)/(?:javascript|x-javascript|ecmascript);base64,([A-Za-z0-9+/=]{8,})", re.I)
+
+
+def with_inline_scripts(html: str) -> str:
+    """The HTML plus the decoded text of its base64 `data:` scripts. Optimisers (LiteSpeed's "load
+    JS deferred", WP Rocket) move inline scripts such as the gtag config into data: URIs, where the
+    tag ID is not readable as text (affiliatemarketingforsuccess.com, 2026-12-09)."""
+    import base64
+    extra = []
+    for blob in DATA_SCRIPT.findall(html or "")[:200]:
+        try:
+            extra.append(base64.b64decode(blob + "=" * (-len(blob) % 4)).decode("utf-8", "replace"))
+        except ValueError:
+            continue
+    return html + ("\n" + "\n".join(extra) if extra else "")
+
+
 def live_tags(domain: str, get=requests.get) -> dict:
     """The Analytics tag IDs and Tag Manager containers on the site's homepage."""
     try:
@@ -81,6 +99,7 @@ def live_tags(domain: str, get=requests.get) -> dict:
     # Only a normal page proves anything: a firewall challenge or an error page has no tags either.
     if getattr(resp, "status_code", 200) != 200 or CHALLENGE.search(html[:20000]):
         return {"checked": False, "ga": [], "gtm": [], "other": False}
+    html = with_inline_scripts(html)
     return {"checked": True, "ga": sorted(set(TAG.findall(html))), "gtm": sorted(set(GTM.findall(html))),
             "other": bool(GOOGLE_TAG.search(html))}
 

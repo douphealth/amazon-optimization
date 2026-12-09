@@ -47,7 +47,7 @@ def test_attribution_only_findings_never_count_clicks_or_revenue_at_stake():
     rows = [row("https://example.com/own/", issues="native_ads_other_site_tag", native_ads="1", ga_amazon_clicks="16", gsc_clicks="5"),
             row("https://example.com/link/", issues="other_site_tag", ga_amazon_clicks="9", gsc_clicks="5"),
             row("https://example.com/lost/", issues="untagged_link other_site_tag", ga_amazon_clicks="4", gsc_clicks="5")]
-    out = intelligence.build(rows, [GA_OK], associates=ASSOC)
+    out = intelligence.build(rows, [GA_OK], associates=ASSOC, today=date(2026, 12, 3))  # ASSOC ends 2026-11-30: current
     by = {e["url"].split("/")[3]: e for e in out["leaders"]["tracking"]}
     for key in ("own", "link"):
         e = by[key]

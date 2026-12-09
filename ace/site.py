@@ -829,6 +829,13 @@ def build_data(cfg=None, reports: Path = Path("reports"), docs: Path = Path("doc
     for r in rows:
         by_site[r["site"]].append(r)
     log = {r["site"]: r for r in _csv(report / "indexnow-log.csv")}
+    # Revenue state per site (missing / stale / measured_zero / measured; ace/associates.py), and what
+    # the GA4 attribution audit found (ace/ga4audit.py)
+    from . import associates
+    revenue_tags = associates.expected_tags(cfg) if cfg else {}
+    revenue = associates.revenue_states(dashdata.load_associates_summary(Path(ga4).parent / "associates" / "summary.json"),
+                                        {d: revenue_tags.get(d, []) for d in domains})
+    ga_audit = dashdata.load_ga4_audit(Path(ga4) / "audit.json")
 
     sites = []
     for d in domains:
@@ -841,6 +848,9 @@ def build_data(cfg=None, reports: Path = Path("reports"), docs: Path = Path("doc
         s.update({
             "domain": d, "name": conf[d].name if d in conf else d,
             "expected_tags": list(conf[d].tags) if d in conf else [],
+            "revenue_tags": revenue_tags.get(d, []),
+            "revenue": revenue["sites"].get(d),
+            "ga_audit": ga_audit.get(d),
             "wordpress": bool(conf[d].wordpress) if d in conf else True,
             "tags_seen": dict(tags), "has_gsc": meta is not None, "gsc_window": meta,
             "gsc_property": conf[d].gsc_property if d in conf else "",

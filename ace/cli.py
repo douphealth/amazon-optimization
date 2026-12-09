@@ -318,6 +318,7 @@ def cmd_withdraw(cfg, args) -> None:
     print(fixer.summarize(actions))
     _fail_single(actions, urls, "withdraw", rows)
     print(f"log: {args.out}/fix-log.csv" + ("" if args.apply else "  (dry run: nothing was changed; add --apply)"))
+    return actions
 
 
 def cmd_submit(cfg, args) -> None:
@@ -602,7 +603,9 @@ def cmd_heal(cfg, args) -> None:
     import argparse
 
     def withdraw(urls):  # the same path as the dashboard's "remove box", named as the engine's own call
-        cmd_withdraw(cfg, argparse.Namespace(**{**vars(args), "url": urls, "requested_by": "ace heal (page left Google's index after the edit)"}))
+        actions = cmd_withdraw(cfg, argparse.Namespace(**{**vars(args), "url": urls,
+                                                          "requested_by": "ace heal (page left Google's index after the edit)"}))
+        return {a.row.page.url: a.status for a in actions or []}
     out = heal.run(cfg, apply=args.apply, limit=args.limit or 3, withdraw=withdraw)
     counts = {}
     for _, status, _ in out:

@@ -1,5 +1,7 @@
 """ace heal: engine edits a hard rule marks as regressions are undone, a few per run, never twice."""
 import json
+
+import pytest
 from types import SimpleNamespace as NS
 
 from ace import heal
@@ -13,13 +15,17 @@ def lift(*edits):
                       for u, d, c, st, rules in edits]}
 
 
-def go(tmp_path, data, apply=True, limit=3, withdrawn=frozenset(), ledger=""):
+def go(tmp_path, data, apply=True, limit=3, withdrawn=frozenset(), ledger="", outcome="fixed"):
     (tmp_path / "lift.json").write_text(json.dumps(data))
     (tmp_path / "edits.csv").write_text("date,site,url,post_id,change,asins,run,detail\n" + ledger)
     pulled, undone = [], []
+
+    def withdraw(urls):  # the fixer's per-page outcome, as cmd_withdraw returns it
+        pulled.extend(urls)
+        return {u: (outcome if apply else "would_change") for u in urls}
     out = heal.run(CFG, apply=apply, limit=limit, lift_path=tmp_path / "lift.json", ledger_path=tmp_path / "edits.csv",
-                   withdraw=pulled.extend, undo=lambda u: undone.append(u) or NS(status="restored", detail=""),
-                   withdrawn=set(withdrawn), log=lambda *a: None)
+                   withdraw=withdraw, undo=lambda u: undone.append(u) or NS(status="restored", detail=""),
+                   withdrawn=set(withdrawn), log=lambda *a: None, queue_path=tmp_path / "q.json")
     return out, pulled, undone
 
 
@@ -31,7 +37,9 @@ def test_boxes_are_withdrawn_links_rolled_back_others_left(tmp_path):
                 ("https://a.com/ok/", "2026-11-29", "box_added", "pending", ["lost_index"]))
     out, pulled, undone = go(tmp_path, data)
     assert pulled == ["https://a.com/box/"] and undone == ["https://a.com/link/"]
-    assert sorted(s for _, s, _ in out) == ["box_withdrawn", "restored"]
+    assert sorted(s for _, s, _ in out) == ["box_withdrawn", "saved_pending_public"]   # a rollback awaits the purge
+    from ace import purgequeue
+    assert [e["url"] for e in purgequeue.load(tmp_path / "q.json")] == ["https://a.com/link/"]
 
 
 def test_limit_and_pages_already_undone(tmp_path):
@@ -76,3 +84,12 @@ def test_a_daily_box_refresh_is_upkeep_not_a_later_edit():
     from ace.lift import upkeep
     assert upkeep({"change": "box_updated", "run": "refresh-2026-12-08"})
     assert not upkeep({"change": "box_updated", "run": "2026-11-28"}) and not upkeep({"change": "box_added", "run": "refresh-x"})
+
+
+@pytest.mark.parametrize("outcome,want", [("fixed", "box_withdrawn"), ("live_stale_cache", "saved_pending_public"),
+                                         ("live_unverified", "saved_pending_public"), ("no_access", "error"),
+                                         ("nothing_to_change", "not_done")])
+def test_a_withdrawal_is_done_only_when_the_public_page_shows_it(tmp_path, outcome, want):
+    # Defect 2026-12-09: heal said box_withdrawn while the fix log said live_stale_cache.
+    out, _, _ = go(tmp_path, lift(("https://a.com/b/", "2026-11-28", "box_added", "regression", ["lost_index"])), outcome=outcome)
+    assert out[0][1] == want

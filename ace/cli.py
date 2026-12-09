@@ -708,11 +708,17 @@ def cmd_vault(cfg, args) -> None:
 
 def cmd_rollback(cfg, args) -> None:
     """Put a post back as it was before an engine save, from backups/ (dry run unless --apply)."""
-    from . import rollback
+    from . import experiment, rollback
+    mutation = getattr(args, "mutation", None)
+    if mutation and not args.url:  # the mutation id names its URL
+        found = experiment.mutations().get(mutation)
+        if not found:
+            raise SystemExit(f"rollback: no engine save has mutation id {mutation}")
+        args.url = found["url"]
     if not args.url:
-        raise SystemExit("rollback needs --url")
+        raise SystemExit("rollback needs --url or --mutation")
     result = rollback.rollback(cfg, args.url, run=args.run, apply=args.apply, registry=products.REGISTRY,
-                               wp_factory=rollback.WordPress)
+                               wp_factory=rollback.WordPress, mutation=mutation)
     print(f"{result.status}: {result.url} (post {result.post_id or '?'}, run {result.run or '?'}) {result.detail}".rstrip())
     if result.backup:
         print(f"backup: {result.backup}")
@@ -790,6 +796,50 @@ def cmd_lift(cfg, args) -> None:
     guard.write(doc, guard.GUARD)
     print(guard.summarize(doc))
     print(f"guard: {guard.GUARD}")
+    _experiment_report(cfg, quiet=True)  # nothing unless the owner started an experiment
+
+
+def cmd_experiment(cfg, args) -> None:
+    """Randomized holdouts (ace/experiment.py). start/stop change only data/experiments.json; report
+    evaluates every experiment into data/experiments/results.json; ids lists engine saves' mutation ids."""
+    from datetime import date as _date
+    from . import experiment
+    today = _date.today()
+    if args.action == "start":
+        sites = args.site or []
+        if len(sites) != 1 or not args.fix:
+            raise SystemExit("experiment start needs one --site and --fix")
+        cfg.site(sites[0])  # an unknown site is an error
+        exp = experiment.start(sites[0], args.fix, args.share, today)
+        print(f"started {exp['id']}: {args.share:.0%} of pages newly eligible for {args.fix} are held out")
+    elif args.action == "stop":
+        if not args.id:
+            raise SystemExit("experiment stop needs --id")
+        print(f"stopped {experiment.stop(args.id, today)['id']}: held-out pages are eligible again from the next run")
+    elif args.action == "ids":
+        for mid, m in sorted(experiment.mutations().items(), key=lambda kv: (kv[1].get("date", ""), kv[0])):
+            if not args.site or m.get("site") in args.site:
+                print(f"{mid}  {m.get('date', '')}  {m.get('run', '')}  {m['url']}")
+    else:
+        _experiment_report(cfg)
+
+
+def _experiment_report(cfg, quiet: bool = False) -> None:
+    from . import data, experiment, score, value
+    if not experiment.load():
+        if not quiet:
+            print("experiment: none running (start one with: ace experiment start --site D --fix box)")
+        return
+    epc = value.smoothed_epc(data.load_associates(), {s.domain: score.site_tags(s, cfg) for s in cfg.sites})
+    result = experiment.build(ledger.load(ledger.EDITS), _date_today(), sibling_edits=coord.sibling_edits, epc=epc)
+    experiment.write(result)
+    print(experiment.summarize(result))
+    print(f"experiments: {experiment.RESULTS}")
+
+
+def _date_today():
+    from datetime import date as _date
+    return _date.today()
 
 
 def cmd_evidence(cfg, args) -> None:
@@ -1065,6 +1115,7 @@ def main(argv=None) -> None:
         ("alerts", cmd_alerts, "compute alerts (data/alerts.json); --publish mirrors them as GitHub Issues"),
         ("heal", cmd_heal, "undo engine edits after which a page left Google's index or turned noindex (dry run unless --apply)"),
         ("rollback", cmd_rollback, "restore a post from its backup, undoing an engine save (dry run unless --apply)"),
+        ("experiment", cmd_experiment, "randomized holdouts for a new-content fix: start, stop, report (data/experiments.json)"),
         ("ledger", cmd_ledger, "show the edit ledger (data/edits.csv); --backfill adds edits from fix logs and backups"),
         ("associates", cmd_associates, "read Associates exports into data/associates/summary.json (aggregates only) and validate them"),
         ("evidence", cmd_evidence, "write per-URL evidence for the other engines and ACE's edit leases (data/evidence/)"),
@@ -1102,6 +1153,7 @@ def main(argv=None) -> None:
         sub.choices[name].add_argument("--full-crawl", action="store_true", help=f"{name}: fetch every page, not only the ones that may have changed")
     rollback_parser = sub.choices["rollback"]
     rollback_parser.add_argument("--url", help="rollback: the post's public URL")
+    rollback_parser.add_argument("--mutation", help="rollback: undo exactly this save (its mutation id, ace experiment ids)")
     rollback_parser.add_argument("--run", help="rollback: the run (report folder name) whose save to undo; default: the latest")
     sub.choices["ledger"].add_argument("--backfill", action="store_true", help="add rows from reports/*/fix-log.csv and backups/")
     plan_new = sub.choices["plan-new"]
@@ -1112,6 +1164,11 @@ def main(argv=None) -> None:
     purge.add_argument("--expect", help="purge: text the fresh page contains, e.g. the box's data-asins value")
     purge.add_argument("--json", type=Path, help="purge: also write the results and alerts to this file")
     purge.add_argument("--from-log", type=Path, help="purge: also purge every live_stale_cache page in this fix-log.csv")
+    exp = sub.choices["experiment"]
+    exp.add_argument("action", choices=("start", "stop", "report", "ids"), help="experiment: what to do")
+    exp.add_argument("--fix", choices=("box", "affiliate_links"), help="experiment start: the fix to hold out")
+    exp.add_argument("--share", type=float, default=0.2, help="experiment start: share of eligible pages held out (at most 0.5)")
+    exp.add_argument("--id", help="experiment stop: the experiment id")
     seo = sub.choices["seo-copy"]
     seo.add_argument("--copy", type=Path, default=Path("data/seo/copy.csv"), help="seo-copy: the reviewed copy file")
     seo.add_argument("--rollback", action="store_true", help="seo-copy: restore the newest backup for --url")

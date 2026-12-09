@@ -37,7 +37,7 @@ from urllib.parse import quote
 
 MANIFEST = Path("data/vault/manifest.json")
 PRIVATE = ("backups/*", "data/gsc/*", "data/ga4/*", "data/bing/*", "data/evidence/*",
-           "data/lift.json", "data/edits.csv", "reports/*")
+           "data/lift.json", "data/edits.csv", "reports/*", "data/experiments/results.json")
 RETRIES = 3
 
 

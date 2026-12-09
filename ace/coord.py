@@ -87,3 +87,17 @@ def sibling_leases(domain: str, fetch=None, today: date | None = None, days: int
             out[key] = {"url": c["url"], "engine": "aeo", "until": until, "scope": ["content", "links"],
                         "reason": f"aeo saved it on {c['day']} ({c.get('detail', 'edit')})"}
     return out
+
+
+def sibling_edits(domain: str, fetch=None) -> dict[str, list[str]]:
+    """{normalised url: [days aeo saved it]}, every edit claim it publishes (experiment contamination)."""
+    text = _get(f"data/coord/{domain}.json", fetch)
+    try:
+        doc = json.loads(text) if text else {}
+    except ValueError:
+        doc = {}
+    out: dict[str, list[str]] = {}
+    for c in doc.get("claims") or []:
+        if c.get("kind") == "edit" and c.get("url") and c.get("day"):
+            out.setdefault(norm_url(c["url"]), []).append(str(c["day"])[:10])
+    return out

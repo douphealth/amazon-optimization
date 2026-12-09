@@ -63,8 +63,8 @@ under Findings), what the last run really did (`data/health.json`: steps that ra
 failed, the Amazon breaker, stale sources), clicks before and after each edit (`data/lift.json`: an
 "After the edit" column in Activity, a regressions card on Overview, and pages that lost clicks go
 back to the top of the Work queue), every live save including the daily box refresh
-(`data/edits.csv`), boxes an editor removed (never re-added), OneLink and Native Shopping Ads per
-site (information only) and action packs (`data/actionpacks/`). One card that cannot be drawn shows
+(`data/edits.csv`), boxes an editor removed (never re-added), each site's OneLink state and Amazon
+widgets (information only) and action packs (`data/actionpacks/`). One card that cannot be drawn shows
 an inline error; the rest of the view still renders.
 
 Every build checks `data.json` first (`validate()` in `ace/dashdata.py`): required sections and
@@ -159,8 +159,10 @@ empty is left as it is on the Worker; without `GATEWAY_GITHUB_TOKEN` ever set th
   Amazon with no tracking ID (`short_link_untagged`) or with an ID that is not the site's (`short_link_foreign_tag`)
 - Pages that only use Amazon search links instead of product links
 - Missing `rel="sponsored"`, noindex, wrong canonical, missing meta description
-- OneLink (the script with an `adInstanceId`) on no page of a site, or a different ad instance than
-  `sites.yaml` records; Native Shopping Ads widgets whose tracking ID is not the site's
+- Each site's OneLink state: OneLink recorded in `sites.yaml`, an ad-instance script nobody recorded,
+  a different ad instance than `sites.yaml` records, legacy Amazon widgets (Native Shopping Ads, link
+  enhancement), Amazon scripts left half set up (template placeholders, no tracking ID), and widgets
+  whose tracking ID is not the site's
 - With Search Console data: pages Google shows on page 1 that almost nobody clicks
 - With Google Analytics data: the pages that actually produce Amazon clicks, and whether each is
   indexable, in a sitemap and well linked
@@ -185,7 +187,7 @@ empty is left as it is on the Worker; without `GATEWAY_GITHUB_TOKEN` ever set th
 | 3 | **582 live links use the bare `papalex-20` ID**: 512 on GearUpToFit `watch-match` pages and 57 on Efficient GPT Prompts. Their clicks can't be told apart in Associates reports | `watch-match` is a separate app; Efficient GPT Prompts needs its own tracking ID created in Associates Central first |
 | 4 | **Outdoor Misting has one untagged Amazon link** (`/comparing-outdoor-cooling-technologies/`, product B0BFGL8FBZ) and no affiliate statement on that page. The site is not WordPress, so the fixer cannot reach it | Add a tracking ID and a disclosure in the site's own code |
 | 5 | **Plantastic Haven: about 40 pages have their first Amazon link in the bottom half**, 53 have none, 24 use only search links | Hand-written boxes went live on the four pages with the most Google traffic on 2026-11-26 (see below) |
-| 6 | **No site loads Amazon OneLink**, so non-US visitors land on amazon.com | Join the regional programs and add the OneLink script |
+| 6 | **No site loads Amazon OneLink**, so non-US visitors land on amazon.com | Corrected 2026-12-09: OneLink is set up in Associates Central and needs no script, so the pages cannot show it. Set it up there and record it under `onelink:` in `sites.yaml` (see "OneLink, cache purge and the Action Pack") |
 
 **Correction (2026-11-26):** earlier reports said 165 GearUpToFit posts had no Amazon disclosure. That was a
 false alarm. The check looked only for the exact words "As an Amazon Associate"; those pages carry
@@ -550,17 +552,38 @@ edits to it never conflict with a run. The push-failed artifacts include `data/a
 
 ## OneLink, cache purge and the Action Pack
 
-**OneLink** (`ace/onelink.py`) is detect-and-report only: the render-time snippets own the script.
-OneLink loads as `z-na.amazon-adsystem.com/widgets/onejs?MarketPlace=US&adInstanceId=...`, but the
-current Native Shopping Ads units load the same loader with their own ad instance, so the audit
-records every ad instance a page loads (`onelink_ids`) and only the `ad_instance_id` in the site's
-`onelink:` entry in `sites.yaml` says which one is OneLink; without it they are reported as "onejs
-ad instances present". The loader without `adInstanceId`, or `amzn_assoc_*` script variables, is
-the older Native Shopping Ads widget (`native_ads`); its `amzn_assoc_tracking_id` values are audited
-like link tags. Only real `<script>` elements count, never code samples in the article. Each site's
-block in `summary.md` says when OneLink is not set up (info), and the optional `onelink:` entry (ad
-instance, regional tags, date verified; see the end of that file) is checked for format and against
-the ad instances the pages load.
+**OneLink** (`ace/onelink.py`) is detect-and-report only: the render-time snippets own every
+Amazon script and no website is changed. What Amazon documents (these pages could not be fetched
+from the engine's session, which cannot reach Amazon's hosts; they were read through search-index
+excerpts, so re-check them in Associates Central):
+[OneLink setup](https://affiliate-program.amazon.com/help/node/topic/G62UTXAN2H3MRGJL) is done in
+Associates Central (Tools > OneLink: link the stores, pick a default tracking ID for each), or a US
+store ID can be [configured to earn globally](https://affiliate-program.amazon.com/resource-center/onelink/),
+and OneLink ["does not require any specific changes on your site"](https://affiliate-program.amazon.com/resource-center/onelink-launch).
+The ad-instance loader `z-na.amazon-adsystem.com/widgets/onejs?MarketPlace=US&adInstanceId=...` is
+Amazon's current script form ([oneTag](https://affiliate-program.amazon.com/help/node/topic/GZ2P5RSW6AMWWKTM));
+Native Shopping Ads has an Amazon [deprecation notice](https://affiliate-program.amazon.com/help/node/topic/G5X698A7EQ8DURAB)
+(its dates were not readable). The audit sorts each site into one state, worst first:
+
+| State | What the pages show | Owner action |
+|---|---|---|
+| `broken` (`amazon_script_unfilled`) | an `amzn_assoc_*` value or `adInstanceId` that is still a template placeholder (`{{link_id}}`, `%ID%`, `YOUR_...`), or a widget with no `amzn_assoc_tracking_id` | remove the snippet, or fill it in from Associates Central |
+| `legacy` (`amazon_widget_legacy`) | `amzn_assoc_*` settings, the `widgets/q?...Operation=GetScript&ID=OneJS` loader or the onejs loader without `adInstanceId` (Native Shopping Ads, `link_enhancement_widget`) | remove the widget from the snippet; it is not OneLink |
+| `onelink` | `sites.yaml` records OneLink as set up (`global_earning: true` or `regional_tags`) | re-check Associates Central now and then, update `verified` |
+| `script_unrecorded` (`onelink_not_recorded`) | an ad-instance script, no `onelink:` entry | check the ad instance is yours, record it |
+| `none` (`onelink_not_set_up`, "OneLink not confirmed") | nothing, and nothing in `sites.yaml` | set OneLink up in Associates Central, record it |
+
+A page that loads ad instances other than the recorded `ad_instance_id` is `onelink_config_mismatch`;
+widget tracking IDs are audited like link tags (`native_ads_foreign_tag`, `native_ads_other_site_tag`).
+Only real `<script>` elements count, never code samples in the article. pages.csv carries
+`legacy_widgets` and `script_problems` per page; the dashboard's OneLink card shows the state.
+
+What the owner provides in `sites.yaml`, per site, from Associates Central > Tools > OneLink:
+`global_earning: true` if the store ID earns globally, otherwise `regional_tags` (each linked store's
+country code and default tracking ID, e.g. `{GB: <id>-21, DE: <id>-21, CA: <id>-20}`);
+`ad_instance_id` only if a page loads the onejs script with one; and `verified` (the day it was
+checked). The entry is checked for format; an entry that does not say how OneLink is set up is
+`onelink_config_invalid`.
 
 **Cache purge** (`ace/cdn.py`): `python -m ace purge --url URL --expect 'data-asins="..."' --apply`
 purges the URL from Cloudflare, then fetches it as a visitor would (no cache-buster) until the
@@ -632,7 +655,8 @@ the build already has and never edits a site.
   `short_link_untagged`, `affiliate_foreign_id`: no ID or another account's) count the page's
   measured GA4 Amazon clicks as "at stake". Attribution codes (`other_site_tag`,
   `native_ads_other_site_tag`, `short_link_foreign_tag`, `onelink_config_mismatch`: credited to
-  another tracking ID) never count clicks or revenue at stake. The dashboard re-derives a stored
+  another tracking ID) never count clicks or revenue at stake, nor do `amazon_widget_legacy` and
+  `amazon_script_unfilled` (a widget to remove or finish). The dashboard re-derives a stored
   `native_ads_foreign_tag` from the row's `native_ads_tags` with the current rules
   (`site.rescore_stored`), so an older report does not call an owned widget ID a loss.
 - **Unknown is not zero.** Each pillar and lever shows "measured of total" pages; a page without

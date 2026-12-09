@@ -83,8 +83,9 @@ def test_onelink_config_mismatch():
 
 def test_onelink_not_set_up_is_info_and_mentions_native_ads():
     found = onelink.site_findings(CFG, {"example.com": [_page(NATIVE_HTML)]})
-    assert [(f["code"], f["severity"]) for f in found] == [("onelink_not_set_up", "info")]
-    assert "Native Shopping Ads" in found[0]["body"] and found[0]["key"] == "onelink_not_set_up:example.com"
+    assert [(f["code"], f["severity"]) for f in found] == [("amazon_widget_legacy", "warning"), ("onelink_not_set_up", "info")]
+    assert "Native Shopping Ads" in found[1]["body"] and found[1]["key"] == "onelink_not_set_up:example.com"
+    assert "deprecation notice" in found[0]["body"] and found[0]["urls"] == ["https://example.com/best-misters/"]
     assert onelink.site_findings(CFG, {"example.com": [_page(ONELINK_HTML)]})[0]["code"] == "onelink_not_recorded"
     no_links = _page("<html><body><article>" + FILLER + "</article></body></html>")
     assert onelink.site_findings(CFG, {"example.com": [no_links]}) == []  # nothing to localize
@@ -119,10 +120,10 @@ def test_onelink_summary_line_uses_corrected_flag(tmp_path):
     rows = score.build_rows(CFG, {"example.com": [_page(NATIVE_HTML)]}, {}, {})
     report.write_summary(tmp_path, CFG, rows, {}, {}, {})
     text = (tmp_path / "summary.md").read_text()
-    assert "OneLink is not set up" in text and "1 pages load the Native Shopping Ads widget" in text
+    assert "OneLink not confirmed" in text and "1 pages load the Native Shopping Ads widget" in text
     rows = score.build_rows(CFG, {"example.com": [_page(ONELINK_HTML)]}, {}, {})
     report.write_summary(tmp_path, CFG, rows, {}, {}, {})
-    assert "OneLink is not set up" not in (tmp_path / "summary.md").read_text()
+    assert "OneLink not confirmed" not in (tmp_path / "summary.md").read_text()
 
 
 def test_onelink_legacy_audit_flag_is_not_trusted(tmp_path):

@@ -13,7 +13,7 @@ CFG = Config(account_tag_prefix="papalex", marketplace="www.amazon.com", sites=[
 
 def _emitted_codes() -> set[str]:
     page = Page(url="https://example.com/a/", status=200, native_ads=True, native_ads_tags=["someoneelse-20"],
-                onelink=True, onelink_id=AD_B)
+                onelink=True, onelink_id=AD_B, script_problems=["placeholder:amzn_assoc_linkid"])
     codes = set(onelink.page_issues(page, SITE, CFG))
     cache = {"https://amzn.to/u": {"status": "resolved", "tag": ""},
              "https://amzn.to/f": {"status": "resolved", "tag": "someoneelse-20"}}
@@ -24,7 +24,8 @@ def _emitted_codes() -> set[str]:
 
 def test_every_onelink_and_shortlink_code_has_a_severity():
     codes = _emitted_codes()
-    assert codes == {"native_ads_foreign_tag", "onelink_config_mismatch", "short_link_untagged", "short_link_foreign_tag"}
+    assert codes == {"native_ads_foreign_tag", "onelink_config_mismatch", "short_link_untagged", "short_link_foreign_tag",
+                     "amazon_widget_legacy", "amazon_script_unfilled"}
     for code in codes:
         assert code in site.SEVERITY and code in site.MONEY and code in site.ACTION and code in site.SHORT, code
 

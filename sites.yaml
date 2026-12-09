@@ -119,9 +119,12 @@ sites:
 
 # Optional per-site keys for OneLink, cache purging and the Action Pack (add them under a site):
 #   onelink:                  # from Associates Central > Tools > OneLink; ace/onelink.py only checks it
-#     ad_instance_id: "<the adInstanceId in the OneLink script>"
-#     regional_tags: {GB: <tracking id>-21, DE: <tracking id>-21, CA: <tracking id>-20}
+#     global_earning: true    # the store ID is configured to earn globally (no linked stores needed), or:
+#     regional_tags: {GB: <tracking id>-21, DE: <tracking id>-21, CA: <tracking id>-20}   # each linked store's default ID
+#     ad_instance_id: "<adInstanceId>"   # only if pages load z-na.amazon-adsystem.com/widgets/onejs?...&adInstanceId=
 #     verified: "YYYY-MM-DD"  # the day you last checked these in Associates Central
+#   OneLink needs no change on the site, so the pages cannot show whether it is on: without this entry
+#   every site reports "OneLink not confirmed". Give global_earning or regional_tags, and verified.
 #   cloudflare_zone: "<zone id>"   # looked up by domain when missing (needs CF_PURGE_TOKEN with Zone Read)
 #   purge: true                    # ace/cdn.py may purge this site's changed URLs from Cloudflare
 #   purge_everything_ok: true      # if a URL stays stale after its own purge, purge the whole zone once

@@ -395,12 +395,13 @@ def _tags(v) -> list[str]:
 
 
 def onelink_status(rows: list[dict], config: dict | None) -> dict:
-    """What the audit saw of OneLink and Native Shopping Ads on one site, and what sites.yaml says.
-    Read from pages.csv's onelink, onelink_ids, native_ads and native_ads_tags columns, never from
-    audit.json (not kept in the repository, so absent on every hosted or CI build). `checked` is
-    False when this report carries no such columns (older reports). With an `ad_instance_id` in
-    sites.yaml, `pages` counts the pages that load that instance; without one it counts pages that
-    load any onejs ad instance (OneLink or a Native Shopping Ads unit: the page cannot tell)."""
+    """What the audit saw of OneLink and Amazon's widgets on one site, and what sites.yaml says.
+    Read from pages.csv's onelink, onelink_ids, native_ads, native_ads_tags, legacy_widgets and
+    script_problems columns, never from audit.json (not kept in the repository, so absent on every
+    hosted or CI build). `checked` is False when this report carries no such columns (older reports).
+    With an `ad_instance_id` in sites.yaml, `pages` counts the pages that load that instance; without
+    one it counts pages that load any onejs ad instance. `state` is the site's OneLink state
+    (ace/onelink.py STATES): broken, legacy, onelink (recorded in sites.yaml), script_unrecorded or none."""
     seen = [r for r in rows if "onelink" in r or "native_ads" in r]
     tags = sorted({t for r in seen for t in _tags(r.get("native_ads_tags"))})
     cfg = config if isinstance(config, dict) else None
@@ -408,13 +409,24 @@ def onelink_status(rows: list[dict], config: dict | None) -> dict:
 
     def loads(r: dict) -> bool:
         return configured in _tags(r.get("onelink_ids")) if configured else _yes(r.get("onelink"))
+    broken = sum(1 for r in seen if _tags(r.get("script_problems")))
+    native = sum(1 for r in seen if _yes(r.get("native_ads")))
+    pages = sum(1 for r in seen if loads(r))
+    recorded = bool(cfg) and (cfg.get("global_earning") is True or bool(cfg.get("regional_tags")))
+    state = ("broken" if broken else "legacy" if native else "onelink" if recorded or (configured and pages)
+             else "script_unrecorded" if any(_yes(r.get("onelink")) for r in seen) else "none")
     return {
         "checked": bool(seen),
-        "pages": sum(1 for r in seen if loads(r)),
-        "native_ads": sum(1 for r in seen if _yes(r.get("native_ads"))),
+        "state": state if seen or cfg else "",
+        "pages": pages,
+        "native_ads": native,
         "native_ads_tags": tags,
+        "legacy_widgets": sorted({w for r in seen for w in _tags(r.get("legacy_widgets"))}),
+        "broken": broken,
+        "script_problems": sorted({x for r in seen for x in _tags(r.get("script_problems"))}),
         "config": None if not cfg else {
             "ad_instance_id": _str(cfg.get("ad_instance_id")),
+            "global_earning": cfg.get("global_earning") is True,
             "regional_tags": {_str(k): _str(v) for k, v in (cfg.get("regional_tags") or {}).items()},
             "verified": _str(cfg.get("verified")),
         },

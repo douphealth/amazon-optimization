@@ -40,7 +40,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from . import affiliates, crawl, fixes, htmlscan, ledger, products, saves, shortlinks, transform, verification
+from . import affiliates, crawl, fixes, guard as sitegate, htmlscan, ledger, products, saves, shortlinks, transform, verification
 from .config import Config, norm_url
 from .page import AFFILIATE_NOTICE
 from .score import Row, has_demand, page_issues
@@ -82,9 +82,14 @@ class Action:
     programs: list | None = field(default=None, repr=False)  # the affiliate programs plan() used
     skip: set = field(default_factory=set)        # programs never to link again on this page (opt-outs)
     kept: set = field(default_factory=set)        # retired programs whose removal the owner rolled back here
+    new: set = field(default_factory=set)         # fixes that put new content on the page (NEW_CONTENT): the site guard may hold them
+    held: list = field(default_factory=list)      # "fix:status" the site guard held back this run (ace/guard.py)
 
 
 COMPLIANCE = {"rel", "disclosure", "blocked", "affiliate_rel", "affiliate_retired"}
+# New automatic content: a product box placed on a page without one, an affiliate link inserted. The
+# site guard (data/guard.json) may pause or cap these; never a compliance fix or the upkeep of a box.
+NEW_CONTENT = {"box", "affiliate_links"}
 
 
 def priority(action) -> tuple:
@@ -93,7 +98,7 @@ def priority(action) -> tuple:
 
 
 def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=None, programs=None,
-         only=None, inventory=None) -> list[Action]:
+         only=None, inventory=None, guard=None) -> list[Action]:
     """Decide which fixes each audited page needs. Reads only the audit (and the product plan),
     not WordPress or Amazon.
 
@@ -107,7 +112,9 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
     product plan says so, when it links Amazon products late in the article, or when it already
     carries a generated box (kept current: dead products replaced, old text boxes upgraded).
 
-    `only`: when given, only these fixes are planned (an allow-list on top of cfg.auto_fix)."""
+    `only`: when given, only these fixes are planned (an allow-list on top of cfg.auto_fix).
+    `guard`: data/guard.json (ace/guard.py): new boxes and affiliate links are held on a site whose
+    breaker is open, and capped per run while their cohort has no control-adjusted verdict."""
     programs = affiliates.usable_programs() if programs is None else programs
     listed = {}
     if any(p.status == "retired" for p in programs):
@@ -139,6 +146,7 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
         # A new box only where it can be seen: an unindexed page nobody visits earns nothing from one,
         # and every box costs a daily Creators API check. Existing and hand-made boxes are unaffected.
         wanted_demand = not cfg.box_needs_demand or has_demand(row)
+        new_box = False  # a generated box on a page that has none: new content (a hand-written box is the owner's)
         if fixes.curated(row):
             wanted.append("box")
         elif picker is not None:
@@ -149,15 +157,20 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
             elif fresh and (row.page.has_box or (wanted_demand and (picker.wants_box(row.page.url, row.page.h1 or row.page.title)
                                                                     or (late and own and clicks >= cfg.box_min_clicks)))):
                 wanted.append("box")
+                new_box = not row.page.has_box
         elif late and wanted_demand and clicks >= cfg.box_min_clicks and fixes.box(row, cfg.blocked_asins, cfg.account_tag_prefix):
             wanted.append("box")
+            new_box = not row.page.has_box
         wanted = [f for f in wanted if (f in cfg.auto_fix or RIDES_WITH.get(f) in cfg.auto_fix) and (only is None or f in only)]
         if wanted:
-            actions.append(Action(row=row, fixes=wanted, programs=programs))
+            new = {f for f in wanted if f == "affiliate_links" or (f == "box" and new_box)}
+            actions.append(Action(row=row, fixes=wanted, programs=programs, new=new))
     # Per-site caps and the time budget take actions in this order: compliance first (missing rel,
     # disclosure, blocked or retired links), then the pages worth most, so a cap never spends a run on
     # pages nobody visits while a visited page waits for next week. Ties keep the audit order.
     actions.sort(key=priority)
+    if guard is not None:  # site circuit breakers and bounded expansion, in this priority order
+        sitegate.hold(actions, guard)
     return actions
 
 
@@ -280,7 +293,7 @@ def run(
     require_login: bool = False,
     wp_factory=WordPress, verify=verification.live_page, log=print, picker=None, registry: Path | None = None,
     max_minutes: float | None = None, fingerprints: Path | None = None, edits: Path | None = None,
-    programs=None, skip: Path | None = None, only=None, inventory=None,
+    programs=None, skip: Path | None = None, only=None, inventory=None, guard=None,
 ) -> list[Action]:
     """Plan, apply and verify the fixes. With `edits` (the ledger, data/edits.csv), every save is
     appended to it, one row per kind of change. `programs`: the affiliate programs (default:
@@ -288,11 +301,11 @@ def run(
     beside the ledger). A program link the ledger says the engine added and the post no longer has
     (an editor took it out, or a rollback undid it) is recorded there and never linked again.
     `only`: an allow-list of fixes (single-page actions pass BOX_FIXES). `inventory`: the affiliate
-    inventory plan() reads (default data/affiliates/inventory.json)."""
+    inventory plan() reads (default data/affiliates/inventory.json). `guard`: data/guard.json for plan()."""
     programs = affiliates.usable_programs() if programs is None else programs
     skip = skip or (edits.parent / "affiliates" / "skip.json" if edits is not None else None)
     history: list | None = None  # the ledger's rows, read once, when a page needs them
-    actions = plan(cfg, rows, sites, picker, programs, only=only, inventory=inventory)
+    actions = plan(cfg, rows, sites, picker, programs, only=only, inventory=inventory, guard=guard)
     if require_login:  # unattended runs: leave sites alone unless their login is configured
         actions = [a for a in actions if auth_for(a.row.site.domain)]
     actions = actions[: limit or None]
@@ -311,6 +324,8 @@ def run(
     logged: set[str] = set()  # pages whose fix-log row this run wrote as soon as the save went live
     for action in actions:
         site, url = action.row.site, action.row.page.url
+        if not action.fixes:  # all held by the site guard (plan): its status says why
+            continue
         if untracked:
             action.status = "left_for_next_run_fingerprints_unreadable"
             continue
@@ -605,4 +620,6 @@ def _write_log(out: Path, actions: list[Action], overwrite: set[str] = frozenset
 def summarize(actions: list[Action]) -> str:
     table = Counter((a.row.site.domain, a.status) for a in actions)
     lines = [f"{site:36} {status:34} {n}" for (site, status), n in sorted(table.items())]
+    held = Counter((a.row.site.domain, h) for a in actions for h in a.held)  # by the site guard (ace/guard.py)
+    lines += [f"{site:36} held {h:29} {n}" for (site, h), n in sorted(held.items())]
     return "\n".join(lines) or "nothing to fix"

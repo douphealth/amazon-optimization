@@ -17,7 +17,9 @@ data/health.json:
     {"generated": iso, "run": {"workflow": str, "event": str, "steps": {name: state}},
      "did_work": bool, "breaker_tripped": bool, "stale_sources": [names], "creators_calls": int,
      "affiliate_programs_error": str (only when data/affiliates/programs.yaml does not load: the
-     audit and the fixer then use no other affiliate program at all)}
+     audit and the fixer then use no other affiliate program at all),
+     "site_guard_open": {domain: "since <day>: <reasons>"} (only when a site's circuit breaker is
+     open in data/guard.json: new boxes and affiliate links paused there, see ace/guard.py)}
 """
 from __future__ import annotations
 
@@ -182,6 +184,11 @@ def build(steps: dict[str, str], workflow: str, event: str, pull_status: dict | 
     }
     if programs_error:
         out["affiliate_programs_error"] = programs_error[:1000]
+    guard = (_read_json(Path(data_root) / "guard.json") or {}).get("sites")
+    tripped = {d: s for d, s in (guard or {}).items() if isinstance(s, dict) and s.get("state") == "open"}
+    if tripped:
+        out["site_guard_open"] = {d: f"since {s.get('since', '')}: " + "; ".join(map(str, s.get("reasons") or []))
+                                  for d, s in sorted(tripped.items())}
     return out
 
 
@@ -229,6 +236,8 @@ def summarize(health: dict) -> str:
     lines.append(f"Creators API calls: {health['creators_calls']}")
     if health["stale_sources"]:
         lines.append(f"stale data: {', '.join(health['stale_sources'])}")
+    for domain, why in (health.get("site_guard_open") or {}).items():
+        lines.append(f"site guard OPEN on {domain} (new boxes and affiliate links paused): {why}")
     if health.get("affiliate_programs_error"):
         lines.append(f"affiliate programs OFF, programs.yaml does not load: {health['affiliate_programs_error']}")
     return "\n".join(lines)

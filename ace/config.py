@@ -33,6 +33,7 @@ class Site:
     purge: bool = False                # purge this site's Cloudflare cache for a changed URL (ace/cdn.py)
     purge_everything_ok: bool = False  # if a URL stays stale after its own purge, purge the whole zone once
     default_tag_ok: bool = False       # the action pack may offer default_tag for this site's untagged links
+    guard: bool | str = True           # `guard: off`: no circuit breaker or expansion cap on this site (ace/guard.py)
 
 
 @dataclass

@@ -638,6 +638,7 @@ def build(cfg, edits: list[dict], today: date | None = None, data_root: Path = P
     by_url: dict[str, list[str]] = {}
     removals: dict[str, list[str]] = {}  # url -> days of its edits that took links down on purpose
     undone_by: dict[str, list[str]] = {}  # url -> days of its rollbacks and restores
+    box_undone_by: dict[str, list[str]] = {}  # url -> days its engine box was taken down
     for e in edits:
         if e.get("url") and e.get("date"):
             if not upkeep(e):  # a daily refresh swaps a product in the same box: not a new edit to the page
@@ -646,6 +647,8 @@ def build(cfg, edits: list[dict], today: date | None = None, data_root: Path = P
                 removals.setdefault(norm_url(e["url"]), []).append(e["date"].strip())
             if e.get("change") in ("rollback", "restored"):
                 undone_by.setdefault(norm_url(e["url"]), []).append(e["date"].strip())
+            if e.get("change") == "box_removed":  # the box taken down (ace heal, withdraw): its box edits are undone
+                box_undone_by.setdefault(norm_url(e["url"]), []).append(e["date"].strip())
     controls = Controls(series_by_site, by_url)
     entries, skipped = [], 0
     for e in edits:
@@ -677,7 +680,8 @@ def build(cfg, edits: list[dict], today: date | None = None, data_root: Path = P
         if external:
             entry["external"] = external
         if e.get("change") not in AMAZON_REMOVALS:  # undone later by `ace rollback` (or a restore): no longer the engine's
-            undone = min((d for d in undone_by.get(key, []) if d >= day), default="")
+            undo_days = undone_by.get(key, []) + (box_undone_by.get(key, []) if e.get("change") in ("box_added", "box_updated") else [])
+            undone = min((d for d in undo_days if d >= day), default="")
             if undone:
                 entry["undone"] = undone
         last_after = edit_day + timedelta(days=7 * (max(WINDOWS) // 7 + 1) + 6)

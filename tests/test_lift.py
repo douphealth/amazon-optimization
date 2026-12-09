@@ -721,3 +721,15 @@ def test_epc_weight_flows_into_the_score():
                             {"a.com": {"a.com/x": data.GscRow(10, 0, 0)}},
                             {"papalex-a-20": data.TagStats(100, 0, 0.0), "papalex-b-20": data.TagStats(100, 1, 5.0)})
     assert rows[0].reachable_clicks == 10 and rows[0].score == 0  # a site whose clicks earn nothing ranks last
+
+
+def test_a_box_taken_down_later_undoes_its_box_edit_only(data_root):
+    """Regression: ace heal withdrew a regressing box (box_removed), yet the box_added edit kept
+    paging as a critical regression; another kind of edit on the page is not undone by it."""
+    rows = [edit("/a/"), edit("/a/", change="claims_rewritten"), edit("/a/", day="2026-12-09", change="box_removed")]
+    result = lift.build(cfg(), rows, today=date(2026, 12, 30), data_root=data_root, reports_root=data_root / "none")
+    by = {e["change"]: e for e in result["edits"]}
+    assert by["box_added"].get("undone") == "2026-12-09" and "undone" not in by["claims_rewritten"]
+    from ace import alerts
+    found = alerts.regression_alerts({"edits": [by["box_added"]]})
+    assert found == []

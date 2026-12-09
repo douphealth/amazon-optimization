@@ -9,7 +9,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 from . import amazon, bing, changes, config, crawl, data, fixer, fixes, ga4, gcp, gsc, indexnow, products, report, score, site
-from . import guard, ledger, safeio, shortlinks
+from . import coord, guard, ledger, safeio, shortlinks
 from .page import Page
 from .config import norm_url
 
@@ -19,18 +19,28 @@ def _sites(cfg, only):
 
 
 def cmd_audit(cfg, args) -> None:
+    """Crawl every site. Incremental by default (ace/crawlcache.py, data/crawl/): only pages whose
+    sitemap lastmod moved, new pages, a rotating quarter and, after a template change, everything;
+    --full-crawl fetches every page."""
+    from . import crawlcache
     sites = _sites(cfg, args.site)
+    caches = {s.domain: crawlcache.load(s.domain) for s in sites}
+
     def one(site):  # also crawl pages analytics shows visitors on, even if no sitemap lists them
-        return crawl.crawl(site, extra_urls=[v["url"] for v in data.load_ga4(site.domain).values()])
+        return crawl.crawl(site, extra_urls=[v["url"] for v in data.load_ga4(site.domain).values()],
+                           cache=caches[site.domain], full=getattr(args, "full_crawl", False))
 
     with ThreadPoolExecutor(max_workers=3) as pool:
         results = list(pool.map(one, sites))
     pages_by_site = {s.domain: pages for s, (pages, _) in zip(sites, results)}
     sitemaps = {s.domain: sm for s, (_, sm) in zip(sites, results)}
-    share = crawl.loaded_share(pages_by_site)
+    # judged on the pages fetched this run: reused copies say nothing about whether the sites answer now
+    share = crawl.loaded_share({d: crawl.FETCHED.get(d, []) for d in pages_by_site})
     if share < 0.5:  # blocked crawl (e.g. a firewall challenge): never overwrite a good report with it
         raise SystemExit(f"Only {share:.0%} of pages loaded. The crawl looks blocked; nothing was saved.")
     report.save_audit(args.out, pages_by_site, sitemaps)
+    for domain, cache in caches.items():
+        crawlcache.save(domain, cache)
     print(f"audit saved to {args.out}/audit.json")
 
 
@@ -185,7 +195,17 @@ def cmd_fix(cfg, args) -> None:
     if picker and urls:
         picker.known -= set(urls)  # a registered box on these pages is rebuilt now, not left to the daily refresh
     rows = _rows_for_urls(cfg, urls) if urls else _scored(cfg, args)
-    actions = fixer.run(cfg, rows, args.out, apply=args.apply, sites=args.site, limit=args.limit,
+    leases = None
+    if not urls:  # other engines' leases, plus posts the AEO engine saved in the last 3 days (ace/coord.py)
+        from . import evidence
+        leases = evidence.load_leases()
+        for s in _sites(cfg, args.site):
+            for key, lease in coord.sibling_leases(s.domain).items():
+                leases.setdefault(key, lease)
+    from . import locks
+    store = locks.store_from()
+    actions = fixer.run(cfg, rows, args.out, apply=args.apply, sites=args.site, limit=args.limit, leases=leases,
+                        locker=locks.Locker(store) if store is not None else None,
                         require_login=args.only_with_login, picker=picker,
                         registry=products.REGISTRY if picker else None, max_minutes=args.max_minutes, pause=args.pause,
                         edits=ledger.EDITS, only=fixer.BOX_FIXES if urls else None,  # one page (rebuild-box): its box only
@@ -502,7 +522,7 @@ def cmd_pull(cfg, args) -> None:
     steps = [("gsc", "Search Console", lambda log: gsc.pull(sites, days=args.days, log=log)),
              ("bing", "Bing", lambda log: bing.pull(sites, log=log)),
              ("ga4", "Analytics", lambda log: ga4.pull(sites, days=args.days, log=log)),
-             ("inspect", "URL inspection", lambda log: gsc.inspect(_inspection_targets(cfg, args), log=log))]
+             ("inspect", "URL inspection", lambda log: gsc.inspect(_inspection_targets(cfg, args), log=log, sibling_rows=coord.sibling_index))]
     path = Path("data") / "pull-status.json"
     try:  # sources not requested this time keep their last status
         status = json.loads(path.read_text()).get("sources", {}) if path.exists() else {}
@@ -662,13 +682,43 @@ def _ci_alert_flags(choices) -> None:
                    "workflow artifact (adds a critical push-failed:<workflow>:<run id> alert)")
 
 
+def cmd_vault(cfg, args) -> None:
+    """Copy backups and private analytics to the access-controlled store and prove they restore (ace/vault.py)."""
+    from . import vault
+    if args.action == "plan":
+        plan = vault.untrack_plan()
+        print(f"vault: {len(plan['ready'])} private files have a verified copy, {len(plan['blocked'])} do not")
+        for rel in plan["blocked"][:20]:
+            print(f"  not yet: {rel}")
+        return
+    store = vault.store_from()
+    if store is None:
+        raise SystemExit("vault: set ACE_VAULT_URL (gs://<bucket>/<prefix> or file:///<path>)")
+    if args.action == "restore":
+        if not args.path:
+            raise SystemExit("vault restore needs --path")
+        for rel in args.path:
+            print(f"restored: {vault.restore(store, rel) or rel + ' (not in the manifest)'}")
+        return
+    rep = vault.push(store, paths=args.path) if args.action == "push" else vault.verify(store, paths=args.path)
+    print(rep.line())
+    if rep.failed:
+        raise SystemExit(1)
+
+
 def cmd_rollback(cfg, args) -> None:
     """Put a post back as it was before an engine save, from backups/ (dry run unless --apply)."""
-    from . import rollback
+    from . import experiment, rollback
+    mutation = getattr(args, "mutation", None)
+    if mutation and not args.url:  # the mutation id names its URL
+        found = experiment.mutations().get(mutation)
+        if not found:
+            raise SystemExit(f"rollback: no engine save has mutation id {mutation}")
+        args.url = found["url"]
     if not args.url:
-        raise SystemExit("rollback needs --url")
+        raise SystemExit("rollback needs --url or --mutation")
     result = rollback.rollback(cfg, args.url, run=args.run, apply=args.apply, registry=products.REGISTRY,
-                               wp_factory=rollback.WordPress)
+                               wp_factory=rollback.WordPress, mutation=mutation)
     print(f"{result.status}: {result.url} (post {result.post_id or '?'}, run {result.run or '?'}) {result.detail}".rstrip())
     if result.backup:
         print(f"backup: {result.backup}")
@@ -746,19 +796,68 @@ def cmd_lift(cfg, args) -> None:
     guard.write(doc, guard.GUARD)
     print(guard.summarize(doc))
     print(f"guard: {guard.GUARD}")
+    _experiment_report(cfg, quiet=True)  # nothing unless the owner started an experiment
+
+
+def cmd_experiment(cfg, args) -> None:
+    """Randomized holdouts (ace/experiment.py). start/stop change only data/experiments.json; report
+    evaluates every experiment into data/experiments/results.json; ids lists engine saves' mutation ids."""
+    from datetime import date as _date
+    from . import experiment
+    today = _date.today()
+    if args.action == "start":
+        sites = args.site or []
+        if len(sites) != 1 or not args.fix:
+            raise SystemExit("experiment start needs one --site and --fix")
+        cfg.site(sites[0])  # an unknown site is an error
+        exp = experiment.start(sites[0], args.fix, args.share, today)
+        print(f"started {exp['id']}: {args.share:.0%} of pages newly eligible for {args.fix} are held out")
+    elif args.action == "stop":
+        if not args.id:
+            raise SystemExit("experiment stop needs --id")
+        print(f"stopped {experiment.stop(args.id, today)['id']}: held-out pages are eligible again from the next run")
+    elif args.action == "ids":
+        for mid, m in sorted(experiment.mutations().items(), key=lambda kv: (kv[1].get("date", ""), kv[0])):
+            if not args.site or m.get("site") in args.site:
+                print(f"{mid}  {m.get('date', '')}  {m.get('run', '')}  {m['url']}")
+    else:
+        _experiment_report(cfg)
+
+
+def _experiment_report(cfg, quiet: bool = False) -> None:
+    from . import data, experiment, score, value
+    if not experiment.load():
+        if not quiet:
+            print("experiment: none running (start one with: ace experiment start --site D --fix box)")
+        return
+    epc = value.smoothed_epc(data.load_associates(), {s.domain: score.site_tags(s, cfg) for s in cfg.sites})
+    result = experiment.build(ledger.load(ledger.EDITS), _date_today(), sibling_edits=coord.sibling_edits, epc=epc)
+    experiment.write(result)
+    print(experiment.summarize(result))
+    print(f"experiments: {experiment.RESULTS}")
+
+
+def _date_today():
+    from datetime import date as _date
+    return _date.today()
 
 
 def cmd_evidence(cfg, args) -> None:
     """Write the shared URL evidence (data/evidence/urls.csv, sites.json) and ACE's leases."""
     from . import evidence
     rows = _scored(cfg, args)
-    records, sites, mine = evidence.build(cfg, rows, ledger.load(ledger.EDITS))
+    sent = {s.domain: indexnow.load_state(s.domain, Path("data/indexnow")) for s in cfg.sites}
+    records, sites, mine = evidence.build(cfg, rows, ledger.load(ledger.EDITS),
+                                          submitted=lambda r: sent.get(r.site.domain, {}).get(r.page.url) == indexnow.fingerprint(r))
     evidence.write(records, sites, mine)
     for domain, s in sorted(sites.items()):
         flag = "  SITE-LEVEL: Google indexes almost none of it" if s["index_suppressed"] else ""
         share = f"{s['indexed']}/{s['inspected']} indexed" if s["inspected"] else "not inspected"
         print(f"{domain}: {share}; unindexed with Amazon clicks {s['commercial_unindexed']}, with demand {s['demand_unindexed']}{flag}")
-    print(f"evidence: {evidence.ROOT}/urls.csv ({len(records)} URLs), {len(mine)} ACE lease(s)")
+    from collections import Counter
+    acts = Counter(r["index_action"] for r in records if r["index_action"])
+    print("index actions: " + (", ".join(f"{k} {v}" for k, v in sorted(acts.items())) or "none"))
+    print(f"evidence: {evidence.ROOT}/urls.csv ({len(records)} URLs), index-opportunities.csv, {len(mine)} ACE lease(s)")
 
 
 def cmd_resolve_short(cfg, args) -> None:
@@ -1016,6 +1115,7 @@ def main(argv=None) -> None:
         ("alerts", cmd_alerts, "compute alerts (data/alerts.json); --publish mirrors them as GitHub Issues"),
         ("heal", cmd_heal, "undo engine edits after which a page left Google's index or turned noindex (dry run unless --apply)"),
         ("rollback", cmd_rollback, "restore a post from its backup, undoing an engine save (dry run unless --apply)"),
+        ("experiment", cmd_experiment, "randomized holdouts for a new-content fix: start, stop, report (data/experiments.json)"),
         ("ledger", cmd_ledger, "show the edit ledger (data/edits.csv); --backfill adds edits from fix logs and backups"),
         ("associates", cmd_associates, "read Associates exports into data/associates/summary.json (aggregates only) and validate them"),
         ("evidence", cmd_evidence, "write per-URL evidence for the other engines and ACE's edit leases (data/evidence/)"),
@@ -1030,6 +1130,7 @@ def main(argv=None) -> None:
         ("withdraw", cmd_withdraw, "take the engine's product box off a page for good (dry run unless --apply)"),
         ("seo-copy", cmd_seo_copy, "put reviewed titles and meta descriptions from data/seo/copy.csv live on Yoast sites (dry run unless --apply)"),
         ("check-url", cmd_check_url, "exit non-zero unless URL is an https page on a site in sites.yaml"),
+        ("vault", cmd_vault, "copy backups/ and private analytics to the access-controlled store (ACE_VAULT_URL); push, verify, restore, plan"),
         ("affiliates", cmd_affiliates, "other affiliate programs: --discover writes data/affiliates/inventory.json, --check tests each program's link"),
     ]:
         p = sub.add_parser(name, help=help_text)
@@ -1048,8 +1149,11 @@ def main(argv=None) -> None:
         p.add_argument("--rebuild-boxes", action="store_true", help="fix: also rebuild product boxes that are already live")
         p.add_argument("--sources", help="pull: comma-separated subset of gsc,bing,ga4,inspect (default: all)")
     _ci_alert_flags(sub.choices)
+    for name in ("audit", "run"):
+        sub.choices[name].add_argument("--full-crawl", action="store_true", help=f"{name}: fetch every page, not only the ones that may have changed")
     rollback_parser = sub.choices["rollback"]
     rollback_parser.add_argument("--url", help="rollback: the post's public URL")
+    rollback_parser.add_argument("--mutation", help="rollback: undo exactly this save (its mutation id, ace experiment ids)")
     rollback_parser.add_argument("--run", help="rollback: the run (report folder name) whose save to undo; default: the latest")
     sub.choices["ledger"].add_argument("--backfill", action="store_true", help="add rows from reports/*/fix-log.csv and backups/")
     plan_new = sub.choices["plan-new"]
@@ -1060,6 +1164,11 @@ def main(argv=None) -> None:
     purge.add_argument("--expect", help="purge: text the fresh page contains, e.g. the box's data-asins value")
     purge.add_argument("--json", type=Path, help="purge: also write the results and alerts to this file")
     purge.add_argument("--from-log", type=Path, help="purge: also purge every live_stale_cache page in this fix-log.csv")
+    exp = sub.choices["experiment"]
+    exp.add_argument("action", choices=("start", "stop", "report", "ids"), help="experiment: what to do")
+    exp.add_argument("--fix", choices=("box", "affiliate_links"), help="experiment start: the fix to hold out")
+    exp.add_argument("--share", type=float, default=0.2, help="experiment start: share of eligible pages held out (at most 0.5)")
+    exp.add_argument("--id", help="experiment stop: the experiment id")
     seo = sub.choices["seo-copy"]
     seo.add_argument("--copy", type=Path, default=Path("data/seo/copy.csv"), help="seo-copy: the reviewed copy file")
     seo.add_argument("--rollback", action="store_true", help="seo-copy: restore the newest backup for --url")
@@ -1073,6 +1182,9 @@ def main(argv=None) -> None:
     queue.add_argument("--run", help="purge-queue: the run these saves belong to (default: the log's folder name)")
     queue.add_argument("--queue", type=Path, default=Path("data/purge-queue.json"))
     sub.choices["check-url"].add_argument("target", metavar="URL")
+    vault_parser = sub.choices["vault"]
+    vault_parser.add_argument("action", choices=["push", "verify", "restore", "plan"])
+    vault_parser.add_argument("--path", action="append", help="vault: only this repository path (repeatable)")
     affiliates_parser = sub.choices["affiliates"]
     affiliates_parser.add_argument("--discover", action="store_true", help="affiliates: write data/affiliates/inventory.json from the audit")
     affiliates_parser.add_argument("--check", action="store_true", help="affiliates: open each program's link; record active/dead in data/affiliates/inventory.json")

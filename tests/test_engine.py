@@ -654,8 +654,8 @@ def test_analytics_data_ranks_pages_google_ignores(tmp_path):
 
 def test_crawl_adds_analytics_pages_missing_from_sitemaps(monkeypatch):
     from ace import crawl
-    monkeypatch.setattr(crawl, "discover", lambda site: {"https://example.com/a/": ["https://example.com/sitemap.xml"]})
-    monkeypatch.setattr(crawl, "audit_url", lambda url, site: crawl.Page(url=url, status=200))
+    monkeypatch.setattr(crawl, "discover", lambda site, *_: {"https://example.com/a/": ["https://example.com/sitemap.xml"]})
+    monkeypatch.setattr(crawl, "audit_url", lambda url, site, *_: crawl.Page(url=url, status=200))
     pages, sm = crawl.crawl(Site(domain="example.com", name="E"), log=lambda *_: None, extra_urls=["https://example.com/a", "https://example.com/hidden/"])
     assert [p.url for p in pages] == ["https://example.com/a/", "https://example.com/hidden/"]
     assert sm["https://example.com/hidden/"] == [crawl.ANALYTICS_ONLY]

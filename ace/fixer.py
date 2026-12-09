@@ -40,7 +40,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from . import affiliates, crawl, fixes, guard as sitegate, htmlscan, ledger, products, saves, shortlinks, transform, verification
+from . import affiliates, crawl, experiment, fixes, guard as sitegate, htmlscan, ledger, locks, products, saves, shortlinks, transform, verification
 from .config import Config, norm_url
 from .page import AFFILIATE_NOTICE
 from .score import Row, has_demand, page_issues
@@ -89,6 +89,8 @@ class Action:
 
 COMPLIANCE = {"rel", "disclosure", "blocked", "affiliate_rel", "affiliate_retired"}
 # New automatic content: a product box placed on a page without one, an affiliate link inserted. The
+HELD_LOCKED = "held_locked_by_another_engine"      # ace/locks.py: another engine holds the page's lock
+CHANGED_DURING_RUN = "skipped_post_changed_during_run"  # the body changed between our read and our save
 # site guard (data/guard.json) may pause or cap these; never a compliance fix or the upkeep of a box.
 NEW_CONTENT = {"box", "affiliate_links"}
 
@@ -130,7 +132,8 @@ def annotate(actions, rows, lift_path=None, epc: dict | None = None, cfg=None) -
 
 
 def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=None, programs=None,
-         only=None, inventory=None, leases: dict | None = None, guard=None) -> list[Action]:
+         only=None, inventory=None, leases: dict | None = None, guard=None, experiments: list | None = None,
+         exposures: list | None = None) -> list[Action]:
     """Decide which fixes each audited page needs. Reads only the audit (and the product plan),
     not WordPress or Amazon.
 
@@ -153,6 +156,11 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
     breaker is open, and capped per run while their cohort has no control-adjusted verdict."""
     from . import evidence
     leases = evidence.load_leases() if leases is None else leases
+    # Randomized holdouts (ace/experiment.py): none unless the owner started an experiment.
+    from datetime import date as _date
+    experiments = experiment.running(experiment.load(), _date.today()) if experiments is None else experiments
+    exposures = [] if exposures is None else exposures
+    held_out = 0
     leased = 0
     programs = affiliates.usable_programs() if programs is None else programs
     listed = {}
@@ -206,12 +214,20 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
             kept = [f for f in wanted if f in COMPLIANCE]
             leased += len(kept) < len(wanted)
             wanted = kept
+        if wanted and experiments:
+            before = len(wanted)
+            wanted, seen = experiment.split(experiments, row.site.domain, row.page.url, wanted,
+                                            {f for f in wanted if f == "affiliate_links" or (f == "box" and new_box)})
+            exposures.extend(seen)
+            held_out += len(wanted) < before
         if wanted:
             new = {f for f in wanted if f == "affiliate_links" or (f == "box" and new_box)}
             actions.append(Action(row=row, fixes=wanted, programs=programs, new=new))
     # Per-site caps and the time budget take actions in this order: compliance first (missing rel,
     # disclosure, blocked or retired links), then the pages worth most, so a cap never spends a run on
     # pages nobody visits while a visited page waits for next week. Ties keep the audit order.
+    if held_out:
+        print(f"{held_out} page(s) held out by a running experiment (data/experiments.json)")
     if leased:
         print(f"{leased} page(s) leased by another engine (data/evidence/leases): compliance fixes only")
     annotate(actions, rows, cfg=cfg)
@@ -346,7 +362,8 @@ def run(
     require_login: bool = False,
     wp_factory=WordPress, verify=verification.live_page, log=print, picker=None, registry: Path | None = None,
     max_minutes: float | None = None, fingerprints: Path | None = None, edits: Path | None = None,
-    programs=None, skip: Path | None = None, only=None, inventory=None, guard=None,
+    programs=None, skip: Path | None = None, only=None, inventory=None, guard=None, leases: dict | None = None,
+    locker=None, experiments: list | None = None, experiments_log: Path | None = None,
 ) -> list[Action]:
     """Plan, apply and verify the fixes. With `edits` (the ledger, data/edits.csv), every save is
     appended to it, one row per kind of change. `programs`: the affiliate programs (default:
@@ -358,7 +375,12 @@ def run(
     programs = affiliates.usable_programs() if programs is None else programs
     skip = skip or (edits.parent / "affiliates" / "skip.json" if edits is not None else None)
     history: list | None = None  # the ledger's rows, read once, when a page needs them
-    actions = plan(cfg, rows, sites, picker, programs, only=only, inventory=inventory, guard=guard)
+    exposed: list = []
+    actions = plan(cfg, rows, sites, picker, programs, only=only, inventory=inventory, guard=guard, leases=leases,
+                   experiments=experiments, exposures=exposed)
+    if apply and exposed:  # first exposure per page and experiment, intention to treat
+        from datetime import date as _date
+        experiment.record(exposed, _date.today(), out.name, experiments_log or experiment.EXPOSURES)
     if require_login:  # unattended runs: leave sites alone unless their login is configured
         actions = [a for a in actions if auth_for(a.row.site.domain)]
     actions = actions[: limit or None]
@@ -483,6 +505,20 @@ def run(
                 action.status = "would_change"
                 per_site[site.domain] += 1
                 continue
+            lock = None
+            if locker is not None:  # the shared URL lock (ace/locks.py): taken before the write, checked right before it
+                lock = locker.acquire(url, ["content", "links"], revision=locks.revision(post["raw"]), key=f"{out.name}:{post['id']}")
+                if not lock.ok:
+                    action.status, action.detail = HELD_LOCKED, lock.detail
+                    continue
+                again = (wp.find_by_id(post["id"], url) if hasattr(wp, "find_by_id") else wp.find(url)) or {}
+                if locks.revision(again.get("raw", "")) != lock.revision:  # changed since we read it: never overwrite
+                    locker.release(lock)
+                    action.status, action.detail = CHANGED_DURING_RUN, "the post changed after it was read; next run"
+                    continue
+                if not locker.check(lock):
+                    action.status, action.detail = HELD_LOCKED, "lost the lock before saving"
+                    continue
             backup = _backup_file(backups / site.domain, post["id"], out.name, transform.backup_copy(post["raw"]))
             try:
                 stored = wp.save(post["kind"], post["id"], new)
@@ -491,6 +527,11 @@ def run(
             except Exception as exc:  # a timeout or 5xx can arrive after WordPress applied the save
                 stored = _stored_despite(wp, post, url, new, exc)
                 log(f"[{site.domain}] {url}: the save answered {type(exc).__name__}, but the post holds the new body: recorded as saved")
+            finally:
+                if lock is not None:
+                    locker.release(lock)
+            if lock is not None:
+                action.detail += f" | lock token {lock.token}"
             if stored == post["raw"]:
                 action.status = "save_had_no_effect"
                 continue

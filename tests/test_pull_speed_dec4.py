@@ -170,7 +170,7 @@ def test_pull_runs_bing_beside_the_google_sources_and_inspection_last(tmp_path, 
     monkeypatch.setattr(cli.bing, "pull", bing_pull)
     monkeypatch.setattr(cli.gsc, "pull", gsc_pull)
     monkeypatch.setattr(cli.ga4, "pull", lambda sites, days=28, log=print: order.append("ga4"))
-    monkeypatch.setattr(cli.gsc, "inspect", lambda targets, log=print: order.append("inspect"))
+    monkeypatch.setattr(cli.gsc, "inspect", lambda targets, log=print, **_: order.append("inspect"))
     cli.cmd_pull(SimpleNamespace(sites=[]), _pull_args(tmp_path))
     assert overlap == [True]                                   # Search Console ran while Bing was still going
     assert [s for s in order if s != "bing"] == ["gsc", "ga4", "inspect"]
@@ -191,7 +191,7 @@ def test_pull_records_a_failing_source_and_still_runs_the_rest(tmp_path, monkeyp
     monkeypatch.setattr(cli.bing, "pull", boom)
     monkeypatch.setattr(cli.gsc, "pull", lambda sites, days=28, log=print: ran.append("gsc"))
     monkeypatch.setattr(cli.ga4, "pull", lambda sites, days=28, log=print: ran.append("ga4"))
-    monkeypatch.setattr(cli.gsc, "inspect", lambda targets, log=print: ran.append("inspect"))
+    monkeypatch.setattr(cli.gsc, "inspect", lambda targets, log=print, **_: ran.append("inspect"))
     with pytest.raises(SystemExit) as exc:
         cli.cmd_pull(SimpleNamespace(sites=[]), _pull_args(tmp_path))
     assert "bing" in str(exc.value) and ran == ["gsc", "ga4", "inspect"]

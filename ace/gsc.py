@@ -30,7 +30,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from urllib.parse import quote, urlsplit
 
-from . import gcp, safeio, weekly
+from . import coord, gcp, safeio, weekly
 from .config import norm_url
 
 API = "https://www.googleapis.com/webmasters/v3"
@@ -315,8 +315,9 @@ def record_index_history(path: Path, rows) -> int:
 
 def inspect(site_urls, root: str | Path = "data/gsc", session_factory=None, today: date | None = None,
             refresh_days: int = INSPECT_REFRESH_DAYS, cap: int = INSPECT_DAILY_CAP, workers: int = INSPECT_WORKERS,
-            log=print, site_workers: int = INSPECT_SITE_WORKERS) -> dict[str, int]:
-    """Ask Google whether each page is indexed. `site_urls` is a list of (Site, URLs), most important URLs first.
+            log=print, site_workers: int = INSPECT_SITE_WORKERS, sibling_rows=None) -> dict[str, int]:
+    """Ask Google whether each page is indexed. `sibling_rows(domain)`: another engine's newer
+    inspections to take instead of inspecting again (the CLI passes coord.sibling_index). `site_urls` is a list of (Site, URLs), most important URLs first.
 
     Pages inspected within `refresh_days` are skipped, so repeated runs spread the daily quota.
     Up to `site_workers` properties are inspected at once (quotas are per property), each with
@@ -338,7 +339,7 @@ def inspect(site_urls, root: str | Path = "data/gsc", session_factory=None, toda
     def site_run(pair) -> dict[str, int]:
         site, urls = pair
         try:
-            return _inspect_site(site, urls, available, root, pool, today, refresh_days, cap, workers, log)
+            return _inspect_site(site, urls, available, root, pool, today, refresh_days, cap, workers, log, sibling_rows)
         except Exception as exc:  # one site failing must not stop the others
             log(f"[{site.domain}] URL inspection failed: {exc}")
             return {}
@@ -387,7 +388,7 @@ def _per_minute(resp) -> bool:
         return False
 
 
-def _inspect_site(site, urls, available, root, pool, today, refresh_days, cap, workers, log) -> dict[str, int]:
+def _inspect_site(site, urls, available, root, pool, today, refresh_days, cap, workers, log, sibling_rows=None) -> dict[str, int]:
     """Inspect one site's URLs; see `inspect`."""
     done: dict[str, int] = {}
     prop = resolve_property(site, available)
@@ -397,6 +398,13 @@ def _inspect_site(site, urls, available, root, pool, today, refresh_days, cap, w
     known = load_index(site.domain, root)
     history = Path(root) / site.domain / "index_history.csv"
     record_index_history(history, known.values())  # a first history starts from the verdicts already known
+    # Inspections the AEO engine made after ours count as ours: no second call on the same quota (ace/coord.py)
+    sibling = [] if sibling_rows is None else sibling_rows(site.domain)
+    merged = coord.merge_index(known, sibling, INDEX_FIELDS)
+    if merged:
+        _write(Path(root) / site.domain / "index.csv", INDEX_FIELDS, sorted(known.values(), key=lambda r: r["url"]))
+        record_index_history(history, [known[norm_url(r["url"])] for r in sibling if norm_url(r["url"]) in known])
+        log(f"[{site.domain}] URL inspection: {merged} newer verdicts taken from the AEO engine's inspections")
 
     def fresh(url: str) -> bool:
         row = known.get(norm_url(url))

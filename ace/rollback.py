@@ -61,6 +61,7 @@ def rollback(
     cfg: Config, url: str, run: str | None = None, apply: bool = False, backups: Path = Path("backups"),
     fingerprints: Path | None = None, registry: Path | None = None, wp_factory=WordPress,
     ledger_path: Path | None = None, today: str | None = None, skip: Path | None = None, plan: Path | None = None,
+    mutation: str | None = None,
 ) -> Result:
     fingerprints = fingerprints or backups.parent / saves.SAVED
     plan = plan or backups.parent / products.PLAN
@@ -72,7 +73,13 @@ def rollback(
     except KeyError:
         return Result("refused_unknown_site", f"{record['site']} is not in sites.yaml", url)
     post_id, history = record["post_id"], record["saves"]
-    chosen = [s for s in history if s["run"] == run] if run else history[-1:]
+    if mutation:  # exactly one save (ace/experiment.py mutation IDs), whatever else the run did
+        from .experiment import mutation_id
+        chosen = [s for s in history if mutation_id(url, post_id, s) == mutation]
+        if not chosen:
+            return Result("refused_no_such_mutation", f"no engine save of this URL has mutation id {mutation}", url, post_id)
+    else:
+        chosen = [s for s in history if s["run"] == run] if run else history[-1:]
     if not chosen:
         runs = ", ".join(dict.fromkeys(s["run"] for s in history))
         return Result("refused_no_save_in_run", f"the engine did not save this post in run {run} (saves: {runs})", url, post_id)
@@ -81,6 +88,13 @@ def rollback(
     name = Path(chosen["backup"]).name if chosen.get("backup") else f"{post_id}-{chosen['run']}.html"
     backup = backups / site.domain / name
     result = Result("", "", url, post_id, chosen["run"], str(backup))
+    if not backup.exists():  # moved to the access-controlled store (ace/vault.py): fetch it, hash-checked
+        from . import vault
+        try:
+            vault.ensure([f"{backups.name}/{site.domain}/{name}"], backups.parent, backups.parent / vault.MANIFEST)
+        except vault.VaultError as e:
+            result.status, result.detail = "refused_no_backup", f"{backup} could not be restored from the vault: {e}"
+            return result
     if not backup.exists():
         result.status, result.detail = "refused_no_backup", f"{backup} does not exist"
         return result

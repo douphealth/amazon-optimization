@@ -84,9 +84,25 @@ jobs:
           # its own date, and a run that passes midnight UTC would look for the audit in a folder without one.
           echo "RUN_REPORT=reports/$(date -u +%F)" >> "$GITHUB_ENV"
 
+      # The incremental crawl's page fingerprints (data/crawl/, ace/crawlcache.py): kept in the Actions
+      # cache, not in git. A missing or evicted cache only means one full crawl.
+      - name: Restore the crawl fingerprints
+        uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684  # v4.2.3
+        with:
+          path: data/crawl
+          key: crawl-${{ github.run_id }}
+          restore-keys: crawl-
+
       - name: Crawl and audit every site
         id: audit
         run: python -m ace audit --out "$RUN_REPORT"
+
+      - name: Save the crawl fingerprints
+        if: ${{ steps.audit.outcome == 'success' }}
+        uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684  # v4.2.3
+        with:
+          path: data/crawl
+          key: crawl-${{ github.run_id }}
 
       # Where each amzn.to short link leads (product and tracking ID only), for the tag audit and the
       # product box. Re-checks links after 30 days; stops quietly if Amazon rate-limits the runner.
@@ -289,6 +305,19 @@ jobs:
         run: |
           gh api "repos/$GITHUB_REPOSITORY/actions/workflows/weekly-audit.yml/runs?per_page=30" > "$RUNNER_TEMP/runs.json" || rm -f "$RUNNER_TEMP/runs.json"
           python -m ace alerts --publish --runs "$RUNNER_TEMP/runs.json"
+
+      # Copies backups/ and the private analytics to the access-controlled store and proves each
+      # copy restores (ace/vault.py). Off until the owner sets the ACE_VAULT_URL secret; deletes nothing.
+      - name: Copy backups and private analytics to the vault
+        if: ${{ always() }}
+        continue-on-error: true
+        env:
+          ACE_VAULT_URL: ${{ secrets.ACE_VAULT_URL }}
+          ACE_VAULT_SA_JSON: ${{ secrets.ACE_VAULT_SA_JSON }}
+          GSC_SERVICE_ACCOUNT_JSON: ${{ secrets.GSC_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -z "$ACE_VAULT_URL" ]; then echo "vault: not configured (no ACE_VAULT_URL secret)"; exit 0; fi
+          python -m ace vault push && python -m ace vault verify
 
       # Fails the job if the work cannot be pushed; the next step then keeps the backups and the box
       # registry as an artifact.

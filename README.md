@@ -215,6 +215,8 @@ page and `webmarketingbooks.com` now shows an unrelated business.
 - Verification checks the page visitors get (for a box: its `data-asins`), then a cache-busted copy:
   `live_stale_cache` means only the busted copy shows the change, `live_unverified` that it could not be checked
   (the page did not load, or a rebuild with the same products leaves nothing on the page to tell the copies apart).
+- `python -m ace rollback --mutation ID [--apply]` undoes exactly one save by its mutation id
+  (`ace experiment ids` lists them), even when one run saved a post twice; the same refusals apply.
 - `python -m ace rollback --url URL [--run DATE] [--apply]` restores the backup (without the box; the engine
   places a fresh one). Dry run by default; it refuses when the backup is missing, the post ID differs, or the
   post was edited after the engine's save.
@@ -512,7 +514,9 @@ page's affiliate links in its detail panel.
 
 `.github/workflows/weekly-audit.yml` runs every Monday, in this order:
 
-1. `ace audit`: crawl and audit every site (read-only).
+1. `ace audit`: crawl and audit every site (read-only). Incremental: only pages whose sitemap lastmod
+   moved, new pages and a rotating quarter are fetched; a template change seen on unchanged pages
+   fetches every page (`ace/crawlcache.py`, fingerprints in the Actions cache; `--full-crawl` for all).
 2. `ace resolve-short`: follow each amzn.to short link's redirects (outbound requests to the
    short-link hosts; stores only product ID, tracking ID and store).
 3. `ace affiliates --discover --check`: inventory the owner's other affiliate programs from the audit
@@ -547,7 +551,9 @@ page's affiliate links in its detail panel.
 13. `ace submit --apply`: sends new and changed URLs to IndexNow.
 14. `ace health`: records what each step really did.
 15. `ace alerts --publish`: opens, updates and closes GitHub issues.
-16. Commit and push (`tools/push.sh`).
+16. `ace vault push` and `ace vault verify`: copy backups and private analytics to the access-controlled
+    store and prove each copy restores (only once the `ACE_VAULT_URL` secret is set; deletes nothing).
+17. Commit and push (`tools/push.sh`).
 
 The fixer only touches sites whose `WP_AUTH_<DOMAIN>` repository secret is set; with no secrets it
 changes nothing. `.github/workflows/daily-boxes.yml` also runs `ace refresh-boxes --apply` every day,
@@ -581,6 +587,22 @@ log scale) once members with controls hold 80% of its before count: the window s
 of 2026-12-09 every after window was still pending; 20 of 39 cohorts already had controls for some
 pending window, and 6 had them for 80% of their before count (most sites' visited pages have all
 been edited, so their controls are few).
+
+### Randomized holdout experiments
+
+Lift is observational: pages picked for an edit are rarely average ones. For a causal read, the owner
+starts an experiment: `python -m ace experiment start --site D --fix box --share 0.2` (only `box` and
+`affiliate_links`, the fixes that add new content; compliance fixes are never withheld; share at most
+0.5). From the next run, each page newly eligible for that fix is assigned, by a secret salt drawn at the
+start, to `treat` (fixed as usual) or `holdout` (the fix withheld), and its first exposure is appended to
+`data/experiments/exposures.csv`. `ace lift` (and `ace experiment report`) then writes
+`data/experiments/results.json`: GA4 Amazon clicks over the 4 whole weeks after each page's first
+exposure minus the 4 before, treat minus holdout per page (intention to treat), a seeded permutation
+p-value, and est. incremental clicks and, where a current Associates report gives the site an EPC, est.
+commission (never earnings). Pages another engine, an outside editor or a different engine edit touched
+in their window are left out; when contamination differs between arms by over 10 points the result is
+`contaminated`. Sites whose GA4 does not measure Amazon clicks get `no_telemetry`. `ace experiment
+stop --id ID` ends it; held-out pages become eligible on the next run. No experiment runs by default.
 
 ### Run records, health and alerts
 

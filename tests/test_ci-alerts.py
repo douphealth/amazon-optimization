@@ -87,7 +87,7 @@ def test_registry_merge_cli_writes_over_the_current_version_and_rejects_bad_json
 def _git(cwd, *args, check=True):
     env = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.com", "GIT_COMMITTER_NAME": "t",
            "GIT_COMMITTER_EMAIL": "t@example.com", "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
-    return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, check=check, env=env)
+    return subprocess.run(["git", "-c", "user.name=ace-test", "-c", "user.email=ace-test@example.invalid", *args], cwd=cwd, capture_output=True, text=True, check=check, env=env)
 
 
 def _push(cwd, *paths, attempts=2):

@@ -57,6 +57,7 @@ SEVERITY = {
     "google_canonical_mismatch": "warning", "bing_crawl_error": "warning", "google_verdict_outdated": "warning",
     "short_link_untagged": "critical", "short_link_foreign_tag": "warning",
     "native_ads_foreign_tag": "critical", "native_ads_other_site_tag": "warning", "onelink_config_mismatch": "warning",
+    "amazon_script_unfilled": "warning", "amazon_widget_legacy": "warning",
     "affiliate_link_missing_sponsored": "warning", "affiliate_mention_unlinked": "warning", "affiliate_foreign_id": "warning",
     "experience_claim": "warning",
 }
@@ -93,6 +94,8 @@ ACTION = {
     "short_link_foreign_tag": "The amzn.to link carries a tracking ID that is not this site's. Replace it with a full product link carrying the site's own tracking ID.",
     "native_ads_foreign_tag": "The Native Shopping Ads widget's tracking ID is empty or belongs to another Associates account, so sales through it may not earn the owner commission. Verify it in Associates Central, then correct it once in the shared widget snippet (render-time code this engine never edits).",
     "native_ads_other_site_tag": "The Native Shopping Ads widget uses another of the owner's tracking IDs, so its clicks are credited to that ID in Associates reports. No commission is lost. Set this site's own ID once in the shared widget snippet (render-time code this engine never edits).",
+    "amazon_script_unfilled": "An Amazon script on this page is half set up: a setting is still a template placeholder (e.g. amzn_assoc_linkid = \"{{link_id}}\") or the widget has no tracking ID. Remove it from the shared render-time snippet, or fill it in from Associates Central (render-time code this engine never edits).",
+    "amazon_widget_legacy": "A legacy Amazon widget loads here (Native Shopping Ads or the link-enhancement widget, through the old amzn_assoc / OneJS loader). Amazon has published a deprecation notice for Native Shopping Ads and it is not OneLink: remove it from the shared render-time snippet (render-time code this engine never edits).",
     "onelink_config_mismatch": "The page does not load the OneLink ad instance recorded in sites.yaml. Check in Associates Central which ad instance is yours, then fix the script or the sites.yaml entry.",
     "affiliate_link_missing_sponsored": "Add rel=\"sponsored nofollow noopener\" to the affiliate link. The fixer does this when `affiliate_rel` is in auto_fix.",
     "affiliate_foreign_id": "A link to one of the owner's programs carries someone else's ID, so that affiliate earns the commission. Replace it by hand with the owner's link (data/affiliates/programs.yaml); the engine never rewrites it.",
@@ -126,6 +129,7 @@ SHORT = {
     "short_link_untagged": "Short link, no tracking ID", "short_link_foreign_tag": "Short link, other ID",
     "native_ads_foreign_tag": "Ad widget, foreign or no ID", "native_ads_other_site_tag": "Ad widget, other site's ID",
     "onelink_config_mismatch": "OneLink ad instance differs",
+    "amazon_script_unfilled": "Amazon script half set up", "amazon_widget_legacy": "Legacy Amazon widget",
     "affiliate_link_missing_sponsored": "Affiliate link, no rel=sponsored", "affiliate_mention_unlinked": "Program named, not linked",
     "affiliate_foreign_id": "Program link, someone else's ID",
     "experience_claim": "Says \"we tested\"",
@@ -136,7 +140,7 @@ MONEY = {"demand_page_not_in_google",
     "search_links_only", "cloaked_links", "blocked_product", "earning_page_noindexed", "first_link_very_late",
     "first_link_late", "no_amazon_links", "short_link_untagged", "short_link_foreign_tag",
     "native_ads_foreign_tag", "native_ads_other_site_tag", "onelink_config_mismatch", "affiliate_link_missing_sponsored", "affiliate_mention_unlinked",
-    "affiliate_foreign_id",
+    "affiliate_foreign_id", "amazon_script_unfilled", "amazon_widget_legacy",
 }
 
 # Findings that cost clicks or commission and call for a change (the neutral "note" ones are left out).
@@ -517,7 +521,9 @@ def _product_boxes() -> dict:
     """Live product boxes (data/products/boxes.json): page URL -> product names and where each came from."""
     path = Path("data/products/boxes.json")
     reg = json.loads(path.read_text()) if path.exists() else {}
-    return {url: {"asins": r.get("asins", []), "sources": r.get("sources", []), "run": r.get("run", ""), "placed": r.get("placed", "")}
+    return {url: {"asins": r.get("asins", []), "sources": r.get("sources", []), "run": r.get("run", ""), "placed": r.get("placed", ""),
+                  # the run that swapped it for the fallback box (no names or images), until the refresh restores it
+                  **({"fallback": r["fallback"]} if r.get("fallback") else {})}
             for url, r in reg.items() if not r.get("removed_by_editor") and not r.get("withdrawn_by_plan")}
 
 

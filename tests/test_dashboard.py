@@ -123,7 +123,8 @@ def test_build_without_optional_files_gives_empty_sections(repo):
     data = site.build_data(**repo(optional=False))
     assert (data["alerts"], data["health"], data["lift"], data["affiliates"]) == (None, None, None, None)
     assert data["edits"] == [] and data["removed_boxes"] == {} and data["action_packs"] == []
-    assert all(s["onelink"] == {"checked": False, "pages": 0, "native_ads": 0, "native_ads_tags": [], "config": None} for s in data["sites"])
+    assert all(s["onelink"] == {"checked": False, "state": "", "pages": 0, "native_ads": 0, "native_ads_tags": [], "legacy_widgets": [],
+                                "broken": 0, "script_problems": [], "config": None} for s in data["sites"])
     assert [f["url"] for f in data["fixes"]] == ["https://example.com/c/"] and data["fixes"][0]["source"] == "weekly"
     assert site.validate(data) == []
 
@@ -143,7 +144,7 @@ def test_build_with_optional_files_loads_every_signal(repo):
     assert data["action_packs"] == [{"domain": "other.org", "path": "data/actionpacks/other.org.md", "title": "Other Org: changes to paste", "generated": "2026-11-30"}]
     one = data["sites"][0]["onelink"]
     assert (one["checked"], one["pages"], one["native_ads"], one["native_ads_tags"]) == (True, 0, 1, ["me-20"])
-    assert one["config"] == {"ad_instance_id": "abc123", "regional_tags": {"uk": "me-21"}, "verified": "2026-11-29"}
+    assert one["config"] == {"ad_instance_id": "abc123", "global_earning": False, "regional_tags": {"uk": "me-21"}, "verified": "2026-11-29"}
     assert data["sites"][1]["onelink"]["config"] is None
     aff = data["affiliates"]
     assert [(p["name"], p["status"], p["links"], p["missing_sponsored"], p["mention_pages"], p["check"]) for p in aff["programs"]] == [

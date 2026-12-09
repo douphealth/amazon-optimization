@@ -581,17 +581,27 @@ function regressionsCard() {
     (cohorts.length ? `<p class="small" style="margin-top:12px">${status("critical", "Whole groups fell")} ${cohorts.map(c => `${esc(c.site)} · ${esc(c.change.replace(/_/g, " "))} (${plural(c.n, "page")})${c.detail ? `: ${esc(c.detail)}` : ""}`).join("; ")}</p>` : "");
   return card("After the edits", body, through ? `Search data through ${through}` : "Search clicks before and after each change");
 }
+// The site's OneLink state (ace/onelink.py STATES) and what the owner does about it.
+const ONELINK_STATE = {
+  broken: ["warning", "Amazon script half set up", "A setting is still a template placeholder or a widget has no tracking ID: remove the snippet, or fill it in from Associates Central."],
+  legacy: ["warning", "Legacy Amazon widget", "Native Shopping Ads / link enhancement (deprecated by Amazon, not OneLink): remove it from the render-time snippet."],
+  onelink: ["good", "OneLink recorded", "Set up in Associates Central, as recorded in sites.yaml."],
+  script_unrecorded: ["info", "Ad-instance script, OneLink not recorded", "Check the ad instance in Associates Central, then record it under onelink: in sites.yaml."],
+  none: ["info", "OneLink not confirmed", "OneLink needs no change on the site: set it up in Associates Central > Tools > OneLink and record it under onelink: in sites.yaml."],
+};
 function onelinkCard(s) {
   const o = s.onelink;
   if (!o || (!o.checked && !o.config)) return "";
-  const c = o.config, own = new Set(s.expected_tags);
+  const c = o.config, own = new Set(s.expected_tags), st = ONELINK_STATE[o.state];
   const region = c && Object.keys(c.regional_tags).length ? Object.entries(c.regional_tags).map(([cc, t]) => `${esc(cc.toUpperCase())} <code>${esc(t)}</code>`).join(" · ") : "none set";
   const body = `<ul class="steps" style="padding-left:18px">
-      <li><b>OneLink</b> ${!o.checked ? `<span class="muted">not checked in this report</span>` : o.pages ? (c ? status("good", `Loaded on ${plural(o.pages, "page")}`) : `${status("info", `onejs ad instance on ${plural(o.pages, "page")}`)} <span class="muted">OneLink or a Native Shopping Ads unit: record the OneLink ad instance in sites.yaml.</span>`) : status("info", "Not loaded on any page")}${o.checked && !o.pages && s.with_links ? ` <span class="muted">Visitors outside the US land on amazon.com.</span>` : ""}</li>
-      <li><b>Settings in sites.yaml</b> ${c ? `ad instance <code>${esc(c.ad_instance_id || "–")}</code>; regional tracking IDs: ${region}; ${c.verified ? `verified ${day(c.verified)}` : "not verified yet"}` : `<span class="muted">none (<code>onelink:</code> with the ad instance ID and regional tracking IDs)</span>`}</li>
-      <li><b>Native Shopping Ads</b> ${!o.checked ? `<span class="muted">not checked in this report</span>` : o.native_ads ? `${plural(o.native_ads, "page")}${o.native_ads_tags.length ? `, tracking IDs ${o.native_ads_tags.map(t => `<code>${esc(t)}</code>${own.size && !own.has(t) ? " (not this site's ID)" : ""}`).join(" ")}` : ""}` : "none found"}</li>
+      ${st ? `<li><b>State</b> ${status(st[0], st[1])} <span class="muted">${esc(st[2])}</span></li>` : ""}
+      <li><b>Ad-instance script</b> ${!o.checked ? `<span class="muted">not checked in this report</span>` : o.pages ? (c && c.ad_instance_id ? status("good", `Loaded on ${plural(o.pages, "page")}`) : `${status("info", `onejs ad instance on ${plural(o.pages, "page")}`)} <span class="muted">record the ad instance in sites.yaml if it is yours.</span>`) : `<span class="muted">not loaded (not needed for OneLink)</span>`}</li>
+      <li><b>Settings in sites.yaml</b> ${c ? `${c.global_earning ? "store ID earns globally; " : ""}ad instance <code>${esc(c.ad_instance_id || "–")}</code>; regional tracking IDs: ${region}; ${c.verified ? `verified ${day(c.verified)}` : "not verified yet"}` : `<span class="muted">none (<code>onelink:</code> with global_earning or the regional tracking IDs, and the date verified)</span>`}</li>
+      <li><b>Legacy widgets</b> ${!o.checked ? `<span class="muted">not checked in this report</span>` : o.native_ads ? `${plural(o.native_ads, "page")}${(o.legacy_widgets || []).length ? ` (${o.legacy_widgets.map(w => `<code>${esc(w)}</code>`).join(" ")})` : ""}${o.native_ads_tags.length ? `, tracking IDs ${o.native_ads_tags.map(t => `<code>${esc(t)}</code>${own.size && !own.has(t) ? " (not this site's ID)" : ""}`).join(" ")}` : ""}` : "none found"}</li>
+      ${o.broken ? `<li><b>Half set up</b> ${plural(o.broken, "page")}: ${(o.script_problems || []).map(x => `<code>${esc(x)}</code>`).join(" ")}</li>` : ""}
     </ul>`;
-  return card("OneLink and Native Shopping Ads", body, "For information");
+  return card("OneLink and Amazon widgets", body, "For information");
 }
 /* The owner's other affiliate programs (data/affiliates/): status from programs.yaml, counts from the inventory. */
 const AFF_STATUS = { active: ["good", "Active"], dead: ["critical", "Dead"], paused: ["info", "Paused"], retired: ["info", "Retired"] };
@@ -877,10 +887,10 @@ async function askAction(action, url) {
    One status line, what needs the owner, what the engine did, where the next gains are, and
    progress. Plain words; every item carries the one action that resolves it, or a link. */
 const UNDOABLE = new Set(["box_added", "box_updated", "box_removed", "rel_added", "disclosure_added", "blocked_repointed", "affiliate_link_added", "affiliate_rel_added", "affiliate_link_removed", "edited"]);
-const PLAIN_EDIT = { box_added: "Product box added", box_updated: "Product box refreshed", box_removed: "Product box withdrawn", rel_added: "Amazon links marked sponsored",
+const PLAIN_EDIT = { box_added: "Product box added", box_updated: "Product box refreshed", box_removed: "Product box withdrawn", box_fallback: "Product box reduced to plain links (Amazon could not confirm it)", rel_added: "Amazon links marked sponsored",
   disclosure_added: "Affiliate disclosure added", blocked_repointed: "Unavailable product swapped", restored: "Page restored from backup", rollback: "Change undone", edited: "Page edited",
   affiliate_link_added: "Affiliate programs linked", affiliate_rel_added: "Affiliate links marked sponsored", affiliate_link_removed: "Retired program's links removed" };
-const EDIT_TONE = { box_added: "good", box_updated: "info", box_removed: "warning", rollback: "warning", restored: "warning", affiliate_link_removed: "info" };
+const EDIT_TONE = { box_added: "good", box_updated: "info", box_removed: "warning", box_fallback: "warning", rollback: "warning", restored: "warning", affiliate_link_removed: "info" };
 // A run marked skipped_work did no full work (a late scheduled run whose slot a catch-up already did, or a weekly
 // preview with fixes or submissions off): never the last run.
 const lastWorkflowRun = wf => API.state === "on" ? API.runs.find(r => r.workflow === wf && r.status === "completed" && !r.skipped_work) : null;
@@ -1111,7 +1121,7 @@ function overview() {
       <dl><div><dt>Google clicks</dt><dd>${num(g28(s))}</dd></div><div><dt>Bing clicks</dt><dd>${num(b28(s))}</dd></div><div><dt>Amazon clicks</dt><dd>${s.has_ga ? num(s.ga_clicks) : "–"}</dd></div></dl>
       ${split(s)}
       <p class="small muted" style="margin-top:8px">${num(s.early)} near top · ${num(s.late)} late · ${num(s.ok - s.with_links)} none</p>
-      <div class="chips">${siteHealth(s)}${indexHealth(s)}${s.ga_health ? status("warning", s.ga_health.title) : ""}${s.with_links ? revenueChip(s.revenue) : ""}${s.has_gsc ? "" : status("info", "No Search Console data")}${s.onelink && s.onelink.checked && s.with_links ? status("info", s.onelink.pages ? (s.onelink.config ? "OneLink" : "OneLink not recorded") : "No OneLink") : ""}</div>
+      <div class="chips">${siteHealth(s)}${indexHealth(s)}${s.ga_health ? status("warning", s.ga_health.title) : ""}${s.with_links ? revenueChip(s.revenue) : ""}${s.has_gsc ? "" : status("info", "No Search Console data")}${s.onelink && s.onelink.checked && s.with_links && ONELINK_STATE[s.onelink.state] ? status(ONELINK_STATE[s.onelink.state][0], ONELINK_STATE[s.onelink.state][1]) : ""}</div>
     </a>`);
   return head("Overview", `${plural(S.length, "site")} · ${plural(P.length, "page")} audited${D.previous ? ` · compared with ${day(D.previous)}` : ""}`,
       `<a class="btn" href="downloads/pages.csv" download>${icon("down")}Download CSV</a>`) +
@@ -1195,7 +1205,7 @@ function site(route) {
         ${part("Findings", () => card("Findings", findingsHtml(), "Select one to see its pages"))}
         <div class="stack">${part("Tracking IDs in use", () => card("Tracking IDs in use", tagBody(), "Pages using each ID"))}${part("Search engines", () => card("Search engines", search()))}</div>
       </div>
-      ${part("OneLink and Native Shopping Ads", () => onelinkCard(s))}
+      ${part("OneLink and Amazon widgets", () => onelinkCard(s))}
       ${part("Pages to work on first", () => card("Pages to work on first", topBody(), "Ranked by measured demand times the gap to close"))}
       ${part("Changes the engine made here", () => (fixes.length ? card("Changes the engine made here", fixTable(fixes, false)) : ""))}
     </div>`;
@@ -1684,7 +1694,7 @@ function fixTable(rows, showSite = true) {
   }).join("")}</tbody></table></div>`;
 }
 /* The edit ledger (data/edits.csv): every live save, weekly fixes and daily box refreshes alike. */
-const EDIT_LABEL = { box_added: "Product box added", box_updated: "Product box rebuilt", box_removed: "Product box removed", rel_added: "Links marked sponsored",
+const EDIT_LABEL = { box_added: "Product box added", box_updated: "Product box rebuilt", box_removed: "Product box removed", box_fallback: "Product box as plain links", rel_added: "Links marked sponsored",
   disclosure_added: "Disclosure added", blocked_repointed: "Blocked product repointed", restored: "Restored from backup", rollback: "Rolled back",
   affiliate_link_added: "Affiliate programs linked", affiliate_rel_added: "Affiliate links marked sponsored", affiliate_link_removed: "Retired program's links removed" };
 const LEDGER_MAX = 300;

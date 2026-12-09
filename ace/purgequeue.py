@@ -48,6 +48,7 @@ BOX_CLASS_MARKER = 'class="ace-quick-picks"'   # every box carries it: the engin
 # change ("fixed") proves only that one edge cache server missed; others in the same location can keep
 # the old page for the zone's s-maxage (6 hours on affiliatemarketingforsuccess.com, seen 2026-11-30).
 PURGE_STATUSES = ("fixed", "live_stale_cache", "live_unverified", "saved_but_live_page_unchanged")
+FALLBACK_MARKER = 'data-ace-fallback="1"'   # products.FALLBACK_MARK
 REMOVED = ("box_withdrawn_by_plan", "box_removed")   # box_removed_by_editor_left_out, box_removed_no_product
 
 
@@ -59,6 +60,8 @@ def expect_for(changes: str, programs=None) -> str:
     """The marker the fresh page must (or, with "!", must not) carry after this save."""
     if any(k in changes for k in REMOVED):
         return "!" + MARKER
+    if "box_fallback" in changes:  # the box without product content (products.render_fallback)
+        return FALLBACK_MARKER
     if "box_updated" in changes:
         # The cached old page carries the engine's box as well: only the new box's products (in the log's
         # audit trail, in the box's order) are proof of the fresh page. Known limit: a daily rebuild that keeps

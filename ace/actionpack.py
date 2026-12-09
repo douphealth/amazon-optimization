@@ -72,6 +72,7 @@ GUIDANCE = {
     "google_canonical_mismatch": "Make the page's canonical, internal links and sitemap agree on one URL.",
     "bing_crawl_error": "Check the URL loads for Bing (Bing Webmaster Tools > URL Inspection).",
     "onelink_config_mismatch": "The page loads onejs ad instances, none of them the OneLink ad instance in sites.yaml: check in Associates Central which is right, then fix the script or sites.yaml.",
+    "amazon_widget_legacy": "Remove the legacy Amazon widget (amzn_assoc_* settings and the widgets/q?...GetScript or onejs loader) from the shared render-time snippet: Amazon has published a deprecation notice for Native Shopping Ads, and it is not OneLink (OneLink is set up in Associates Central).",
 }
 
 
@@ -211,6 +212,9 @@ def page_fixes(row: Row, cfg: Config, shortlinks: dict, drafts: Path | None = No
                               *("  " + line for line in _fence(f"{_host(cfg)}/s?k={quote_plus(phrase)}&tag={tag}"))]
                 else:
                     lines.append(f"  Product {l.asin} is listed as wrong or gone: replace {link_label(l)} with a current product.")
+        elif code == "amazon_script_unfilled":
+            lines.append("  An Amazon script here is half set up: " + "; ".join(onelink.problem_words(p) for p in page.script_problems) + ".")
+            lines.append("  It comes from the shared render-time snippet: remove it there (or fill it in from Associates Central), not page by page.")
         elif code in ("native_ads_foreign_tag", "native_ads_other_site_tag"):
             tag = site_tag(site, cfg)
             wrong = [t for t in dict.fromkeys(page.native_ads_tags) if onelink.native_tag_issue(t, site, cfg) == code]

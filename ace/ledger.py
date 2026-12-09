@@ -6,7 +6,7 @@ ledger is the dated history that measuring lift needs: it is only ever appended 
     date,site,url,post_id,change,asins,run,detail
 
 date    UTC day of the live save (YYYY-MM-DD)
-change  box_added | box_updated | box_removed | rel_added | disclosure_added | blocked_repointed |
+change  box_added | box_updated | box_removed | box_fallback | rel_added | disclosure_added | blocked_repointed |
         tags_fixed | short_expanded | affiliate_link_added | affiliate_rel_added | affiliate_link_removed |
         restored | rollback | edited (a save whose change was not logged)
 asins   the product box's ASINs, space-separated (box rows only)
@@ -39,6 +39,7 @@ CHANGES = {
     "box_updated": "box_updated",
     "box_removed_no_product": "box_removed",
     "box_withdrawn_by_plan": "box_removed",
+    "box_fallback": "box_fallback",  # products not confirmable with Amazon in time: names and images taken off
     "rel_added": "rel_added",
     "disclosure_added": "disclosure_added",
     "blocked_links_repointed": "blocked_repointed",
@@ -48,7 +49,7 @@ CHANGES = {
     "affiliate_rel_added": "affiliate_rel_added",
     "affiliate_links_removed": "affiliate_link_removed",  # the owner's links to a retired program taken out
 }
-BOX_CHANGES = {"box_added", "box_updated"}
+BOX_CHANGES = {"box_added", "box_updated", "box_fallback"}
 # Fixer statuses after a save that reached WordPress. Statuses starting "live_" are saves too
 # (finer verification outcomes of later engine versions).
 SAVED = {"fixed", "saved_but_live_page_unchanged"}
@@ -64,6 +65,12 @@ RETIRED_IN_DETAIL = re.compile(r"\|\s*retired: ([^|]+)")
 
 def today() -> str:
     return datetime.now(timezone.utc).date().isoformat()
+
+
+def stamp(epoch: float | None = None) -> str:
+    """A UTC time to the second, e.g. 2026-12-09T03:52:10Z (the registry's `confirmed_at`)."""
+    when = datetime.now(timezone.utc) if epoch is None else datetime.fromtimestamp(epoch, timezone.utc)
+    return when.replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
 def saved(status: str) -> bool:
@@ -270,12 +277,13 @@ def fill_registry_dates(registry: Path, rows: list[dict]) -> int:
     return changed
 
 
-def mark_checked(registry: Path, urls, day: str | None = None) -> int:
-    """Record that the daily refresh checked these boxes and found them current."""
+def mark_checked(registry: Path, urls, day: str | None = None, confirmed: dict[str, str] | None = None) -> int:
+    """Record that the daily refresh checked these boxes and found them current, and (`confirmed`, URL ->
+    `stamp()`) when the product content of each box it confirmed with Amazon was fetched."""
     from . import products
     from .fixer import locked
-    day, urls = day or today(), set(urls)
-    if not urls or not registry.exists():
+    day, urls, confirmed = day or today(), set(urls), dict(confirmed or {})
+    if not (urls or confirmed) or not registry.exists():
         return 0
     with locked(registry):
         reg = products.load_registry(registry)
@@ -283,6 +291,10 @@ def mark_checked(registry: Path, urls, day: str | None = None) -> int:
         for url in urls & set(reg):
             if reg[url].get("checked") != day:
                 reg[url]["checked"] = day
+                n += 1
+        for url in set(confirmed) & set(reg):
+            if str(reg[url].get("confirmed_at") or "") < confirmed[url]:  # never move it back in time
+                reg[url]["confirmed_at"] = confirmed[url]
                 n += 1
         if n:
             products.save_registry(reg, registry)

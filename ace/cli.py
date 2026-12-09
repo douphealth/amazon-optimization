@@ -200,71 +200,139 @@ def cmd_fix(cfg, args) -> None:
     print(f"log: {args.out}/fix-log.csv" + ("" if args.apply else "  (dry run: nothing was changed; add --apply)"))
 
 
+def _check_box(picker, rec: dict, tag: str) -> tuple[str, list[str], float]:
+    """One registered box against Amazon now: (state, reasons to rebuild, when its content was fetched).
+    state: "current", "stale" (rebuild it), "image_unknown" (the product data answered, the image server
+    did not) or "unconfirmed" (Amazon could not be asked: no credentials, an outage, the breaker open)."""
+    if picker.client is None:
+        return "unconfirmed", ["no Creators API credentials"], 0.0
+    try:
+        live = picker.client.get_items(rec["asins"], tag, max_age=amazon.OFFERS_TTL)
+    except amazon.AmazonError as exc:  # unknown is not gone: never rebuild on it
+        return "unconfirmed", [str(exc)], 0.0
+    reasons, unchecked = [], False
+    for i, asin in enumerate(rec["asins"]):
+        it = live.get(asin)
+        if asin in picker.blocked:
+            reasons.append(f"{asin} blocked")
+        elif not it or not it.available or not it.image:
+            reasons.append(f"{asin} gone")
+        elif (state := picker.image_state(it.image)) is None:  # image server down: not a reason to rebuild
+            unchecked = True
+        elif not state:
+            reasons.append(f"{asin} image broken")
+        elif (rec.get("image_fp") or [""] * 9)[i] not in ("", products.fingerprint(it.image)) or \
+                (rec.get("name_fp") or [""] * 9)[i] not in ("", products.fingerprint(products.display_name(it))):
+            reasons.append(f"{asin} changed")
+    import time
+    fetched = min((getattr(it, "fetched_at", 0.0) or time.time() for it in live.values()), default=time.time())
+    if reasons:
+        return "stale", reasons, fetched
+    if rec.get("fallback"):  # Amazon answers again: the full box comes back
+        return "stale", ["restoring the full box after the fallback"], fetched
+    return ("image_unknown" if unchecked else "current"), [], fetched
+
+
 def cmd_refresh_boxes(cfg, args) -> None:
     """Keep live product boxes current: a box whose product went out of stock, lost its image or
-    changed its name or image is rebuilt (same rules as when it was placed). Others are left alone."""
-    picker = _picker(cfg)
-    if picker is None:
-        raise SystemExit("refresh-boxes needs Creators API credentials")
+    changed its name or image is rebuilt (same rules as when it was placed). Others are left alone.
+
+    Amazon allows the product content a box shows (names, image links) on a page for 24 hours after it
+    was fetched (amazon.PRODUCT_CONTENT_MAX_AGE). A box this run cannot confirm (no credentials, an
+    outage, the circuit breaker open) is asked about once more after products.FALLBACK_RETRY_WAIT; if it
+    still cannot be confirmed and its content would pass the limit before the next daily check, it is
+    swapped for the fallback box (no name or image: the disclosure and tagged links to the same ASINs),
+    and the next successful check rebuilds the full box. Dry run unless --apply, like every edit."""
+    import time
+    picker = _picker(cfg) or _picker(cfg, need_client=False)
+    client = picker.client
+    if client is None:
+        print("No Creators API credentials: no box can be confirmed, so boxes past Amazon's 24-hour limit get the fallback box")
     registry = products.load_registry()
     live_boxes = {u: r for u, r in registry.items() if not r.get("removed_by_editor") and not r.get("withdrawn_by_plan")}
     tag_of = lambda rec: (cfg.site(rec["site"]).tags or [cfg.default_tag])[0]
-    by_tag: dict[str, set[str]] = {}
-    for rec in live_boxes.values():  # ten ASINs per call across all pages, then per page from the cache
-        by_tag.setdefault(tag_of(rec), set()).update(rec["asins"])
-    unknown = 0
-    for tag, asins in by_tag.items():
-        try:
-            picker.client.get_items(sorted(asins), tag)
-        except amazon.AmazonError as exc:
-            print(f"getItems for {tag}: {exc}")
-    stale, current = [], []
+    if client is not None:
+        by_tag: dict[str, set[str]] = {}
+        for rec in live_boxes.values():  # ten ASINs per call across all pages, then per page from the cache
+            by_tag.setdefault(tag_of(rec), set()).update(rec["asins"])
+        for tag, asins in by_tag.items():
+            try:
+                client.get_items(sorted(asins), tag, max_age=amazon.OFFERS_TTL)
+            except amazon.AmazonError as exc:
+                print(f"getItems for {tag}: {exc}")
+    stale, current, unconfirmed, image_unknown = [], [], {}, []
+    confirmed: dict[str, str] = {}  # URL -> when the content it shows was fetched (this run)
+
+    def check(url: str, rec: dict) -> None:
+        state, reasons, fetched = _check_box(picker, rec, tag_of(rec))
+        if state == "unconfirmed":
+            unconfirmed[url] = reasons[0] if reasons else ""
+            return
+        confirmed[url] = ledger.stamp(fetched)
+        if state == "stale":
+            print(f"{url}: {', '.join(reasons)}")
+            stale.append(url)
+        elif state == "image_unknown":  # unknown is not broken: leave the box, check again tomorrow
+            image_unknown.append(url)
+            print(f"{url}: could not check (product image did not answer)")
+        else:
+            current.append(url)
+
     for url, rec in live_boxes.items():
         if args.site and rec["site"] not in args.site:
             continue
-        try:
-            live = picker.client.get_items(rec["asins"], tag_of(rec))
-        except amazon.AmazonError as exc:  # unknown is not gone: leave the box, try again tomorrow
-            unknown += 1
-            print(f"{url}: could not check ({exc})")
-            continue
-        reasons, unchecked = [], False
-        for i, asin in enumerate(rec["asins"]):
-            it = live.get(asin)
-            if asin in picker.blocked:
-                reasons.append(f"{asin} blocked")
-            elif not it or not it.available or not it.image:
-                reasons.append(f"{asin} gone")
-            elif (state := picker.image_state(it.image)) is None:  # image server down: not a reason to rebuild
-                unchecked = True
-            elif not state:
-                reasons.append(f"{asin} image broken")
-            elif (rec.get("image_fp") or [""] * 9)[i] not in ("", products.fingerprint(it.image)) or \
-                    (rec.get("name_fp") or [""] * 9)[i] not in ("", products.fingerprint(products.display_name(it))):
-                reasons.append(f"{asin} changed")
-        if unchecked and not reasons:  # unknown is not broken: leave the box, check again tomorrow
-            unknown += 1
-            print(f"{url}: could not check (product image did not answer)")
-            continue
-        if reasons:
-            print(f"{url}: {', '.join(reasons)}")
-            site = cfg.site(rec["site"])
-            stale.append(score.Row(site=site, page=Page(url=url, status=200, has_box=True, h1=rec.get("title", "")), gsc=None))
+        check(url, rec)
+    due = [u for u in unconfirmed if products.fallback_due(live_boxes[u], time.time())]
+    if due and client is not None:  # the grace period: one more try before any product content comes down
+        print(f"{len(due)} boxes could not be confirmed with Amazon: asking again in {products.FALLBACK_RETRY_WAIT} s")
+        time.sleep(products.FALLBACK_RETRY_WAIT)
+        client.broken, client.failures = False, 0  # a fresh start for this one retry
+        for url in due:
+            unconfirmed.pop(url, None)
+            check(url, live_boxes[url])
+        due = [u for u in unconfirmed if products.fallback_due(live_boxes[u], time.time())]
+    if len(due) > products.FALLBACK_MAX_PER_RUN:
+        print(f"FALLBACK HELD: {len(due)} boxes could not be confirmed (more than {products.FALLBACK_MAX_PER_RUN}): "
+              "an outage or missing credentials, not dead products; no box is degraded this run. "
+              "Restore the Creators API, or degrade them deliberately with refresh-boxes --apply --site <domain>")
+        if not args.site:
+            due = []
+    for url, why in unconfirmed.items():
+        rec = live_boxes[url]
+        if url in due:
+            print(f"{url}: could not confirm ({why}); its content is past Amazon's 24-hour limit by the next check: fallback box")
+        elif rec.get("fallback"):
+            print(f"{url}: could not confirm ({why}); already showing the fallback box")
         else:
-            current.append(url)
-    print(f"{len(live_boxes)} boxes checked, {len(stale)} to rebuild, {unknown} could not be checked, {picker.client.calls} Creators API calls")
-    _record_creators(picker.client, "refresh-boxes", args.out)
+            print(f"{url}: could not check ({why})")
+    fallback = {}
+    for url in due:
+        rec = live_boxes[url]
+        tag = tag_of(rec)
+        if not tag:  # never an untagged link: leave it, the run reports it below
+            print(f"{url}: no tracking ID for {rec['site']}: the fallback box cannot be built")
+            continue
+        fallback[url] = products.render_fallback(rec["asins"], tag, cfg.site(rec["site"]).name, cfg.marketplace,
+                                                 rec.get("roles") or (), from_page=all(s == "page" for s in rec.get("sources") or ["search"]))
+    unknown = len(unconfirmed) + len(image_unknown)
+    print(f"{len(live_boxes)} boxes checked, {len(stale)} to rebuild, {len(fallback)} to the fallback box, "
+          f"{unknown} could not be checked, {client.calls if client else 0} Creators API calls")
+    _record_creators(client, "refresh-boxes", args.out)
     if args.apply:  # the registry's `checked`: the last day each box was confirmed current
-        ledger.mark_checked(products.REGISTRY, current)
-    if stale:
-        picker.known -= {r.page.url for r in stale}  # these are exactly the boxes to rebuild
-        actions = fixer.run(cfg, stale, args.out, apply=args.apply, require_login=args.only_with_login,
+        ledger.mark_checked(products.REGISTRY, current, confirmed=confirmed)
+    rows = [score.Row(site=cfg.site(live_boxes[u]["site"]),
+                      page=Page(url=u, status=200, has_box=True, h1=live_boxes[u].get("title", "")), gsc=None)
+            for u in stale + list(fallback)]
+    if rows:
+        picker.fallback = fallback
+        picker.known -= {r.page.url for r in rows}  # these are exactly the boxes to rebuild or degrade
+        actions = fixer.run(cfg, rows, args.out, apply=args.apply, require_login=args.only_with_login,
                             picker=picker, registry=products.REGISTRY, max_minutes=args.max_minutes, edits=ledger.EDITS,
                             only=fixer.BOX_FIXES)  # the daily refresh rebuilds boxes; affiliate edits stay weekly
-        _record_creators(picker.client, "refresh-boxes", args.out)
+        _record_creators(client, "refresh-boxes", args.out)
         print(fixer.summarize(actions))
         _fail_if_mostly_errors(actions, "refresh-boxes")
-    if live_boxes and unknown > len(live_boxes) / 2:
+    if live_boxes and unknown > len(live_boxes) / 2 and client is not None:  # without credentials the workflow says so itself
         raise SystemExit(f"refresh-boxes: {unknown} of {len(live_boxes)} boxes could not be checked")
 
 

@@ -36,6 +36,8 @@ ISSUE_TEXT = {
     "native_ads_foreign_tag": "Native Shopping Ads widget with no tracking ID or one outside the owner's account (commission at risk)",
     "native_ads_other_site_tag": "Native Shopping Ads widget with another of the owner's tracking IDs (credited to that ID in Associates reports; no commission lost)",
     "onelink_config_mismatch": "loads onejs ad instances, none of them the OneLink ad instance sites.yaml records",
+    "amazon_script_unfilled": "an Amazon script setting is still a template placeholder, or a widget has no tracking ID",
+    "amazon_widget_legacy": "loads a legacy Amazon widget (Native Shopping Ads / link enhancement): not OneLink",
     "earning_page_noindexed": "produces Amazon clicks but is set to noindex, so search engines will drop it",
     "low_serp_ctr": "Google shows it but few people click (title/description)",
     "low_bing_ctr": "Bing shows it but few people click (title/description)",
@@ -99,7 +101,7 @@ def write_csvs(out: Path, rows: list[Row]) -> None:
             "bing_clicks", "bing_impressions", "bing_position", "google_verdict", "google_index", "google_last_crawl",
             # OneLink / Native Shopping Ads as the crawl saw them: the dashboard reads them here, since
             # audit.json is not kept in the repository
-            "onelink", "onelink_ids", "native_ads", "native_ads_tags",
+            "onelink", "onelink_ids", "native_ads", "native_ads_tags", "legacy_widgets", "script_problems",
         ])
         for r in rows:
             p, links = r.page, r.page.content_links
@@ -114,6 +116,7 @@ def write_csvs(out: Path, rows: list[Row]) -> None:
                 (r.index or {}).get("verdict", ""), (r.index or {}).get("coverage", ""), (r.index or {}).get("last_crawl", ""),
                 int(p.onelink), " ".join(p.onelink_ids or ([p.onelink_id] if p.onelink_id else [])),
                 int(p.native_ads), " ".join(t for t in p.native_ads_tags if t),
+                " ".join(p.legacy_widgets), " ".join(p.script_problems),
             ])
     with (out / "links.csv").open("w", newline="") as f:
         w = csv.writer(f)

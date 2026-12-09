@@ -256,6 +256,12 @@ def transform_post(cfg: Config, action: Action, raw: str, picker=None, programs=
             counts.update({} if counts["box_added"] else _not_placed(html))
         elif picker is not None and not (site_tag or cfg.default_tag):
             counts["no_tracking_id"] = 1  # never place an untagged box
+        elif picker is not None and action.row.page.url in getattr(picker, "fallback", {}) and \
+                'data-ace-box="' in transform.find_box(html):
+            # refresh-boxes could not confirm this box's products with Amazon in time: its names and image
+            # links go, the disclosure and tagged links to the same ASINs stay (products.render_fallback).
+            # Amazon is not asked: it is the thing that could not answer.
+            html, counts["box_fallback"] = transform.replace_box(html, picker.fallback[action.row.page.url])
         elif picker is not None:
             # The article's own products, not the ones the engine's box already shows (those are re-picked).
             url, title = action.row.page.url, action.row.page.h1 or action.row.page.title
@@ -436,6 +442,8 @@ def run(
             action.detail = ", ".join(f"{k}={v}" for k, v in counts.items())
             if action.products:  # the audit trail: which products the box holds and where each came from
                 action.detail += " | " + "; ".join(f"{p.item.asin} ({p.source})" for p in action.products)
+            elif counts.get("box_fallback"):  # the same products, now as plain tagged links
+                action.detail += " | " + "; ".join(f"{a} (fallback)" for a in products.box_asins(transform.find_box(new)))
             if action.unlinked:  # which retired programs' links were taken out (before "programs: ", read last)
                 action.detail += " | retired: " + ", ".join(p.name for p in action.unlinked)
             if action.linked:  # and which affiliate programs were linked
@@ -446,6 +454,9 @@ def run(
                     record_box(registry, action, out.name)  # a box that is already current
                 elif apply and registry is not None and counts.get("box_removed_by_editor_left_out"):
                     _mark_removed_by_editor(registry, url, out.name)  # nothing to save, but the removal is recorded
+                elif apply and registry is not None and url in getattr(picker, "fallback", {}) and \
+                        products.is_fallback(transform.find_box(new)):
+                    _mark_fallback(registry, url, out.name)  # already showing the fallback box: record it
                 continue
             # The guard protects the article: the engine's own box (added, replaced or taken down)
             # is left out of both sides, so withdrawing a box from a short post is not a "shrink".
@@ -522,6 +533,8 @@ def run(
             record_box(registry, action, out.name)
         elif registry is not None and "box_removed_by_editor_left_out" in action.detail:
             _mark_removed_by_editor(registry, url, out.name)
+        elif registry is not None and "box_fallback" in action.detail and ledger.saved(action.status):
+            _mark_fallback(registry, url, out.name)
         elif registry is not None and "box_withdrawn_by_plan" in action.detail:
             with locked(registry):
                 reg = products.load_registry(registry)
@@ -588,6 +601,16 @@ def _mark_removed_by_editor(registry: Path, url: str, run: str) -> None:
             products.save_registry(reg, registry)
 
 
+def _mark_fallback(registry: Path, url: str, run: str) -> None:
+    """The box now shows the fallback (no product content): refresh-boxes restores it on its next
+    successful check. `placed` and the ASINs stay; `fallback` holds the run that degraded it."""
+    with locked(registry):
+        reg = products.load_registry(registry)
+        if url in reg:
+            reg[url]["fallback"] = run
+            products.save_registry(reg, registry)
+
+
 def record_box(path: Path, action: Action, run: str) -> None:
     """Remember a live product box, so the daily refresh knows what to keep current."""
     with locked(path):
@@ -598,12 +621,17 @@ def _record_box(path: Path, action: Action, run: str) -> None:
     reg = products.load_registry(path)
     previous = reg.get(action.row.page.url) or {}
     day = ledger.today()
+    fetched = [p.item.fetched_at for p in action.products if getattr(p.item, "fetched_at", 0)]
     reg[action.row.page.url] = {
         "site": action.row.site.domain, "post_id": action.post_id, "run": run,
         # placed: the day this box first went live (kept on later rebuilds); checked: the last day the engine confirmed it
         "placed": previous.get("placed") or day, "checked": day,
+        # confirmed_at: when the product content it shows was fetched from Amazon (the oldest of its products)
+        "confirmed_at": ledger.stamp(min(fetched)) if fetched else ledger.stamp(),
         "title": action.row.page.h1 or action.row.page.title,
         "asins": [p.item.asin for p in action.products], "sources": [p.source for p in action.products],
+        # the plan's role text (the engine's own words), for the fallback box's link labels
+        "roles": [p.role for p in action.products],
         # fingerprints, not Amazon's text or image URLs: the public repo keeps no product content
         "name_fp": [products.fingerprint(p.name) for p in action.products],
         "image_fp": [products.fingerprint(p.item.image) for p in action.products],

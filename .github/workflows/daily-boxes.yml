@@ -1,10 +1,11 @@
 name: Daily product box refresh
 run-name: ${{ inputs.catch_up && 'Daily product box refresh (catch-up)' || 'Daily product box refresh' }}
 
-# Every live product box is checked against Amazon once a day (Amazon asks that product data be at
-# most a day old). A box whose product went out of stock, lost its image or changed is rebuilt with
-# the same rules used to place it; every other post is left untouched. data/products/boxes.json
-# lists the live boxes.
+# Every live product box is checked against Amazon once a day (Amazon allows the names and image
+# links a box shows for 24 hours: ace/amazon.py PRODUCT_CONTENT_MAX_AGE). A box whose product went out
+# of stock, lost its image or changed is rebuilt with the same rules used to place it; a box that
+# cannot be confirmed in time gets the fallback box (plain tagged links) until Amazon answers again;
+# every other post is left untouched. data/products/boxes.json lists the live boxes.
 
 on:
   schedule:
@@ -88,9 +89,10 @@ jobs:
           WP_AUTH_EFFICIENTGPTPROMPTS_COM: ${{ secrets.WP_AUTH_EFFICIENTGPTPROMPTS_COM }}
         run: |
           if [ -z "$AMAZON_CREATORS_CREDENTIAL_ID" ]; then
-            echo "No Creators API secrets: skipping"
+            # No box can be confirmed: refresh-boxes only swaps boxes past Amazon's 24-hour limit for
+            # the fallback box (plain tagged links, no names or images); nothing is rebuilt.
+            echo "No Creators API secrets: only expired boxes are reduced to plain links"
             echo "skip=no Creators API secrets (AMAZON_CREATORS_CREDENTIAL_ID/SECRET)" >> "$GITHUB_OUTPUT"
-            exit 0
           fi
           python -m ace refresh-boxes --apply --only-with-login --max-minutes 90 --out "$RUN_REPORT"
 

@@ -34,7 +34,7 @@ from pathlib import Path
 DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 KEEP = "removed_by_editor"
 KEEP_FLAGS = ("removed_by_editor", "withdrawn_by_plan")  # decisions to take a box down are never lost
-BOOKKEEPING = ("checked",)  # written by the daily check (ledger.mark_checked); `run` changes only on a save
+BOOKKEEPING = ("checked", "confirmed_at")  # written by the daily check (ledger.mark_checked); `run` changes only on a save
 
 
 def _newest_date(rec: dict) -> str:
@@ -50,9 +50,12 @@ def _substance(rec: dict) -> dict:
 
 
 def _latest_checked(chosen: dict, other: dict) -> dict:
-    """`chosen` with the later of the two sides' `checked` dates."""
-    latest = max(str(chosen.get("checked") or ""), str(other.get("checked") or ""))
-    return {**chosen, "checked": latest} if latest and latest != chosen.get("checked") else chosen
+    """`chosen` with the later of the two sides' `checked` dates (and `confirmed_at` times)."""
+    for key in BOOKKEEPING:
+        latest = max(str(chosen.get(key) or ""), str(other.get(key) or ""))
+        if latest and latest != chosen.get(key):
+            chosen = {**chosen, key: latest}
+    return chosen
 
 
 def _pick(base: dict | None, a: dict, b: dict) -> dict:

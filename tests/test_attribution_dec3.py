@@ -59,7 +59,7 @@ def test_mixed_widgets_report_both_codes(real):
     cfg, gutf = real
     page = _widget("papalex-20")
     page.native_ads_tags = ["papalex-20", "someoneelse-20"]
-    assert onelink.page_issues(page, gutf, cfg) == ["native_ads_foreign_tag", "native_ads_other_site_tag"]
+    assert onelink.page_issues(page, gutf, cfg) == ["native_ads_foreign_tag", "native_ads_other_site_tag", "amazon_widget_legacy"]
 
 
 def test_without_account_prefix_only_configured_tags_count_as_owned():

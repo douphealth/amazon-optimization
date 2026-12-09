@@ -3,6 +3,8 @@
 // view, a site page, the page drawer, the Ctrl+K palette and a work-queue tick, then the live
 // controls twice: read-only (no /api, as on the Pages address) and signed in (a mocked /api/status
 // and /api/action, as behind the gateway): confirm, cancel, post, progress, outcome and API errors.
+// Every response is served with the Content-Security-Policy from the build's _headers file (a local
+// server does not send it), so an inline script or an unlisted host shows up as an error here too.
 // Run: node tests/dashboard_smoke.cjs <url>   (also run by tests/test_engine.py, tests/test_dashboard.py and CI)
 const { chromium } = require('playwright');
 (async () => {
@@ -15,11 +17,25 @@ const { chromium } = require('playwright');
   // A missing /api (the Pages address, a local server) is an expected state, not an error.
   p.on('console', m => { if (m.type() === 'error' && !/\/api\//.test((m.location() || {}).url || '')) fail(m.text()); });
   await p.route('https://api.github.com/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"workflow_runs":[]}' }));
+  const csp = await fetch(base + '/_headers').then(r => (r.ok ? r.text() : '')).then(t => (/^\s*Content-Security-Policy:\s*(.+)$/m.exec(t) || [])[1] || '').catch(() => '');
+  if (csp) await p.route(base + '/**', async r => {
+    const res = await r.fetch();
+    await r.fulfill({ response: res, headers: { ...res.headers(), 'content-security-policy': csp } });
+  });
+  p.on('console', m => { if (/Content Security Policy/i.test(m.text())) fail('CSP: ' + m.text()); });
+  // The whole dashboard data: data.json with the parts it names (loaded lazily by the page).
+  const fullData = () => p.evaluate(async () => {
+    const d = await fetch('data.json').then(r => r.json());
+    for (const [k, f] of Object.entries(d.parts || {})) { const v = await fetch(f).then(r => r.json()); if (k === 'leaders') d.intelligence.leaders = v; else d[k] = v; }
+    return d;
+  });
   const label = hash => (hash || '#/today').replace(/^#\//, '');
   const visit = async hash => {
     await p.goto('about:blank');  // a full load each time: a hash change alone would not start the page afresh
     await p.goto(base + '/' + hash);
     await p.waitForSelector('h1', { timeout: 15000 }).catch(() => fail(`no heading on ${label(hash)}`));
+    // a view whose data is still loading says so on #view (aria-busy); wait for it to draw
+    await p.waitForSelector('#view:not([aria-busy])', { timeout: 15000 }).catch(() => fail(`still loading on ${label(hash)}`));
     const h1 = await p.textContent('h1').catch(() => '');
     if (/loading/i.test(h1 || '')) fail(`stuck loading on ${label(hash)}`);
     const broken = await p.$$eval('.card.error', els => els.map(e => e.textContent.trim().slice(0, 160))).catch(() => []);
@@ -66,7 +82,8 @@ const { chromium } = require('playwright');
       await p.waitForFunction(d => document.querySelector('#queue-filters')?.dataset.renderSite === d, domains[0]);
       await p.waitForSelector('#queue-filters select[name=site]');
       const urls = await p.locator('tr.row[data-open]').evaluateAll(rows => rows.map(row => row.dataset.open));
-      const valid = await p.evaluate(async d => { const x = await fetch('data.json').then(r => r.json()); const si = x.sites.findIndex(s => s.domain === d); return x.pages.filter(row => row[x.cols.indexOf('site')] === si).map(row => row[x.cols.indexOf('url')]); }, domains[0]);
+      const x = await fullData(), si = x.sites.findIndex(s => s.domain === domains[0]);
+      const valid = x.pages.filter(row => row[x.cols.indexOf('site')] === si).map(row => row[x.cols.indexOf('url')]);
       if (urls.some(u => !valid.includes(u))) fail('queue: site filter returned wrong site');
     }
   });
@@ -98,7 +115,7 @@ const { chromium } = require('playwright');
 
   await step('read-only without /api', async () => {
     await visit('');
-    await p.waitForTimeout(300);
+    await p.waitForSelector('[data-ro-note]:not([hidden])', { timeout: 5000 }).catch(() => {});  // once /api/status has answered
     if (await p.$('[data-act]')) fail('read-only: an action button is shown without /api');
     const ro = await p.$$eval('[data-ro-note]:not([hidden])', e => e.map(x => x.textContent).join(' '));
     if (!/signed-in dashboard/.test(ro)) fail(`read-only: no note pointing at the signed-in dashboard (got "${ro.slice(0, 80)}")`);

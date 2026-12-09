@@ -2,6 +2,7 @@
 // for the Access team's, and a fake fetch stands in for the dashboard, GitHub, Cloudflare's API and the sites
 // (the remote control: /api/status, /api/action and the scheduled purge).  Run: node infra/gateway/worker.test.mjs
 import assert from "node:assert/strict";
+import { webcrypto } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -14,6 +15,8 @@ fs.copyFileSync(path.join(here, "worker.js"), path.join(dir, "worker.mjs"));
 const mod = await import(pathToFileURL(path.join(dir, "worker.mjs")).href);
 const gateway = mod.default;
 
+// Node 20+ has Web Crypto as a global, as Cloudflare does; older releases only export it.
+if (!globalThis.crypto) globalThis.crypto = webcrypto;
 const { subtle } = globalThis.crypto;
 const pair = await subtle.generateKey({ name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["sign", "verify"]);
 const other = await subtle.generateKey({ name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["sign", "verify"]);
@@ -40,6 +43,7 @@ globalThis.fetch = async (url, init = {}) => {
   if (url.includes("/old")) return new Response(null, { status: 308, headers: { Location: "https://dash.pages.dev/new?x=1" } });
   if (url.includes("/away")) return new Response(null, { status: 302, headers: { Location: "https://elsewhere.example/" } });
   if (url.includes("/locked")) return new Response("no", { status: 401, headers: { "WWW-Authenticate": "Basic" } });
+  if (/\/app\.[0-9a-f]{8}\.js$/.test(url)) return new Response("JS", { headers: { "Content-Type": "application/javascript", "Cache-Control": "no-cache" } });
   return new Response("CONTENT " + new URL(url).pathname + new URL(url).search, {
     headers: { "Set-Cookie": "a=b", "WWW-Authenticate": "x", "Cache-Control": "public, max-age=999", "CDN-Cache-Control": "max-age=999", Expires: "x" },
   });
@@ -57,6 +61,18 @@ assert.equal(upstream.at(-1).redirect, "manual");
 assert.equal(r.headers.get("Cache-Control"), "private, no-store");
 assert.equal(r.headers.get("X-Robots-Tag"), "noindex, nofollow");
 for (const h of ["Set-Cookie", "WWW-Authenticate", "CDN-Cache-Control", "Expires"]) assert.equal(r.headers.get(h), null, h);
+
+assert.equal(r.headers.get("Content-Security-Policy"), (await import(pathToFileURL(path.join(dir, "_middleware.mjs")).href)).CSP);
+
+// A content-named asset may be kept by the signed-in browser (and only then); anything else is never stored.
+r = await call("/app.0123abcd.js", signed);
+assert.equal(await r.text(), "JS");
+assert.equal(r.headers.get("Cache-Control"), "private, max-age=31536000, immutable");
+r = await call("/app.0123abcd.js");
+assert.equal(r.status, 403, "an asset needs the sign-in too");
+assert.equal(r.headers.get("Cache-Control"), "no-store");
+r = await call("/app.0123abcd.css", signed);  // served as text/plain here: not a style sheet, so not kept
+assert.equal(r.headers.get("Cache-Control"), "private, no-store");
 
 // The sign-in cookie works as well as the header.
 r = await call("/", { Cookie: `x=1; CF_Authorization=${good}` });
@@ -117,7 +133,7 @@ const refusals = [
 for (const [name, res, status] of refusals) assert.equal(res.status, status, name);
 assert.equal(upstream.length, before, "a refused request reached the dashboard");
 
-console.log(`gateway: ${refusals.length + 7} checks passed`);
+console.log(`gateway: ${refusals.length + 12} checks passed`);
 
 
 // ---------------------------------------------------------------- the remote control (/api) and the scheduled purge

@@ -5,12 +5,16 @@
 The build only reads files already in the repository (reports/, docs/, data/). It never crawls or
 contacts a website, so it is fast and cannot fail on network errors. Standard library only.
 
-Output: index.html, app.css, app.js (copied from ace/dashboard/), data.json, links.json and
-queries.json (built here). links.json and queries.json are loaded only when a page is opened.
+Output: index.html, app.<hash>.css, app.<hash>.js and theme.<hash>.js (copied from ace/dashboard/,
+named by their content so a browser may keep them), data.json, its parts, links.json and queries.json
+(built here). data.json holds what the first screen needs; the big sections (pages, the edit ledger,
+fix log, lift, product boxes, notes, ...) are data-<section>.<hash>.json files that the dashboard loads
+when a view needs them. links.json and queries.json are loaded only when a page is opened.
 """
 from __future__ import annotations
 
 import csv
+import hashlib
 import html
 import json
 import re
@@ -29,6 +33,18 @@ from .dashdata import DataError, validate  # noqa: F401  (site.validate is the b
 from .report import INDEXATION, ISSUE_TEXT
 
 ASSETS = Path(__file__).parent / "dashboard"
+
+# Sections of the dashboard data that stay out of data.json, so the first screen loads fast on a phone.
+# Each goes to its own file, named in data.json's "parts", and the dashboard fetches it when a view
+# needs it. "leaders" is intelligence.leaders (only the Monetization view lists them).
+PARTS = ("pages", "edits", "fixes", "lift", "product_boxes", "box_plan", "notes", "leaders")
+# Assets named by their content (app.<8 hex>.js): the host may let browsers keep these for a year.
+HASHED = ("app.js", "app.css", "theme.js")
+IMMUTABLE = "private, max-age=31536000, immutable"
+# The same policy is set by functions/_middleware.js (tests/test_dashboard_split.py checks they match).
+# The page talks to its own address and to the GitHub API (engine runs) only.
+CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; "
+       "connect-src 'self' https://api.github.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
 
 # How serious each finding is, and what to do about it. Shown beside every flagged page.
 SEVERITY = {
@@ -891,6 +907,52 @@ def build_data(cfg=None, reports: Path = Path("reports"), docs: Path = Path("doc
     }
 
 
+def _short_hash(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()[:8]
+
+
+def split_data(data: dict) -> tuple[dict, dict[str, str]]:
+    """(data.json, {file name: text}): data.json keeps what the first screen needs and names the other
+    files in "parts" ({section: file}). A section the build left empty (None) stays in data.json."""
+    first = {k: v for k, v in data.items() if not (k in PARTS and v is not None)}
+    sections = {k: data[k] for k in PARTS if data.get(k) is not None}
+    intel = data.get("intelligence")
+    if isinstance(intel, dict) and intel.get("leaders") is not None:
+        first["intelligence"] = {k: v for k, v in intel.items() if k != "leaders"}
+        sections["leaders"] = intel["leaders"]
+    files, parts = {}, {}
+    for key, value in sections.items():
+        text = json.dumps(value, separators=(",", ":"))
+        # Named by content, so a page opened before a new build can never mix in the new build's data.
+        name = f"data-{key.replace('_', '-')}.{_short_hash(text.encode())}.json"
+        files[name], parts[key] = text, name
+    first["parts"] = parts
+    return first, files
+
+
+def read_built(out: Path) -> dict:
+    """A built dashboard's data as one object: data.json with its parts put back in place."""
+    data = json.loads((out / "data.json").read_text())
+    for key, name in (data.pop("parts", None) or {}).items():
+        value = json.loads((out / name).read_text())
+        if key == "leaders":
+            data.setdefault("intelligence", {})["leaders"] = value
+        else:
+            data[key] = value
+    return data
+
+
+def headers(hashed: list[str]) -> str:
+    """The host's _headers file: everything private and never stored, except the content-named assets."""
+    text = ("/*\n  X-Robots-Tag: noindex, nofollow\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n"
+            "  Cache-Control: private, no-store\n  X-Frame-Options: DENY\n"
+            "  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()\n"
+            f"  Content-Security-Policy: {CSP}\n")
+    for name in hashed:  # "! Cache-Control" drops the /* value, which would otherwise be joined to this one
+        text += f"/{name}\n  ! Cache-Control\n  Cache-Control: {IMMUTABLE}\n"
+    return text
+
+
 def build(out: Path, cfg=None, reports: Path = Path("reports"), docs: Path = Path("docs"), state: Path = Path("data/indexnow"),
           gsc: Path = Path("data/gsc"), ga4: Path = Path("data/ga4"), bing: Path = Path("data/bing"),
           mirrors: list[Path] | None = None) -> Path:
@@ -909,13 +971,26 @@ def build(out: Path, cfg=None, reports: Path = Path("reports"), docs: Path = Pat
     bad = [f"{name}: {p}" for name, value in extra.items() for p in dashdata.forbidden_content(value, extra_raw[name])]
     if bad:  # the page panel's files are published too, so they pass the same product-content check
         raise SystemExit("dashboard not built, its data failed its checks:\n  " + "\n  ".join(bad))
+    first, part_files = split_data(data)
+    page = (ASSETS / "index.html").read_text()
+    renamed = {}
+    for name in HASHED:
+        stem, dot, ext = name.rpartition(".")
+        renamed[name] = f"{stem}.{_short_hash((ASSETS / name).read_bytes())}.{ext}"
+        ref = ("src" if ext == "js" else "href") + f'="{name}"'
+        if page.count(ref) != 1:
+            raise SystemExit(f"dashboard not built: index.html must reference {name} exactly once ({ref})")
+        page = page.replace(ref, ref.replace(name, renamed[name]))
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
     for asset in sorted(ASSETS.iterdir()):
-        if asset.is_file():
-            shutil.copy(asset, out / asset.name)
-    (out / "data.json").write_text(raw)
+        if asset.is_file() and asset.name != "index.html":
+            shutil.copy(asset, out / renamed.get(asset.name, asset.name))
+    (out / "index.html").write_text(page)
+    (out / "data.json").write_text(json.dumps(first, separators=(",", ":")))
+    for name, text in part_files.items():
+        (out / name).write_text(text)
     for name, text in extra_raw.items():
         (out / name).write_text(text)
     (out / "downloads").mkdir()
@@ -923,7 +998,7 @@ def build(out: Path, cfg=None, reports: Path = Path("reports"), docs: Path = Pat
         if (report / name).exists():
             shutil.copy(report / name, out / "downloads" / name)
     # Ask search engines to stay away from this working dashboard.
-    (out / "_headers").write_text("/*\n  X-Robots-Tag: noindex, nofollow\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n  Cache-Control: private, no-store\n  X-Frame-Options: DENY\n  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()\n")
+    (out / "_headers").write_text(headers(sorted(renamed.values())))
     (out / "robots.txt").write_text("User-agent: *\nDisallow: /\n")
     # Hosting services differ in which folder they publish, so the same site can be written to several.
     for mirror in mirrors or []:

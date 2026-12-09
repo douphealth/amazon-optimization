@@ -2,6 +2,7 @@
 // email-code (Access) mode with a locally made signing key, the locked default, and the cache headers.
 // Run: node tests/middleware.test.mjs   (also run by tests/test_engine.py)
 import assert from "node:assert/strict";
+import { webcrypto } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -9,6 +10,8 @@ const source = pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta.ur
 let loads = 0;
 const fresh = () => import(`${source}?copy=${++loads}`);  // a new module, so the key cache starts empty
 
+// Node 20+ has Web Crypto as a global, as Cloudflare does; older releases only export it.
+if (!globalThis.crypto) globalThis.crypto = webcrypto;
 const { subtle } = globalThis.crypto;
 const gen = () => subtle.generateKey({ name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["sign", "verify"]);
 const pair = await gen(), other = await gen();
@@ -43,12 +46,14 @@ async function expect(name, request, env, status) {
   if (status === 200) {
     assert.equal(await r.text(), "DATA", name);
     assert.equal(r.headers.get("Cache-Control"), "private, no-store", name + ": cache");
+    assert.equal(r.headers.get("Content-Security-Policy"), mw.CSP, name + ": content security policy");
     assert.equal(r.headers.get("X-Frame-Options"), "DENY", name + ": anti-framing");
     assert.match(r.headers.get("Permissions-Policy"), /geolocation=\(\)/, name + ": permissions");
     for (const h of ["CDN-Cache-Control", "Expires"]) assert.equal(r.headers.get(h), null, name + ": " + h);
   } else {
     assert.equal(reached, before, name + ": a refused request reached the dashboard");
     assert.equal(r.headers.get("Cache-Control"), "no-store", name + ": refusal cached");
+    assert.equal(r.headers.get("Content-Security-Policy"), mw.CSP, name + ": content security policy");
   }
   return r;
 }
@@ -147,5 +152,64 @@ mw = await fresh();
 globalThis.fetch = async () => new Response(JSON.stringify({ keys: [{ kid: "k1", kty: "EC" }] }));
 await expect("keys endpoint answers junk keys", req(jwt(await sign(good))), access, 403);
 globalThis.fetch = keysServer;
+
+// Caching: only the content-named script and style files may be kept (a year, by the browser alone);
+// HTML and every JSON file are never stored, and nothing is served, cached or not, before the sign-in check.
+mw = await fresh();
+assert.match(mw.CSP, /script-src 'self';/);
+assert.doesNotMatch(mw.CSP, /script-src[^;]*unsafe/, "no inline or eval script is allowed");
+const IMM = "private, max-age=31536000, immutable", NO = "private, no-store";
+const at = (p, headers = {}) => new Request("https://dashboard.example.pages.dev" + p, { headers });
+const serve = (type, status = 200) => async () => { reached++; return new Response(status === 304 ? null : "ASSET", { status, headers: { "Content-Type": type, "Cache-Control": "public, max-age=999" } }); };
+for (const [p, type, status, want] of [
+  ["/app.0123abcd.js", "application/javascript", 200, IMM],
+  ["/app.0123abcd.js", "text/javascript; charset=utf-8", 200, IMM],
+  ["/app.89abcdef.css", "text/css; charset=utf-8", 200, IMM],
+  ["/theme.0123abcd.js", "application/javascript", 200, IMM],
+  ["/app.0123abcd.js", "text/html; charset=utf-8", 200, NO],  // a fallback page under an asset's name
+  ["/app.0123abcd.css", "application/javascript", 200, NO],  // the wrong kind of file
+  ["/app.0123abcd.js", "application/javascript", 404, NO],
+  ["/app.0123abcd.js", "", 304, IMM],  // the browser's copy is still current
+  ["/data.json", "", 304, NO],
+  ["/app.js", "application/javascript", 200, NO],
+  ["/app.css", "text/css", 200, NO],
+  ["/app.0123ABCD.js", "application/javascript", 200, NO],
+  ["/app.0123abc.js", "application/javascript", 200, NO],
+  ["/app.0123abcd.js.map", "application/json", 200, NO],
+  ["/x/app.0123abcd.js", "application/javascript", 200, NO],
+  ["/other.0123abcd.js", "application/javascript", 200, NO],
+  ["/data.json", "application/json", 200, NO],
+  ["/data-pages.0123abcd.json", "application/json", 200, NO],
+  ["/links.json", "application/json", 200, NO],
+  ["/", "text/html", 200, NO],
+  ["/index.html", "text/html", 200, NO],
+  ["/manifest.webmanifest", "application/manifest+json", 200, NO],
+  ["/icon-192.png", "image/png", 200, NO],
+  ["/downloads/pages.csv", "text/csv", 200, NO],
+]) {
+  const r = await mw.onRequest({ request: at(p, basic("x:right-password")), env: password, next: serve(type, status) });
+  assert.equal(r.headers.get("Cache-Control"), want, `${p} (${type}, ${status})`);
+  assert.equal(r.headers.get("Content-Security-Policy"), mw.CSP, p + ": content security policy");
+}
+for (const [name, request, env, status] of [
+  ["asset without a password", at("/app.0123abcd.js"), password, 401],
+  ["asset with a wrong password", at("/app.0123abcd.js", basic("x:wrong")), password, 401],
+  ["asset without a token", at("/app.0123abcd.js"), access, 403],
+  ["asset with a forged token", at("/app.0123abcd.js", jwt(await sign(good, { key: other.privateKey }))), access, 403],
+  ["asset without sign-in, gateway set", at("/theme.0123abcd.js"), gw, 302],
+  ["asset, nothing configured", at("/app.89abcdef.css", basic("x:right-password")), {}, 503],
+]) {
+  const before = reached;
+  const r = await mw.onRequest({ request, env, next: serve("application/javascript") });
+  assert.equal(r.status, status, name);
+  assert.equal(reached, before, name + ": reached the dashboard");
+  assert.notEqual(await r.text(), "ASSET", name + ": served the asset");
+  assert.equal(r.headers.get("Cache-Control"), "no-store", name + ": refusal cached");
+}
+{
+  const r = await mw.onRequest({ request: at("/app.0123abcd.js", jwt(await sign(good))), env: access, next: serve("application/javascript") });
+  assert.equal(r.status, 200, "signed in by email code");
+  assert.equal(r.headers.get("Cache-Control"), IMM, "email code: the asset may be kept");
+}
 
 console.log("middleware: all checks passed");

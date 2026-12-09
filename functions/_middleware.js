@@ -1,5 +1,7 @@
-// Sign-in for the whole dashboard (pages, data.json, downloads), run by Cloudflare Pages in front
-// of every request. Two modes, chosen by the Pages project's variables:
+// Sign-in for the whole dashboard (pages, data.json and its parts, downloads), run by Cloudflare Pages
+// in front of every request: nothing is served before the check passes, and a browser may keep only the
+// content-named script and style files (cacheControl below), never the data. Two modes, chosen by the
+// Pages project's variables:
 //
 //   Email code (Cloudflare Access): ACCESS_TEAM_DOMAIN and ACCESS_AUD are set. Cloudflare Access
 //   asks for an email address and sends a one-time code; this code then checks the signed token
@@ -21,11 +23,30 @@ const CERT_TIMEOUT_MS = 5000;
 const NO_STORE = ["CDN-Cache-Control", "Cloudflare-CDN-Cache-Control", "Surrogate-Control", "Expires"];
 let certCache = { url: "", at: 0, keys: [], forcedAt: 0 };
 
+// What the page may load and talk to: its own address and the GitHub API (engine runs), no inline
+// script. ace/site.py writes the same policy into _headers (tests/test_dashboard.py checks they match).
+export const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; " +
+  "connect-src 'self' https://api.github.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
+// Assets named by their content (app.<8 hex>.js, app.<8 hex>.css, theme.<8 hex>.js; see ace/site.py) never
+// change, so a signed-in browser may keep them for a year. Everything else, every JSON file included, is
+// never stored. Only a real asset (200, served as a script or style sheet) is kept, so a fallback page
+// served under such a name is not; a 304 confirms a copy that passed that test. "private": no shared cache
+// may keep any of it. Used by the gateway (infra/gateway/worker.js) too.
+const HASHED = /^\/(?:app|theme)\.[0-9a-f]{8}\.(js|css)$/;
+const ASSET_TYPE = { js: /^(?:text|application)\/javascript\b/i, css: /^text\/css\b/i };
+export const IMMUTABLE = "private, max-age=31536000, immutable";
+export function cacheControl(pathname, response) {
+  const m = HASHED.exec(pathname);
+  const asset = m && (response.status === 304 || (response.status === 200 && ASSET_TYPE[m[1]].test(response.headers.get("Content-Type") || "")));
+  return asset ? IMMUTABLE : "private, no-store";
+}
+
 export async function onRequest({ request, env, next }) {
   const pass = async () => {
     const response = await next();
     const out = new Response(response.body, response);
-    out.headers.set("Cache-Control", "private, no-store");
+    out.headers.set("Cache-Control", cacheControl(new URL(request.url).pathname, response));
+    out.headers.set("Content-Security-Policy", CSP);
     out.headers.set("X-Frame-Options", "DENY");
     out.headers.set("X-Content-Type-Options", "nosniff");
     out.headers.set("Referrer-Policy", "no-referrer");
@@ -57,7 +78,7 @@ export async function onRequest({ request, env, next }) {
 }
 
 function plain(status, text, extra = {}) {
-  return new Response(text, { status, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", ...extra } });
+  return new Response(text, { status, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "Content-Security-Policy": CSP, ...extra } });
 }
 const challenge = () => plain(401, "Sign in to see the dashboard.", { "WWW-Authenticate": REALM });
 

@@ -522,12 +522,24 @@ def test_smoke_on_fixture(repo, tmp_path, optional):
     assert result.returncode == 0, result.stdout + result.stderr
 
 
+def _rewrite(out: Path, data: dict) -> None:
+    """Write changed dashboard data back as the build lays it out: data.json and the parts it names."""
+    first, files = site.split_data(data)
+    for old in out.glob("data-*.json"):
+        old.unlink()
+    (out / "data.json").write_text(json.dumps(first))
+    for name, text in files.items():
+        (out / name).write_text(text)
+
+
 def test_smoke_on_a_data_file_from_before_the_optional_sections(repo, tmp_path):
-    """A data.json written by an older build (no optional sections, sites without newer fields)
-    still renders: the defaults fill every gap."""
+    """A data.json written by an older build (one file with no parts, no optional sections, sites
+    without newer fields) still renders: the defaults fill every gap."""
     _browser()
     out = site.build(tmp_path / "dist", **repo(optional=False))
-    data = json.loads((out / "data.json").read_text())
+    data = site.read_built(out)
+    for old in out.glob("data-*.json"):
+        old.unlink()
     for key in ("alerts", "health", "lift", "edits", "removed_boxes", "action_packs", "product_boxes", "box_plan", "trend", "last_run", "affiliates"):
         data.pop(key, None)
     for s in data["sites"]:
@@ -559,10 +571,10 @@ def test_one_broken_card_does_not_blank_the_view(repo, tmp_path):
     that card's inline error; the rest of the view still renders."""
     _browser()
     out = site.build(tmp_path / "dist", **repo(optional=True))
-    data = json.loads((out / "data.json").read_text())
+    data = site.read_built(out)
     data["trend"] = {"dates": ["2026-11-01", "2026-11-02"]}  # no google/bing series: the chart card throws
-    data["lift"]["edits"].append(None)  # an unreadable lift record: the cards that list lift records throw
-    (out / "data.json").write_text(json.dumps(data))
+    data["lift"]["edits"].append(None)  # an unreadable lift record (in its lazily loaded part): the cards that list lift records throw
+    _rewrite(out, data)
     script = tmp_path / "isolation.cjs"
     script.write_text(ISOLATION)
     result = _serve_and_run(out, script)
@@ -598,3 +610,172 @@ def test_ci_runs_the_browser_smoke_test_with_pinned_actions():
     assert "playwright install --with-deps chromium" in runs and "python -m ace site" in runs
     assert "node tests/dashboard_smoke.cjs" in runs and "pytest -q tests/test_dashboard.py" in runs
     assert flow["permissions"] == {"contents": "read"}
+
+
+# ---------- a fast first screen: data.json split into parts, content-named assets, headers ----------
+
+def _first(out: Path) -> dict:
+    return json.loads((out / "data.json").read_text())
+
+
+def test_data_json_keeps_the_first_screen_and_names_its_parts(repo, tmp_path):
+    kw = repo(optional=True)
+    out = site.build(tmp_path / "dist", **kw)
+    first = _first(out)
+    assert set(first["parts"]) == set(site.PARTS)  # every big section is a part when the build has it
+    assert not set(site.PARTS) & set(first) and "leaders" not in first["intelligence"]
+    assert first["sites"] and first["attention"] and first["alerts"] and first["intelligence"]["portfolio"]  # the first screen
+    for key, name in first["parts"].items():
+        assert re.fullmatch(r"data-[a-z-]+\.[0-9a-f]{8}\.json", name), name
+        text = (out / name).read_text()
+        assert name.split(".")[1] == site._short_hash(text.encode()), name  # named by content
+    # Put back together, the parts give exactly the data the build checked.
+    assert site.read_built(out) == json.loads(json.dumps(site.build_data(**kw)))
+
+
+def test_the_repository_first_screen_is_a_small_part_of_its_data(monkeypatch):
+    """On the committed report the first download is a small share of the data (it was all of it)."""
+    monkeypatch.setattr(site, "repository_public", lambda slug: None)
+    monkeypatch.chdir(ROOT)
+    from ace import config
+    first, files = site.split_data(site.build_data(config.load("sites.yaml")))
+    size = len(json.dumps(first, separators=(",", ":")).encode())
+    assert size * 5 < size + sum(len(t.encode()) for t in files.values()), size
+
+
+def test_a_section_the_build_left_empty_stays_in_data_json(repo, tmp_path):
+    out = site.build(tmp_path / "dist", **repo(optional=False))
+    first = _first(out)
+    assert first["lift"] is None and "lift" not in first["parts"]
+    assert "pages" in first["parts"] and "pages" not in first
+    assert site.read_built(out)["lift"] is None
+
+
+def test_app_js_knows_every_part_and_defaults_data_json(repo):
+    js = (site.ASSETS / "app.js").read_text()
+    work = re.findall(r'"(\w+)"', re.search(r"^const WORK = \[(.*?)\];$", js, re.M).group(1))
+    needs = re.search(r"^const NEEDS = \{(.*?)\};$", js, re.M).group(1)
+    named = set(work) | set(re.findall(r'"(\w+)"', needs))
+    assert named == set(site.PARTS), named ^ set(site.PARTS)  # every part is loaded by some view, and only parts
+    views = set(re.findall(r"(\w+): ", needs))
+    assert views <= set(re.search(r"^const VIEWS = \{ (.*?) \};$", js, re.M).group(1).split(", "))
+    block = re.search(r"const DEFAULTS = \{(.*?)\};", js, re.S).group(1)
+    first, _ = site.split_data(site.build_data(**repo(optional=True)))
+    assert set(first) <= set(re.findall(r"(\w+):", block))
+
+
+def test_assets_are_named_by_content_and_the_page_has_no_inline_script(repo, tmp_path):
+    out = site.build(tmp_path / "dist", **repo(optional=False))
+    page = (out / "index.html").read_text()
+    for name in site.HASHED:
+        stem, ext = name.rsplit(".", 1)
+        [built] = [p for p in out.iterdir() if re.fullmatch(rf"{stem}\.[0-9a-f]{{8}}\.{ext}", p.name)]
+        assert built.read_bytes() == (site.ASSETS / name).read_bytes()
+        assert built.name.split(".")[1] == site._short_hash(built.read_bytes())
+        assert f'"{built.name}"' in page and f'"{name}"' not in page
+        assert not (out / name).exists()
+    # The Content-Security-Policy allows no inline script: none in the page, no inline event handler anywhere.
+    assert not re.search(r"<script(?![^>]*\bsrc=)", page, re.I)
+    for text in (page, (site.ASSETS / "app.js").read_text()):
+        assert not re.search(r"""\son[a-z]+\s*=\s*["']""", text, re.I)
+        assert "javascript:" not in text
+
+
+def test_a_build_with_an_asset_missing_from_index_html_fails(repo, tmp_path, monkeypatch):
+    assets = tmp_path / "assets"
+    import shutil
+    shutil.copytree(site.ASSETS, assets)
+    (assets / "index.html").write_text((assets / "index.html").read_text().replace('src="theme.js"', 'src="other.js"'))
+    monkeypatch.setattr(site, "ASSETS", assets)
+    with pytest.raises(SystemExit) as err:
+        site.build(tmp_path / "dist", **repo(optional=False))
+    assert "theme.js" in str(err.value) and not (tmp_path / "dist").exists()
+
+
+def _header_blocks(text: str) -> dict[str, list[str]]:
+    blocks, path = {}, None
+    for line in text.splitlines():
+        if line and not line[0].isspace():
+            path = line.strip()
+            blocks[path] = []
+        elif line.strip():
+            blocks[path].append(line.strip())
+    return blocks
+
+
+def test_headers_keep_only_content_named_assets_and_set_the_policy(repo, tmp_path):
+    out = site.build(tmp_path / "dist", **repo(optional=True))
+    blocks = _header_blocks((out / "_headers").read_text())
+    every = blocks.pop("/*")
+    assert "Cache-Control: private, no-store" in every and f"Content-Security-Policy: {site.CSP}" in every
+    assert "X-Frame-Options: DENY" in every and "X-Robots-Tag: noindex, nofollow" in every
+    hashed = sorted("/" + p.name for p in out.iterdir() if re.fullmatch(r"(app|theme)\.[0-9a-f]{8}\.(js|css)", p.name))
+    assert sorted(blocks) == hashed and len(hashed) == len(site.HASHED)  # nothing else, no JSON, no HTML
+    for path, lines in blocks.items():
+        assert lines == ["! Cache-Control", "Cache-Control: private, max-age=31536000, immutable"], path
+
+
+def test_the_policy_is_the_same_in_headers_the_middleware_and_the_gateway():
+    mw = (ROOT / "functions" / "_middleware.js").read_text()
+    decl = re.search(r"^export const CSP = (.*?);$", mw, re.M | re.S).group(1)
+    assert "".join(re.findall(r'"([^"]*)"', decl)) == site.CSP
+    assert site.IMMUTABLE in mw
+    worker = (ROOT / "infra" / "gateway" / "worker.js").read_text()
+    assert re.search(r"import \{[^}]*\bcacheControl\b[^}]*\bCSP\b[^}]*\} from \"\./_middleware\.mjs\"", worker)
+    policy = dict(d.strip().split(" ", 1) for d in site.CSP.split(";"))
+    assert policy["script-src"] == "'self'" and policy["object-src"] == "'none'" and policy["frame-ancestors"] == "'none'"
+    # The dashboard's own requests: its address and the GitHub API, nothing else.
+    js = (site.ASSETS / "app.js").read_text()
+    hosts = set(re.findall(r"fetch\(\s*[`\"'](https://[^/`\"']+)", js))
+    assert hosts <= {"https://api.github.com"} and "https://api.github.com" in policy["connect-src"]
+
+
+LAZY = r"""
+const { chromium } = require('playwright');
+(async () => {
+  const base = process.argv[2], out = {};
+  const b = await chromium.launch(); const p = await b.newPage();
+  await p.route('https://api.github.com/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"workflow_runs":[]}' }));
+  const errors = []; p.on('pageerror', e => errors.push(e.message));
+  let json = []; p.on('request', r => { if (/\.json$/.test(new URL(r.url()).pathname)) json.push(new URL(r.url()).pathname.slice(1)); });
+  const done = () => p.waitForSelector('#view:not([aria-busy])', { timeout: 15000 });
+  for (const hash of ['#/controls', '#/findings', '#/notes', '']) {
+    json = []; await p.goto('about:blank'); await p.goto(base + '/' + hash); await p.waitForSelector('h1'); await done();
+    out[hash || 'today'] = { json: json.slice(), h1: await p.textContent('h1'), errors: await p.$$eval('.card.error', e => e.length) };
+  }
+  // A part that cannot be loaded: an error card with a retry button, then the view once it loads.
+  let fail = true;
+  await p.route('**/data-pages.*.json', r => (fail ? r.fulfill({ status: 500, body: 'no' }) : r.continue()));
+  await p.goto('about:blank'); await p.goto(base + '/#/pages'); await p.waitForSelector('h1'); await done();
+  out.failed = { h1: await p.textContent('h1'), error: await p.textContent('.card.error').catch(() => ''), retry: !!(await p.$('[data-retry]')) };
+  fail = false; await p.click('[data-retry]'); await done();
+  out.retried = { rows: await p.$$eval('tr.row[data-open]', e => e.length), errors: await p.$$eval('.card.error', e => e.length) };
+  // The drawer opened before the pages are in: it loads them, then shows the page.
+  await p.goto('about:blank'); await p.goto(base + '/#/controls'); await done();
+  const url = await p.evaluate(() => fetch('data.json').then(r => r.json()).then(d => fetch(d.parts.pages)).then(r => r.json()).then(rows => rows[0][1]));
+  await p.evaluate(u => { const a = document.createElement('a'); a.href = '#'; a.dataset.open = u; a.textContent = 'x'; document.querySelector('#view').append(a); a.click(); }, url);
+  await p.waitForSelector('#drawer:not([hidden]) #dr-queries', { timeout: 15000 });
+  out.drawer = await p.textContent('#drawer h2');
+  console.log(JSON.stringify({ ...out, pageErrors: errors })); await b.close();
+})().catch(e => { console.error(e); process.exit(1); });
+"""
+
+
+def test_views_load_only_the_parts_they_need_and_recover_from_a_failed_load(repo, tmp_path):
+    _browser()
+    out = site.build(tmp_path / "dist", **repo(optional=True))
+    parts = _first(out)["parts"]
+    script = tmp_path / "lazy.cjs"
+    script.write_text(LAZY)
+    result = _serve_and_run(out, script)
+    assert result.returncode == 0, result.stdout + result.stderr
+    seen = json.loads(result.stdout.strip().splitlines()[-1])
+    work = sorted(parts[k] for k in ("pages", "edits", "fixes", "lift", "product_boxes", "box_plan"))
+    assert seen["#/controls"]["json"] == ["data.json"] and seen["#/controls"]["h1"] == "Controls"
+    assert seen["#/notes"]["json"] == ["data.json", parts["notes"]] and seen["#/notes"]["h1"] == "Notes"
+    assert seen["#/findings"]["json"][0] == "data.json" and parts["notes"] not in seen["#/findings"]["json"]
+    assert seen["today"]["json"][0] == "data.json" and sorted(seen["today"]["json"][1:]) == work  # the first screen's cards
+    assert all(v["errors"] == 0 for k, v in seen.items() if k.startswith("#/") or k == "today"), seen
+    assert seen["failed"]["h1"] == "Pages" and "could not be loaded" in seen["failed"]["error"] and seen["failed"]["retry"], seen
+    assert seen["retried"]["rows"] > 0 and seen["retried"]["errors"] == 0, seen
+    assert seen["drawer"] == "/a/" and seen["pageErrors"] == [], seen

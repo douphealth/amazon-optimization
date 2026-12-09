@@ -1,5 +1,6 @@
-/* Commission Engine dashboard. Data comes from data.json and links.json (built by
-   `python -m ace site`) plus one live call to GitHub for the engine's run status. No dependencies.
+/* Commission Engine dashboard. Data comes from data.json, its parts (data-<section>.<hash>.json,
+   loaded when a view needs them), links.json and queries.json (all built by `python -m ace site`)
+   plus one live call to GitHub for the engine's run status. No dependencies.
    Every number on screen comes from those sources; every button is a real link or a real action. */
 (() => {
 "use strict";
@@ -116,6 +117,7 @@ const DEFAULTS = {
   history: [], trend: {}, coverage_advice: {}, last_run: null, pull_status: null, drafts: {}, boxes: {},
   product_boxes: {}, box_plan: {}, box_blocked: {}, sites: [], cols: [], pages: [], issues: {}, attention: [], fixes: [], submissions: [], notes: [],
   alerts: null, health: null, lift: null, edits: [], removed_boxes: {}, action_packs: [], last_refresh: null, affiliates: null, intelligence: null,
+  parts: {},
 };
 const SITE_DEFAULTS = {
   domain: "", name: "", pages: 0, ok: 0, with_links: 0, links: 0, early: 0, late: 0, to_fix: 0, ga_clicks: 0, issues: {},
@@ -137,6 +139,56 @@ function safe(fn, fallback = "") {
 }
 const errorCard = (title, e) => `<section class="card error" role="alert"><div class="bd flush">${status("warning", `${title}: could not be shown`)}<p class="muted small" style="margin-top:6px">${esc((e && e.message) || e)}. The rest of the page is unaffected; rebuilding with <code>python -m ace site</code> usually fixes it.</p></div></section>`;
 const part = (title, fn) => safe(fn, e => errorCard(title, e));
+
+/* ---------- lazy parts ----------
+   data.json holds what the first screen needs. The big sections are separate files named in D.parts
+   ({section: file}); a view that needs one fetches it the first time it opens, as the page drawer does
+   with links.json and queries.json. A data.json without "parts" (an older build) holds everything. */
+const WORK = ["pages", "edits", "fixes", "lift", "product_boxes", "box_plan"];
+const NEEDS = { overview: WORK, site: WORK, pages: WORK, queue: WORK, activity: WORK, money: [...WORK, "leaders"], notes: ["notes"] };
+const missing = names => (D && D.parts ? names.filter(n => Object.hasOwn(D.parts, n)) : []);
+const LOADING = new Map(), FAILED = new Map();
+/* A promise for every named part being in D. Each file is fetched once; a failed one may be tried again. */
+function need(names) {
+  return Promise.all(missing(names).map(n => {
+    if (!LOADING.has(n)) {
+      const file = D.parts[n];
+      LOADING.set(n, fetch(file)
+        .then(r => {
+          if (r.status === 404) throw new Error("This report has been replaced by a newer one. Reload the page to see it");
+          if (!r.ok) throw new Error(`${file}: HTTP ${r.status}`);
+          return r.json();
+        })
+        .then(value => {
+          if (n !== "leaders") D[n] = value;
+          else if (D.intelligence && typeof D.intelligence === "object") D.intelligence.leaders = value;
+          delete D.parts[n];
+          FAILED.delete(n);
+          need.fresh = true;
+        }, e => { LOADING.delete(n); FAILED.set(n, (e && e.message) || String(e)); throw e; }));
+    }
+    return LOADING.get(n);
+  })).then(() => { if (need.fresh) { need.fresh = false; prepare(D); } });
+}
+/* Redraw once the parts a view waits for have arrived (or failed). */
+const soon = () => {
+  if (soon.queued) return;
+  soon.queued = true;
+  setTimeout(() => { soon.queued = false; if (render.busy) render(); else safe(() => nav(parse())); });
+};
+const want = names => { render.busy = true; need(names).then(soon, soon); };
+function waitCard(names, title) {
+  const failed = missing(names).find(n => FAILED.has(n));
+  return failed
+    ? `<section class="card error" role="alert"><div class="bd flush">${status("warning", `${esc(title)}: could not be loaded`)}<p class="muted small" style="margin-top:6px">${esc(FAILED.get(failed))}.</p><p style="margin-top:10px"><button class="btn sm" type="button" data-retry>Try again</button></p></div></section>`
+    : `<section class="card" aria-busy="true"><div class="bd"><p class="loading">Loading ${esc(title.toLowerCase())}…</p></div></section>`;
+}
+/* A card drawn from lazy parts: a loading card first (and the parts are fetched), the card once they are in. */
+const later = (names, title, fn) => {
+  if (!missing(names).length) return part(title, fn);
+  if (!missing(names).some(n => FAILED.has(n))) want(names);
+  return waitCard(names, title);
+};
 
 /* ---------- data ---------- */
 function prepare(data) {
@@ -252,7 +304,8 @@ const VIEWS = { today, money, overview, site, pages, queue, findings, activity, 
 const NAV = [["today", "Today"], ["money", "Monetization"], ["overview", "Overview"], ["queue", "Work queue"], ["findings", "Findings"], ["pages", "Pages"], ["activity", "Activity"], ["notes", "Notes"], ["controls", "Controls"]];
 
 function nav(route) {
-  const count = { queue: QUEUE.filter(p => !handled(p)).length, findings: Object.keys(D.issues).filter(c => issue(c).to_fix && total(c)).length, pages: P.length, activity: D.edits.length || D.fixes.length };
+  const work = !missing(WORK).length;  // until the pages and the change history are in, their counts are unknown
+  const count = { queue: work ? QUEUE.filter(p => !handled(p)).length : null, findings: Object.keys(D.issues).filter(c => issue(c).to_fix && total(c)).length, pages: work ? P.length : null, activity: work ? D.edits.length || D.fixes.length : null };
   const item = (href, key, label, n, current, cls = "") =>
     `<a${cls ? ` class="${cls}"` : ""} href="#/${href}"${current ? ' aria-current="page"' : ""}>${icon(key)}<span>${esc(label)}</span>${n != null ? `<span class="count">${num(n)}</span>` : ""}</a>`;
   $("#nav").innerHTML = NAV.map(([k, l]) => item(k, k, l, count[k], route.name === k)).join("") + `<div class="nav-h">Sites</div>` +
@@ -261,10 +314,17 @@ function nav(route) {
 
 function render() {
   const route = parse(), key = route.name + "/" + route.arg;
+  render.busy = false;
   safe(() => nav(route));
   const fn = Object.hasOwn(VIEWS, route.name) ? VIEWS[route.name] : today, title = (NAV.find(n => n[0] === route.name) || [, "Today"])[1];
-  view.innerHTML = safe(() => fn(route) || "", e => head(title, "") + errorCard("This view", e));
-  if (fn.after) safe(() => fn.after(route), e => view.insertAdjacentHTML("beforeend", errorCard("Part of this view", e)));
+  const needs = Object.hasOwn(NEEDS, route.name) ? NEEDS[route.name] : [], wait = missing(needs).length > 0;
+  if (wait) {  // this view's data is still to come: its heading and a loading (or retry) card until it is in
+    const name = route.name === "site" ? (D.sites.find(s => s.domain === route.arg) || {}).name || "Site" : title;
+    if (!missing(needs).some(n => FAILED.has(n))) want(needs);
+    view.innerHTML = head(name, "") + waitCard(needs, "This view");
+  } else view.innerHTML = safe(() => fn(route) || "", e => head(title, "") + errorCard("This view", e));
+  if (fn.after && !wait) safe(() => fn.after(route), e => view.insertAdjacentHTML("beforeend", errorCard("Part of this view", e)));
+  if (render.busy) view.setAttribute("aria-busy", "true"); else view.removeAttribute("aria-busy");
   safe(drawCharts);
   if (render.last !== key) { window.scrollTo(0, 0); view.classList.remove("fade"); void view.offsetWidth; view.classList.add("fade"); render.last = key; }
   document.title = ($("h1", view)?.textContent || "Today") + " · Commission Engine";
@@ -853,7 +913,7 @@ function statusCard() {
   return `<section class="card status sev-${st.sev}" aria-label="Engine status">
     <div class="sc-main"><span class="sc-badge" aria-hidden="true"><svg viewBox="0 0 24 24">${ICON[st.sev]}</svg></span>
       <div><h2 class="sc-line">${line}</h2><p class="sc-why">${why}</p>${now}</div></div>
-    <dl class="sc-facts">${fact("Last full run", full)}${fact("Product boxes checked", boxes)}${next ? fact("Next full run", esc(when(next))) : ""}${fact("Product boxes live", num(live))}</dl>
+    <dl class="sc-facts">${fact("Last full run", full)}${fact("Product boxes checked", boxes)}${next ? fact("Next full run", esc(when(next))) : ""}${fact("Product boxes live", missing(["product_boxes"]).length ? "…" : num(live))}</dl>
     <div class="sc-acts"><div class="acts" data-acts>${slot("run-weekly", "", "", "primary")}${slot("refresh-boxes")}${slot("plan-new")}</div>${roNote()}<p class="small" data-api-error></p></div>
   </section>`;
 }
@@ -863,7 +923,7 @@ function needsYou() {
   const siteOf = key => { const d = String(key || "").split(":").pop(); return D.sites.find(s => s.domain === d); };
   openAlerts().filter(a => a.severity !== "info").forEach(a => {
     const first = (a.urls || [])[0], s = siteOf(a.key), text = String(a.body || "").split(/\n\n|(?<=\.)\s/)[0];
-    const act = first ? (BY.has(first) ? `<a class="btn sm" href="#" data-open="${esc(first)}">Open page</a>` : ext(first, "Open page", "btn sm"))
+    const act = first ? (missing(WORK).length || BY.has(first) ? `<a class="btn sm" href="#" data-open="${esc(first)}">Open page</a>` : ext(first, "Open page", "btn sm"))
       : /^schedule:weekly/.test(a.key) ? slot("run-weekly", "", "Run engine now", "sm") + `<a class="btn sm" href="#/controls">Controls</a>`
       : /^schedule:daily/.test(a.key) ? slot("refresh-boxes", "", "Check boxes now", "sm") + `<a class="btn sm" href="#/controls">Controls</a>`
       : s ? `<a class="btn sm" href="#/site/${esc(s.domain)}">Open ${esc(s.name)}</a>` : `<a class="btn sm" href="#/findings">Details</a>`;
@@ -957,8 +1017,8 @@ function today() {
   return head("Today", `${esc(date)} · ${plural(D.sites.length, "site")} · data from ${day(D.generated)}`) +
     `<div class="stack">
       ${part("Engine status", statusCard)}
-      <div class="grid today"><div class="stack">${part("Needs you", needsYou)}${part("What the engine did", didCard)}</div>
-        <div class="stack">${part("Progress", progressCard)}${part("Biggest opportunities", opportunities)}</div></div>
+      <div class="grid today"><div class="stack">${part("Needs you", needsYou)}${later(WORK, "What the engine did", didCard)}</div>
+        <div class="stack">${later(WORK, "Progress", progressCard)}${later(WORK, "Biggest opportunities", opportunities)}</div></div>
     </div>`;
 }
 
@@ -1234,6 +1294,20 @@ function indexDetail(p) {
 }
 let lastFocus = null;
 function openPage(url) {
+  if (missing(WORK).length) {  // the page list is still to come: the drawer opens now and fills in when it is in
+    const failed = missing(WORK).some(n => FAILED.has(n));
+    drawer.innerHTML = `<div class="dr-head"><div><h2>${esc(pathOf(url))}</h2></div><button class="x" type="button" data-close aria-label="Close">${icon("close")}</button></div><div class="dr-body">${waitCard(WORK, "This page's detail")}</div>`;
+    drawer.dataset.waiting = url;
+    if (drawer.hidden) lastFocus = document.activeElement;
+    scrim.hidden = drawer.hidden = false;
+    const done = () => { if (!drawer.hidden && drawer.dataset.waiting === url) openPage(url); };
+    if (!failed) need(WORK).then(done, done);
+    return;
+  }
+  if (drawer.dataset.waiting) {
+    delete drawer.dataset.waiting;
+    if (!BY.has(url)) return closeDrawer();
+  }
   safe(() => openPageNow(url), e => {
     drawer.innerHTML = `<div class="dr-head"><div><h2>${esc(url)}</h2></div><button class="x" type="button" data-close aria-label="Close">${icon("close")}</button></div><div class="dr-body">${errorCard("This page's detail", e)}</div>`;
     scrim.hidden = drawer.hidden = false;
@@ -1314,7 +1388,7 @@ function pages(route) {
   const codes = Object.keys(D.issues).filter(total).sort((a, b) => RANK[issue(a).severity] - RANK[issue(b).severity] || issue(a).label.localeCompare(issue(b).label));
   return head("Pages", "Every page the engine audited. Select a row for its findings, links and next step.") +
     `<section class="card"><div class="bd flush">
-      <form class="filters" id="filters" onsubmit="return false">
+      <form class="filters" id="filters">
         <input type="search" name="q" placeholder="Search URLs" aria-label="Search URLs" value="${esc(q.q || "")}">
         <select name="site" aria-label="Site"><option value="">All sites</option>${opts(D.sites, q.site || "", s => [s.domain, s.name])}</select>
         <select name="issue" aria-label="Finding"><option value="">Any finding</option>${opts(codes, q.issue || "", c => [c, issue(c).label])}</select>
@@ -1329,6 +1403,7 @@ pages.after = route => {
   const state = { q: "", site: "", issue: "", gidx: "", links: "", visits: "", sort: "score", dir: "desc", p: "1", ...route.q };
   const idxMatch = p => !state.gidx || (state.gidx === "not" ? p.gidx && p.gverdict !== "ERROR" && !p.indexed : state.gidx === "yes" ? p.indexed : p.gidx === state.gidx);
   const form = $("#filters"), box = $("#results");
+  form.addEventListener("submit", e => e.preventDefault());  // filters apply as you type; Enter must not reload
   let rows = [], pending = 0;
   const draw = () => {
     const needle = state.q.trim().toLowerCase(), si = state.site ? D.sites.findIndex(s => s.domain === state.site) : -1;
@@ -1572,7 +1647,7 @@ function findings() {
   const alerts = () => (openAlerts().length ? card("Alerts from the engine", alertList(openAlerts()), D.alerts.generated ? `Checked ${esc(ago(D.alerts.generated))}` : "Open until the condition clears") : "");
   return head("Findings", `Every check the engine runs, across all sites${D.previous ? `, with the change since ${day(D.previous)}` : ""}.`, `<a class="btn" href="#/controls">Change what is automatic</a>`) +
     `<div class="stack">
-      ${part("Alerts from the engine", alerts)}
+      ${openAlerts().some(a => (a.urls || []).length) ? later(["pages"], "Alerts from the engine", alerts) : part("Alerts from the engine", alerts)}
       <div class="tiles">
         ${tile("Pages to fix", num(toFix), "With a finding that costs clicks or commission")}
         ${tile("Finding types handled automatically", num(auto), "On sites whose login secret exists")}
@@ -1767,6 +1842,7 @@ function openPalette() {
   lastFocus = drawer.hidden ? document.activeElement : lastFocus;
   palette.hidden = scrim.hidden = false;
   const q = $("#pal-q"); q.value = ""; palAt = 0; palDraw(); q.focus();
+  if (missing(WORK).length && !missing(WORK).some(n => FAILED.has(n))) need(WORK).then(() => { soon(); if (!palette.hidden) palDraw(); }, () => {});
 }
 function closePalette() {
   if (palette.hidden) return;
@@ -1796,6 +1872,11 @@ document.addEventListener("click", e => {
   if (t.closest("[data-close]")) return closeDrawer();
   const cp = t.closest("[data-copy]");
   if (cp) return copy(cp.dataset.copy);
+  if (t.closest("[data-retry]")) {
+    FAILED.clear();
+    if (!drawer.hidden && drawer.dataset.waiting) openPage(drawer.dataset.waiting);
+    return render();
+  }
   const act = t.closest("[data-act]");
   if (act) return act.disabled || askAction(act.dataset.act, act.dataset.url || "");
   const done = t.closest("[data-done]");
@@ -1845,9 +1926,9 @@ fetch("data.json", { cache: "no-cache" })
     $("#brand-date").textContent = "Report of " + day(D.generated);
     if (D.repository) $("#run-btn").innerHTML = ext(gh("/actions/workflows/weekly-audit.yml"), "Run the engine", "btn primary");
     addEventListener("hashchange", () => { closeDrawer(); render(); if (apiStale()) loadApi(); });
+    loadApi();  // asked first: the first view may start fetching its data parts, and the controls should not wait behind them
     render();
     loadRuns();
-    loadApi();
   })
   .catch(err => { view.innerHTML = `<div class="card"><div class="bd flush"><h2>The report could not be loaded</h2><p class="muted" style="margin-top:6px">${esc(err.message)}. Rebuild with <code>python -m ace site</code>.</p></div></div>`; });
 })();

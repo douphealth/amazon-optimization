@@ -70,6 +70,7 @@ ALPHA = 0.05
 MIN_EVENTS = 8
 MIN_IMPRESSIONS = 30
 COHORT_MIN_EVENTS = 175
+COHORT_MIN_IMPRESSIONS = 3000   # a cohort read on impressions (its sites have too few clicks)
 COHORT_CHANGE = 0.25
 LAG_DAYS = {"gsc": gsc.LAG_DAYS, "ga4": 2, "bing": 1}   # Bing: its last complete week, never later than yesterday
 SOURCES = ("gsc", "bing", "ga4")
@@ -365,7 +366,53 @@ def hard_rules(url: str, edit: str, reports, history: dict[str, list[dict]], noi
     return rules
 
 
+def upkeep(e: dict) -> bool:
+    """The daily box refresh's rebuild (a product's image or name changed at Amazon, or one went away)."""
+    return e.get("change") == "box_updated" and (e.get("run") or "").startswith("refresh-")
+
+
 # ---------- cohorts ----------
+
+def _cohort_min(metric: str) -> int:
+    return COHORT_MIN_IMPRESSIONS if metric == "impressions" else COHORT_MIN_EVENTS
+
+
+def _cohort_windows(members: list[dict], series: dict, metric: str) -> dict:
+    windows = {}
+    for days in WINDOWS:
+        before = after = 0.0
+        counted, pending, seen = 0, 0, set()
+        for e in sorted(members, key=lambda e: e["date"]):
+            key = norm_url(e["url"])
+            if key in seen:
+                continue
+            state, b, a = metric_values(series, key, date.fromisoformat(e["date"]), days, metric)
+            if state in ("before_pending", "after_pending"):
+                pending += 1
+                continue
+            if state != "ok":
+                continue
+            seen.add(key)
+            before, after, counted = before + b, after + a, counted + 1
+        if not counted:
+            status = "pending" if pending or not series else "insufficient_data"
+            windows[str(days)] = {"metric": metric, "edits": 0, "before": None, "after": None, "ratio": None, "p": None, "status": status}
+            continue
+        ratio = after / before if before else None
+        fell, rose = rate_test(before, after)
+        if before < _cohort_min(metric):
+            status = "insufficient_data"
+        elif ratio <= 1 - COHORT_CHANGE:
+            status = "regression"
+        elif ratio >= 1 + COHORT_CHANGE:
+            status = "improved"
+        else:
+            status = "no_change"
+        windows[str(days)] = {"metric": metric, "edits": counted, "before": _int(before), "after": _int(after),
+                              "ratio": round(ratio, 3) if ratio is not None else None,
+                              "p": _sig(fell if after < before else rose), "status": status}
+    return windows
+
 
 def cohorts(entries: list[dict], series_by_site: dict[str, dict[str, Series]]) -> list[dict]:
     """Site x change type: the members' before and after counts added up, each page once."""
@@ -375,40 +422,12 @@ def cohorts(entries: list[dict], series_by_site: dict[str, dict[str, Series]]) -
     out = []
     for (site, change), members in sorted(groups.items()):
         series = series_by_site.get(site, {})
-        metric = "amazon_clicks" if "ga4" in series else "search_clicks"
-        windows = {}
-        for days in WINDOWS:
-            before = after = 0.0
-            counted, pending, seen = 0, 0, set()
-            for e in sorted(members, key=lambda e: e["date"]):
-                key = norm_url(e["url"])
-                if key in seen:
-                    continue
-                state, b, a = metric_values(series, key, date.fromisoformat(e["date"]), days, metric)
-                if state in ("before_pending", "after_pending"):
-                    pending += 1
-                    continue
-                if state != "ok":
-                    continue
-                seen.add(key)
-                before, after, counted = before + b, after + a, counted + 1
-            if not counted:
-                status = "pending" if pending or not series else "insufficient_data"
-                windows[str(days)] = {"metric": metric, "edits": 0, "before": None, "after": None, "ratio": None, "p": None, "status": status}
-                continue
-            ratio = after / before if before else None
-            fell, rose = rate_test(before, after)
-            if before < COHORT_MIN_EVENTS:
-                status = "insufficient_data"
-            elif ratio <= 1 - COHORT_CHANGE:
-                status = "regression"
-            elif ratio >= 1 + COHORT_CHANGE:
-                status = "improved"
-            else:
-                status = "no_change"
-            windows[str(days)] = {"metric": metric, "edits": counted, "before": _int(before), "after": _int(after),
-                                  "ratio": round(ratio, 3) if ratio is not None else None,
-                                  "p": _sig(fell if after < before else rose), "status": status}
+        # Amazon clicks first, as for single edits; a site whose members together never reach
+        # COHORT_MIN_EVENTS in the before window is read on search clicks, then on impressions.
+        for metric in [m for m, _, _ in METRICS if m != "amazon_clicks" or "ga4" in series]:
+            windows = _cohort_windows(members, series, metric)
+            if any((w["before"] or 0) >= _cohort_min(metric) for w in windows.values()):
+                break
         status = _deliberate(change, edit_status(windows, []))
         decided = next((d for d in sorted(windows, key=int, reverse=True) if windows[d]["status"] in DECIDED), None)
         detail = ""
@@ -439,7 +458,8 @@ def build(cfg, edits: list[dict], today: date | None = None, data_root: Path = P
     undone_by: dict[str, list[str]] = {}  # url -> days of its rollbacks and restores
     for e in edits:
         if e.get("url") and e.get("date"):
-            by_url.setdefault(norm_url(e["url"]), []).append(e["date"])
+            if not upkeep(e):  # a daily refresh swaps a product in the same box: not a new edit to the page
+                by_url.setdefault(norm_url(e["url"]), []).append(e["date"])
             if e.get("change") in AMAZON_REMOVALS:  # an affiliate link removal leaves Amazon links alone
                 removals.setdefault(norm_url(e["url"]), []).append(e["date"].strip())
             if e.get("change") in ("rollback", "restored"):

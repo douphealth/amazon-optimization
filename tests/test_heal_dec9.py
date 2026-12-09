@@ -70,3 +70,9 @@ def test_bing_skips_query_calls_for_pages_with_almost_no_impressions(tmp_path):
             return []
     bing.pull_site(Client(), NS(domain="a.com"), "https://a.com/", tmp_path, today=date(2026, 12, 9), log=lambda *a: None)
     assert sorted(asked) == ["https://a.com/busy/", "https://a.com/clicked/"]
+
+
+def test_a_daily_box_refresh_is_upkeep_not_a_later_edit():
+    from ace.lift import upkeep
+    assert upkeep({"change": "box_updated", "run": "refresh-2026-12-08"})
+    assert not upkeep({"change": "box_updated", "run": "2026-11-28"}) and not upkeep({"change": "box_added", "run": "refresh-x"})

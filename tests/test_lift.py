@@ -409,7 +409,9 @@ def test_lift_cohort_25_percent_rule_needs_175_events(tmp_path):
     assert box["windows"]["7"]["before"] == 200 and box["windows"]["7"]["after"] == 140 and box["windows"]["7"]["edits"] == 10
     assert box["windows"]["7"]["status"] == "regression" and box["status"] == "regression" and box["n"] == 10
     assert box["metric"] == "search_clicks" and "-30%" in box["detail"]
-    assert rel["windows"]["7"]["before"] == 90 and rel["windows"]["7"]["status"] == "insufficient_data"
+    # 90 clicks is too few for a cohort: it is read on impressions instead (10 x 500, unchanged)
+    assert rel["metric"] == "impressions" and rel["windows"]["7"]["before"] == 5000
+    assert rel["windows"]["7"]["status"] == "no_change"
     # each page on its own: 20 -> 14 is no significant change
     assert all(e["windows"]["7"]["status"] == "no_change" for e in result["edits"] if "/p" in e["url"])
 

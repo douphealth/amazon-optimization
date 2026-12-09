@@ -9,7 +9,14 @@ Where the products come from, in order:
    absent, in stock, has an image, not a blocked ASIN, not already in the box. Among the passing
    results, Amazon's relevance order decides, nudged by sales rank and the buy box.
 A page with no confirmed product gets no box. Links are the ones Amazon returns for the site's own
-tracking ID, unchanged. Prices are never shown, so a box can never carry a stale price.
+tracking ID, unchanged. Prices, availability and ratings are never shown, so a box can never carry a
+stale price and needs no "as of" date/time stamp (Associates Program Policies).
+
+What a box shows from Amazon is its products' names (from itemInfo.title) and image links: product
+content Amazon allows on a page for 24 hours after it was fetched (amazon.PRODUCT_CONTENT_MAX_AGE).
+The daily refresh confirms every live box; a box it cannot confirm in time is swapped for the
+fallback box (render_fallback): the same disclosure and plain tagged links built from the ASINs
+(storable indefinitely), with no name or image. The next successful check rebuilds the full box.
 """
 from __future__ import annotations
 
@@ -22,7 +29,7 @@ import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 
-from .amazon import AmazonError, Creators, Item
+from .amazon import PRODUCT_CONTENT_MAX_AGE, AmazonError, Creators, Item
 from .config import norm_url
 
 PLAN = Path("data/products/plan.json")
@@ -621,6 +628,81 @@ def render(products: list[Product], topic: str, site_name: str) -> str:
         heading = f"Helpful picks for {topic}" if topic else "Helpful picks for this guide"
     return BOX.format(version=BOX_VERSION, asins=",".join(p.item.asin for p in products[:MAX_PRODUCTS]),
                       label=label, heading=html.escape(heading), items="\n".join(items), site=html.escape(site_name))
+
+
+# ---------- the fallback box: no Amazon product content ----------
+
+# How often the daily refresh confirms every live box (.github/workflows/daily-boxes.yml runs once a day).
+BOX_CHECK_INTERVAL = 24 * 3600
+# The grace period before a box that could not be confirmed is degraded: the refresh waits this long and
+# asks Amazon once more (a short outage or throttling burst should not take every box down).
+FALLBACK_RETRY_WAIT = 300
+FALLBACK_MARK = 'data-ace-fallback="1"'
+FALLBACK_BOX = (
+    '<div class="ace-quick-picks" data-ace-box="{version}" ' + FALLBACK_MARK + ' data-asins="{asins}" style="border:1px solid #e5e7eb;'
+    'border-radius:12px;background:#fff;padding:16px 16px 12px;margin:22px 0">\n'
+    '<p style="margin:0 0 6px;font-size:18px;line-height:1.3;font-weight:700;color:#111827">{heading}</p>\n'
+    '<p style="margin:0 0 4px;font-size:12px;line-height:1.5;color:#6b7280">As an Amazon Associate, {site} earns from qualifying purchases.</p>\n'
+    '<ul style="list-style:none;margin:0;padding:0">\n{items}\n</ul>\n'
+    '</div>'
+)
+FALLBACK_ITEM = ('<li style="margin:0;padding:10px 0;border-top:1px solid #f1f2f4;list-style:none">'
+                 '<a {link} style="font-size:16px;line-height:1.4;font-weight:600">{text}</a></li>')
+
+
+def product_link(asin: str, tag: str, marketplace: str = "www.amazon.com") -> str:
+    """A product link built from the ASIN and the site's tracking ID: a self-made Special Link (the
+    Associates ID as a URL parameter), with nothing in it that came from Amazon's product data."""
+    return f"https://{marketplace or 'www.amazon.com'}/dp/{asin}/?tag={tag}"
+
+
+def render_fallback(asins: list[str], tag: str, site_name: str, marketplace: str = "www.amazon.com",
+                    roles: list[str] | tuple = (), from_page: bool = False) -> str:
+    """The box shown while its products cannot be confirmed with Amazon: no product name, image, price
+    or rating, only the disclosure and one tagged text link per ASIN, labelled with the plan's own role
+    text (the engine's words) when it is known."""
+    asins = [a for a in asins if a][:MAX_PRODUCTS]
+    items = []
+    for n, asin in enumerate(asins):
+        role = (list(roles) + [""] * MAX_PRODUCTS)[n].strip()
+        text = f"{role}: see it on Amazon" if role else ("See it on Amazon" if len(asins) == 1 else f"See pick {n + 1} on Amazon")
+        items.append(FALLBACK_ITEM.format(link=LINK.format(url=html.escape(product_link(asin, tag, marketplace), quote=True)),
+                                          text=html.escape(text)))
+    heading = "Featured in this guide" if from_page else "Helpful picks for this guide"
+    return FALLBACK_BOX.format(version=BOX_VERSION, asins=",".join(asins), heading=heading, items="\n".join(items),
+                               site=html.escape(site_name))
+
+
+def is_fallback(box_html: str) -> bool:
+    return FALLBACK_MARK in (box_html or "")
+
+
+def confirmed_at(rec: dict) -> float:
+    """When a registered box's product content was last fetched from Amazon (epoch seconds). Older
+    records carry only the `checked` (or `placed`) day: its start (UTC) is taken, the earlier bound."""
+    from datetime import datetime, timezone
+    value = rec.get("confirmed_at")
+    if value:
+        try:
+            return datetime.fromisoformat(str(value).replace("Z", "+00:00")).timestamp()
+        except ValueError:
+            pass
+    for key in ("checked", "placed"):
+        day = str(rec.get(key) or "")[:10]
+        try:
+            return datetime.strptime(day, "%Y-%m-%d").replace(tzinfo=timezone.utc).timestamp()
+        except ValueError:
+            continue
+    return 0.0
+
+
+def fallback_due(rec: dict, now: float) -> bool:
+    """A box this run could not confirm must lose its product content now: its content would pass
+    Amazon's 24-hour limit before the next scheduled check could confirm it. With the daily schedule
+    that is every unconfirmed box; a box already in fallback has nothing left to take down."""
+    if rec.get("fallback"):
+        return False
+    return confirmed_at(rec) + PRODUCT_CONTENT_MAX_AGE <= now + BOX_CHECK_INTERVAL
 
 
 def box_asins(box_html: str) -> list[str]:

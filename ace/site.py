@@ -517,7 +517,9 @@ def _product_boxes() -> dict:
     """Live product boxes (data/products/boxes.json): page URL -> product names and where each came from."""
     path = Path("data/products/boxes.json")
     reg = json.loads(path.read_text()) if path.exists() else {}
-    return {url: {"asins": r.get("asins", []), "sources": r.get("sources", []), "run": r.get("run", ""), "placed": r.get("placed", "")}
+    return {url: {"asins": r.get("asins", []), "sources": r.get("sources", []), "run": r.get("run", ""), "placed": r.get("placed", ""),
+                  # the run that swapped it for the fallback box (no names or images), until the refresh restores it
+                  **({"fallback": r["fallback"]} if r.get("fallback") else {})}
             for url, r in reg.items() if not r.get("removed_by_editor") and not r.get("withdrawn_by_plan")}
 
 

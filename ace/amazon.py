@@ -11,7 +11,9 @@ How the API is used, per Amazon's documentation:
 - one access token per hour (client credentials, scope creatorsapi::default), cached;
 - calls spread at most one per second (new credentials start at 1 TPS / 8640 per day);
 - 429 and 5xx retried with backoff, honouring retryAfterSeconds;
-- product data cached for one day at most (Amazon's guidance for item info and images);
+- every resource cached no longer than Amazon allows (CACHE_TTL below: offers and browse nodes one
+  hour, item info, images and the product link one day; ASINs may be kept indefinitely), and when
+  only some resources of a cached item are out of date only those are asked for again;
 - the partnerTag is the site's own tracking ID, and the product link Amazon returns
   (detailPageURL) is used unchanged, so every click is attributed.
 """
@@ -33,13 +35,46 @@ TOKEN_URLS = {
     "3.3": "https://api.amazon.co.jp/auth/o2/token",
 }
 API = "https://creatorsapi.amazon/catalog/v1"
-RESOURCES = [
-    "itemInfo.title", "itemInfo.byLineInfo", "itemInfo.features",
-    "images.primary.medium", "images.primary.large",
-    "offersV2.listings.availability", "offersV2.listings.isBuyBoxWinner",
-    "browseNodeInfo.browseNodes", "browseNodeInfo.websiteSalesRank",
-]
-ITEM_TTL = 24 * 3600
+
+# ---------- how long Amazon lets each kind of product data be kept ----------
+# Creators API, Best Programming Practices > Caching (the table of cache times per resource):
+#   Offers 1 hour; BrowseNodeInfo 1 hour; all other Fields/Nodes/Resources (BrowseNodes,
+#   DetailPageURL, Images, ItemInfo ...) 1 day.
+DOCS_CREATORS_CACHING = "https://affiliate-program.amazon.com/creatorsapi/docs/en-us/concepts/best-programming-practices"
+# Associates Program Policies (the Product Advertising Content / API licence terms, which name the
+# Creators API): "you may store individual ASINs for an indefinite period"; "You will not store or
+# cache Product Advertising Content consisting of an image, but you may store a link to [it] for up to
+# 24 hours"; other Product Advertising Content "for caching purposes for up to 24 hours, but if you do
+# so you must immediately thereafter refresh and re-display" it. Pricing or availability shown from the
+# API needs a date/time stamp beside it: the boxes show neither (ace/products.py).
+DOCS_ASSOCIATES_POLICIES = "https://affiliate-program.amazon.com/help/operating/policies"
+HOUR, DAY = 3600, 24 * 3600
+ASIN_TTL = None               # an ASIN (and the box registry's list of them) may be kept indefinitely
+OFFERS_TTL = HOUR             # offersV2: availability, buy box
+BROWSE_NODE_INFO_TTL = HOUR   # browseNodeInfo: browse nodes, sales rank
+ITEM_INFO_TTL = DAY           # itemInfo: title, brand, features
+IMAGES_TTL = DAY              # images: the image links (never the image itself)
+DETAIL_PAGE_URL_TTL = DAY     # detailPageURL: Amazon's tagged product link
+# The longest any product content shown in a box (its name, from itemInfo, and its image link) may stay
+# on a page without being fetched from Amazon again. ace/cli.py refresh-boxes enforces it on live boxes.
+PRODUCT_CONTENT_MAX_AGE = min(ITEM_INFO_TTL, IMAGES_TTL, DETAIL_PAGE_URL_TTL)
+
+# The resources of each part of an item, the Item fields filled from it, and how long it may be cached.
+# detailPageURL comes with every answer, whatever resources were asked for.
+PARTS = {
+    "itemInfo": (ITEM_INFO_TTL, ("itemInfo.title", "itemInfo.byLineInfo", "itemInfo.features"), ("title", "brand", "features")),
+    "images": (IMAGES_TTL, ("images.primary.medium", "images.primary.large"), ("image", "image_w", "image_h", "image_large")),
+    "offersV2": (OFFERS_TTL, ("offersV2.listings.availability", "offersV2.listings.isBuyBoxWinner"), ("available", "buybox")),
+    "browseNodeInfo": (BROWSE_NODE_INFO_TTL, ("browseNodeInfo.browseNodes", "browseNodeInfo.websiteSalesRank"), ("sales_rank", "nodes")),
+    "detailPageURL": (DETAIL_PAGE_URL_TTL, (), ("url",)),
+}
+CACHE_TTL = {part: ttl for part, (ttl, _, _) in PARTS.items()}
+RESOURCES = [r for _, resources, _ in PARTS.values() for r in resources]
+DISPLAYED = ("itemInfo", "images", "detailPageURL")  # what a product box shows (name, image, link)
+# An ASIN Amazon did not return is unsellable or unknown, which is offers data: asked again after an hour.
+MISSING_TTL = OFFERS_TTL
+# A search answer mixes every part (and is filtered on availability): it lives as long as the shortest.
+SEARCH_TTL = min(CACHE_TTL.values())
 UNAVAILABLE = {"OUT_OF_STOCK", "UNAVAILABLE", "DISCONTINUED"}
 
 
@@ -62,6 +97,13 @@ class Item:
     sales_rank: int = 0    # 0 = not reported
     nodes: list[str] = field(default_factory=list)
     features: list[str] = field(default_factory=list)
+    # When the product content a box shows (name, image link, product link) was fetched from Amazon
+    # (epoch seconds, the oldest of those parts). Set on every item get_items returns; never cached.
+    fetched_at: float = 0.0
+
+
+def cache_fields(item: Item) -> dict:
+    return {k: v for k, v in asdict(item).items() if k != "fetched_at"}
 
 
 def parse_item(raw: dict) -> Item:
@@ -185,60 +227,142 @@ class Creators:
             return None
         return self.cache_dir / kind / (hashlib.sha256(key.encode()).hexdigest()[:24] + ".json")
 
-    def _cached(self, kind: str, key: str):
+    def _read(self, kind: str, key: str) -> dict | None:
         path = self._cache_path(kind, key)
         if path and path.exists():
             try:
                 data = json.loads(path.read_text())
-                if self.clock() - data.get("at", 0) < ITEM_TTL:
-                    return data["value"]
-            except (ValueError, KeyError, OSError):
+                if not isinstance(data, dict):
+                    raise ValueError("not an object")
+                return data
+            except (ValueError, OSError):
                 path.unlink(missing_ok=True)  # a half-written file: ask Amazon again
         return None
 
+    def _cached(self, kind: str, key: str, ttl: float = SEARCH_TTL):
+        data = self._read(kind, key)
+        try:
+            if data is not None and self.clock() - float(data.get("at", 0)) < ttl:
+                return data["value"]
+        except (KeyError, TypeError, ValueError):
+            pass
+        return None
+
     def _store(self, kind: str, key: str, value) -> None:
+        self._write(kind, key, {"at": self.clock(), "value": value})
+
+    def _write(self, kind: str, key: str, data: dict) -> None:
         path = self._cache_path(kind, key)
         if path:
             path.parent.mkdir(parents=True, exist_ok=True)
             tmp = path.with_suffix(f".{os.getpid()}.tmp")
-            tmp.write_text(json.dumps({"at": self.clock(), "value": value}))
+            tmp.write_text(json.dumps(data))
             tmp.replace(path)  # atomic: a reader never sees half a file
+
+    def _item_entry(self, key: str) -> dict | None:
+        """A cached item as {"found": bool, "fields": {...}, "at": {part: epoch}}. Files written before
+        per-part times ({"at": t, "value": {...}}) count as every part fetched at t."""
+        data = self._read("item", key)
+        if data is None:
+            return None
+        try:
+            if "parts" in data:
+                return {"found": bool(data.get("found")), "fields": dict(data.get("fields") or {}),
+                        "at": {p: float(t) for p, t in (data.get("parts") or {}).items()}}
+            at, value = float(data["at"]), data["value"]
+            return {"found": bool(value), "fields": dict(value or {}), "at": {p: at for p in PARTS}}
+        except (KeyError, TypeError, ValueError):
+            return None
+
+    def _store_item(self, key: str, item: Item | None, parts, old: dict | None = None) -> None:
+        """Remember what Amazon just said about one ASIN: the fields of `parts` (and detailPageURL, which
+        comes with every answer) at the current time; other parts keep their earlier values and times."""
+        now = self.clock()
+        if item is None:
+            self._write("item", key, {"found": False, "fields": {}, "parts": {"missing": now}})
+            return
+        fields = dict(old["fields"]) if old and old.get("found") else {}
+        at = dict(old["at"]) if old and old.get("found") else {}
+        new = cache_fields(item)
+        for part in set(parts) | {"detailPageURL"}:
+            for name in PARTS[part][2]:
+                fields[name] = new[name]
+            at[part] = now
+        fields["asin"] = item.asin
+        self._write("item", key, {"found": True, "fields": fields, "parts": at})
+
+    def _stale_parts(self, entry: dict | None, max_age: float | None) -> set[str]:
+        """The parts of a cached item that must be fetched again (all of them when nothing is cached)."""
+        now = self.clock()
+        if entry is None:
+            return set(PARTS)
+        if not entry["found"]:
+            limit = MISSING_TTL if max_age is None else min(MISSING_TTL, max_age)
+            return set(PARTS) if now - entry["at"].get("missing", 0) >= limit else set()
+        stale = set()
+        for part, ttl in CACHE_TTL.items():
+            limit = ttl if max_age is None else min(ttl, max_age)
+            if now - entry["at"].get(part, 0) >= limit:
+                stale.add(part)
+        return stale
 
     # ---------- operations ----------
 
-    def get_items(self, asins: list[str], tag: str) -> dict[str, Item]:
-        """Product data for these ASINs, keyed by ASIN. Unknown or unsellable ASINs are absent."""
+    def get_items(self, asins: list[str], tag: str, max_age: float | None = None) -> dict[str, Item]:
+        """Product data for these ASINs, keyed by ASIN. Unknown or unsellable ASINs are absent.
+
+        Each part of a cached item is used while it is younger than its CACHE_TTL (and `max_age`, when
+        given: the daily refresh passes OFFERS_TTL so a box is confirmed with data fetched this run).
+        An item with only some parts out of date is asked for those parts only. Every returned item
+        carries `fetched_at`: when the content a box shows was fetched."""
         out: dict[str, Item] = {}
-        todo = []
+        entries: dict[str, dict | None] = {}
+        todo: dict[frozenset, list[str]] = {}
         for asin in dict.fromkeys(a.upper() for a in asins if a):
-            hit = self._cached("item", f"{tag}:{asin}")
-            if hit is None:
-                todo.append(asin)
-            elif hit:
-                out[asin] = Item(**hit)
-        for i in range(0, len(todo), 10):  # ten ASINs count as one call
-            batch = todo[i:i + 10]
-            data = self._post("getItems", {"partnerTag": tag, "marketplace": self.marketplace, "itemIds": batch,
-                                           "itemIdType": "ASIN", "condition": "New", "resources": RESOURCES})
-            found = {it.asin: it for it in map(parse_item, ((data.get("itemsResult") or data.get("itemResults") or {}).get("items") or []))}
-            for asin in batch:
-                item = found.get(asin)
-                self._store("item", f"{tag}:{asin}", asdict(item) if item else {})
-                if item:
-                    out[asin] = item
+            entry = entries[asin] = self._item_entry(f"{tag}:{asin}")
+            stale = self._stale_parts(entry, max_age)
+            if stale:
+                todo.setdefault(frozenset(stale if entry and entry["found"] else PARTS), []).append(asin)
+            elif entry["found"]:
+                out[asin] = self._item(entry)
+        for parts, group in todo.items():
+            if not parts - {"detailPageURL"}:  # the product link alone has no resource of its own
+                parts = parts | {"itemInfo"}
+            resources = [r for part in PARTS if part in parts for r in PARTS[part][1]]
+            for i in range(0, len(group), 10):  # ten ASINs count as one call
+                batch = group[i:i + 10]
+                data = self._post("getItems", {"partnerTag": tag, "marketplace": self.marketplace, "itemIds": batch,
+                                               "itemIdType": "ASIN", "condition": "New", "resources": resources})
+                found = {it.asin: it for it in map(parse_item, ((data.get("itemsResult") or data.get("itemResults") or {}).get("items") or []))}
+                for asin in batch:
+                    item = found.get(asin)
+                    self._store_item(f"{tag}:{asin}", item, parts, entries.get(asin))
+                    if item:
+                        out[asin] = self._item(self._item_entry(f"{tag}:{asin}") or
+                                               {"fields": cache_fields(item), "at": {p: self.clock() for p in PARTS}})
         return out
+
+    def _item(self, entry: dict) -> Item:
+        known = {f.name for f in Item.__dataclass_fields__.values()} - {"fetched_at"}
+        item = Item(**{k: v for k, v in entry["fields"].items() if k in known})
+        item.fetched_at = min(entry["at"].get(part, 0.0) for part in DISPLAYED)
+        return item
 
     def search(self, keywords: str, tag: str, index: str = "All", count: int = 10) -> list[Item]:
         """Products for a search phrase, in Amazon's relevance order, in stock only."""
         key = f"{tag}:{index}:{count}:{keywords.lower().strip()}"
-        hit = self._cached("search", key)
+        hit = self._cached("search", key, SEARCH_TTL)
         if hit is not None:
-            return [Item(**h) for h in hit]
+            at = float((self._read("search", key) or {}).get("at") or 0)
+            known = {f.name for f in Item.__dataclass_fields__.values()} - {"fetched_at"}
+            return [Item(**{k: v for k, v in h.items() if k in known}, fetched_at=at) for h in hit]
         data = self._post("searchItems", {"partnerTag": tag, "marketplace": self.marketplace, "keywords": keywords,
                                           "searchIndex": index or "All", "itemCount": max(1, min(10, count)),
                                           "availability": "Available", "condition": "New", "resources": RESOURCES})
         items = [parse_item(r) for r in ((data.get("searchResult") or {}).get("items") or [])]
-        self._store("search", key, [asdict(i) for i in items])
-        for item in items:  # a search answer is fresh product data too
-            self._store("item", f"{tag}:{item.asin}", asdict(item))
+        self._store("search", key, [cache_fields(i) for i in items])
+        now = self.clock()
+        for item in items:  # a search answer is fresh product data too (every part)
+            self._store_item(f"{tag}:{item.asin}", item, PARTS)
+            item.fetched_at = now
         return items

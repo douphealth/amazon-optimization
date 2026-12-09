@@ -279,8 +279,8 @@ loads and it is not in `blocked_asins`; among those, Amazon's relevance order de
 sales rank and the buy box. No confirmed product, no box.
 
 **The box.** Image, short clean name, the role line, a "Check price on Amazon" button and the
-Associates disclosure above the first link. Inline styles only (Classic Editor), no prices (never
-stale), links exactly as Amazon returns them for the site's tracking ID (`default_tag` for sites
+Associates disclosure above the first link. Inline styles only (Classic Editor), no prices,
+availability or ratings (so no "as of" date/time stamp is needed and nothing goes stale), links exactly as Amazon returns them for the site's tracking ID (`default_tag` for sites
 without one), `rel="sponsored nofollow noopener"`. Names are plain text because some themes turn
 every text link to Amazon into a button; on those sites the button takes the theme's own style.
 
@@ -288,10 +288,43 @@ every text link to Amazon into a button; on those sites the button takes the the
 Amazon content in the repo). `.github/workflows/daily-boxes.yml` runs `ace refresh-boxes` every
 day: a box whose product went out of stock, lost or changed its image, changed its name or got
 blocked is rebuilt by the same rules, or removed if nothing qualifies. A box an editor deleted is
-never put back. During an Amazon outage posts are left exactly as they are, and after three failed
-calls the run stops calling Amazon. `ace fix --rebuild-boxes` re-renders every live box (for a
-design change). Each entry records `placed` (the day the live box first went up, kept when it is
-rebuilt) and `checked` (the last day the engine confirmed or rebuilt it).
+never put back. After three failed calls the run stops calling Amazon. `ace fix --rebuild-boxes`
+re-renders every live box (for a design change). Each entry records `placed` (the day the live box
+first went up, kept when it is rebuilt), `checked` (the last day the engine confirmed or rebuilt it)
+and `confirmed_at` (when the product content it shows was fetched from Amazon).
+
+**How long Amazon data is kept** (`ace/amazon.py`, one named constant per rule). The Creators API
+[caching table](https://affiliate-program.amazon.com/creatorsapi/docs/en-us/concepts/best-programming-practices)
+allows Offers and BrowseNodeInfo for 1 hour and every other resource (ItemInfo, Images,
+DetailPageURL) for 1 day; the [Associates Program Policies](https://affiliate-program.amazon.com/help/operating/policies)
+allow ASINs indefinitely, an image *link* (never the image) for 24 hours and other product content
+for 24 hours, after which it must be refreshed and re-displayed. Pricing or availability shown from
+the API would need a date/time stamp beside it; the boxes show neither.
+
+| Data | Kept for | Constant |
+|---|---|---|
+| ASINs (the box registry, plan, ledger) | indefinitely | `ASIN_TTL = None` |
+| offersV2 (availability, buy box) | 1 hour | `OFFERS_TTL` |
+| browseNodeInfo (nodes, sales rank) | 1 hour | `BROWSE_NODE_INFO_TTL` |
+| itemInfo (title, brand, features) | 1 day | `ITEM_INFO_TTL` |
+| images (links only) | 1 day | `IMAGES_TTL` |
+| detailPageURL (Amazon's tagged link) | 1 day | `DETAIL_PAGE_URL_TTL` |
+| search answers, ASINs Amazon did not return | 1 hour | `SEARCH_TTL`, `MISSING_TTL` |
+| a box's name and image on a live page | 24 hours since fetched | `PRODUCT_CONTENT_MAX_AGE` |
+
+The file cache (`data/amazon/cache/`, never committed) times each part of an item separately and
+asks Amazon only for the parts that are out of date. The daily refresh confirms every box with data
+fetched in that run.
+
+**Expired content.** A box the daily refresh cannot confirm (no credentials, an outage, the circuit
+breaker open) is asked about once more after `FALLBACK_RETRY_WAIT` (5 minutes, the grace period).
+If it still cannot be confirmed and its content would pass the 24-hour limit before the next daily
+check, it is swapped for the fallback box: the same Associates disclosure and one plain tagged link
+per ASIN (`https://www.amazon.com/dp/<ASIN>/?tag=<site tag>`, a self-made link with the tracking ID,
+built from the ASIN alone), with no product name, image, price or rating. The swap is an ordinary
+dry-run-by-default box edit: backup, fix-log, ledger row `box_fallback`, purge entry, and `fallback`
+in the registry. The next check Amazon answers rebuilds the full box by the usual rules. An image
+server that does not answer is not an outage of product data: the box stays and is checked again.
 
 **Short links.** `python -m ace resolve-short` (weekly, after the crawl) follows each `amzn.to`,
 `amzn.com` and `a.co` link's redirects by hand (at most 6 hops, 10 s each) up to the first Amazon

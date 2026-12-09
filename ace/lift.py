@@ -367,8 +367,9 @@ def hard_rules(url: str, edit: str, reports, history: dict[str, list[dict]], noi
 
 
 def upkeep(e: dict) -> bool:
-    """The daily box refresh's rebuild (a product's image or name changed at Amazon, or one went away)."""
-    return e.get("change") == "box_updated" and (e.get("run") or "").startswith("refresh-")
+    """The daily box refresh's rebuild (a product's image or name changed at Amazon, or one went away),
+    or its swap to and from the fallback box (products that could not be confirmed with Amazon in time)."""
+    return e.get("change") in ("box_updated", "box_fallback") and (e.get("run") or "").startswith("refresh-")
 
 
 # ---------- cohorts ----------

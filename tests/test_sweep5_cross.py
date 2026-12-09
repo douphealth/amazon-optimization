@@ -15,7 +15,7 @@ class _Item:
 def _refresh(monkeypatch, tmp_path, image_state):
     registry = {"https://example.com/a/": {"site": SITE.domain, "asins": ["B000000001"], "title": "A"}}
     picker = types.SimpleNamespace(
-        client=types.SimpleNamespace(get_items=lambda asins, tag: {"B000000001": _Item()}, calls=1),
+        client=types.SimpleNamespace(get_items=lambda asins, tag, **k: {"B000000001": _Item()}, calls=1),
         blocked=set(), known=set(), image_state=lambda url: image_state)
     ran = []
     monkeypatch.setattr(cli, "_picker", lambda cfg: picker)

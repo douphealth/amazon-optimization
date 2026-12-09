@@ -30,6 +30,14 @@ control-adjusted `regression` opens the breaker instead.
                         "expansion": {change: {"allowed": bool, "reason": str}}}}}
 
 `since`: the first day of the current state, carried over from the previous guard.json.
+
+Fail closed. New content (fixer.NEW_CONTENT) needs evidence; every other fix goes ahead. It is held
+(HELD_NO_EVIDENCE) when guard.json is missing, unreadable or has no `generated` time; when it is older
+than MAX_AGE_DAYS (a failed `ace lift` leaves last week's file behind); when lift produced no result;
+when the site has no entry; and when the site's own evidence is not fresh: Search Console (which
+regressions and index losses are read from) missing or pulled more than EVIDENCE_STALE_DAYS ago, or
+Analytics missing or stale (`evidence` per site, see data.amazon_click_telemetry; `unmeasured`
+telemetry is allowed but stays capped, because lift then reads search clicks).
 """
 from __future__ import annotations
 
@@ -50,6 +58,49 @@ EXPANSION = {"box": "box_added", "affiliate_links": "affiliate_link_added"}
 UNDOING = lift.REMOVALS | {"seo_copy_rolled_back"}
 HELD_OPEN = "held_site_guard_open"
 HELD_CAP = "left_for_next_run_expansion_cap"
+HELD_NO_EVIDENCE = "held_no_fresh_evidence"
+MAX_AGE_DAYS = 8          # the weekly run writes it; a day of slack for a late start
+EVIDENCE_STALE_DAYS = 10  # the same limit as every other source
+
+
+def site_evidence(domain: str, data_root: Path = Path("data"), today: date | None = None) -> dict:
+    """{"gsc": fresh|stale|missing, "ga4": measured|unmeasured|stale|missing} for one site."""
+    from . import data
+    today = today or date.today()
+    try:
+        meta = json.loads((data_root / "gsc" / domain / "meta.json").read_text(encoding="utf-8"))
+        age = (today - date.fromisoformat(str(meta.get("pulled", ""))[:10])).days
+        gsc = "fresh" if age <= EVIDENCE_STALE_DAYS else "stale"
+    except (OSError, ValueError, TypeError, AttributeError):
+        gsc = "missing"
+    return {"gsc": gsc, "ga4": data.amazon_click_telemetry(domain, data_root / "ga4", today)}
+
+
+def evidence_ok(ev: dict | None) -> bool:
+    return bool(ev) and ev.get("gsc") == "fresh" and ev.get("ga4") in ("measured", "unmeasured")
+
+
+def blocked(doc: dict | None, domain: str, now: datetime | None = None) -> str:
+    """Why new content may not go on `domain` now ('' when it may): the fail-closed checks above."""
+    now = now or datetime.now(timezone.utc)
+    if not isinstance(doc, dict) or not isinstance(doc.get("sites"), dict) or not doc.get("generated"):
+        return "no guard.json (run ace lift)"
+    try:
+        made = datetime.fromisoformat(str(doc["generated"]).replace("Z", "+00:00"))
+        made = made if made.tzinfo else made.replace(tzinfo=timezone.utc)
+    except ValueError:
+        return "guard.json has no valid generated time"
+    if now - made > timedelta(days=MAX_AGE_DAYS):
+        return f"guard.json is from {made.date()}, over {MAX_AGE_DAYS} days old"
+    if not doc.get("lift_generated"):
+        return "ace lift produced no result"
+    entry = doc["sites"].get(domain)
+    if not isinstance(entry, dict):
+        return "the site has no guard entry"
+    if "evidence" in entry and not evidence_ok(entry["evidence"]):
+        ev = entry["evidence"]
+        return f"evidence not fresh (Search Console {ev.get('gsc')}, Analytics {ev.get('ga4')})"
+    return ""
 
 
 def enabled(site) -> bool:
@@ -59,7 +110,7 @@ def enabled(site) -> bool:
 
 
 def build(cfg, result: dict | None, previous: dict | None = None, today: date | None = None,
-          now: datetime | None = None) -> dict:
+          now: datetime | None = None, data_root: Path = Path("data")) -> dict:
     """The contents of data/guard.json from lift's result (None when there is none)."""
     today = today or date.today()
     now = now or datetime.now(timezone.utc).replace(microsecond=0)
@@ -99,7 +150,8 @@ def build(cfg, result: dict | None, previous: dict | None = None, today: date | 
                 expansion[change] = {"allowed": False, "reason": str(c.get("status") or "pending")}
         old = before.get(site.domain) or {}
         sites[site.domain] = {"state": state, "since": old.get("since") if old.get("state") == state and old.get("since") else today.isoformat(),
-                              "reasons": reasons, "expansion": expansion}
+                              "reasons": reasons, "expansion": expansion,
+                              "evidence": site_evidence(site.domain, Path(data_root), today)}
     return {"generated": now.isoformat(), "lift_generated": result.get("generated", ""), "window_days": WINDOW_DAYS,
             "hard_rule_limit": HARD_RULE_LIMIT, "expansion_cap": EXPANSION_CAP, "sites": sites}
 
@@ -111,8 +163,8 @@ def write(doc: dict, path: Path = GUARD) -> None:
 
 
 def load(path: Path = GUARD) -> dict:
-    """data/guard.json, or an empty guard (every site closed, every expansion capped) when it is
-    missing or unreadable: no evidence is never a reason to spread a change."""
+    """data/guard.json, or an empty guard when it is missing or unreadable; `blocked` then holds every
+    new box and affiliate link (fail closed): no evidence is never a reason to spread a change."""
     try:
         raw = json.loads(Path(path).read_text())
     except (OSError, ValueError):
@@ -126,6 +178,7 @@ def hold(actions: list, doc: dict) -> list:
     change while the change has no control-adjusted verdict. An action left with no fix keeps its
     place with a held status (the fix log says why); other fixes on the page go ahead."""
     used: Counter = Counter()
+    why_blocked: dict[str, str] = {}
     for action in actions:
         site = action.row.site
         entry = (doc.get("sites") or {}).get(site.domain) or {}
@@ -133,7 +186,11 @@ def hold(actions: list, doc: dict) -> list:
             if not enabled(site):
                 continue
             change = EXPANSION.get(fix, fix)
-            if entry.get("state") == "open":
+            if site.domain not in why_blocked:
+                why_blocked[site.domain] = blocked(doc, site.domain)
+            if why_blocked[site.domain]:
+                why = HELD_NO_EVIDENCE
+            elif entry.get("state") == "open":
                 why = HELD_OPEN
             elif not ((entry.get("expansion") or {}).get(change) or {}).get("allowed") and used[(site.domain, fix)] >= EXPANSION_CAP:
                 why = HELD_CAP

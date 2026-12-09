@@ -1,7 +1,7 @@
 """Matched controls in lift, site circuit breakers and bounded expansion (ace/guard.py)."""
 import csv
 import json
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
@@ -13,6 +13,11 @@ from ace.score import Row
 from test_lift import ISO_AFTER, ISO_BEFORE, edit, weeks, write_series
 
 SITE = "c.com"
+
+
+def _fresh(sites, **extra):
+    """A guard.json `ace lift` wrote just now from a successful lift run."""
+    return {"generated": datetime.now(timezone.utc).isoformat(), "lift_generated": "2026-12-09T00:00:00Z", "sites": sites, **extra}
 
 
 def _cfg(*sites):
@@ -217,7 +222,7 @@ def test_open_site_gets_no_new_box_but_keeps_compliance_fixes_and_existing_boxes
     site = Site(domain=SITE, name=SITE)
     cfg = _plan_cfg(site)
     rows = _rows(site, 2, issues=["missing_rel_sponsored"]) + _rows(site, 1, has_box=True, prefix="boxed")
-    doc = {"sites": {SITE: {"state": "open", "expansion": {}}}}
+    doc = _fresh({SITE: {"state": "open", "expansion": {}}})
     actions = fixer.plan(cfg, rows, picker=StubPicker(), programs=[], guard=doc)
     by = {a.row.page.url.rsplit("/", 2)[-2]: a for a in actions}
     assert by["p0"].fixes == ["rel"] and by["p0"].held == ["box:held_site_guard_open"] and by["p0"].status == "planned"
@@ -232,8 +237,8 @@ def test_new_boxes_are_capped_per_site_until_the_cohort_holds_up_against_control
     a, b = Site(domain=SITE, name=SITE), Site(domain="d.com", name="d.com")
     cfg = _plan_cfg(a, b)
     rows = _rows(a, 12) + _rows(b, 12)
-    doc = {"sites": {SITE: {"state": "closed", "expansion": {"box_added": {"allowed": False}}},
-                     "d.com": {"state": "closed", "expansion": {"box_added": {"allowed": True}}}}}
+    doc = _fresh({SITE: {"state": "closed", "expansion": {"box_added": {"allowed": False}}},
+                  "d.com": {"state": "closed", "expansion": {"box_added": {"allowed": True}}}})
     actions = fixer.plan(cfg, rows, picker=StubPicker(), programs=[], guard=doc)
     capped = [x for x in actions if x.row.site.domain == SITE]
     assert [x.fixes for x in capped].count(["box"]) == guard.EXPANSION_CAP
@@ -241,8 +246,9 @@ def test_new_boxes_are_capped_per_site_until_the_cohort_holds_up_against_control
     assert [x.row.page.url for x in held] == [f"https://{SITE}/p10/", f"https://{SITE}/p11/"]  # the lowest priority waits
     assert all(x.status == guard.HELD_CAP for x in held)
     assert all(x.fixes == ["box"] for x in actions if x.row.site.domain == "d.com")
-    # no guard.json at all: no evidence, so capped too; `guard: off` lifts the cap
-    assert sum(1 for x in fixer.plan(cfg, rows, picker=StubPicker(), programs=[], guard={"sites": {}}) if x.fixes) == 20
+    # no guard.json at all: no evidence, so fail closed (nothing new); `guard: off` lifts every hold
+    none = fixer.plan(cfg, rows, picker=StubPicker(), programs=[], guard={"sites": {}})
+    assert not any(x.fixes for x in none) and {x.status for x in none} == {guard.HELD_NO_EVIDENCE}
     off = _plan_cfg(Site(domain=SITE, name=SITE, guard=False))
     assert all(x.fixes for x in fixer.plan(off, _rows(off.sites[0], 12), picker=StubPicker(), programs=[], guard={"sites": {}}))
 
@@ -254,7 +260,7 @@ def test_run_skips_held_pages_without_opening_wordpress_and_logs_them(tmp_path):
     def no_wordpress(*_):
         raise AssertionError("a held page must not reach WordPress")
     actions = fixer.run(cfg, _rows(site, 2), tmp_path / "2026-12-09", picker=StubPicker(), programs=[], wp_factory=no_wordpress,
-                        guard={"sites": {SITE: {"state": "open"}}}, log=lambda *_: None)
+                        guard=_fresh({SITE: {"state": "open"}}), log=lambda *_: None)
     assert [a.status for a in actions] == [guard.HELD_OPEN] * 2
     fixer.write_log(tmp_path / "2026-12-09", actions)
     with (tmp_path / "2026-12-09" / "fix-log.csv").open() as f:
@@ -285,3 +291,46 @@ def test_lift_cli_also_writes_guard_json(tmp_path, monkeypatch, capsys):
     assert doc["sites"]["example.com"]["state"] == "closed" and doc["expansion_cap"] == guard.EXPANSION_CAP
     assert doc["sites"]["example.com"]["expansion"]["box_added"] == {"allowed": False, "reason": "pending"}
     assert "guard example.com: closed" in capsys.readouterr().out
+
+
+# ---------- fail closed: no fresh evidence, no new monetization ----------
+
+def test_guard_blocks_new_content_without_a_fresh_valid_guard_doc():
+    now = datetime(2026, 12, 9, 12, tzinfo=timezone.utc)
+    ok = {"generated": "2026-12-09T06:00:00Z", "lift_generated": "2026-12-09T05:00:00Z",
+          "sites": {SITE: {"state": "closed", "evidence": {"gsc": "fresh", "ga4": "unmeasured"}}}}
+    assert guard.blocked(ok, SITE, now) == ""
+    assert "no guard.json" in guard.blocked(None, SITE, now)
+    assert "no guard.json" in guard.blocked({"sites": {}}, SITE, now)            # load() of a missing file
+    assert "no guard.json" in guard.blocked({"generated": "x", "sites": []}, SITE, now)
+    assert "no valid generated" in guard.blocked({**ok, "generated": "yesterday"}, SITE, now)
+    assert "days old" in guard.blocked({**ok, "generated": (now - timedelta(days=guard.MAX_AGE_DAYS + 1)).isoformat()}, SITE, now)
+    assert "lift produced no result" in guard.blocked({**ok, "lift_generated": None}, SITE, now)
+    assert "no guard entry" in guard.blocked(ok, "other.com", now)
+    for ev in ({"gsc": "stale", "ga4": "measured"}, {"gsc": "missing", "ga4": "measured"},
+               {"gsc": "fresh", "ga4": "stale"}, {"gsc": "fresh", "ga4": "missing"}, {}):
+        doc = {**ok, "sites": {SITE: {"state": "closed", "evidence": ev}}}
+        assert "evidence not fresh" in guard.blocked(doc, SITE, now), ev
+
+
+def test_without_evidence_compliance_repairs_and_box_upkeep_still_run():
+    site = Site(domain=SITE, name=SITE)
+    cfg = _plan_cfg(site)
+    rows = _rows(site, 2, issues=["missing_rel_sponsored"]) + _rows(site, 1, has_box=True, prefix="boxed")
+    stale = _fresh({SITE: {"state": "closed", "evidence": {"gsc": "stale", "ga4": "measured"}}})
+    for doc in ({"sites": {}}, stale):
+        by = {a.row.page.url.rsplit("/", 2)[-2]: a for a in fixer.plan(cfg, rows, picker=StubPicker(), programs=[], guard=doc)}
+        assert by["p0"].fixes == ["rel"] and by["p0"].held == [f"box:{guard.HELD_NO_EVIDENCE}"]
+        assert by["boxed0"].fixes == ["box"] and by["boxed0"].held == []
+
+
+def test_site_evidence_reads_search_console_age_and_click_telemetry(tmp_path):
+    today = date(2026, 12, 9)
+    (tmp_path / "gsc" / SITE).mkdir(parents=True)
+    assert guard.site_evidence(SITE, tmp_path, today) == {"gsc": "missing", "ga4": "missing"}
+    (tmp_path / "gsc" / SITE / "meta.json").write_text(json.dumps({"pulled": "2026-12-08T06:00:00Z"}))
+    (tmp_path / "ga4" / SITE).mkdir(parents=True)
+    (tmp_path / "ga4" / SITE / "meta.json").write_text(json.dumps(
+        {"pulled": "2026-12-08", "property": "1", "sessions": 900, "amazon_clicks": 0, "click_events": 0}))
+    assert guard.site_evidence(SITE, tmp_path, today) == {"gsc": "fresh", "ga4": "unmeasured"}
+    assert guard.site_evidence(SITE, tmp_path, date(2027, 1, 9))["gsc"] == "stale"

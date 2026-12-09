@@ -51,7 +51,74 @@ def test_plan_ranks_in_dollars_once_earnings_are_measured(monkeypatch):
     from ace import data
     S = lambda c, e: NS(clicks=c, earnings=e, current=True)
     monkeypatch.setattr(data, "load_associates", lambda *a, **k: {"a-20": S(1000, 400.0)})
+    monkeypatch.setattr(data, "amazon_click_telemetry", lambda d, *a, **k: "measured")
     cfg = NS(sites=[NS(domain="a.com", tags=["a-20"])], default_tag="a-20")
     act = NS(row=row(visits=100, clicks=5), fixes=["box"], value=None)
     fixer.annotate([act], [act.row], lift_path="/nonexistent", cfg=cfg)
     assert act.value.profit is not None and act.value.profit > 0
+
+
+# ---------- 2026-12-09 P0: one unit, zero ratios, risk, composition, confidence, telemetry ----------
+
+def V(clicks, profit=None, weight=1.0):
+    return value.Value(clicks, profit, "prior", 0.0, 1.0, weight)
+
+
+def test_ranking_never_mixes_dollars_with_clicks():
+    # Regression: per_minute used profit where EPC was known and clicks elsewhere; $0.50 sorted below 2 clicks.
+    dollars, clicks = V(10.0, profit=0.5), V(2.0)
+    assert dollars.per_minute == 10.0 and clicks.per_minute == 2.0
+
+
+def test_a_measured_ratio_of_zero_is_not_lost():
+    # Regression: `adjusted_ratio or ratio` dropped 0.0, so a cohort that lost every click kept the +20% prior.
+    lift = {"cohorts": [{"site": "a.com", "change": "box_added", "status": "regression",
+                         "windows": {"28": {"status": "regression", "ratio": 0.0, "adjusted_ratio": 0.0}}}]}
+    uplift, _ = value.evidence(lift)
+    assert uplift[("a.com", "box_added")] == -1.0
+
+
+def test_statistical_regressions_count_as_risk_and_undone_edits_do_not():
+    edits = ([{"change": "box_added", "status": "regression"}] * 20                       # no hard rule
+             + [{"change": "box_added", "status": "no_change"}] * 20
+             + [{"change": "box_added", "status": "regression", "undone": "2026-12-09"}] * 50)
+    _, risk = value.evidence({"edits": edits})
+    assert risk["box_added"] > 0.2      # was 0.011: only hard-rule regressions counted
+
+
+def test_uplifts_compose_and_risks_combine():
+    r = row(visits=100, clicks=10)
+    one = value.estimate(r, ["box"], 0.1, None, {("a.com", "box_added"): 0.5}, {"box_added": 0.1})
+    two = value.estimate(r, ["box", "affiliate_links"], 0.1, None,
+                         {("a.com", "box_added"): 0.5, ("a.com", "affiliate_link_added"): 0.5},
+                         {"box_added": 0.1, "affiliate_link_added": 0.1})
+    at_stake = 100 * value.smoothed_rate(r, 0.1)
+    assert two.risk == round(1 - 0.9 * 0.9, 4)                                       # not max(0.1, 0.1)
+    assert two.expected_clicks == round(at_stake * (1.5 * 1.5 - 1) * 0.81 - 0.19 * at_stake, 4)  # not 0.5 + 0.5
+    assert one.expected_clicks < two.expected_clicks
+
+
+def test_confidence_is_measured_only_when_every_fix_is():
+    r = row(visits=100, clicks=10)
+    up = {("a.com", "box_added"): 0.1}
+    assert value.estimate(r, ["box"], 0.1, None, up, {}).confidence == "measured"
+    assert value.estimate(r, ["box", "affiliate_links"], 0.1, None, up, {}).confidence == "mixed"
+    assert value.estimate(r, ["affiliate_links"], 0.1, None, up, {}).confidence == "prior"
+    assert value.estimate(r, ["box"], 0.1, None, up, {}, telemetry="unmeasured").confidence == "no_telemetry"
+
+
+def test_unmeasured_telemetry_is_never_a_measured_zero():
+    measured = row("m.com", visits=1000, clicks=50)
+    dark = row("d.com", visits=1000, clicks=0)          # Analytics records no outbound clicks at all
+    rates = value.site_rates([measured, dark], {"m.com": "measured", "d.com": "unmeasured"})
+    assert rates["d.com"] == rates["m.com"] == 0.05
+    v = value.estimate(dark, ["box"], rates["d.com"], None, {}, {}, telemetry="unmeasured")
+    assert v.expected_clicks > 0 and v.confidence == "no_telemetry"
+
+
+def test_a_shared_tracking_id_counts_once_in_the_portfolio_epc():
+    S = lambda c, e: NS(clicks=c, earnings=e, current=True)
+    stats = {"shared": S(1000, 100.0), "own": S(1000, 300.0)}
+    epc = value.smoothed_epc(stats, {"a.com": ["shared"], "b.com": ["shared"], "c.com": ["own"]})
+    # portfolio = 400/2000 = 0.20 (was 500/3000 with the shared tag counted twice)
+    assert round(epc["c.com"], 4) == round((300 + 100 * 0.2) / 1100, 4)

@@ -240,6 +240,11 @@ def pull_property(session, pid: str, domain: str, start: date, end: date) -> dic
     affiliate_rows = _report(session, pid, {"dateRanges": dr, "metrics": [{"name": "eventCount"}],
                                             "dimensionFilter": _and(host, {"filter": {"fieldName": "eventName", "stringFilter": {"value": "affiliate_click"}}})})
     affiliate_events = int(affiliate_rows[0][0]) if affiliate_rows else 0
+    # Every outbound `click` event, any domain: zero means the stream records no outbound clicks at all
+    # (enhanced measurement off, a tag that loads late), so a zero Amazon count is not a measurement.
+    click_rows = _report(session, pid, {"dateRanges": dr, "metrics": [{"name": "eventCount"}],
+                                        "dimensionFilter": _and(host, {"filter": {"fieldName": "eventName", "stringFilter": {"value": "click"}}})})
+    click_events = int(click_rows[0][0]) if click_rows else 0
     organic_total = total(organic)[0]
     by_day: dict[str, dict] = {}
     for d, channel, s, e in daily:
@@ -267,7 +272,7 @@ def pull_property(session, pid: str, domain: str, start: date, end: date) -> dic
                           key=lambda r: -r["sessions"]),
         "daily": sorted(by_day.values(), key=lambda r: r["date"]),
         "totals": {"sessions": sessions_total, "engaged_sessions": engaged_total, "organic_sessions": organic_total,
-                   "affiliate_click_events": affiliate_events},
+                   "affiliate_click_events": affiliate_events, "click_events": click_events},
     }
 
 
@@ -346,7 +351,8 @@ def pull(sites, days: int = 28, root: str | Path = "data/ga4", session=None, tod
                 "start": start.isoformat(), "end": end.isoformat(), "pulled": today.isoformat(),
                 "sessions": total, "organic_sessions": organic, "engaged_sessions": data["totals"]["engaged_sessions"],
                 "amazon_clicks": sum(r["amazon_clicks"] for r in data["amazon_clicks"]),
-                "affiliate_click_events": data["totals"].get("affiliate_click_events", 0), "notes": notes,
+                "affiliate_click_events": data["totals"].get("affiliate_click_events", 0),
+                "click_events": data["totals"].get("click_events"), "notes": notes,
                 "note": "Google Analytics Data API. Totals are GA4's own; rows are estimates and may not add up to them. "
                         "Sessions by landing page are organic search only."}
         week_start, week_end = weekly.complete_iso_weeks(end)

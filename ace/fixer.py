@@ -112,7 +112,9 @@ def annotate(actions, rows, lift_path=None, epc: dict | None = None, cfg=None) -
     except ValueError:
         lift = None
     uplift, risk = value.evidence(lift)
-    rates = value.site_rates(rows)
+    from . import data as _data
+    telemetry = {d: _data.amazon_click_telemetry(d) for d in {a.row.site.domain for a in actions}}
+    rates = value.site_rates(rows, telemetry)
     if epc is None and cfg is not None:
         from . import data, score
         try:
@@ -120,9 +122,11 @@ def annotate(actions, rows, lift_path=None, epc: dict | None = None, cfg=None) -
         except Exception as exc:  # the ordering must never fail on an unreadable export: clicks are the unit then
             print(f"Associates EPC not used ({exc}): actions are ranked by expected clicks")
             epc = None
+    weights = value.epc_weights(epc or {})
     for a in actions:
         d = a.row.site.domain
-        a.value = value.estimate(a.row, a.fixes, rates.get(d, 0.0), (epc or {}).get(d), uplift, risk)
+        a.value = value.estimate(a.row, a.fixes, rates.get(d, 0.0), (epc or {}).get(d), uplift, risk,
+                                 telemetry=telemetry.get(d, "missing"), weight=weights.get(d, 1.0))
 
 
 def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=None, programs=None,

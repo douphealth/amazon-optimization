@@ -133,7 +133,7 @@ def annotate(actions, rows, lift_path=None, epc: dict | None = None, cfg=None) -
 
 def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=None, programs=None,
          only=None, inventory=None, leases: dict | None = None, guard=None, experiments: list | None = None,
-         exposures: list | None = None) -> list[Action]:
+         exposures: list | None = None, no_product: dict | None = None) -> list[Action]:
     """Decide which fixes each audited page needs. Reads only the audit (and the product plan),
     not WordPress or Amazon.
 
@@ -161,6 +161,10 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
     experiments = experiment.running(experiment.load(), _date.today()) if experiments is None else experiments
     exposures = [] if exposures is None else exposures
     held_out = 0
+    # Pages the box step recently found no product for (products.NO_PRODUCT): not searched again yet.
+    no_product = (products.load_no_product() if picker is not None else {}) if no_product is None else no_product
+    today = _date.today().isoformat()
+    no_product_skipped = 0
     leased = 0
     programs = affiliates.usable_programs() if programs is None else programs
     listed = {}
@@ -201,6 +205,8 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
             fresh = row.page.url not in picker.known  # registered boxes are kept current by refresh-boxes
             if picker.withdrawn(row.page.url) and row.page.url in picker.registered:
                 wanted.append("box")  # the plan took this box back: the box step removes the engine's box
+            elif fresh and products.no_product_hold(no_product, row.page.url, row.page.h1 or row.page.title, today):
+                no_product_skipped += 1
             elif fresh and (row.page.has_box or (wanted_demand and (picker.wants_box(row.page.url, row.page.h1 or row.page.title)
                                                                     or (late and own and clicks >= cfg.box_min_clicks)))):
                 wanted.append("box")
@@ -228,6 +234,9 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
     # pages nobody visits while a visited page waits for next week. Ties keep the audit order.
     if held_out:
         print(f"{held_out} page(s) held out by a running experiment (data/experiments.json)")
+    if no_product_skipped:
+        print(f"{no_product_skipped} page(s) skipped: no product found for them in the last {products.NO_PRODUCT_DAYS} days "
+              f"and their title is unchanged ({products.NO_PRODUCT})")
     if leased:
         print(f"{leased} page(s) leased by another engine (data/evidence/leases): compliance fixes only")
     annotate(actions, rows, cfg=cfg)
@@ -377,7 +386,9 @@ def run(
     history: list | None = None  # the ledger's rows, read once, when a page needs them
     exposed: list = []
     actions = plan(cfg, rows, sites, picker, programs, only=only, inventory=inventory, guard=guard, leases=leases,
-                   experiments=experiments, exposures=exposed)
+                   experiments=experiments, exposures=exposed,
+                   no_product=(products.load_no_product(registry.parent / products.NO_PRODUCT.name)
+                               if registry is not None and picker is not None else None))
     if apply and exposed:  # first exposure per page and experiment, intention to treat
         from datetime import date as _date
         experiment.record(exposed, _date.today(), out.name, experiments_log or experiment.EXPOSURES)
@@ -474,6 +485,11 @@ def run(
                     continue
             new, counts = transform_post(cfg, action, post["raw"], picker)
             action.detail = ", ".join(f"{k}={v}" for k, v in counts.items())
+            missed = next((k for k in ("no_matching_product", "old_box_kept_no_product") if counts.get(k)), None)
+            if apply and missed and registry is not None:  # not searched again for a while (products.NO_PRODUCT)
+                from datetime import date as _date
+                products.record_no_product(registry.parent / products.NO_PRODUCT.name, url,
+                                           action.row.page.h1 or action.row.page.title, missed, _date.today().isoformat())
             if action.products:  # the audit trail: which products the box holds and where each came from
                 action.detail += " | " + "; ".join(f"{p.item.asin} ({p.source})" for p in action.products)
             elif counts.get("box_fallback"):  # the same products, now as plain tagged links

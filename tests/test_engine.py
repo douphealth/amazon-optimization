@@ -556,6 +556,22 @@ def test_box_placement_rules():
     assert n == 1 and out.index("</nav>") < out.index("ace-quick-picks") < out.index("<h2>One")
     # Post that opens with a heading and no intro: left alone.
     assert t.insert_box("<h2>One</h2><p>Body</p><h2>Two</h2>", box)[1] == 0
+    # A short opening section under its own H2 (key takeaways), then the intro: after that intro.
+    html = f'<h2>Key takeaways</h2><ul><li>One</li></ul><p>{intro}</p><h2>Two</h2><p>Body</p>'
+    out, n = t.insert_box(html, box)
+    assert n == 1 and out.index(f"{intro}</p>") < out.index("ace-quick-picks") < out.index("<h2>Two")
+    # Only one opening section is passed over: never deep in the article.
+    assert t.insert_box(f"<h2>A</h2><p>x</p><h2>B</h2><p>y</p><h2>C</h2><p>{intro}</p><h2>D</h2>", box)[1] == 0
+    # A Classic block holds plain HTML: the box goes in as is. A spot inside a paragraph block steps
+    # past its end when only an empty paragraph or a short contents list comes first, never past an H2.
+    classic = f"<!-- wp:freeform --><p>{intro}</p><h2>One</h2><p>Body</p><!-- /wp:freeform -->"
+    out, n = t.insert_box(classic, box)
+    assert n == 1 and out.count("<!-- wp:html -->") == 0 and f"{intro}</p>\n\n<div class=\"ace-quick-picks\">" in out
+    para = f"<!-- wp:paragraph --><p>{intro}</p><nav><p>In this guide</p><ul><li>A</li></ul></nav><!-- /wp:paragraph --><!-- wp:heading --><h2>One</h2><!-- /wp:heading -->"
+    out, n = t.insert_box(para, box)
+    assert n == 1 and out.index("</nav><!-- /wp:paragraph -->") < out.index("ace-quick-picks") < out.index("<h2>One")
+    long_para = f"<!-- wp:paragraph --><p>{intro}</p><p>{intro * 4}</p><!-- /wp:paragraph --><!-- wp:heading --><h2>One</h2><!-- /wp:heading -->"
+    assert t.insert_box(long_para, box)[1] == 0   # too much text to skip: the box would drift down
     # Hand-written placement.
     placed, n = t.insert_box("<h2>One</h2><table><tr><td>x</td></tr></table><p>after</p>", "<!-- place-after: </table> -->\n" + box)
     assert n == 1 and "</table>\n\n<div class=\"ace-quick-picks\">BOX</div>\n\n<p>after" in placed and "place-after" not in placed
@@ -567,7 +583,9 @@ def test_box_placement_rules():
     inside_html = f"<!-- wp:html --><div class=\"a\"><p>Answer</p></div><h2>One</h2><!-- /wp:html -->"
     out, n = t.insert_box(inside_html, '<!-- place-after: <div class="a">.*?</div> -->\n' + box)
     assert n == 1 and out.count("<!-- wp:html -->") == 1 and '</div>\n\n<div class="ace-quick-picks">' in out
-    assert t.insert_box(top, "<!-- place-after: Intro sentence -->\n" + box)[1] == 0  # would land inside a paragraph block
+    # A spot inside a paragraph block moves past the block's end, never into it.
+    out, n = t.insert_box(top, "<!-- place-after: Intro sentence -->\n" + box)
+    assert n == 1 and out.index("<!-- /wp:paragraph -->") < out.index("<!-- wp:html -->\n<div class=\"ace-quick-picks\">") < out.index("<h2>One")
 
 
 def test_curated_box_and_click_threshold(tmp_path, monkeypatch):

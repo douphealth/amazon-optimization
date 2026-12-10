@@ -103,6 +103,7 @@ COHORT_MIN_IMPRESSIONS = 3000   # a cohort read on impressions (its sites have t
 COHORT_CHANGE = 0.25
 CONTROL_MIN_PAGES = 10       # unedited pages at half to twice an edited page's level before their ratio stands in for a site-wide swing
 CONTROL_MIN_COVERAGE = 0.8   # share of a cohort's before count that must have such controls
+DISPERSION_MIN_PAIRS = 30    # unedited page-windows needed before a site's own dispersion is used
 LAG_DAYS = {"gsc": gsc.LAG_DAYS, "ga4": 2, "bing": 1}   # Bing: its last complete week, never later than yesterday
 SOURCES = ("gsc", "bing", "ga4")
 # (metric, [(source, column)], minimum in the before window)
@@ -292,7 +293,13 @@ def _verdict(before: float, after: float, exposure_after: float = 1.0) -> tuple[
     return min(fell, rose), "no_change"
 
 
-def evaluate_window(series: dict[str, Series], key: str, edit: date, days: int, match=None) -> dict:
+def _scaled(phi: float | None, *counts: float) -> list[float]:
+    """Counts divided by the dispersion (quasi-Poisson): an overdispersed count carries 1/phi the
+    information of a Poisson count of the same size."""
+    return [c / phi for c in counts] if phi and phi > 1 else list(counts)
+
+
+def evaluate_window(series: dict[str, Series], key: str, edit: date, days: int, match=None, phi=None) -> dict:
     """{metric, before, after, ratio, p, status} for one window: the first metric whose before
     window holds enough data is tested; a metric still waiting for data makes the window pending.
     `match(metric, edit, days, before)` -> (control pages, control ratio) or None (Controls.matcher):
@@ -310,14 +317,20 @@ def evaluate_window(series: dict[str, Series], key: str, edit: date, days: int, 
             continue
         if state == "after_pending":
             return _window(metric, "pending", before)
-        p, status = _verdict(before, after)
-        window = _window(metric, status, before, after, after / before, p)
         control = match(metric, edit, days, before) if match else None
+        raw_phi = phi(metric, days, False) if phi else None
+        p, status = _verdict(*_scaled(raw_phi, before, after))
+        window = _window(metric, status, before, after, after / before, p)
+        if raw_phi:
+            window["dispersion"] = round(raw_phi, 2)
         if control:
             pages, ratio = control
-            adjusted_p, adjusted = _verdict(before, after, ratio)
+            adj_phi = phi(metric, days, True) if phi else None
+            adjusted_p, adjusted = _verdict(*_scaled(adj_phi, before, after), ratio)
             window.update(p=_sig(adjusted_p), status=adjusted, raw_status=status, control_pages=pages,
                           control_ratio=round(ratio, 3), adjusted_ratio=round(after / before / ratio, 3))
+            if adj_phi:
+                window["dispersion"] = round(adj_phi, 2)
         return window
     if waiting or not series:  # no weekly data yet, or not far enough
         return _window(waiting or "search_clicks", "pending")
@@ -517,6 +530,103 @@ class Controls:
         return match
 
 
+class Dispersion:
+    """How much more a page's count moves between two windows than a Poisson count would, read off
+    the site's own history: every pair of adjacent windows (anchored weekly) of every page the engine
+    did not touch in that span, whose before count meets the metric's minimum. Pearson's estimate:
+
+        raw       mean of (a - b)^2 / (a + b): the spread around "no change"
+        adjusted  around the site's own ratio for that anchor (what matched controls remove)
+
+    A test of an edit divides both counts by it (quasi-Poisson). Without it, impressions (not
+    independent events) made half of all unedited pages look like a regression or an improvement at
+    p < 0.05 (placebo on 2026-12-09 data: 45-67% regressions, 13-30% improvements). A site with fewer
+    than DISPERSION_MIN_PAIRS pairs uses the portfolio's estimate; never below 1."""
+
+    def __init__(self, series_by_site: dict[str, dict[str, Series]], controls: "Controls"):
+        self.series_by_site, self.controls = series_by_site, controls
+        self._site: dict[tuple, tuple[float, int] | None] = {}
+        self._pool: dict[tuple, float | None] = {}
+        self._cache: dict[tuple, list] = {}
+
+    def _pairs(self, site: str, metric: str, days: int) -> list[tuple[date, float, float]]:
+        key = (site, metric, days)
+        if key not in self._cache:
+            self._cache[key] = self._collect(site, metric, days)
+        return self._cache[key]
+
+    def _collect(self, site: str, metric: str, days: int) -> list[tuple[date, float, float]]:
+        series = self.series_by_site.get(site) or {}
+        parts = [(series[src], col) for src, col in next(p for m, p, _ in METRICS if m == metric) if src in series]
+        if not parts:
+            return []
+        minimum = next(m for name, _, m in METRICS if name == metric)
+        start, end = max(s.start for s, _ in parts), min(s.end for s, _ in parts)
+        sums = [self.controls._cumulative(site, s, col) for s, col in parts]
+        pages = set().union(*(set(x) for x in sums))
+        out = []
+        anchor = start + timedelta(days=7 * (days // 7 + 1))
+        while True:
+            spans = [s.windows(anchor, days) for s, _ in parts]
+            if any(a1 > end for _, (_, a1) in spans):
+                break
+            if all(b0 >= s.start for (s, _), ((b0, _), _) in zip(parts, spans)):
+                lo, hi = min(b[0] for b, _ in spans), max(a[1] for _, a in spans)
+                for page in pages:
+                    if self.controls._touched(page, lo, hi):
+                        continue
+                    b = a = 0.0
+                    for cum_by_page, ((b0, b1), (a0, a1)) in zip(sums, spans):
+                        if page in cum_by_page:
+                            weeks_, cum = cum_by_page[page]
+                            b += cum[bisect_right(weeks_, b1)] - cum[bisect_left(weeks_, b0)]
+                            a += cum[bisect_right(weeks_, a1)] - cum[bisect_left(weeks_, a0)]
+                    if b >= minimum:
+                        out.append((anchor, b, a))
+            anchor += timedelta(days=7)
+        return out
+
+    @staticmethod
+    def _estimate(pairs: list[tuple[date, float, float]], adjusted: bool) -> float | None:
+        if len(pairs) < DISPERSION_MIN_PAIRS:
+            return None
+        ratio: dict[date, float] = {}
+        if adjusted:
+            tot: dict[date, list[float]] = {}
+            for d, b, a in pairs:
+                t = tot.setdefault(d, [0.0, 0.0])
+                t[0] += b
+                t[1] += a
+            ratio = {d: (a / b if b > 0 else 1.0) for d, (b, a) in tot.items()}
+        acc = 0.0
+        for d, b, a in pairs:
+            n = a + b
+            p = ratio[d] / (1 + ratio[d]) if adjusted else 0.5
+            p = min(max(p, 1e-6), 1 - 1e-6)
+            acc += (a - n * p) ** 2 / (n * p * (1 - p))
+        return max(1.0, acc / len(pairs))
+
+    def site(self, site: str, metric: str, days: int, adjusted: bool) -> float | None:
+        key = (site, metric, days, adjusted)
+        if key not in self._site:
+            self._site[key] = self._estimate(self._pairs(site, metric, days), adjusted)
+        return self._site[key]
+
+    def pooled(self, metric: str, days: int, adjusted: bool) -> float | None:
+        key = (metric, days, adjusted)
+        if key not in self._pool:
+            pairs = [p for site in self.series_by_site for p in self._pairs(site, metric, days)]
+            self._pool[key] = self._estimate(pairs, adjusted)
+        return self._pool[key]
+
+    def for_site(self, site: str):
+        """phi(metric, days, adjusted) for one site: its own estimate, else the portfolio's, else None."""
+        def phi(metric, days, adjusted):
+            own = self.site(site, metric, days, adjusted)
+            return own if own is not None else self.pooled(metric, days, adjusted)
+        return phi
+
+
 # ---------- cohorts ----------
 
 def _cohort_min(metric: str) -> int:
@@ -650,6 +760,7 @@ def build(cfg, edits: list[dict], today: date | None = None, data_root: Path = P
             if e.get("change") == "box_removed":  # the box taken down (ace heal, withdraw): its box edits are undone
                 box_undone_by.setdefault(norm_url(e["url"]), []).append(e["date"].strip())
     controls = Controls(series_by_site, by_url)
+    spread = Dispersion(series_by_site, controls)
     entries, skipped = [], 0
     for e in edits:
         url, day, site = (e.get("url") or "").strip(), (e.get("date") or "").strip(), (e.get("site") or "").strip()
@@ -665,7 +776,7 @@ def build(cfg, edits: list[dict], today: date | None = None, data_root: Path = P
         series = series_by_site.get(site)
         if series is None:  # a site no longer in sites.yaml: still measured from whatever data it has
             series = series_by_site.setdefault(site, load_site_series(site, data_root, today))
-        windows = {str(d): evaluate_window(series, key, edit_day, d, controls.matcher(site)) for d in WINDOWS}
+        windows = {str(d): evaluate_window(series, key, edit_day, d, controls.matcher(site), spread.for_site(site)) for d in WINDOWS}
         removed_on = min((d for d in removals.get(key, []) if d >= day), default="")
         rules = hard_rules(url, day, reports, history.get(site) or gsc.load_index_history(site, Path(data_root) / "gsc"),
                            allow.get(site, ""), change=e.get("change", ""), removed_on=removed_on,

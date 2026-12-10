@@ -33,6 +33,11 @@ from .amazon import PRODUCT_CONTENT_MAX_AGE, AmazonError, Creators, Item
 from .config import norm_url
 
 PLAN = Path("data/products/plan.json")
+# Pages where the box step found no product to show: not planned again for NO_PRODUCT_DAYS while the
+# page's title stays the same (before, 109 of 115 such pages were tried again every week, up to 7 times,
+# each costing an Amazon product search and a WordPress read for no change).
+NO_PRODUCT = Path("data/products/no-product.json")
+NO_PRODUCT_DAYS = 28
 PLAN_AUTO = Path("data/products/plan-auto.json")  # written by `ace plan-new` (ace/planner.py) for unreviewed pages
 REGISTRY = Path("data/products/boxes.json")
 MAX_PRODUCTS = 3
@@ -743,3 +748,40 @@ def save_registry(registry: dict, path: Path = REGISTRY) -> None:
         os.replace(tmp, path)
     finally:
         tmp.unlink(missing_ok=True)
+
+
+# ---------- pages with no product to show ----------
+
+def _title_key(title: str) -> str:
+    import hashlib
+    return hashlib.sha1(" ".join((title or "").lower().split()).encode()).hexdigest()[:12]
+
+
+def load_no_product(path: Path = NO_PRODUCT) -> dict[str, dict]:
+    try:
+        return json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def record_no_product(path: Path, url: str, title: str, why: str, day: str) -> None:
+    """Remember that the box step found nothing for this page today (one file, replaced whole)."""
+    path = Path(path)
+    data = load_no_product(path)
+    data[norm_url(url)] = {"day": day, "title": _title_key(title), "why": why}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    tmp.replace(path)
+
+
+def no_product_hold(data: dict[str, dict], url: str, title: str, today: str, days: int = NO_PRODUCT_DAYS) -> bool:
+    """True while a page's last "no product" result is under `days` old and its title is unchanged."""
+    from datetime import date, timedelta
+    e = data.get(norm_url(url))
+    if not e or e.get("title") != _title_key(title):
+        return False
+    try:
+        return date.fromisoformat(e["day"]) + timedelta(days=days) > date.fromisoformat(today)
+    except (KeyError, ValueError):
+        return False

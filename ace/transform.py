@@ -26,7 +26,7 @@ BOX_CLASS, DISCLOSURE_CLASS = "ace-quick-picks", "ace-disclosure"
 def set_tag(href: str, tag: str) -> str:
     """Set the tracking tag on a raw href attribute value, keeping its & / &amp; / &#038; style."""
     if TAG_PARAM.search(href):
-        return TAG_PARAM.sub(lambda m: m.group(1) + tag, href, count=1)
+        return TAG_PARAM.sub(lambda m: m.group(1)[:-4] + "tag=" + tag, href, count=1)
     cut = FRAGMENT.search(href)
     base, fragment = (href[:cut.start()], href[cut.start():]) if cut else (href, "")
     entity = re.search(AMP_ENTITY, base, re.I)
@@ -263,21 +263,27 @@ def replace_blocked(
     return _splice(html, edits), len(edits), manual
 
 
-BLOCK_COMMENT = re.compile(r"<!--\s*(/?)wp:([a-z0-9/-]+)[^>]*?(/?)-->", re.I)
-
-
 def _open_block(html: str, at: int) -> str | None:
-    """Name of the innermost block-editor block that is still open at position `at`, if any."""
+    """Name of the innermost block-editor block that is still open at position `at`, if any.
+    Uses htmlscan so JSON attributes containing '>' (e.g. Yoast FAQ blocks) never break nesting."""
     stack: list[str] = []
-    for m in BLOCK_COMMENT.finditer(html, 0, at):
+    for tok in htmlscan.scan(html[:at]):
+        if not isinstance(tok, htmlscan.Comment):
+            continue
+        m = htmlscan.BLOCK.match(tok.text)
+        if not m:
+            continue
         closing, name, self_closing = m.groups()
         if self_closing:
             continue
+        name = name.lower()
         if closing:
-            if stack:
+            if name in stack:
+                del stack[len(stack) - 1 - stack[::-1].index(name):]
+            elif stack:
                 stack.pop()
         else:
-            stack.append(name.lower())
+            stack.append(name)
     return stack[-1] if stack else None
 
 

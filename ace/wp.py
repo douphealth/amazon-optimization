@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import os
 import re
+import time
 from urllib.parse import urlsplit
 
 import requests
@@ -21,6 +22,13 @@ from .config import norm_url
 
 class NoAccess(Exception):
     """The site refused to show or save raw post content (missing or wrong credentials)."""
+
+
+def _retry_after(header: str | None, default: float) -> float:
+    try:
+        return min(30.0, max(0.5, float(header))) if header else default
+    except ValueError:
+        return default
 
 
 def auth_for(domain: str) -> tuple[str, str] | None:
@@ -52,40 +60,62 @@ class WordPress:
         return {"kind": kind, "id": item["id"], "link": item["link"],
                 "modified": item["modified"], "raw": item["content"]["raw"]}
 
+    RETRYABLE = (429, 500, 502, 503, 504)
+    GET_TRIES = 3
+
+    def _get(self, url: str, **kw) -> requests.Response:
+        """Idempotent GET with bounded retry/backoff on 429/5xx and transient network errors."""
+        last_exc: Exception | None = None
+        for attempt in range(self.GET_TRIES):
+            try:
+                resp = self.session.get(url, **kw)
+                if resp.status_code not in self.RETRYABLE or attempt == self.GET_TRIES - 1:
+                    return resp
+                wait = _retry_after(resp.headers.get("Retry-After"), 2 ** attempt)
+            except requests.RequestException as exc:
+                last_exc = exc
+                if attempt == self.GET_TRIES - 1:
+                    raise
+                wait = 2 ** attempt
+            time.sleep(wait)
+        raise last_exc  # pragma: no cover
+
     def find(self, url: str, title: str = "") -> dict | None:
         """Return {kind, id, link, modified, raw} for the post or page published at `url`.
 
         Looks the URL slug up first. Sites with custom permalinks can publish a post under a URL
         that differs from its slug, so the fallback searches by `title` and matches on the URL."""
         slug = urlsplit(url).path.rstrip("/").rsplit("/", 1)[-1]
-        if not slug:
-            return None
-        for kind in ("posts", "pages"):
-            resp = self._check(self.session.get(
-                f"{self.base}/{kind}", params={"slug": slug, "context": "edit", "_fields": self.FIELDS}, timeout=40))
-            for item in resp.json():
-                found = self._match(kind, item, url)
-                if found:
-                    return found
+        if slug:
+            for kind in ("posts", "pages"):
+                resp = self._check(self._get(
+                    f"{self.base}/{kind}", params={"slug": slug, "context": "edit", "_fields": self.FIELDS}, timeout=40))
+                for item in resp.json():
+                    found = self._match(kind, item, url)
+                    if found:
+                        return found
         if title:
-            hits = self._check(self.session.get(
+            hits = self._check(self._get(
                 f"{self.base}/search", params={"search": title, "per_page": 10, "_fields": "id,url,subtype"}, timeout=40)).json()
             for hit in hits:
                 if norm_url(hit.get("url", "")) == norm_url(url) and hit.get("subtype") in ("post", "page"):
                     kind = hit["subtype"] + "s"
-                    item = self._check(self.session.get(
+                    item = self._check(self._get(
                         f"{self.base}/{kind}/{hit['id']}", params={"context": "edit", "_fields": self.FIELDS}, timeout=40)).json()
-                    return self._match(kind, item, url)
+                    found = self._match(kind, item, url)
+                    if found:
+                        return found
         return None
 
-    def find_by_id(self, post_id: int, url: str) -> dict | None:
+    def find_by_id(self, post_id: int, url: str, kind: str | None = None) -> dict | None:
         """Return {kind, id, link, modified, raw} for post or page `post_id` when it is published at
-        `url`: for an undo, which knows the ID it saved, where the slug lookup in `find` misses."""
-        for kind in ("posts", "pages"):
-            resp = self.session.get(f"{self.base}/{kind}/{post_id}", params={"context": "edit", "_fields": self.FIELDS}, timeout=40)
+        `url`: for an undo or optimistic re-read, which knows the ID (and optionally kind) it read."""
+        kinds = (kind,) + tuple(k for k in ("posts", "pages") if k != kind) if kind else ("posts", "pages")
+        for k in kinds:
+            resp = self._get(f"{self.base}/{k}/{post_id}", params={"context": "edit", "_fields": self.FIELDS}, timeout=40)
             if resp.status_code == 404:  # not of this kind (or gone)
                 continue
-            return self._match(kind, self._check(resp).json(), url)
+            return self._match(k, self._check(resp).json(), url)
         return None
 
     def save(self, kind: str, post_id: int, content: str) -> str:

@@ -54,9 +54,21 @@ export const PURGE_MAX_AGE_MS = 3 * 24 * 3600 * 1000;  // older saves are past c
 // run where Cloudflare accepted some other purge: when every purge is refused (an API outage, an expired
 // or under-scoped token) nothing is given up, and the queue is purged once Cloudflare accepts again.
 export const PURGE_REFUSALS = 12;
+export const SUBREQUEST_BUDGET = 42;  // leave headroom for runStarter inside Cloudflare's 50-subrequest limit
+export const IDLE_KV_MS = 3600 * 1000;
+const FETCH_TIMEOUT_MS = 10000;
 const CF_API = "https://api.cloudflare.com/client/v4";
 const GH_API = "https://api.github.com";
-const memory = { rate: new Map(), kv: new Map() };    // used when ACE_KV is not bound
+const memory = { rate: new Map(), kv: new Map(), skip: new Map() };    // used when ACE_KV is not bound
+
+function withTimeout(init = {}, ms = FETCH_TIMEOUT_MS) {
+  if (init.signal || typeof AbortSignal === "undefined" || typeof AbortSignal.timeout !== "function") return init;
+  return { ...init, signal: AbortSignal.timeout(ms) };
+}
+
+async function drain(r) {
+  try { await r?.body?.cancel?.(); } catch { /* ignore */ }
+}
 
 function text(status, body) {
   return new Response(body, { status, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
@@ -82,22 +94,22 @@ async function kvGet(env, key) {
 async function kvPut(env, key, value, ttlSeconds) {
   const raw = JSON.stringify(value);
   if (env.ACE_KV) {
-    try { await env.ACE_KV.put(key, raw, ttlSeconds ? { expirationTtl: Math.max(60, ttlSeconds) } : undefined); } catch { /* best effort */ }
-    return;
+    try { await env.ACE_KV.put(key, raw, ttlSeconds ? { expirationTtl: Math.max(60, ttlSeconds) } : undefined); return true; } catch { return false; }
   }
   memory.kv.set(key, raw);
+  return true;
 }
 
 // ---------- GitHub ----------
 
 function github(env, path, init = {}) {
-  return fetch(GH_API + path, {
+  return fetch(GH_API + path, withTimeout({
     ...init,
     headers: {
       Authorization: `Bearer ${env.GITHUB_TOKEN}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28",
       "User-Agent": "ace-gateway", ...(init.headers || {}),
     },
-  });
+  }));
 }
 
 function githubProblem(status) {
@@ -134,31 +146,82 @@ export const SKIP_CHECKS = 4;   // GitHub calls per status request, at most
 
 // A late scheduled run whose slot a catch-up already did skips its work job and still ends "success".
 // Such runs are marked skipped_work, so the dashboard never reads one as the last full run.
+// Completed runs' job conclusions are immutable, so verdicts are cached to avoid burning GitHub API quota.
 export async function markSkipped(env, runs) {
   let calls = 0;
   for (const run of runs) {
     const job = WORK_JOBS[run.workflow];
     if (!job || run.event !== "schedule" || run.status !== "completed" || run.conclusion !== "success" || run.id == null) continue;
+    const cacheKey = `${env.GITHUB_REPO || ""}:${run.id}`;
+    if (memory.skip.has(cacheKey)) {
+      if (memory.skip.get(cacheKey)) run.skipped_work = true;
+      continue;
+    }
+    const kvKey = `skip:${run.id}`;
+    if (env.ACE_KV) {
+      const cached = await kvGet(env, kvKey);
+      if (typeof cached === "boolean") {
+        memory.skip.set(cacheKey, cached);
+        if (cached) run.skipped_work = true;
+        continue;
+      }
+    }
     if (calls++ >= SKIP_CHECKS) break;
     try {
       const r = await github(env, `/repos/${env.GITHUB_REPO}/actions/runs/${run.id}/jobs?per_page=10`);
-      if (!r.ok) continue;
+      if (!r.ok) { await drain(r); continue; }
       const jobs = (await r.json()).jobs || [];
-      if (jobs.some(j => j.name === job && j.conclusion === "skipped")) run.skipped_work = true;
+      const skipped = jobs.some(j => j.name === job && j.conclusion === "skipped");
+      if (skipped) run.skipped_work = true;
+      memory.skip.set(cacheKey, skipped);
+      if (memory.skip.size > 200) memory.skip.delete(memory.skip.keys().next().value);
+      if (env.ACE_KV) await kvPut(env, kvKey, skipped, 7 * 86400);
     } catch { /* unknown: leave the run as it is */ }
   }
   return runs;
 }
 
+const CORE_WORKFLOWS = [
+  ["weekly", "weekly-audit.yml"],
+  ["daily", "daily-boxes.yml"],
+  ["control", "control.yml"],
+];
+
 async function listRuns(env) {
   const r = await github(env, `/repos/${env.GITHUB_REPO}/actions/runs?per_page=20`);
   if (!r.ok) {
+    await drain(r);
     throw new Error(r.status === 401 || r.status === 403
       ? "GitHub refused the gateway's access token (its GITHUB_TOKEN secret), so the runs cannot be listed."
       : "GitHub did not answer as expected, so the runs cannot be listed right now.");
   }
   const body = await r.json();
-  return (body.workflow_runs || []).map(runOf).filter(Boolean);
+  const rawRuns = body.workflow_runs || [];
+  const mapped = rawRuns.map(runOf).filter(Boolean);
+  // If bursty PR runs (tests/dashboard) fill all 20 slots, fetch missing operational workflows directly
+  // so weekly/daily/control status never disappears from the dashboard.
+  if (rawRuns.length >= 20) {
+    const have = new Set(mapped.map(x => x.workflow));
+    const missing = CORE_WORKFLOWS.filter(([wf]) => !have.has(wf));
+    if (missing.length) {
+      const seen = new Set(mapped.map(x => x.id ?? x.url));
+      const extras = await Promise.all(missing.map(async ([, file]) => {
+        try {
+          const resp = await github(env, `/repos/${env.GITHUB_REPO}/actions/workflows/${file}/runs?per_page=5`);
+          if (!resp.ok) { await drain(resp); return []; }
+          return ((await resp.json()).workflow_runs || []).map(runOf).filter(Boolean);
+        } catch { return []; }
+      }));
+      for (const list of extras) {
+        for (const item of list) {
+          const k = item.id ?? item.url;
+          if (!seen.has(k)) { seen.add(k); mapped.push(item); }
+        }
+      }
+      mapped.sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
+    }
+  }
+  return mapped;
 }
 
 // ---------- checks ----------
@@ -238,7 +301,8 @@ async function action(request, env, identity, now) {
       body: JSON.stringify({ ref: env.GITHUB_BRANCH || "main", inputs: { action: name, url: url || "", requested_by: "dashboard" } }),   // never the email: Actions logs are public
     });
   } catch { return fail(502, "GitHub could not be reached. Nothing was started; try again in a minute."); }
-  if (r.status !== 204 && r.status !== 200) return fail(502, githubProblem(r.status));
+  if (r.status !== 204 && r.status !== 200) { await drain(r); return fail(502, githubProblem(r.status)); }
+  await drain(r);
   return json(202, { ok: true, queued: name, url, runs_url: `https://github.com/${env.GITHUB_REPO}/actions/workflows/control.yml` });
 }
 
@@ -260,15 +324,17 @@ async function api(request, env, identity, path) {
 // the token can reach, so this may be a token not scoped to that site), undefined when it could not be
 // asked (an error or a refusal, such as 429 or 5xx). Either way the entry is tried again on the next run.
 // The answer is kept for the run, so a site's pages cost one lookup however many are queued.
-async function zoneFor(env, host, cache) {
+async function zoneFor(env, host, cache, budget) {
   const domain = host.toLowerCase().replace(/^www\./, "");
   if (Object.hasOwn(cache, domain)) return cache[domain];
   const stored = await kvGet(env, `zone:${domain}`);
   if (stored) return (cache[domain] = stored);
+  if (budget && budget.left < 2) return "BUDGET";  // defer rather than miscounting as refusal
+  if (budget) budget.left--;
   let body;
   try {
-    const r = await fetch(`${CF_API}/zones?name=${encodeURIComponent(domain)}`, { headers: { Authorization: `Bearer ${env.CF_PURGE_TOKEN}` } });
-    if (!r.ok) return (cache[domain] = undefined);
+    const r = await fetch(`${CF_API}/zones?name=${encodeURIComponent(domain)}`, withTimeout({ headers: { Authorization: `Bearer ${env.CF_PURGE_TOKEN}` } }));
+    if (!r.ok) { await drain(r); return (cache[domain] = undefined); }
     body = await r.json();
   } catch { return (cache[domain] = undefined); }
   const id = body && body.result && body.result[0] && body.result[0].id;
@@ -277,13 +343,16 @@ async function zoneFor(env, host, cache) {
   return (cache[domain] = id);
 }
 
-async function purgeFiles(env, zone, urls) {
+async function purgeFiles(env, zone, urls, budget) {
+  if (budget) budget.left--;
   try {
-    const r = await fetch(`${CF_API}/zones/${zone}/purge_cache`, {
+    const r = await fetch(`${CF_API}/zones/${zone}/purge_cache`, withTimeout({
       method: "POST", headers: { Authorization: `Bearer ${env.CF_PURGE_TOKEN}`, "Content-Type": "application/json" },
       body: JSON.stringify({ files: urls }),
-    });
-    return r.ok;
+    }));
+    if (!r.ok) { await drain(r); return false; }
+    const body = await r.json().catch(() => null);
+    return Boolean(body && body.success === true);
   } catch { return false; }
 }
 
@@ -292,12 +361,15 @@ export function shows(html, expect) {
   return expect.startsWith("!") ? !html.includes(expect.slice(1)) : html.includes(expect);
 }
 
-async function looksFresh(entry) {
+async function looksFresh(entry, budget) {
+  if (budget) budget.left--;
   try {  // as a visitor: no cache-buster, so the copy visitors get is the one checked
-    const r = await fetch(entry.url, { headers: { "User-Agent": "Mozilla/5.0 (compatible; ace-cache-check)", Accept: "text/html" }, redirect: "follow" });
-    if (r.status !== 200) return false;
-    return shows(await r.text(), entry.expect || "");
-  } catch { return false; }
+    const r = await fetch(entry.url, withTimeout({ headers: { "User-Agent": "Mozilla/5.0 (compatible; ace-cache-check)", Accept: "text/html" }, redirect: "follow" }));
+    if (r.status !== 200) { await drain(r); return { ok: false, originCache: "" }; }
+    const originCache = r.headers.get("x-seraph-accel-cache") || r.headers.get("x-litespeed-cache") || r.headers.get("x-wp-rocket") || "";
+    const ok = shows(await r.text(), entry.expect || "");
+    return { ok, originCache: originCache ? String(originCache).slice(0, 60) : "" };
+  } catch { return { ok: false, originCache: "" }; }
 }
 
 const keyOf = e => `${e.url}|${e.saved}`;
@@ -305,21 +377,27 @@ const keyOf = e => `${e.url}|${e.saved}`;
 async function readQueue(env) {
   const r = await github(env, `/repos/${env.GITHUB_REPO}/contents/data/purge-queue.json?ref=${encodeURIComponent(env.GITHUB_BRANCH || "main")}`,
     { headers: { Accept: "application/vnd.github.raw+json" } });
-  if (r.status === 404) return [];
-  if (!r.ok) throw new Error("GitHub did not return the purge queue (check the gateway's GITHUB_TOKEN).");
+  if (r.status === 404) { await drain(r); return []; }
+  if (!r.ok) { await drain(r); throw new Error("GitHub did not return the purge queue (check the gateway's GITHUB_TOKEN)."); }
   const body = await r.json();
   const entries = Array.isArray(body) ? body : (body && body.entries) || [];
   return entries.filter(e => e && typeof e.url === "string" && e.url.startsWith("https://") && typeof e.saved === "string");
 }
 
 // One cron run: purge the queue's new entries, check them, record the result. Returns the record.
-export async function runPurge(env, { now = Date.now(), sleep = ms => new Promise(r => setTimeout(r, ms)) } = {}) {
+export async function runPurge(env, { now = Date.now(), sleep = ms => new Promise(r => setTimeout(r, ms)), budget = SUBREQUEST_BUDGET } = {}) {
   const checked = new Date(now).toISOString();
   const previous = (await kvGet(env, "purge:last")) || { purged: 0, fresh: 0, stale: [] };
-  const record = async (result) => { await kvPut(env, "purge:last", result); return result; };
+  const record = async (result, { idle = false } = {}) => {
+    const prevAt = Date.parse(previous.checked || "");
+    const shouldWrite = !idle || result.error !== previous.error || (previous.pending | 0) > 0 || !(prevAt > 0) || (now - prevAt) >= IDLE_KV_MS;
+    if (shouldWrite) await kvPut(env, "purge:last", result);
+    return result;
+  };
   if (!env.GITHUB_TOKEN || !env.GITHUB_REPO || !env.CF_PURGE_TOKEN) {
     return record({ ...previous, checked, error: "The gateway's GITHUB_TOKEN or CF_PURGE_TOKEN secret is missing, so nothing was purged." });
   }
+  const sub = { left: Math.max(1, budget - 1) };  // 1 subrequest spent on readQueue below
   let queue;
   try { queue = await readQueue(env); } catch (e) { return record({ ...previous, checked, error: e.message }); }
   const done = (await kvGet(env, "purge:done")) || {};
@@ -345,14 +423,15 @@ export async function runPurge(env, { now = Date.now(), sleep = ms => new Promis
   }
   const problem = () => problems.length ? problems.join(" ") : undefined;
   // nothing to do: keep the last purge's counts, and when that purge ran (purged_at), so they are not read as this run's
-  if (!pending.length) return record({ ...previous, checked, purged_at: previous.purged_at || previous.checked || null, pending: 0, error: problem() });
+  if (!pending.length) return record({ ...previous, checked, purged_at: previous.purged_at || previous.checked || null, pending: 0, error: problem() }, { idle: true });
 
   const batch = pending.slice(0, PURGE_PER_RUN);
   const zones = {};
   const byZone = new Map();
-  const unasked = [], noZone = new Set();
+  const unasked = [], deferred = new Set(), noZone = new Set();
   for (const e of batch) {
-    const zone = e.zone || await zoneFor(env, new URL(e.url).hostname, zones);
+    const zone = e.zone || await zoneFor(env, new URL(e.url).hostname, zones, sub);
+    if (zone === "BUDGET") { deferred.add(e); continue; }
     // no zone found, or the lookup failed: counted as a refusal and tried again next run (a zone the
     // purge token cannot see is listed as no zone, so it is never taken to mean there is nothing to purge)
     if (!zone) { unasked.push(e); if (zone === null) noZone.add(new URL(e.url).hostname.toLowerCase().replace(/^www\./, "")); continue; }
@@ -365,29 +444,51 @@ export async function runPurge(env, { now = Date.now(), sleep = ms => new Promis
   let purged = 0, fresh = 0, unchecked = 0, checks = CHECKS_PER_RUN;
   const stale = unasked.map(e => e.url);
   const cleared = new Set();   // settled: Cloudflare accepted its purge
+  const originCached = new Set();
+  let zoneIdx = 0;
   for (const [zone, entries] of byZone) {
+    const reserve = Math.max(0, byZone.size - ++zoneIdx);  // keep 1 purge call for every remaining zone
+    const active = [];
     for (let i = 0; i < entries.length; i += PURGE_FILES_PER_CALL) {
       const chunk = entries.slice(i, i + PURGE_FILES_PER_CALL);
-      if (await purgeFiles(env, zone, chunk.map(e => e.url))) { purged += chunk.length; chunk.forEach(e => cleared.add(e)); }
+      if (sub.left < 1) { chunk.forEach(e => deferred.add(e)); continue; }
+      active.push(...chunk);
+      if (await purgeFiles(env, zone, chunk.map(e => e.url), sub)) { purged += chunk.length; chunk.forEach(e => cleared.add(e)); }
     }
-    const toCheck = entries.slice(0, Math.max(0, checks));
+    const maxCheck = Math.min(Math.max(0, checks), Math.max(0, sub.left - reserve));
+    const toCheck = active.slice(0, maxCheck);
     checks -= toCheck.length;
-    for (const e of entries.slice(toCheck.length)) if (cleared.has(e)) unchecked++; else stale.push(e.url);  // refused: tried again next run
+    for (const e of active.slice(toCheck.length)) if (cleared.has(e)) unchecked++; else stale.push(e.url);  // refused: tried again next run
     let left = toCheck;
     for (let attempt = 1; attempt <= PURGE_TRIES && left.length; attempt++) {
-      if (attempt > 1 && await purgeFiles(env, zone, left.map(e => e.url))) {
-        for (const e of left) if (!cleared.has(e)) { cleared.add(e); purged++; }
+      if (attempt > 1) {
+        if (sub.left - reserve < 1 + left.length) break;  // stay inside Cloudflare's 50-subrequest limit
+        if (await purgeFiles(env, zone, left.map(e => e.url), sub)) {
+          for (const e of left) if (!cleared.has(e)) { cleared.add(e); purged++; }
+        }
       }
       await sleep(2000 * 2 ** (attempt - 1));  // 2 s, 4 s, 8 s: give the edge time to drop its copy
+      const results = await Promise.all(left.map(e => looksFresh(e, sub)));
       const still = [];
       // A page that looks fresh although no purge of it was accepted proves nothing (with no marker, any
       // copy that loads looks fresh): it stays unsettled, shown as stale, and is tried again next run.
-      for (const e of left) if (!(await looksFresh(e))) still.push(e); else if (cleared.has(e)) fresh++; else stale.push(e.url);
+      for (let i = 0; i < left.length; i++) {
+        const e = left[i], res = results[i];
+        if (!res.ok) {
+          if (res.originCache) originCached.add(new URL(e.url).hostname.toLowerCase().replace(/^www\./, ""));
+          still.push(e);
+        } else if (cleared.has(e)) fresh++;
+        else stale.push(e.url);
+      }
       left = still;
     }
     stale.push(...left.map(e => e.url));
   }
+  if (originCached.size) {
+    problems.push(`Origin page cache detected on ${[...originCached].join(", ")} after Cloudflare purge; clear the WordPress page cache plugin if pages stay stale.`);
+  }
   for (const e of batch) {
+    if (deferred.has(e)) continue;  // deferred for subrequest budget: retry next tick without counting as refusal
     const k = keyOf(e);
     if (cleared.has(e)) { done[k] = checked; delete refusals[k]; continue; }
     refusals[k] = tries(e) + 1;
@@ -397,9 +498,11 @@ export async function runPurge(env, { now = Date.now(), sleep = ms => new Promis
   const live = new Set(queue.map(keyOf));   // forget what left the queue
   for (const k of Object.keys(done)) if (!live.has(k)) delete done[k];
   for (const k of Object.keys(refusals)) if (!live.has(k)) delete refusals[k];
-  await kvPut(env, "purge:done", done);
+  if (!(await kvPut(env, "purge:done", done))) {
+    problems.push("Could not save purge progress to ACE_KV; entries may be retried on the next tick.");
+  }
   if (JSON.stringify(refusals) !== refusalsBefore) await kvPut(env, "purge:retry", refusals);  // spare KV writes
-  return record({ checked, purged, fresh, unchecked, stale, pending: pending.length - batch.length, ...(problems.length ? { error: problem() } : {}) });
+  return record({ checked, purged, fresh, unchecked, stale, pending: (pending.length - batch.length) + deferred.size, ...(problems.length ? { error: problem() } : {}) });
 }
 
 // ---------- scheduled catch-up ----------
@@ -450,7 +553,7 @@ export async function runStarter(env, { now = Date.now() } = {}) {
       if (prev.done || tries >= START_TRIES) continue;   // ran, or a catch-up was started: done
       const ttl = 8 * 86400;
       const list = await github(env, `/repos/${env.GITHUB_REPO}/actions/workflows/${s.file}/runs?per_page=10`);
-      if (!list.ok) { await kvPut(env, key, { slot: iso, tries: tries + 1 }, ttl); continue; }
+      if (!list.ok) { await drain(list); await kvPut(env, key, { slot: iso, tries: tries + 1 }, ttl); continue; }
       const runs = ((await list.json()).workflow_runs || []).filter(r => Date.parse(r.created_at) >= slot && coversSlot(r));
       if (runs.some(r => r.conclusion)) {
         await kvPut(env, key, { slot: iso, done: "ran" }, ttl);   // GitHub ran it (or a manual full run did)
@@ -459,8 +562,9 @@ export async function runStarter(env, { now = Date.now() } = {}) {
       if (runs.length) continue;   // queued or running: it can still be cancelled, so look again next tick
       // nothing ran the slot, or every run of it was cancelled: start it
       const d = await github(env, `/repos/${env.GITHUB_REPO}/actions/workflows/${s.file}/dispatches`, {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ref: "main", inputs: { catch_up: "true" } }),
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ref: env.GITHUB_BRANCH || "main", inputs: { catch_up: "true" } }),
       });
+      await drain(d);
       if (d.status === 204) {
         const at = new Date(now).toISOString();
         await kvPut(env, key, { slot: iso, done: "started", at, tries: tries + 1 }, ttl);

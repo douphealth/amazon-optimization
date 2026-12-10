@@ -41,7 +41,7 @@ PAUSE = 1.0  # seconds between short links: a few dozen links, no need to hurry
 USER_AGENT = "ace-shortlink-check/1.0 (Amazon Commission Engine; reads where an affiliate short link redirects)"
 REDIRECT = {301, 302, 303, 307, 308}
 BLOCKED = {403, 407, 429, 503}
-PRODUCT = re.compile(r"/(?:dp|gp/product)/([A-Z0-9]{10})(?:[/?]|$)", re.I)
+PRODUCT = re.compile(r"/(?:dp|gp/product|gp/aw/d)/([A-Z0-9]{10})(?:[/?]|$)", re.I)
 SHORT_URL = re.compile(r"https?://(?:www\.)?(?:amzn\.to|amzn\.com|a\.co)/[^\"'\s<>]+", re.I)
 
 def key(url: str) -> str:
@@ -140,7 +140,7 @@ def load(path: Path | None = None) -> dict:
     hit = _memo.get(str(path))
     if hit is None or hit[0] != stamp:
         try:
-            data = json.loads(path.read_text())
+            data = json.loads(path.read_text(encoding="utf-8"))
         except ValueError:
             data = {}
         hit = (stamp, data if isinstance(data, dict) else {})
@@ -235,16 +235,18 @@ def tag_issues(links, site_tags, prefix: str, cache: dict | None = None) -> list
 
 
 def expand(html: str, site_tags, marketplace: str = "www.amazon.com", cache: dict | None = None,
-           stats=None) -> tuple[str, int, int]:
-    """Replace each short link in an href with https://<marketplace>/dp/<ASIN>?tag=<the tag it carried>,
-    only when the link resolved to a product on that marketplace and its tag is one of the site's own
-    (verified in sites.yaml). The tracking ID never changes. Returns (html, expanded, left as they were).
+           stats=None, prefix: str = "") -> tuple[str, int, int]:
+    """Replace each short link in an href with https://<marketplace>/dp/<ASIN>?tag=<site tag>,
+    when the link resolved to a product on that marketplace and its tag is one of the site's own
+    (or, with `prefix`, another tag of the same account, re-tagged to site_tags[0]). Returns
+    (html, expanded, left as they were).
 
     Like the other link edits it works on htmlscan's anchors: links in comments, scripts and shortcode
     attributes are not markup, and anchors in blocks another plugin owns are left alone (counted in
     stats["skipped_dynamic_block"])."""
     cache = load() if cache is None else cache
-    tags = set(site_tags or ())
+    tag_list = list(site_tags or ())
+    tags = set(tag_list)
     edits, left = [], 0
     for tag in htmlscan.start_tags(html, "a"):
         href = tag.attr("href")
@@ -252,14 +254,17 @@ def expand(html: str, site_tags, marketplace: str = "www.amazon.com", cache: dic
         if not SHORT_URL.fullmatch(url):
             continue
         entry = cache.get(key(url))
-        ok = (entry and entry.get("status") == "resolved" and entry.get("asin") and entry.get("tag") in tags
+        resolved_tag = entry.get("tag", "") if entry else ""
+        same_account = bool(prefix and tag_list and resolved_tag.startswith(prefix))
+        target_tag = resolved_tag if resolved_tag in tags else (tag_list[0] if same_account else "")
+        ok = (entry and entry.get("status") == "resolved" and entry.get("asin") and target_tag
               and entry.get("final_host", "").lower().removeprefix("www.") == marketplace.lower().removeprefix("www."))
         if not ok:
             left += 1
             continue
         if transform._skip_dynamic(tag, stats):
             continue
-        edits.append(transform._set_value(html, href, f'https://{marketplace}/dp/{entry["asin"]}?tag={entry["tag"]}'))
+        edits.append(transform._set_value(html, href, f'https://{marketplace}/dp/{entry["asin"]}?tag={target_tag}'))
     return transform._splice(html, edits), len(edits), left
 
 

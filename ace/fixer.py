@@ -30,7 +30,6 @@ appended to the edit ledger (data/edits.csv, see ace/ledger.py).
 from __future__ import annotations
 
 import csv
-import fcntl
 import os
 import re
 import time
@@ -40,7 +39,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from . import affiliates, crawl, experiment, fixes, guard as sitegate, htmlscan, ledger, locks, products, saves, shortlinks, transform, verification
+from . import affiliates, crawl, experiment, fixes, guard as sitegate, htmlscan, ledger, locks, products, safeio, saves, shortlinks, transform, verification
 from .config import Config, norm_url
 from .page import AFFILIATE_NOTICE
 from .score import Row, has_demand, page_issues
@@ -50,20 +49,9 @@ FIXES = ("tags", "rel", "disclosure", "blocked", "box", "affiliate_links", "affi
 # What a single-page dashboard action (remove-box: ace withdraw; rebuild-box: ace fix --url) may
 # change: the box and the Amazon disclosure it may leave behind. Affiliate edits stay in the weekly run.
 BOX_FIXES = frozenset({"box", "disclosure"})
-# The audit issues each fix is expected to clear on the live page.
-CLEARS = {
-    "tags": {"untagged_link", "other_site_tag"},
-    "rel": {"missing_rel_sponsored"},
-    "disclosure": {"no_disclosure"},
-    "blocked": {"blocked_product"},
-    "box": {"first_link_late", "first_link_very_late", "no_amazon_links"},
-    # Short links whose tag is not verified for the site stay, so no finding is sure to clear.
-    "expand_short": set(),
-    "affiliate_links": {"affiliate_mention_unlinked"},
-    "affiliate_rel": {"affiliate_link_missing_sponsored"},
-    # Checked on the live page by verification.retired_problems instead (no audit issue names it).
-    "affiliate_retired": set(),
-}
+# The audit issues each fix is expected to clear on the live page (defined in ace/dashdata.py so
+# ace/site.py stays stdlib-only and re-exported here).
+from .dashdata import CLEARS, NOT_PLACED
 # Fixes that run whenever another one is in sites.yaml auto_fix (and when listed themselves).
 RIDES_WITH = {"affiliate_retired": "affiliate_links"}
 
@@ -136,7 +124,7 @@ def annotate(actions, rows, lift_path=None, epc: dict | None = None, cfg=None) -
 def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=None, programs=None,
          only=None, inventory=None, leases: dict | None = None, guard=None, experiments: list | None = None,
          exposures: list | None = None, no_product: dict | None = None,
-         coordination: dict[str, str] | None = None) -> list[Action]:
+         coordination: dict[str, str] | None = None, *, cap_in_run: bool = False) -> list[Action]:
     """Decide which fixes each audited page needs. Reads only the audit (and the product plan),
     not WordPress or Amazon.
 
@@ -174,9 +162,10 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
     no_product_skipped = 0
     leased = 0
     programs = affiliates.usable_programs() if programs is None else programs
-    listed = {}
-    if any(p.status == "retired" for p in programs):
-        listed = affiliates.retired_pages(affiliates.load_inventory() if inventory is None else inventory, programs)
+    inv = affiliates.load_inventory() if inventory is None else inventory
+    listed = affiliates.retired_pages(inv, programs) if any(p.status == "retired" for p in programs) else {}
+    render_removed = {norm_url(u): set(names) for u, names in ((inv or {}).get("removed_at_render") or {}).items()
+                      if isinstance(names, list) and names}
     actions = []
     for row in rows:
         if row.page.status != 200 or row.page.error or (sites and row.site.domain not in sites) or not row.site.wordpress:
@@ -195,7 +184,10 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
             wanted.append("expand_short")  # only when listed in auto_fix (it is not by default)
         if (issues & CLEARS["affiliate_links"] and any(p.allowed_on(row.site.domain) for p in programs)
                 and not affiliates.utility_page(row.page.url)):
-            wanted.append("affiliate_links")
+            mentions = set(getattr(row.page, "mentions", None) or [])
+            blocked_render = render_removed.get(norm_url(row.page.url), set())
+            if not mentions or not mentions <= blocked_render:
+                wanted.append("affiliate_links")
         if issues & CLEARS["affiliate_rel"]:
             wanted.append("affiliate_rel")
         if listed.get(norm_url(row.page.url)) or affiliates.retired_links(
@@ -225,31 +217,42 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
             new_box = not row.page.has_box
         wanted = [f for f in wanted if (f in cfg.auto_fix or RIDES_WITH.get(f) in cfg.auto_fix) and (only is None or f in only)]
         lease = leases.get(norm_url(row.page.url))
+        # Amazon's 24-hour product content compliance degradation (fallback box) must not wait on leases.
+        is_fallback = picker is not None and row.page.url in getattr(picker, "fallback", {})
         if lease and (evidence.blocks(lease, "content") or evidence.blocks(lease, "links")):
-            kept = [f for f in wanted if f in COMPLIANCE]
+            kept = [f for f in wanted if f in COMPLIANCE or (f == "box" and is_fallback)]
             leased += len(kept) < len(wanted)
             wanted = kept
         held_coord = []
         if coordination and row.site.domain in coordination:  # unknown is not "no claims": hold
-            held_coord = [f for f in wanted if f not in COMPLIANCE]
-            wanted = [f for f in wanted if f in COMPLIANCE]
+            held_coord = [f for f in wanted if f not in COMPLIANCE and not (f == "box" and is_fallback)]
+            wanted = [f for f in wanted if f in COMPLIANCE or (f == "box" and is_fallback)]
             if held_coord and not wanted:
                 actions.append(Action(row=row, fixes=[], programs=programs, held=[f"{f}:{HELD_COORDINATION}" for f in held_coord],
                                       status=HELD_COORDINATION, detail=coordination[row.site.domain]))
                 continue
-        if wanted and experiments:
-            before = len(wanted)
-            wanted, seen = experiment.split(experiments, row.site.domain, row.page.url, wanted,
-                                            {f for f in wanted if f == "affiliate_links" or (f == "box" and new_box)})
-            exposures.extend(seen)
-            held_out += len(wanted) < before
         if wanted:
             new = {f for f in wanted if f == "affiliate_links" or (f == "box" and new_box)}
             actions.append(Action(row=row, fixes=wanted, programs=programs, new=new,
                                   held=[f"{f}:{HELD_COORDINATION}" for f in held_coord]))
-    # Per-site caps and the time budget take actions in this order: compliance first (missing rel,
-    # disclosure, blocked or retired links), then the pages worth most, so a cap never spends a run on
-    # pages nobody visits while a visited page waits for next week. Ties keep the audit order.
+    annotate(actions, rows, cfg=cfg)
+    actions.sort(key=priority)
+    if guard is not None:  # site circuit breakers and bounded expansion, in this priority order
+        sitegate.hold(actions, guard, cap=not cap_in_run)
+    # Assign randomized holdouts AFTER open/no-evidence guard checks so unexecutable sites never pollute exposures.
+    if experiments:
+        kept_actions = []
+        for a in actions:
+            if a.fixes and a.new:
+                before = len(a.fixes)
+                a.fixes, seen = experiment.split(experiments, a.row.site.domain, a.row.page.url, a.fixes, set(a.new))
+                a.new &= set(a.fixes)
+                exposures.extend(seen)
+                held_out += len(a.fixes) < before
+                if not a.fixes and not a.held:
+                    continue
+            kept_actions.append(a)
+        actions = kept_actions
     if held_out:
         print(f"{held_out} page(s) held out by a running experiment (data/experiments.json)")
     if no_product_skipped:
@@ -260,10 +263,6 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
         print(f"coordination unknown on {domain} ({why}): {held_n} page(s) get compliance fixes only")
     if leased:
         print(f"{leased} page(s) leased by another engine (data/evidence/leases): compliance fixes only")
-    annotate(actions, rows, cfg=cfg)
-    actions.sort(key=priority)
-    if guard is not None:  # site circuit breakers and bounded expansion, in this priority order
-        sitegate.hold(actions, guard)
     return actions
 
 
@@ -298,7 +297,7 @@ def link_losses(before: str, after: str, fixes, allowed_tags: set[str], blocked:
     unexplained = [a for a in gone if not ("blocked" in fixes and a in {k.upper() for k in (blocked or {})})]
     if unexplained:
         out.append("drop ASIN(s) " + ", ".join(sorted(unexplained)[:5]))
-    foreign = sorted(t for t in set(tags1) - set(tags0) if t not in allowed_tags)
+    foreign = sorted(t for t in (tags1 - tags0) if t not in allowed_tags)
     if foreign:
         out.append("introduce tracking ID(s) " + ", ".join(repr(t) for t in foreign))
     return out
@@ -310,10 +309,7 @@ def _needs_disclosure(html: str) -> bool:
     return links and not AFFILIATE_NOTICE.search(htmlscan.visible_text(html))
 
 
-# Why a planned box was not placed (fix-log "changes" keys; the post is left as it is). Each also
-# names the fixer status when nothing else changed, so the page does not read "nothing to change".
-NOT_PLACED = {"hand_box_present": "box_not_placed_hand_box_present",
-              "box_no_safe_place": "box_not_placed_no_safe_place"}
+# Why a planned box was not placed (imported from ace/dashdata.py as NOT_PLACED).
 _PROBE_BOX = f'<div class="{transform.BOX_CLASS}"></div>'
 
 
@@ -337,9 +333,12 @@ def transform_post(cfg: Config, action: Action, raw: str, picker=None, programs=
     if programs is None:
         programs = action.programs if action.programs is not None else affiliates.usable_programs()
     site_tag = site.tags[0] if site.tags else ""
+    if "expand_short" in action.fixes:
+        html, counts["short_links_expanded"], counts["short_links_left"] = shortlinks.expand(
+            html, site.tags, cfg.marketplace, prefix=cfg.account_tag_prefix, stats=counts)
     if "blocked" in action.fixes:
         html, counts["blocked_links_repointed"], counts["blocked_links_left_for_review"] = (
-            transform.replace_blocked(html, cfg.blocked_asins, cfg.marketplace, site_tag, stats=counts))
+            transform.replace_blocked(html, cfg.blocked_asins, cfg.marketplace, site_tag or cfg.default_tag, stats=counts))
     if "tags" in action.fixes and site_tag:
         html, counts["tags_fixed"] = transform.fix_tags(html, site_tag, site.tags, cfg.account_tag_prefix, stats=counts)
     if "rel" in action.fixes:
@@ -407,8 +406,6 @@ def transform_post(cfg: Config, action: Action, raw: str, picker=None, programs=
             counts["disclosure_needed"] = 1
     if "disclosure" in action.fixes:
         html, counts["disclosure_added"] = transform.add_disclosure(html, site.name)
-    if "expand_short" in action.fixes:
-        html, counts["short_links_expanded"], counts["short_links_left"] = shortlinks.expand(html, site.tags, cfg.marketplace, stats=counts)
     if "affiliate_retired" in action.fixes:
         html, action.unlinked, counts["affiliate_links_removed"] = affiliates.unlink_retired(
             html, programs, site.domain, skip=action.kept, stats=counts)
@@ -444,19 +441,29 @@ def run(
     skip = skip or (edits.parent / "affiliates" / "skip.json" if edits is not None else None)
     history: list | None = None  # the ledger's rows, read once, when a page needs them
     exposed: list = []
-    actions = plan(cfg, rows, sites, picker, programs, only=only, inventory=inventory, guard=guard, leases=leases,
-                   experiments=experiments, exposures=exposed, coordination=coordination,
+    plan_rows = [r for r in rows if auth_for(r.site.domain)] if require_login else rows
+    actions = plan(cfg, plan_rows, sites, picker, programs, only=only, inventory=inventory, guard=guard, leases=leases,
+                   experiments=experiments, exposures=exposed, coordination=coordination, cap_in_run=True,
                    no_product=(products.load_no_product(registry.parent / products.NO_PRODUCT.name)
                                if registry is not None and picker is not None else None))
     if apply and exposed:  # first exposure per page and experiment, intention to treat
         from datetime import date as _date
         experiment.record(exposed, _date.today(), out.name, experiments_log or experiment.EXPOSURES)
-    if require_login:  # unattended runs: leave sites alone unless their login is configured
-        actions = [a for a in actions if auth_for(a.row.site.domain)]
-    actions = actions[: limit or None]
+    if limit:
+        # Count `limit` against active (executable) actions so already-held pages never crowd them out.
+        kept_lim, active_seen = [], 0
+        for a in actions:
+            if not a.fixes:
+                kept_lim.append(a)
+            elif active_seen < limit:
+                kept_lim.append(a)
+                active_seen += 1
+        actions = kept_lim
     # A fragile server gets its edits spread over several runs. The cap counts real saves (or, in a
     # dry run, would-be saves): pages that turn out to need nothing must not use it up every run.
     per_site: Counter = Counter()
+    expansion_used: Counter = Counter()
+    expansion_limit = int((guard or {}).get("expansion_cap") or sitegate.EXPANSION_CAP)
     clients: dict[str, WordPress] = {}
     locked_sites: set[str] = set()
     errors_in_a_row: Counter = Counter()
@@ -471,6 +478,15 @@ def run(
         site, url = action.row.site, action.row.page.url
         if not action.fixes:  # all held by the site guard (plan): its status says why
             continue
+        if guard is not None:  # enforce EXPANSION_CAP on real/would-be saves so unplaceable pages never starve slots
+            for fix in [f for f in action.fixes if f in action.new]:
+                if sitegate.expansion_capped(guard, site, fix) and expansion_used[(site.domain, fix)] >= expansion_limit:
+                    action.fixes.remove(fix)
+                    action.new.discard(fix)
+                    action.held.append(f"{fix}:{sitegate.HELD_CAP}")
+            if not action.fixes:
+                action.status = sitegate.HELD_CAP
+                continue
         if untracked:
             action.status = "left_for_next_run_fingerprints_unreadable"
             continue
@@ -544,7 +560,8 @@ def run(
                     continue
             new, counts = transform_post(cfg, action, post["raw"], picker)
             action.detail = ", ".join(f"{k}={v}" for k, v in counts.items())
-            missed = next((k for k in ("no_matching_product", "old_box_kept_no_product", "hand_box_present") if counts.get(k)), None)
+            missed = next((k for k in ("no_matching_product", "old_box_kept_no_product", "hand_box_present", "box_no_safe_place")
+                           if counts.get(k)), None)
             if apply and missed and registry is not None:  # not searched again for a while (products.NO_PRODUCT)
                 from datetime import date as _date
                 products.record_no_product(registry.parent / products.NO_PRODUCT.name, url,
@@ -585,6 +602,11 @@ def run(
             if not apply:
                 action.status = "would_change"
                 per_site[site.domain] += 1
+                if guard is not None:
+                    if "box" in action.new and counts.get("box_added"):
+                        expansion_used[(site.domain, "box")] += 1
+                    if "affiliate_links" in action.new and counts.get("affiliate_links_added"):
+                        expansion_used[(site.domain, "affiliate_links")] += 1
                 continue
             lock = None
             if locker is not None:  # the shared URL lock (ace/locks.py): taken before the write, checked right before it
@@ -592,26 +614,31 @@ def run(
                 if not lock.ok:
                     action.status, action.detail = HELD_LOCKED, lock.detail
                     continue
-            # Optimistic concurrency, with or without the lock store: re-read the post and save only if
-            # its body is still the one this run read (a person, a plugin or another engine may have
-            # saved it meanwhile). Never overwrite a concurrent edit; the page is tried again next run.
-            again = (wp.find_by_id(post["id"], url) if hasattr(wp, "find_by_id") else wp.find(url)) or {}
-            if locks.revision(again.get("raw", "")) != locks.revision(post["raw"]):
-                if lock is not None:
-                    locker.release(lock)
-                action.status, action.detail = CHANGED_DURING_RUN, "the post changed after it was read; next run"
-                continue
-            if lock is not None and not locker.check(lock):
-                action.status, action.detail = HELD_LOCKED, "lost the lock before saving"
-                continue
-            backup = _backup_file(backups / site.domain, post["id"], out.name, transform.backup_copy(post["raw"]))
             try:
-                stored = wp.save(post["kind"], post["id"], new)
-            except NoAccess:
-                raise
-            except Exception as exc:  # a timeout or 5xx can arrive after WordPress applied the save
-                stored = _stored_despite(wp, post, url, new, exc)
-                log(f"[{site.domain}] {url}: the save answered {type(exc).__name__}, but the post holds the new body: recorded as saved")
+                # Optimistic concurrency, with or without the lock store: re-read the post and save only if
+                # its body is still the one this run read (a person, a plugin or another engine may have
+                # saved it meanwhile). Never overwrite a concurrent edit; the page is tried again next run.
+                if hasattr(wp, "find_by_id"):
+                    try:
+                        again = wp.find_by_id(post["id"], url, kind=post.get("kind")) or {}
+                    except TypeError:  # test stubs with (post_id, url) only
+                        again = wp.find_by_id(post["id"], url) or {}
+                else:
+                    again = wp.find(url) or {}
+                if locks.revision(again.get("raw", "")) != locks.revision(post["raw"]):
+                    action.status, action.detail = CHANGED_DURING_RUN, "the post changed after it was read; next run"
+                    continue
+                if lock is not None and not locker.check(lock):
+                    action.status, action.detail = HELD_LOCKED, "lost the lock before saving"
+                    continue
+                backup = _backup_file(backups / site.domain, post["id"], out.name, transform.backup_copy(post["raw"]))
+                try:
+                    stored = wp.save(post["kind"], post["id"], new)
+                except NoAccess:
+                    raise
+                except Exception as exc:  # a timeout or 5xx can arrive after WordPress applied the save
+                    stored = _stored_despite(wp, post, url, new, exc)
+                    log(f"[{site.domain}] {url}: the save answered {type(exc).__name__}, but the post holds the new body: recorded as saved")
             finally:
                 if lock is not None:
                     locker.release(lock)
@@ -621,6 +648,11 @@ def run(
                 action.status = "save_had_no_effect"
                 continue
             per_site[site.domain] += 1
+            if guard is not None:
+                if "box" in action.new and counts.get("box_added"):
+                    expansion_used[(site.domain, "box")] += 1
+                if "affiliate_links" in action.new and counts.get("affiliate_links_added"):
+                    expansion_used[(site.domain, "affiliate_links")] += 1
         except NoAccess as exc:
             locked_sites.add(site.domain)
             action.status, action.detail = "no_access", str(exc)
@@ -710,9 +742,9 @@ def _backup_file(folder: Path, post_id: int, run: str, copy: str) -> Path:
     while True:
         path = folder / (f"{post_id}-{run}.html" if n == 1 else f"{post_id}-{run}-{n}.html")
         if not path.exists():
-            path.write_text(copy)
+            path.write_text(copy, encoding="utf-8")
             return path
-        if path.read_text() == copy:
+        if path.read_text(encoding="utf-8") == copy:
             return path
         n += 1
 
@@ -720,13 +752,8 @@ def _backup_file(folder: Path, post_id: int, run: str, copy: str) -> Path:
 @contextmanager
 def locked(path: Path):
     """Hold an exclusive lock beside `path` while reading and rewriting it (parallel runs)."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path.with_name(path.name + ".lock"), "w") as handle:
-        fcntl.flock(handle, fcntl.LOCK_EX)
-        try:
-            yield
-        finally:
-            fcntl.flock(handle, fcntl.LOCK_UN)
+    with safeio.file_lock(path):
+        yield
 
 
 def _mark_removed_by_editor(registry: Path, url: str, run: str) -> None:
@@ -795,7 +822,7 @@ def _write_log(out: Path, actions: list[Action], overwrite: set[str] = frozenset
     rows: dict[str, dict] = {}
     written: set[str] = set()
     if path.exists():
-        with path.open() as f:
+        with path.open(encoding="utf-8") as f:
             rows = {r["url"]: r for r in csv.DictReader(f)}
     for a in actions:
         new = dict(zip(LOG_FIELDS, [a.row.site.domain, a.row.page.url, a.post_id or "", " ".join(a.fixes), a.status, a.detail, " ".join(a.remaining)]))
@@ -808,7 +835,7 @@ def _write_log(out: Path, actions: list[Action], overwrite: set[str] = frozenset
         written.add(new["url"])
     tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")  # replaced in one step: a killed run never leaves half a log
     try:
-        with tmp.open("w", newline="") as f:
+        with tmp.open("w", newline="", encoding="utf-8") as f:
             w = csv.DictWriter(f, fieldnames=LOG_FIELDS)
             w.writeheader()
             w.writerows(rows.values())

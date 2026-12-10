@@ -116,7 +116,9 @@ const DEFAULTS = {
   generated: "", previous: null, repository: "", repository_public: null, auto_fix: [], box_min_clicks: 1, schedule: "",
   history: [], trend: {}, coverage_advice: {}, last_run: null, pull_status: null, drafts: {}, boxes: {},
   product_boxes: {}, box_plan: {}, box_blocked: {}, sites: [], cols: [], pages: [], issues: {}, attention: [], fixes: [], submissions: [], notes: [],
-  alerts: null, health: null, lift: null, edits: [], removed_boxes: {}, action_packs: [], last_refresh: null, affiliates: null, intelligence: null,
+  alerts: null, health: null, lift: null, edits: [], edits_total: 0, today_summary: null, downloads: [],
+  guard: null, experiments: null, vault: null, held_fixes: [],
+  removed_boxes: {}, action_packs: [], last_refresh: null, affiliates: null, intelligence: null,
   parts: {},
 };
 const SITE_DEFAULTS = {
@@ -214,9 +216,10 @@ function prepare(data) {
   // A regression edit the owner has since undone (a rollback, restore or box removal recorded after it in the
   // ledger: a later day, or later in the ledger on the same day) no longer flags the page, even when another
   // edit followed the undo. load_edits sorts by date and keeps the ledger's order within a day.
-  const UNDO = ["rollback", "restored", "box_removed"], rows = new Map();
+  const UNDO = ["rollback", "restored", "box_removed", "seo_copy_rolled_back"], rows = new Map();
   D.edits.forEach((x, i) => { const k = normUrl(x.url); if (!rows.has(k)) rows.set(k, []); rows.get(k).push({ date: String(x.date || ""), change: x.change, i }); });
   const undone = e => {
+    if (e && e.undone) return true;
     const list = rows.get(normUrl(e.url)) || [], day = String(e.date || "");
     const own = Math.max(-1, ...list.filter(r => r.date === day && r.change === e.change).map(r => r.i));
     return list.some(r => UNDO.includes(r.change) && (r.date > day || (r.date === day && (own < 0 || r.i > own))));
@@ -553,7 +556,11 @@ function healthCard() {
   if (!h) return "";
   const steps = Object.entries(h.run.steps);
   const rows = steps.map(([name, v]) => { const [sev, text] = STEP_STATE(v); const why = v.replace(/^(skipped|failed):?\s*/, ""); return `<tr><td>${esc(name)}</td><td>${status(sev, text)}</td><td class="muted">${v === "ran" ? "" : esc(why)}</td></tr>`; }).join("");
+  const openGuards = h.site_guard_open ? Object.entries(h.site_guard_open) : [];
+  const guardNote = openGuards.length ? `<p class="small" style="margin:10px 0">${status("critical", "Site guard open")} ${openGuards.map(([d, why]) => `<b>${esc(siteName(d))}</b>: ${esc(why)}`).join("; ")}</p>` : "";
+  const progErr = h.affiliate_programs_error ? `<p class="small" style="margin:10px 0">${status("critical", "Affiliate programs disabled")} ${esc(h.affiliate_programs_error)}</p>` : "";
   return card("What the last run actually did", `<div class="kv" style="margin-bottom:12px"><span>${h.did_work ? status("good", "Did real work") : status("warning", "Did nothing")}</span>${h.run.workflow ? `<span>Workflow <b>${esc(h.run.workflow)}</b></span>` : ""}${h.run.event ? `<span>Trigger <b>${esc(h.run.event)}</b></span>` : ""}<span><b>${num(h.creators_calls)}</b> Creators API calls</span>${h.breaker_tripped ? `<span>${status("critical", "Amazon breaker tripped")} <span class="muted small">the run stopped calling Amazon</span></span>` : ""}${h.stale_sources.length ? `<span>${status("warning", "Stale data: " + h.stale_sources.join(", "))}</span>` : ""}</div>` +
+    guardNote + progErr +
     (steps.length ? `<div class="scroll"><table><thead><tr><th>Step</th><th>Result</th><th>Why</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="muted">The run recorded no steps.</p>`),
     h.generated ? `Recorded ${esc(ago(h.generated))}` : "");
 }
@@ -567,19 +574,48 @@ function liftChip(e) {
   if (!e) return `<span class="muted small">Not measured</span>`;
   const [sev, text] = LIFT_STATE[e.status] || LIFT_STATE.pending;
   const windows = Object.entries(e.windows || {}).map(([d, w]) => `<br>${esc(d)} days: ${w && typeof w === "object" ? Object.entries(w).map(([k, v]) => `${esc(k.replace(/_/g, " "))} ${esc(v)}`).join(", ") : esc(w)}`).join("");
-  return `<span ${tipAttr(`<b>${esc(text)}</b>${e.date ? ` · edit of ${day(e.date)}` : ""}${windows}`)}>${status(sev, text)}</span>`;
+  const rules = Array.isArray(e.hard_rules) && e.hard_rules.length ? `<br>Hard rule: ${esc(e.hard_rules.join(", "))}` : "";
+  return `<span ${tipAttr(`<b>${esc(text)}</b>${e.date ? ` · edit of ${day(e.date)}` : ""}${rules}${windows}`)}>${status(sev, text)}</span>`;
 }
 function regressionsCard() {
   if (!D.lift) return "";
-  const edits = D.lift.edits, cohorts = D.lift.cohorts.filter(c => c.status === "regression"), bad = edits.filter(e => e.status === "regression");
-  const counts = Object.keys(LIFT_STATE).map(k => [k, edits.filter(e => e.status === k).length]).filter(([, n]) => n);
+  const edits = D.lift.edits, cohorts = D.lift.cohorts.filter(c => c.status === "regression");
+  const bad = edits.filter(e => e.status === "regression" && !e.undone && REGRESS.has(e.url));
+  const undoneCount = edits.filter(e => e.status === "regression" && (e.undone || !REGRESS.has(e.url))).length;
+  const rawCounts = D.lift.counts && typeof D.lift.counts === "object" ? D.lift.counts : null;
+  const counts = Object.keys(LIFT_STATE).map(k => [k, rawCounts ? (rawCounts[k] || 0) : edits.filter(e => e.status === k).length]).filter(([, n]) => n);
   const through = Object.entries(D.lift.data_through).filter(([, v]) => v).map(([k, v]) => `${esc(k.toUpperCase())} ${day(v, 1)}`).join(", ");
   const body = `<div class="kv" style="margin-bottom:12px">${counts.length ? counts.map(([k, n]) => `<span>${status(LIFT_STATE[k][0], `${LIFT_STATE[k][1]}: ${num(n)}`)}</span>`).join("") : `<span>No edit is old enough to measure yet.</span>`}</div>` +
     (bad.length ? `<div class="scroll"><table><thead><tr><th>Page</th><th>Edit</th><th>After the edit</th></tr></thead><tbody>${bad.map(e => {
       const pg = BY.get(e.url);
-      return `<tr class="row" data-open="${esc(e.url)}" tabindex="0"><td><span class="path">${esc(pg ? pg.path : e.url)}</span><span class="sub">${esc(pg ? pg.s.name : e.site)}</span></td><td>${esc(e.change.replace(/_/g, " "))}<span class="sub">${day(e.date)}</span></td><td>${liftChip(e)}</td></tr>`; }).join("")}</tbody></table></div>` : `<p>${status("good", "No page lost search clicks after an edit.")}</p>`) +
-    (cohorts.length ? `<p class="small" style="margin-top:12px">${status("critical", "Whole groups fell")} ${cohorts.map(c => `${esc(c.site)} · ${esc(c.change.replace(/_/g, " "))} (${plural(c.n, "page")})${c.detail ? `: ${esc(c.detail)}` : ""}`).join("; ")}</p>` : "");
+      const hard = Array.isArray(e.hard_rules) && e.hard_rules.length ? `<span class="sub">Rule: ${esc(e.hard_rules.join(", ").replace(/_/g, " "))}</span>` : "";
+      return `<tr class="row" data-open="${esc(e.url)}" tabindex="0"><td><span class="path">${esc(pg ? pg.path : e.url)}</span><span class="sub">${esc(pg ? pg.s.name : e.site)}</span></td><td>${esc(e.change.replace(/_/g, " "))}<span class="sub">${day(e.date)}</span>${hard}</td><td>${liftChip(e)}</td></tr>`; }).join("")}</tbody></table></div>` : `<p>${status("good", "No active post-edit regressions.")}${undoneCount ? ` <span class="muted small">(${plural(undoneCount, "earlier regression")} already undone)</span>` : ""}</p>`) +
+    (bad.length && undoneCount ? `<p class="muted small" style="margin-top:8px">${plural(undoneCount, "earlier regression")} already undone and excluded above.</p>` : "") +
+    (cohorts.length ? `<p class="small" style="margin-top:12px">${status("critical", "Whole groups fell")} ${cohorts.map(c => `${esc(c.site)} · ${esc(c.change.replace(/_/g, " "))} (${plural(c.n, "page")}${c.control ? `, ${esc(c.control)} control` : ""})${c.detail ? `: ${esc(c.detail)}` : ""}`).join("; ")}</p>` : "");
   return card("After the edits", body, through ? `Search data through ${through}` : "Search clicks before and after each change");
+}
+function safetyCard() {
+  const g = D.guard, exp = D.experiments, held = Array.isArray(D.held_fixes) ? D.held_fixes : [];
+  if (!g && !exp && !held.length) return "";
+  const sections = [];
+  if (g && g.sites && Object.keys(g.sites).length) {
+    const rows = Object.entries(g.sites).map(([dom, s]) => {
+      const exps = Object.entries(s.expansion || {}).map(([k, v]) => `${esc(k.replace(/_/g, " "))}: ${v.allowed ? "open" : esc(v.reason || "capped")}`).join(" · ");
+      return `<tr><td><a href="#/site/${encodeURIComponent(dom)}">${esc(siteName(dom))}</a></td><td>${s.state === "open" ? status("critical", "Breaker open") : status("good", "Closed")}${s.since && s.state === "open" ? `<span class="sub">since ${day(s.since, 1)}</span>` : ""}</td><td class="small muted">${(s.reasons || []).length ? esc(s.reasons.join("; ")) : exps || "Standard limits"}</td></tr>`;
+    }).join("");
+    sections.push(`<h3 style="margin:0 0 8px">Site guards &amp; rollout caps</h3><div class="scroll"><table><thead><tr><th>Site</th><th>Guard</th><th>Status / rollout caps</th></tr></thead><tbody>${rows}</tbody></table></div>`);
+  }
+  if (exp && Array.isArray(exp.experiments) && exp.experiments.length) {
+    const rows = exp.experiments.map(e => `<tr><td><b>${esc(e.id)}</b><span class="sub">${esc(siteName(e.site))} · ${esc(e.fix)} (${pct(e.share)} holdout)</span></td><td>${status(e.status === "regression" ? "critical" : e.status === "improved" ? "good" : "info", e.status)}</td><td class="small muted">${e.treated || e.holdout ? `${num(e.treated)} treated / ${num(e.holdout)} holdout` : ""}${e.detail ? ` · ${esc(e.detail)}` : ""}</td></tr>`).join("");
+    sections.push(`<h3 style="margin:16px 0 8px">Holdout experiments</h3><div class="scroll"><table><thead><tr><th>Experiment</th><th>Outcome</th><th>Detail</th></tr></thead><tbody>${rows}</tbody></table></div>`);
+  }
+  if (held.length) {
+    const counts = {};
+    held.forEach(h => { counts[h.status] = (counts[h.status] || 0) + 1; });
+    const chips = Object.entries(counts).map(([st, n]) => `<span class="chip">${esc(st.replace(/_/g, " "))}: <b>${num(n)}</b></span>`).join("");
+    sections.push(`<h3 style="margin:16px 0 8px">Recent safety holds &amp; aborted saves</h3><div class="chips-row">${chips}</div><ul class="plain-list">${held.slice(0, 8).map(h => `<li><a href="#" data-open="${esc(h.url)}">${esc(shortUrl(h.url))}</a> <span class="muted small">(${esc(h.status.replace(/_/g, " "))} · ${day(h.date, 1)})</span></li>`).join("")}</ul>`);
+  }
+  return sections.length ? card("Autonomous safety & experiments", sections.join(""), g && g.generated ? `Guard updated ${day(g.generated, 1)}` : "") : "";
 }
 // The site's OneLink state (ace/onelink.py STATES) and what the owner does about it.
 const ONELINK_STATE = {
@@ -641,7 +677,7 @@ const packLink = (a, text, cls = "btn") => (gh("") ? ext(gh("/blob/main/" + a.pa
    and every action button is replaced by a note pointing at the signed-in address. Buttons are drawn
    as empty slots in the views and filled in by paintApi(), so a view never waits for the API. */
 const GATEWAY = "https://commission-engine.papalexios.workers.dev";
-const API = { state: "checking", user: "", canAct: false, runs: [], runsError: "", purge: null, error: "", sig: "", checked: 0 };
+const API = { state: "checking", user: "", canAct: false, runs: [], runsError: "", purge: null, catchUp: null, error: "", sig: "", checked: 0 };
 const apiStale = () => API.state === "off" && Date.now() - API.checked > 60000;  // an absent API is asked again at most once a minute
 const ACTIONS = {
   "run-weekly": { label: "Run engine now", ic: "play", go: "Run the engine", title: "Run the whole engine now?",
@@ -699,7 +735,8 @@ async function loadApi() {
       const runsError = typeof j.runs_error === "string" ? j.runs_error.trim() : "";
       Object.assign(API, { state: "on", user: String(j.user || ""), canAct: j.can_act !== false, error: runsError, runsError,
         runs: (Array.isArray(j.runs) ? j.runs : []).filter(x => x && typeof x === "object").sort((a, b) => (Date.parse(b.created_at) || 0) - (Date.parse(a.created_at) || 0)),
-        purge: j.purge && typeof j.purge === "object" ? j.purge : null });
+        purge: j.purge && typeof j.purge === "object" ? j.purge : null,
+        catchUp: j.catch_up && typeof j.catch_up === "object" ? j.catch_up : null });
     } else if (API.state === "on") API.error = plainError(r, j);
     else API.state = "off";
   } catch {
@@ -827,7 +864,10 @@ function liveRunsCard() {
   const purge = !pu ? `<p class="muted small">No cache check has been recorded yet.</p>`
     : `<p class="kv">${pu.checked ? `<span>Checked <b>${esc(ago(pu.checked))}</b></span>` : ""}<span><b>${num(pu.purged || 0)}</b> pages cleared${pu.purged_at && pu.purged_at !== pu.checked ? ` <span class="muted small">(last cleared ${esc(ago(pu.purged_at))})</span>` : ""}</span><span><b>${num(pu.fresh || 0)}</b> already up to date</span>${pu.unchecked ? `<span><b>${num(pu.unchecked)}</b> cleared without a check</span>` : ""}${pu.pending ? `<span><b>${num(pu.pending)}</b> waiting for the next run</span>` : ""}<span>${pu.error ? status("serious", `Cache clearing failed: ${pu.error}`) : (pu.stale || []).length ? status("warning", `${plural(pu.stale.length, "page")} still showing an old copy`) : status("good", "No old copies left")}</span></p>` +
       ((pu.stale || []).length ? `<ul class="plain-list">${pu.stale.slice(0, 8).map(u => `<li><a href="#" data-open="${esc(u)}">${esc(shortUrl(u))}</a> ${slot("purge-page", u, "Clear cache", "sm")}</li>`).join("")}</ul>` : "");
+  const cu = API.catchUp;
+  const catchUpHtml = cu && cu.started ? `<p class="small muted" style="margin-top:10px">Last gateway schedule catch-up: <b>${esc(cu.workflow)}</b> started ${esc(ago(cu.started))}${cu.slot ? ` (slot ${day(cu.slot, 1)})` : ""}.</p>` : "";
   return card("Live runs", (rows ? `<div class="scroll"><table><thead><tr><th>What</th><th>Status</th><th>Started</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : API.runsError ? status("warning", API.runsError) : `<p class="muted">No runs in the last few days.</p>`) +
+    catchUpHtml +
     `<h3 style="margin:18px 0 8px">Page cache</h3>${purge}`, `Updated ${API.runs.some(r => r.status !== "completed") ? "every 15 seconds while something runs" : "every 2 minutes"}`,
     D.repository ? ext(gh("/actions"), "All runs on GitHub", "btn sm") : "");
 }
@@ -886,11 +926,12 @@ async function askAction(action, url) {
 /* ---------- Today: the owner's home ----------
    One status line, what needs the owner, what the engine did, where the next gains are, and
    progress. Plain words; every item carries the one action that resolves it, or a link. */
-const UNDOABLE = new Set(["box_added", "box_updated", "box_removed", "rel_added", "disclosure_added", "blocked_repointed", "affiliate_link_added", "affiliate_rel_added", "affiliate_link_removed", "edited"]);
+const UNDOABLE = new Set(["box_added", "box_updated", "box_removed", "rel_added", "disclosure_added", "blocked_repointed", "affiliate_link_added", "affiliate_rel_added", "affiliate_link_removed", "claims_rewritten", "content_refreshed", "tags_fixed", "edited"]);
 const PLAIN_EDIT = { box_added: "Product box added", box_updated: "Product box refreshed", box_removed: "Product box withdrawn", box_fallback: "Product box reduced to plain links (Amazon could not confirm it)", rel_added: "Amazon links marked sponsored",
   disclosure_added: "Affiliate disclosure added", blocked_repointed: "Unavailable product swapped", restored: "Page restored from backup", rollback: "Change undone", edited: "Page edited",
+  claims_rewritten: "Unverified test claims softened", seo_copy: "Search title/description updated", seo_copy_rolled_back: "Search title/description undone", content_refreshed: "Article content refreshed", tags_fixed: "Tracking IDs fixed",
   affiliate_link_added: "Affiliate programs linked", affiliate_rel_added: "Affiliate links marked sponsored", affiliate_link_removed: "Retired program's links removed" };
-const EDIT_TONE = { box_added: "good", box_updated: "info", box_removed: "warning", box_fallback: "warning", rollback: "warning", restored: "warning", affiliate_link_removed: "info" };
+const EDIT_TONE = { box_added: "good", box_updated: "info", box_removed: "warning", box_fallback: "warning", rollback: "warning", restored: "warning", seo_copy_rolled_back: "warning", affiliate_link_removed: "info" };
 // A run marked skipped_work did no full work (a late scheduled run whose slot a catch-up already did, or a weekly
 // preview with fixes or submissions off): never the last run.
 const lastWorkflowRun = wf => API.state === "on" ? API.runs.find(r => r.workflow === wf && r.status === "completed" && !r.skipped_work) : null;
@@ -900,6 +941,8 @@ function engineStatus() {
   const issues = [], alerts = openAlerts(), h = D.health;
   alerts.filter(a => a.severity === "critical").forEach(a => issues.push(["critical", a.title]));
   if (h && h.breaker_tripped) issues.push(["critical", "Amazon paused the engine's product lookups"]);
+  if (h && h.site_guard_open && Object.keys(h.site_guard_open).length) issues.push(["warning", `Site guard open on ${Object.keys(h.site_guard_open).map(siteName).join(", ")}`]);
+  if (h && h.affiliate_programs_error) issues.push(["critical", "Affiliate programs config failed to load"]);
   const weekly = lastWorkflowRun("weekly"), daily = lastWorkflowRun("daily"), rec = recordedRun();
   if (weekly && weekly.conclusion !== "success") issues.push(["critical", "The last full engine run did not finish"]);
   else if (!weekly && rec && rec.conclusion === "partial") issues.push(["warning", `Part of the last run failed (${rec.failed.join(", ")})`]);
@@ -917,13 +960,13 @@ function statusCard() {
   const full = st.weekly ? `${esc(ago(st.weekly.updated_at || st.weekly.created_at))} · ${esc(runState(st.weekly)[1].toLowerCase())}`
     : D.last_run && D.last_run.finished ? `${esc(ago(D.last_run.finished))}${st.rec ? ` · ${esc(runState(st.rec)[1].toLowerCase())}` : ""}` : "Not recorded yet";
   const lr = D.last_refresh, boxes = st.daily ? `${esc(ago(st.daily.updated_at || st.daily.created_at))} · ${esc(runState(st.daily)[1].toLowerCase())}` : lr ? `${esc(ago(lr.finished))}${lr.result && lr.result !== "success" ? ` · ${esc(lr.result)}` : ""}` : "Not recorded yet";
-  const next = nextRun(), live = Object.keys(liveBoxes()).length;
+  const next = nextRun(), live = missing(["product_boxes"]).length ? D.today_summary?.boxes?.live : Object.keys(liveBoxes()).length;
   const fact = (label, value) => `<div><dt>${label}</dt><dd>${value}</dd></div>`;
   const now = running.length ? `<p class="sc-now"><span class="spin" aria-hidden="true"></span>Working right now: ${running.map(r => esc(r.action && ACTIONS[r.action] ? ACTIONS[r.action].label + (r.target ? " on " + shortUrl(r.target) : "") : WORKFLOW_NAME[r.workflow] || r.name)).join(", ")}</p>` : "";
   return `<section class="card status sev-${st.sev}" aria-label="Engine status">
     <div class="sc-main"><span class="sc-badge" aria-hidden="true"><svg viewBox="0 0 24 24">${ICON[st.sev]}</svg></span>
       <div><h2 class="sc-line">${line}</h2><p class="sc-why">${why}</p>${now}</div></div>
-    <dl class="sc-facts">${fact("Last full run", full)}${fact("Product boxes checked", boxes)}${next ? fact("Next full run", esc(when(next))) : ""}${fact("Product boxes live", missing(["product_boxes"]).length ? "…" : num(live))}</dl>
+    <dl class="sc-facts">${fact("Last full run", full)}${fact("Product boxes checked", boxes)}${next ? fact("Next full run", esc(when(next))) : ""}${fact("Product boxes live", live == null ? "…" : num(live))}</dl>
     <div class="sc-acts"><div class="acts" data-acts>${slot("run-weekly", "", "", "primary")}${slot("refresh-boxes")}${slot("plan-new")}</div>${roNote()}<p class="small" data-api-error></p></div>
   </section>`;
 }
@@ -953,6 +996,20 @@ function needsYou() {
 }
 
 function didCard() {
+  if (D && D.parts && Object.hasOwn(D.parts, "edits") && D.today_summary?.edits) {
+    const s = D.today_summary.edits;
+    if (!s.total) return card("What the engine did", `<p class="muted">The engine has not changed any page yet.</p>`, "", `<a class="btn sm" href="#/activity">All changes</a>`);
+    const summary = Object.entries(s.week_counts || {}).sort((a, b) => b[1] - a[1]).map(([c, n]) => `<span class="chip tone-${EDIT_TONE[c] || "info"}"><b>${num(n)}</b> ${esc((PLAIN_EDIT[c] || c.replace(/_/g, " ")).toLowerCase())}</span>`).join("");
+    const rows = (s.recent || []).map(e => {
+      const stale = /live_stale_cache/.test(e.detail || "");
+      const tone = EDIT_TONE[e.change] || "info";
+      return `<li><span class="dot tone-${tone}" aria-hidden="true"></span><div class="dd-t"><b>${esc(PLAIN_EDIT[e.change] || String(e.change).replace(/_/g, " "))}</b>
+          <a href="#" data-open="${esc(e.url)}">${esc(shortUrl(e.url))}</a><span class="sub">${esc(siteName(e.site))} · ${day(e.date, 1)}${dailyRun(e.run) ? " · daily check" : ""}${stale ? " · visitors may still see the old copy" : ""}</span></div>
+        <div class="td-a">${stale ? slot("purge-page", e.url, "Clear cache", "sm") : ""}${e.undoable ? slot("undo-change", e.url, "Undo", "sm") : ""}</div></li>`;
+    }).join("");
+    return card("What the engine did", `<p class="did-sum"><b>${plural(s.week_count, "change")}</b> to ${plural(s.week_pages, "page")} in the week to ${day(s.latest, 1)}</p><div class="chips-row">${summary}</div><ul class="did">${rows}</ul>`,
+      "", `<a class="btn sm" href="#/activity">All changes</a>`);
+  }
   const E = D.edits;
   if (!E.length) {
     const live = D.fixes.filter(f => f.status === "fixed");
@@ -980,6 +1037,21 @@ function didCard() {
 const GAP_TEXT = { no_amazon_links: "No Amazon links yet", first_link_very_late: "First Amazon link is far down the page", first_link_late: "First Amazon link is halfway down",
   demand_page_not_in_google: "Visitors want it, but Google has not indexed it" };
 function opportunities() {
+  if (D && D.parts && Object.hasOwn(D.parts, "pages") && Array.isArray(D.today_summary?.opportunities)) {
+    const open = D.today_summary.opportunities;
+    if (!open.length) return card("Biggest opportunities", `<div class="empty">${status("good", "The work queue is clear.")}<p class="muted small">Every page with search demand has what it needs.</p></div>`);
+    const rows = open.map((pg, i) => {
+      const codes = pg.codes || [], code = codes.find(c => GAP_TEXT[c]) || codes.find(c => issue(c).to_fix);
+      const why = pg.regression ? "Search clicks fell after the last change" : code ? GAP_TEXT[code] || issue(code).short || issue(code).label : "Room to earn more";
+      const act = pg.regression ? slot("undo-change", pg.url, "Undo last change", "sm")
+        : pg.live_box ? slot("rebuild-box", pg.url, "Rebuild box", "sm")
+        : pg.planned_box && !pg.removed_box && pg.wordpress ? slot("rebuild-box", pg.url, "Add box now", "sm") : "";
+      return `<li><span class="rank">${i + 1}</span><div class="dd-t"><a href="#" data-open="${esc(pg.url)}"><b>${esc(pg.path)}</b></a><span class="sub">${esc(pg.site_name)} · ${esc(why)}</span>
+        <span class="sub">${plural(pg.search || 0, "search click")} · ${plural(pg.aclicks || 0, "Amazon click")} in 4 weeks</span></div>
+        <div class="td-a">${act}<a class="btn sm" href="#" data-open="${esc(pg.url)}">Details</a></div></li>`;
+    }).join("");
+    return card("Biggest opportunities", `<ul class="did opp">${rows}</ul>`, "Most search demand, most room to grow", `<a class="btn sm" href="#/queue">Work queue</a>`);
+  }
   const open = QUEUE.filter(pg => !handled(pg)).slice(0, 5);
   if (!open.length) return card("Biggest opportunities", `<div class="empty">${status("good", "The work queue is clear.")}<p class="muted small">Every page with search demand has what it needs.</p></div>`);
   const rows = open.map((pg, i) => {
@@ -997,7 +1069,9 @@ function opportunities() {
 
 function progressCard() {
   // As boxCounts(): planned pages without a live box are the ones still to place, each page counted once.
-  const S = D.sites, lb = liveBoxes(), live = Object.keys(lb).length, todo = Object.keys(boxPlan()).filter(u => !lb[u]).length, planned = live + todo;
+  const S = D.sites, useSum = Boolean(D && D.parts && Object.hasOwn(D.parts, "product_boxes") && D.today_summary?.boxes);
+  const lb = liveBoxes(), live = useSum ? D.today_summary.boxes.live : Object.keys(lb).length;
+  const todo = useSum ? D.today_summary.boxes.todo : Object.keys(boxPlan()).filter(u => !lb[u]).length, planned = live + todo;
   const ins = sum(S, s => s.google_inspected), idx = sum(S, s => s.google_indexed);
   const meter = (label, have, of, noteHtml) => `<div class="pm"><div class="pm-top"><span>${label}</span><b>${num(have)}<span class="of"> of ${num(of)}</span></b></div>
     <div class="progress" role="img" aria-label="${esc(label)}: ${num(have)} of ${num(of)}"><i style="width:${(of ? Math.min(1, have / of) * 100 : 0).toFixed(1)}%"></i></div><p class="small muted">${noteHtml}</p></div>`;
@@ -1024,11 +1098,13 @@ function progressCard() {
 
 function today() {
   const date = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+  const fast = Boolean(D.today_summary);
+  const cardFor = (title, fn) => (fast ? part(title, fn) : later(WORK, title, fn));
   return head("Today", `${esc(date)} · ${plural(D.sites.length, "site")} · data from ${day(D.generated)}`) +
     `<div class="stack">
       ${part("Engine status", statusCard)}
-      <div class="grid today"><div class="stack">${part("Needs you", needsYou)}${later(WORK, "What the engine did", didCard)}</div>
-        <div class="stack">${later(WORK, "Progress", progressCard)}${later(WORK, "Biggest opportunities", opportunities)}</div></div>
+      <div class="grid today"><div class="stack">${part("Needs you", needsYou)}${cardFor("What the engine did", didCard)}</div>
+        <div class="stack">${cardFor("Progress", progressCard)}${cardFor("Biggest opportunities", opportunities)}</div></div>
     </div>`;
 }
 
@@ -1345,7 +1421,7 @@ function openPageNow(url) {
       <button class="x" type="button" data-close aria-label="Close">${icon("close")}</button>
       <div class="row">${ext(p.url, "Open page", "btn primary")}${inspect}<button class="btn" type="button" data-copy="${esc(p.url)}">${icon("copy")}Copy URL</button></div></div>
     <div class="dr-body">
-      <section class="dr-acts" aria-labelledby="dr-acts-h"><h3 id="dr-acts-h">Fix this page</h3><div class="acts" data-acts>${!s.wordpress ? "" : liveBoxes()[p.url] ? slot("rebuild-box", p.url) : boxPlan()[p.url] !== undefined && !removedBoxes()[p.url] ? slot("rebuild-box", p.url, "Add product box now") : ""}${liveBoxes()[p.url] ? slot("remove-box", p.url) : ""}${done || D.edits.some(e => e.url === p.url) ? slot("undo-change", p.url) : ""}${slot("purge-page", p.url)}${slot("resubmit-page", p.url)}</div>${roNote()}</section>
+      <section class="dr-acts" aria-labelledby="dr-acts-h"><h3 id="dr-acts-h">Fix this page</h3><div class="acts" data-acts>${!s.wordpress ? "" : liveBoxes()[p.url] ? slot("rebuild-box", p.url) : boxPlan()[p.url] !== undefined && !removedBoxes()[p.url] ? slot("rebuild-box", p.url, "Add product box now") : ""}${liveBoxes()[p.url] ? slot("remove-box", p.url) : ""}${done || D.edits.some(e => e.url === p.url && UNDOABLE.has(e.change)) ? slot("undo-change", p.url) : ""}${slot("purge-page", p.url)}${slot("resubmit-page", p.url)}</div>${roNote()}</section>
       ${done ? `<p>${done.status === TAKEN_DOWN ? status("warning", "The engine took this page's product box down") : status(done.status === "fixed" ? "good" : "warning", done.status === "fixed" ? "The engine changed this page" : "The engine saved a change that does not show on the live page")} <span class="muted">${esc(done.changes.replace(/_/g, " ").replace(/=/g, ": "))}</span></p>` : ""}
       <dl class="stats">${stat("Amazon clicks", num(p.aclicks))}${stat("Organic sessions", num(p.sessions))}${stat("Priority", p.score ? p.score.toFixed(1) : "–")}
         ${stat("Google clicks", num(p.gclicks))}${stat("Google impressions", num(p.gimpr))}${stat("Google position", p.gpos ?? "–")}
@@ -1696,14 +1772,16 @@ function fixTable(rows, showSite = true) {
 /* The edit ledger (data/edits.csv): every live save, weekly fixes and daily box refreshes alike. */
 const EDIT_LABEL = { box_added: "Product box added", box_updated: "Product box rebuilt", box_removed: "Product box removed", box_fallback: "Product box as plain links", rel_added: "Links marked sponsored",
   disclosure_added: "Disclosure added", blocked_repointed: "Blocked product repointed", restored: "Restored from backup", rollback: "Rolled back",
+  claims_rewritten: "Unverified test claims softened", seo_copy: "Search title/description updated", seo_copy_rolled_back: "Search title/description undone", content_refreshed: "Article content refreshed", tags_fixed: "Tracking IDs fixed",
   affiliate_link_added: "Affiliate programs linked", affiliate_rel_added: "Affiliate links marked sponsored", affiliate_link_removed: "Retired program's links removed" };
 const LEDGER_MAX = 300;
 function editTable(rows) {
-  const shown = rows.slice(0, LEDGER_MAX);
+  const shown = rows.slice(0, LEDGER_MAX), totalEdits = Math.max(D.edits_total || 0, rows.length);
+  const dl = Array.isArray(D.downloads) && D.downloads.includes("edits.csv") ? `<a href="downloads/edits.csv" download>Download full ledger CSV</a>` : (gh("") ? ext(gh("/blob/main/data/edits.csv"), "Full ledger", "") : "The full ledger is data/edits.csv.");
   return `<div class="scroll"><table><thead><tr><th>Date</th><th>Page</th><th>Change</th>${LIFT_HEAD()}</tr></thead><tbody>${shown.map(e =>
     `<tr class="row" data-open="${esc(e.url)}" tabindex="0"><td class="fit">${day(e.date)}${dailyRun(e.run) ? `<span class="sub">daily refresh</span>` : ""}</td><td><span class="path">${esc(pathOf(e.url))}</span><span class="sub">${esc(siteName(e.site))}</span></td>
       <td>${esc(EDIT_LABEL[e.change] || String(e.change || "").replace(/_/g, " "))}${e.asins ? `<span class="sub">${esc(e.asins)}</span>` : ""}${e.detail ? `<span class="sub">${esc(e.detail)}</span>` : ""}</td>${D.lift ? `<td>${liftChip(liftFor(e.url, e.date))}</td>` : ""}</tr>`).join("")}</tbody></table></div>` +
-    (rows.length > shown.length ? `<p class="small muted" style="margin-top:10px">Showing the newest ${num(shown.length)} of ${num(rows.length)} edits. ${gh("") ? ext(gh("/blob/main/data/edits.csv"), "Full ledger", "") : "The full ledger is data/edits.csv."}</p>` : "");
+    (totalEdits > shown.length ? `<p class="small muted" style="margin-top:10px">Showing the newest ${num(shown.length)} of ${num(totalEdits)} edits. ${dl}</p>` : "");
 }
 function removedCard() {
   const rows = Object.entries(removedBoxes());
@@ -1735,12 +1813,13 @@ function activity() {
   return head("Activity", `What the engine ran, changed and sent. Page changes cover every report and daily box refresh; submissions are from the report of ${day(D.generated)}.`) +
     `<div class="stack">
       <div class="tiles">
-        ${part("Page changes", () => (ledger ? tile("Edits recorded", num(D.edits.length), D.edits[0] ? `Latest ${day(D.edits[0].date)}` : "") : tile("Page changes live", num(live))))}
+        ${part("Page changes", () => (ledger ? tile("Edits recorded", num(Math.max(D.edits_total || 0, D.edits.length)), D.edits[0] ? `Latest ${day(D.edits[0].date)}` : "") : tile("Page changes live", num(live))))}
         ${part("Saved but not visible", () => tile("Saved but not visible", num(D.fixes.length - live), hiddenNote(D.fixes)))}
         ${part("Pages sent this run", () => tile("Pages sent this run", num(sum(D.submissions, r => +r.urls_new_or_changed)), "New or changed since the last submission"))}
         ${part("Pages submitted in total", () => tile("Pages submitted in total", num(sum(D.sites, s => s.submitted))))}
       </div>
       ${part("What the last run did", healthCard)}
+      ${part("Autonomous safety & experiments", safetyCard)}
       ${D.repository ? card("Engine runs", `<div data-run-list></div>`, "Live from GitHub", ext(gh("/actions"), "All runs", "btn sm")) : ""}
       ${part("Changes made to pages", changes)}
       ${part("After the edits", regressionsCard)}
@@ -1806,14 +1885,16 @@ function controls() {
         ${card("What the engine fixes on its own", `<ul class="steps">${auto}</ul><p class="small muted" style="margin-top:12px">Set by <code>auto_fix</code> in sites.yaml. Fixes are only applied on sites whose login secret exists.</p>`, "", ext(gh("/edit/main/sites.yaml"), "Change", "btn sm"))}
         ${card("Secrets it looks for", `<ul class="steps">
             <li><b>WP_AUTH_&lt;DOMAIN&gt;</b> one per WordPress site, as <code>username:application password</code>. Without it the site is audited but never edited.</li>
+            <li><b>AMAZON_CREATORS_CREDENTIAL_ID</b> &amp; <b>AMAZON_CREATORS_CREDENTIAL_SECRET</b> (optional <code>_VERSION</code>) Amazon Creators API credentials for product boxes and daily availability refreshes.</li>
             <li><b>INDEXNOW_KEY</b> lets the weekly run submit new and changed pages to search engines.</li>
             <li><b>GSC_SERVICE_ACCOUNT_JSON</b> the Google service account key. Pulls Search Console (every page and query, the daily trend and Google's index verdict per page) and Google Analytics.</li>
             <li><b>BING_API_KEY</b> the Bing Webmaster Tools API key. Pulls Bing clicks, impressions, queries and crawl errors.</li>
-          </ul>`)}
+            <li><b>ACE_LOCKS_URL</b> &amp; <b>ACE_LOCKS_TOKEN</b> optional distributed write-lock store for multi-engine coordination; <b>ACE_VAULT_URL</b> &amp; <b>ACE_VAULT_SA_JSON</b> optional access-controlled backup vault; <b>ALERT_WEBHOOK_URL</b> optional alert webhook.</li>
+          </ul>` + (D.vault ? `<p class="small muted" style="margin-top:12px">Backup vault: <b>${num(D.vault.verified)}</b> of ${num(D.vault.files)} private files verified (${(D.vault.bytes / 1e6).toFixed(1)} MB)${D.vault.latest_verified ? ` · latest ${day(D.vault.latest_verified, 1)}` : ""}.</p>` : ""))}
       </div>
       ${part("Data sources", () => card("Data sources", pullStatus() + sourcesTable(), "What each site's numbers are based on"))}
       ${part("Action packs", () => (D.action_packs.length ? card("Action packs", `<p class="muted small" style="margin-bottom:12px">Copy-paste changes for sites the engine cannot edit itself, and search titles and descriptions to paste into the SEO plugin.</p><div class="actions">${D.action_packs.map(a => `<div class="card action"><h3>${esc(siteName(a.domain))}</h3><p>${esc(a.title)}${a.generated ? ` · ${day(a.generated)}` : ""}</p><div>${packLink(a, "Open the pack")}</div></div>`).join("")}</div>`, "data/actionpacks/") : ""))}
-      ${card("Downloads from this report", `<p style="display:flex;flex-wrap:wrap;gap:8px">${[["pages.csv", "All pages"], ["links.csv", "All Amazon links"], ["fix-log.csv", "Changes made"], ["indexnow-log.csv", "Submissions"], ["summary.md", "Full report"]].map(([f, l]) => `<a class="btn" href="downloads/${f}" download>${icon("down")}${l}</a>`).join("")}</p>`)}
+      ${card("Downloads from this report", `<p style="display:flex;flex-wrap:wrap;gap:8px">${[["pages.csv", "All pages"], ["links.csv", "All Amazon links"], ["fix-log.csv", "Changes made"], ["indexnow-log.csv", "Submissions"], ["edits.csv", "Full edit ledger"], ["summary.md", "Full report"]].filter(([f]) => !Array.isArray(D.downloads) || !D.downloads.length || D.downloads.includes(f)).map(([f, l]) => `<a class="btn" href="downloads/${f}" download>${icon("down")}${l}</a>`).join("")}</p>`)}
       ${card("Run it on your own computer", `<div class="stack" style="gap:8px">${cmd("python -m ace run")}${cmd("python -m ace fix")}${cmd("python -m ace fix --apply")}${cmd("python -m ace submit --apply")}${cmd("python -m ace site --site-out dist")}</div>
         <p class="small muted" style="margin-top:12px"><code>fix</code> and <code>submit</code> only show what they would do until <code>--apply</code> is added.</p>`)}
     </div>`;

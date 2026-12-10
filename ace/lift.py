@@ -404,15 +404,16 @@ def hard_rules(url: str, edit: str, reports, history: dict[str, list[dict]], noi
     last crawled it} (gsc.load_last_crawl); lost_index needs that day on or after the edit."""
     key = norm_url(url)
     rules = []
-    seen = [(d, pages[key]) for d, pages in reports if key in pages]
+    seen = reports.get(key, []) if isinstance(reports, dict) else [(d, pages[key]) for d, pages in reports if key in pages]
     before, after = _around(seen, edit)
     if before and after and str(before["status"]) == "200" and str(after["status"]) == "200":
         allowed = noindex_ok and re.search(noindex_ok, urlsplit(url).path or "/")
         if "noindex" not in before["issues"] and "noindex" in after["issues"] and not allowed:
             rules.append("noindex")
     if change not in REMOVALS:
-        # the report dated on the removal day still shows the page before it (the audit runs first)
-        _, gone = _around([(d, p) for d, p in seen if not removed_on or d <= removed_on], edit)
+        # Exclude reports on or after an intentional removal day when the edit predates it (a same-day
+        # re-crawl after ace heal intentionally shows 0 links).
+        _, gone = _around([(d, p) for d, p in seen if not removed_on or d < removed_on], edit)
         # a report row with no words at all is a page that did not render (a bad read), not one whose
         # links were taken out
         if (before and gone and str(before["status"]) == "200" and str(gone["status"]) == "200"
@@ -662,13 +663,14 @@ def _cohort_windows(members: list[dict], series: dict, metric: str, controls: Co
             state, b, a = metric_values(series, key, day, days, metric)
             if state in ("before_pending", "after_pending"):
                 pending += 1
-                if state == "after_pending" and controls is not None:
+                if state == "after_pending":
                     seen.add(key)
-                    found = controls.band(e["site"], metric, day, days, b)
                     waiting += b
-                    if found:
-                        bands.add(found[0])
-                        matched_waiting += b
+                    if controls is not None:
+                        found = controls.band(e["site"], metric, day, days, b)
+                        if found:
+                            bands.add(found[0])
+                            matched_waiting += b
                 continue
             if state != "ok":
                 continue
@@ -678,12 +680,15 @@ def _cohort_windows(members: list[dict], series: dict, metric: str, controls: Co
             if found and found[2] is not None:
                 bands.add(found[0])
                 matched, expected = matched + b, expected + b * found[2]
-        if not counted:
+        if not counted or (pending and before < _cohort_min(metric) and before + waiting >= _cohort_min(metric)):
             status = "pending" if pending or not series else "insufficient_data"
-            windows[str(days)] = {"metric": metric, "edits": 0, "before": None, "after": None, "ratio": None, "p": None,
-                                  "status": status, "control": "none"}
-            if bands:  # the controls the pending members' before windows already have
-                windows[str(days)].update(control_pages=Controls.pages(bands), coverage=round(matched_waiting / waiting, 3))
+            w_pending = {"metric": metric, "edits": counted, "before": None, "after": None, "ratio": None, "p": None,
+                         "status": status, "control": "none"}
+            if waiting:
+                w_pending["_waiting_before"] = waiting
+            if bands and waiting:  # the controls the pending members' before windows already have
+                w_pending.update(control_pages=Controls.pages(bands), coverage=round(matched_waiting / waiting, 3))
+            windows[str(days)] = w_pending
             continue
         ratio = after / before if before else None
         fell, rose = rate_test(before, after)
@@ -717,8 +722,11 @@ def cohorts(entries: list[dict], series_by_site: dict[str, dict[str, Series]], c
         # COHORT_MIN_EVENTS in the before window is read on search clicks, then on impressions.
         for metric in [m for m, _, _ in METRICS if m != "amazon_clicks" or "ga4" in series]:
             windows = _cohort_windows(members, series, metric, controls)
-            if any((w["before"] or 0) >= _cohort_min(metric) for w in windows.values()):
+            floor = _cohort_min(metric)
+            if any((w.get("before") or 0) >= floor or (w.get("_waiting_before") or 0) >= floor for w in windows.values()):
                 break
+        for w in windows.values():
+            w.pop("_waiting_before", None)
         status = _deliberate(change, edit_status(windows, []))
         decided = next((d for d in sorted(windows, key=int, reverse=True) if windows[d]["status"] in DECIDED), None)
         detail = ""
@@ -748,10 +756,15 @@ def build(cfg, edits: list[dict], today: date | None = None, data_root: Path = P
     history = {d: gsc.load_index_history(d, Path(data_root) / "gsc") for d in domains}
     crawled = {d: gsc.load_last_crawl(d, Path(data_root) / "gsc") for d in domains}
     reports = load_reports(reports_root)
+    reports_by_url: dict[str, list[tuple[str, dict]]] = {}
+    for d, pages in reports:
+        for k, row in pages.items():
+            reports_by_url.setdefault(k, []).append((d, row))
     by_url: dict[str, list[str]] = {}
     removals: dict[str, list[str]] = {}  # url -> days of its edits that took links down on purpose
     undone_by: dict[str, list[str]] = {}  # url -> days of its rollbacks and restores
     box_undone_by: dict[str, list[str]] = {}  # url -> days its engine box was taken down
+    seo_undone_by: dict[str, list[str]] = {}  # url -> days its seo_copy edit was rolled back
     for e in edits:
         if e.get("url") and e.get("date"):
             if not upkeep(e):  # a daily refresh swaps a product in the same box: not a new edit to the page
@@ -762,9 +775,11 @@ def build(cfg, edits: list[dict], today: date | None = None, data_root: Path = P
                 undone_by.setdefault(norm_url(e["url"]), []).append(e["date"].strip())
             if e.get("change") == "box_removed":  # the box taken down (ace heal, withdraw): its box edits are undone
                 box_undone_by.setdefault(norm_url(e["url"]), []).append(e["date"].strip())
+            if e.get("change") == "seo_copy_rolled_back":
+                seo_undone_by.setdefault(norm_url(e["url"]), []).append(e["date"].strip())
     controls = Controls(series_by_site, by_url)
     spread = Dispersion(series_by_site, controls)
-    entries, skipped = [], 0
+    entries, cohort_entries, skipped = [], [], 0
     for e in edits:
         url, day, site = (e.get("url") or "").strip(), (e.get("date") or "").strip(), (e.get("site") or "").strip()
         try:
@@ -781,7 +796,7 @@ def build(cfg, edits: list[dict], today: date | None = None, data_root: Path = P
             series = series_by_site.setdefault(site, load_site_series(site, data_root, today))
         windows = {str(d): evaluate_window(series, key, edit_day, d, controls.matcher(site), spread.for_site(site)) for d in WINDOWS}
         removed_on = min((d for d in removals.get(key, []) if d >= day), default="")
-        rules = hard_rules(url, day, reports, history.get(site) or gsc.load_index_history(site, Path(data_root) / "gsc"),
+        rules = hard_rules(url, day, reports_by_url, history.get(site) or gsc.load_index_history(site, Path(data_root) / "gsc"),
                            allow.get(site, ""), change=e.get("change", ""), removed_on=removed_on,
                            last_crawl=crawled.get(site) if site in crawled else gsc.load_last_crawl(site, Path(data_root) / "gsc"))
         external = [r for r in rules if r in EXTERNAL_RULES]
@@ -794,7 +809,9 @@ def build(cfg, edits: list[dict], today: date | None = None, data_root: Path = P
         if external:
             entry["external"] = external
         if e.get("change") not in AMAZON_REMOVALS:  # undone later by `ace rollback` (or a restore): no longer the engine's
-            undo_days = undone_by.get(key, []) + (box_undone_by.get(key, []) if e.get("change") in ("box_added", "box_updated") else [])
+            undo_days = (undone_by.get(key, [])
+                         + (box_undone_by.get(key, []) if e.get("change") in ("box_added", "box_updated") else [])
+                         + (seo_undone_by.get(key, []) if e.get("change") == "seo_copy" else []))
             undone = min((d for d in undo_days if d >= day), default="")
             if undone:
                 entry["undone"] = undone
@@ -803,6 +820,8 @@ def build(cfg, edits: list[dict], today: date | None = None, data_root: Path = P
         if later:
             entry["later_edit"] = later[0]  # another edit inside the after windows: read the result with care
         entries.append(entry)
+        if not upkeep(e):  # daily refresh upkeep must not pollute weekly box_updated cohorts
+            cohort_entries.append(entry)
     through_by_site: dict[str, dict[str, str]] = {}
     through: dict[str, str] = {}
     for site, series in series_by_site.items():
@@ -814,7 +833,7 @@ def build(cfg, edits: list[dict], today: date | None = None, data_root: Path = P
         counts[e["status"]] = counts.get(e["status"], 0) + 1
     return {"generated": now.isoformat(), "data_through": {k: through[k] for k in SOURCES if k in through},
             "data_through_by_site": through_by_site, "counts": counts, "skipped_rows": skipped,
-            "edits": entries, "cohorts": cohorts(entries, series_by_site, controls)}
+            "edits": entries, "cohorts": cohorts(cohort_entries, series_by_site, controls)}
 
 
 def write(result: dict, path: Path = LIFT) -> None:

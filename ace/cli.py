@@ -53,7 +53,7 @@ def _load_inputs(cfg):
         if rows or meta:  # an empty export still means "Google showed nothing"
             gsc_by_site[s.domain], gsc_meta[s.domain] = rows, meta
     return {
-        "gsc_by_site": gsc_by_site, "gsc_meta": gsc_meta, "tag_stats": data.load_associates(),
+        "gsc_by_site": gsc_by_site, "gsc_meta": gsc_meta, "tag_stats": data.load_associates(write=False),
         "ga": {s.domain: data.load_ga4(s.domain) for s in cfg.sites},
         "bing": {s.domain: data.load_bing(s.domain)[0] for s in cfg.sites},
         "index": {s.domain: gsc.load_index(s.domain) for s in cfg.sites},
@@ -79,7 +79,8 @@ def _picker(cfg, need_client: bool = True):
     if client is None and need_client:
         print("Creators API credentials not set (AMAZON_CREATORS_CREDENTIAL_ID/SECRET): product boxes reuse the page's own links only")
         return None
-    picker = products.Picker(client, products.load_plan(), blocked=set(cfg.blocked_asins), auto_plan=products.load_auto_plan())
+    picker = products.Picker(client, products.load_plan(), blocked=set(cfg.blocked_asins),
+                             auto_plan=products.load_auto_plan(), auto_rejected=products.load_auto_rejected())
     registry = products.load_registry()
     picker.known = set(registry)
     picker.left_out = {u for u, r in registry.items() if r.get("removed_by_editor") or r.get("withdrawn_by_plan")}
@@ -197,10 +198,20 @@ def _coordination(cfg, only_sites=None) -> tuple[dict[str, dict], dict[str, str]
     leases = evidence.load_leases()
     states = {}
     for s in _sites(cfg, only_sites):
+        if not s.wordpress:
+            continue  # non-WordPress sites are never edited by ACE or AEO
         c = states[s.domain] = coord.state(s.domain)
         if c.ok:
             for key, lease in coord.sibling_leases(s.domain, doc=c.doc).items():
-                leases.setdefault(key, lease)
+                existing = leases.get(key)
+                if existing is None:
+                    leases[key] = lease
+                else:
+                    merged_scope = sorted(set(existing.get("scope", [])) | set(lease.get("scope", [])))
+                    if lease["until"] > existing["until"]:
+                        leases[key] = {**lease, "scope": merged_scope}
+                    else:
+                        existing["scope"] = merged_scope
         else:
             print(f"coordination {s.domain}: {c.status} ({c.reason}): only compliance fixes there this run")
     return leases, coord.unknown_sites(states)
@@ -289,13 +300,24 @@ def cmd_refresh_boxes(cfg, args) -> None:
     tag_of = lambda rec: (cfg.site(rec["site"]).tags or [cfg.default_tag])[0]
     if client is not None:
         by_tag: dict[str, set[str]] = {}
-        for rec in live_boxes.values():  # ten ASINs per call across all pages, then per page from the cache
+        for url, rec in live_boxes.items():  # ten ASINs per call across all pages, then per page from the cache
+            if args.site and rec["site"] not in args.site:
+                continue
             by_tag.setdefault(tag_of(rec), set()).update(rec["asins"])
+        img_urls: set[str] = set()
         for tag, asins in by_tag.items():
             try:
-                client.get_items(sorted(asins), tag, max_age=amazon.OFFERS_TTL)
+                live = client.get_items(sorted(asins), tag, max_age=amazon.OFFERS_TTL)
             except amazon.AmazonError as exc:
                 print(f"getItems for {tag}: {exc}")
+                continue
+            for it in (live or {}).values():
+                if it and it.available and it.image:
+                    img_urls.add(it.image)
+        # Pre-check unique product image URLs in parallel instead of 700+ sequential HEADs.
+        if img_urls:
+            with ThreadPoolExecutor(max_workers=8) as img_pool:
+                list(img_pool.map(picker.image_state, sorted(img_urls)))
     stale, current, unconfirmed, image_unknown = [], [], {}, []
     confirmed: dict[str, str] = {}  # URL -> when the content it shows was fetched (this run)
 
@@ -319,10 +341,19 @@ def cmd_refresh_boxes(cfg, args) -> None:
             continue
         check(url, rec)
     due = [u for u in unconfirmed if products.fallback_due(live_boxes[u], time.time())]
-    if due and client is not None:  # the grace period: one more try before any product content comes down
+    if due and client is not None:  # the grace period: one more batched try before any product content comes down
         print(f"{len(due)} boxes could not be confirmed with Amazon: asking again in {products.FALLBACK_RETRY_WAIT} s")
         time.sleep(products.FALLBACK_RETRY_WAIT)
         client.broken, client.failures = False, 0  # a fresh start for this one retry
+        retry_by_tag: dict[str, set[str]] = {}
+        for url in due:
+            rec = live_boxes[url]
+            retry_by_tag.setdefault(tag_of(rec), set()).update(rec["asins"])
+        for tag, asins in retry_by_tag.items():
+            try:
+                client.get_items(sorted(asins), tag, max_age=amazon.OFFERS_TTL)
+            except amazon.AmazonError as exc:
+                print(f"retry getItems for {tag}: {exc}")
         for url in due:
             unconfirmed.pop(url, None)
             check(url, live_boxes[url])
@@ -360,10 +391,13 @@ def cmd_refresh_boxes(cfg, args) -> None:
                       page=Page(url=u, status=200, has_box=True, h1=live_boxes[u].get("title", "")), gsc=None)
             for u in stale + list(fallback)]
     if rows:
+        from . import locks
+        store = locks.store_from()
         picker.fallback = fallback
         picker.known -= {r.page.url for r in rows}  # these are exactly the boxes to rebuild or degrade
         actions = fixer.run(cfg, rows, args.out, apply=args.apply, require_login=args.only_with_login,
                             picker=picker, registry=products.REGISTRY, max_minutes=args.max_minutes, edits=ledger.EDITS,
+                            locker=locks.Locker(store) if store is not None else None,
                             only=fixer.BOX_FIXES)  # the daily refresh rebuilds boxes; affiliate edits stay weekly
         _record_creators(client, "refresh-boxes", args.out)
         print(fixer.summarize(actions))
@@ -416,8 +450,11 @@ def cmd_withdraw(cfg, args) -> None:
         picker.plan[key] = products.entry_from_dict(key, entry)
         picker.registered.add(url)  # take down an engine box even when the registry does not list it
         print(f"{url}: plan entry {'set' if args.apply else 'would be set'} to box:false, withdrawn ({entry['why']})")
+    from . import locks
+    store = locks.store_from()
     rows = _rows_for_urls(cfg, urls)
     actions = fixer.run(cfg, rows, args.out, apply=args.apply, picker=picker,
+                        locker=locks.Locker(store) if store is not None else None,
                         registry=products.REGISTRY, pause=args.pause, edits=ledger.EDITS, only=fixer.BOX_FIXES)
     actions = [a for a in actions if "box" in a.fixes]
     print(fixer.summarize(actions))
@@ -531,6 +568,11 @@ def cmd_pull(cfg, args) -> None:
     def logger(key):
         def log(message):
             print(message)
+            # Only genuine source/site failures fail the pull — not informational notes like
+            # "1 inspection(s) failed, last known verdicts kept" or "could not check which property the site's tag belongs to".
+            low = message.lower()
+            if "last known verdicts kept" in low or "could not check which property" in low:
+                return
             if " failed" in message or "could not" in message:
                 problems.setdefault(key, []).append(message)
         return log
@@ -716,7 +758,8 @@ def cmd_vault(cfg, args) -> None:
         for rel in args.path:
             print(f"restored: {vault.restore(store, rel) or rel + ' (not in the manifest)'}")
         return
-    rep = vault.push(store, paths=args.path) if args.action == "push" else vault.verify(store, paths=args.path)
+    rep = (vault.push(store, paths=args.path) if args.action == "push"
+           else vault.verify(store, paths=args.path, only_unverified=bool(getattr(args, "new", False))))
     print(rep.line())
     if rep.failed:
         raise SystemExit(1)
@@ -862,9 +905,9 @@ def cmd_evidence(cfg, args) -> None:
     """Write the shared URL evidence (data/evidence/urls.csv, sites.json) and ACE's leases."""
     from . import evidence
     rows = _scored(cfg, args)
-    sent = {s.domain: indexnow.load_state(s.domain, Path("data/indexnow")) for s in cfg.sites}
-    records, sites, mine = evidence.build(cfg, rows, ledger.load(ledger.EDITS),
-                                          submitted=lambda r: sent.get(r.site.domain, {}).get(r.page.url) == indexnow.fingerprint(r))
+    # Google does not support IndexNow, so Bing's data/indexnow/*.json state must not block Google
+    # index submissions as wait_submitted_unchanged.
+    records, sites, mine = evidence.build(cfg, rows, ledger.load(ledger.EDITS))
     evidence.write(records, sites, mine)
     for domain, s in sorted(sites.items()):
         flag = "  SITE-LEVEL: Google indexes almost none of it" if s["index_suppressed"] else ""
@@ -891,15 +934,15 @@ def cmd_plan_new(cfg, args) -> None:
     """Plan product boxes for live pages the reviewed plan does not cover yet: writes
     data/products/plan-auto.json (entries the critic passed are used by the picker)."""
     from . import planner
-    reviewed = json.loads(products.PLAN.read_text()) if products.PLAN.exists() else {}
+    reviewed = json.loads(products.PLAN.read_text(encoding="utf-8")) if products.PLAN.exists() else {}
     if args.critic_report:
         args.critic_report.parent.mkdir(parents=True, exist_ok=True)
-        args.critic_report.write_text(planner.critic_report(reviewed))
+        args.critic_report.write_text(planner.critic_report(reviewed), encoding="utf-8")
         print(f"critic report on the reviewed plan: {args.critic_report} (plan.json unchanged)")
     folder = planner.latest_report(out=args.out)
     if folder is None:
         raise SystemExit("plan-new: no audit in reports/ (run `python -m ace audit` first)")
-    previous = json.loads(planner.PLAN_AUTO.read_text()) if planner.PLAN_AUTO.exists() else {}
+    previous = json.loads(planner.PLAN_AUTO.read_text(encoding="utf-8")) if planner.PLAN_AUTO.exists() else {}
     plan = planner.plan_new(cfg, planner.load_pages(folder), reviewed, previous, sites=args.site)
     if args.verify:
         client = amazon.Creators.from_env(marketplace=cfg.marketplace)
@@ -907,13 +950,15 @@ def cmd_plan_new(cfg, args) -> None:
             print("verify skipped: Creators API credentials not set (AMAZON_CREATORS_CREDENTIAL_ID/SECRET)")
             import os
             if os.environ.get("GITHUB_OUTPUT"):  # the run record says the plan went unverified
-                with open(os.environ["GITHUB_OUTPUT"], "a") as handle:
+                with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as handle:
                     handle.write("skip=plan written unverified: no Creators API secrets (AMAZON_CREATORS_CREDENTIAL_ID/SECRET)\n")
         else:
             domains = {s.domain for s in cfg.sites}
             tag_for = lambda d: ((cfg.site(d).tags if d in domains else []) or [cfg.default_tag])[0]
+            live_boxes = {norm_url(u) for u, r in products.load_registry().items()
+                          if not r.get("removed_by_editor") and not r.get("withdrawn_by_plan")}
             try:
-                counts = planner.verify(plan, client, tag_for)
+                counts = planner.verify(plan, client, tag_for, skip_urls=live_boxes)
             finally:  # the run's Creators calls and breaker, for `ace health` and the breaker alert
                 _record_creators(client, "plan-new", args.out)
             print(f"verify: {counts} ({client.calls} Creators API calls)")
@@ -1203,6 +1248,7 @@ def main(argv=None) -> None:
     vault_parser = sub.choices["vault"]
     vault_parser.add_argument("action", choices=["push", "verify", "restore", "plan"])
     vault_parser.add_argument("--path", action="append", help="vault: only this repository path (repeatable)")
+    vault_parser.add_argument("--new", action="store_true", help="vault verify: check only entries without a verified date")
     affiliates_parser = sub.choices["affiliates"]
     affiliates_parser.add_argument("--discover", action="store_true", help="affiliates: write data/affiliates/inventory.json from the audit")
     affiliates_parser.add_argument("--check", action="store_true", help="affiliates: open each program's link; record active/dead in data/affiliates/inventory.json")

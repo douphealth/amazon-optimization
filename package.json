@@ -7,6 +7,6 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "PY=$(command -v python3 || command -v python) && ($PY -m pip install -q -r requirements.txt || pip install -q -r requirements.txt || true) && $PY -m ace site --site-out dist"
+    "build": "PY=$(command -v python3 || command -v python) && ($PY -c 'import yaml' 2>/dev/null || $PY -m pip install -q --break-system-packages -r requirements.txt || $PY -m pip install -q -r requirements.txt) && $PY -m ace site --site-out dist"
   }
 }

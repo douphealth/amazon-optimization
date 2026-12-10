@@ -173,7 +173,7 @@ def write_fixes(rows: list[Row], out_dir: Path, top: int = 25, blocked: set[str]
                 prefix: str = "") -> list[Path]:
     """Write drafts for the highest-scoring pages that have late links. Returns the files written."""
     written = []
-    candidates = [r for r in rows if {"first_link_late", "first_link_very_late"} & set(r.issues)]
+    candidates = [r for r in rows if not r.page.has_box and {"first_link_late", "first_link_very_late"} & set(r.issues)]
     candidates.sort(key=lambda r: (-r.score, -(r.page.first_link_depth or 0)))
     for row in candidates[:top]:
         text = draft(row, blocked or set(), prefix)
@@ -182,6 +182,6 @@ def write_fixes(rows: list[Row], out_dir: Path, top: int = 25, blocked: set[str]
         slug = urlsplit(row.page.url).path.strip("/").replace("/", "__") or "home"
         path = out_dir / row.site.domain / f"{slug}.html"
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text)
+        path.write_text(text, encoding="utf-8")
         written.append(path)
     return written

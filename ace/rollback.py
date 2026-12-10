@@ -121,7 +121,7 @@ def rollback(
         result.status = "refused_edited_since_save"
         result.detail = f"the post changed after the engine's last save (run {history[-1]['run']}): restore it by hand from WordPress revisions"
         return result
-    text = backup.read_text()
+    text = backup.read_text(encoding="utf-8")
     from .fixer import _needs_disclosure
     unchanged = transform.restore_body(text)  # the backup as it was, before any disclosure is added
     restored, disclosed = transform.add_disclosure(unchanged, site.name) if _needs_disclosure(unchanged) else (unchanged, 0)
@@ -261,10 +261,19 @@ def _box_undone(registry: Path, url: str, run: str) -> None:
     from .fixer import locked
     with locked(registry):
         reg = products.load_registry(registry)
-        keys = [k for k in reg if norm_url(k) == norm_url(url) and not reg[k].get("removed_by_editor")]
-        for k in keys:
-            reg[k]["removed_by_editor"] = run
+        keys = [k for k in reg if norm_url(k) == norm_url(url)]
+        changed = False
         if keys:
+            for k in keys:
+                if not reg[k].get("removed_by_editor"):
+                    reg[k]["removed_by_editor"] = run
+                    changed = True
+        else:
+            site = norm_url(url).split("/", 1)[0]
+            reg[url] = {"site": site, "post_id": 0, "run": run, "placed": "", "checked": "", "asins": [],
+                        "sources": [], "removed_by_editor": run}
+            changed = True
+        if changed:
             products.save_registry(reg, registry)
 
 

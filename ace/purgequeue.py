@@ -75,7 +75,7 @@ def expect_for(changes: str, programs=None) -> str:
         # box, logged with its products, carries data-ace-box; a hand-written or text box carries the class.
         return MARKER if _lists_products(changes) else BOX_CLASS_MARKER
     if "affiliate_links_added" in changes and "programs: " in changes:
-        return _program_marker(changes.split("programs: ", 1)[1].split(",")[0].strip(), programs)
+        return _program_marker(changes.split("programs: ", 1)[1].split("|")[0].split(",")[0].strip(), programs)
     if "affiliate_links_removed" in changes and "retired: " in changes:
         marker = _program_marker(changes.split("retired: ", 1)[1].split("|")[0].split(",")[0].strip(), programs, exact=True)
         return "!" + marker if marker else ""
@@ -84,7 +84,7 @@ def expect_for(changes: str, programs=None) -> str:
 
 def _lists_products(changes: str) -> bool:
     """True when the fix-log entry lists the box's products ("box_added=1 | B0AAA (page); ...")."""
-    return any(part.strip() and not part.strip().startswith(("programs: ", "retired: ")) for part in changes.split(" | ")[1:])
+    return any(part.strip() and not part.strip().startswith(("programs: ", "retired: ", "lock token ")) for part in changes.split(" | ")[1:])
 
 
 def _program_marker(name: str, programs=None, exact: bool = False) -> str:
@@ -128,7 +128,7 @@ def _link_marker(link: str, query: bool = False) -> str:
 def load(path: Path = QUEUE) -> list[dict]:
     """The queue's entries; an unreadable file counts as empty (the Worker only reads it)."""
     try:
-        data = json.loads(path.read_text())
+        data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return []
     entries = data.get("entries") if isinstance(data, dict) else data
@@ -139,7 +139,7 @@ def save(entries: list[dict], path: Path = QUEUE) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
     try:
-        tmp.write_text(json.dumps({"entries": entries}, indent=1) + "\n")
+        tmp.write_text(json.dumps({"entries": entries}, indent=1) + "\n", encoding="utf-8")
         os.replace(tmp, path)
     finally:
         tmp.unlink(missing_ok=True)
@@ -189,7 +189,7 @@ def from_log(cfg: Config | None, log: Path, run: str = "", saved: str | None = N
         return []
     run = run or log.parent.name
     out = []
-    with log.open(newline="") as f:
+    with log.open(newline="", encoding="utf-8") as f:
         for r in csv.DictReader(f):
             if r.get("status") in PURGE_STATUSES and str(r.get("url", "")).startswith("https://"):
                 out.append(entry(cfg, r["url"], expect_for(r.get("changes", "")), run, saved))
@@ -226,8 +226,8 @@ def add(new: list[dict], path: Path = QUEUE) -> list[dict]:
 def merge_files(base, ours, theirs) -> int:
     """git merge driver: write the union of both sides into `ours`."""
     try:
-        a = json.loads(Path(ours).read_text() or "{}")
-        b = json.loads(Path(theirs).read_text() or "{}")
+        a = json.loads(Path(ours).read_text(encoding="utf-8") or "{}")
+        b = json.loads(Path(theirs).read_text(encoding="utf-8") or "{}")
     except (OSError, ValueError) as exc:
         print(f"ace.purgequeue merge: {exc}", file=sys.stderr)
         return 1

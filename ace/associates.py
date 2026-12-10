@@ -70,8 +70,10 @@ METRICS = ("clicks", "items_ordered", "items_shipped", "items_returned", "revenu
 CURRENCY = "USD"     # every site's tracking IDs are amazon.com (US) tags; figures in another currency are refused
 # Money in another currency: an ISO code, or a symbol that is not the plain dollar sign. Never converted
 # (no invented exchange rate): such an export is refused and the tag stays "missing".
+# Match 3-letter ISO codes case-sensitively so ordinary English words like "try" in a preamble
+# are never misread as Turkish Lira (TRY); currency symbols and prefixed dollars match anywhere.
 FOREIGN_MONEY = re.compile(r"\b(GBP|EUR|CAD|AUD|JPY|INR|MXN|BRL|SEK|PLN|TRY|AED|SAR|SGD|EGP)\b|[£€¥₹]|"
-                           r"\b(?:C|CA|A|AU|MX|R|S)\$", re.IGNORECASE)
+                           r"\b(?:C|CA|A|AU|MX|R|S)\$")
 RECONCILE_ABS = 0.02  # dollars (or items) of rounding allowed between the rows' sum and the report's Total row
 RECONCILE_REL = 0.001
 ITEM_TYPES = ("earnings", "orders")   # exports that list products
@@ -298,7 +300,13 @@ def parse_text(text: str, name: str = "export.csv") -> Parsed:
         grand = totals[-1]  # the last Total row is the report's grand total
         off = [f"{m} {sum(r[m] for r in out):.2f} vs Total {t:.2f}" for m, t in grand.items()
                if abs(sum(r[m] for r in out) - t) > RECONCILE_ABS + RECONCILE_REL * abs(t)]
-        if off and len(totals) == 1:  # rows lost or mis-read: refuse the file, never store numbers that disagree with it
+        # Also verify multi-total exports: either rows sum to the final grand total, OR the
+        # preceding subtotal rows sum to the final grand total (else the file is truncated/corrupt).
+        subtotals_ok = False
+        if off and len(totals) > 1:
+            sub_sum = {m: sum(sub.get(m, 0.0) for sub in totals[:-1]) for m in grand}
+            subtotals_ok = all(abs(sub_sum[m] - t) <= RECONCILE_ABS + RECONCILE_REL * abs(t) for m, t in grand.items())
+        if off and not subtotals_ok:  # rows lost or mis-read: refuse the file, never store numbers that disagree with it
             return Parsed(name, None, [], start, end, has_items, read, skipped,
                           "refused: rows do not add up to the report's Total row (" + "; ".join(off) + ")",
                           reconciled="mismatch", currency=CURRENCY)

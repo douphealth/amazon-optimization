@@ -88,6 +88,8 @@ class FileCAS:
             return None, None
         return json.loads(raw), hashlib.sha1(raw).hexdigest()
 
+    GUARD_TTL = 60  # seconds after which a crashed process's .guard file is treated as stale
+
     def write(self, key: str, record: dict, version) -> bool:
         path = self.root / key
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -95,13 +97,20 @@ class FileCAS:
         try:
             fd = os.open(guard, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
         except FileExistsError:
-            return False
+            try:
+                if time.time() - guard.stat().st_mtime > self.GUARD_TTL:
+                    guard.unlink(missing_ok=True)
+                    fd = os.open(guard, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+                else:
+                    return False
+            except OSError:
+                return False
         try:
             current = hashlib.sha1(path.read_bytes()).hexdigest() if path.exists() else None
             if current != version:
                 return False
-            tmp = path.with_name(path.name + ".tmp")
-            tmp.write_text(json.dumps(record, sort_keys=True))
+            tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+            tmp.write_text(json.dumps(record, sort_keys=True), encoding="utf-8")
             tmp.replace(path)
             return True
         finally:
@@ -149,7 +158,12 @@ def store_from(url: str | None = None):
     if not url:
         return None
     if url.startswith("file://"):
-        return FileCAS(Path(url[7:]))
+        raw = url[7:]
+        if len(raw) >= 3 and raw[0].isalpha() and raw[1] == ":" and raw[2] in ("/", "\\"):
+            return FileCAS(Path(raw))
+        from urllib.parse import urlsplit
+        from urllib.request import url2pathname
+        return FileCAS(Path(url2pathname(urlsplit(url).path)))
     if url.startswith("github://"):
         repo, _, branch = url[9:].partition("@")
         return GitHubCAS(repo, branch or "locks")
@@ -232,7 +246,10 @@ class Locker:
             if not any(h.get("token") == lock.token for h in holders):
                 return False  # expired and dropped by someone else: nothing of ours to release
             kept = [h for h in holders if h.get("token") != lock.token and self._live(h)]
-            if self.store.write(k, {**record, "holders": kept}, version):
-                return True
+            try:
+                if self.store.write(k, {**record, "holders": kept}, version):
+                    return True
+            except Exception:
+                return False
             self.sleep(0.2 * (attempt + 1))
         return False

@@ -187,7 +187,9 @@ def page_issues(page: Page, site: Site, cfg: Config) -> tuple[list[str], float]:
         issues.append("search_links_only")
     if page.cloaked_links:
         issues.append("cloaked_links")
-    if any(l.asin in cfg.blocked_asins for l in page.links):
+    blocked = {a.upper() for a in cfg.blocked_asins}
+    if any((l.asin.upper() in blocked) or (l.kind == "short" and ((shortlinks.lookup(l.href) or {}).get("asin", "").upper() in blocked))
+           for l in page.links):
         issues.append("blocked_product")
     issues += onelink.page_issues(page, site, cfg)  # Native Shopping Ads tracking IDs, OneLink ad instance
     return issues, gap

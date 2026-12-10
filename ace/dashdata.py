@@ -20,11 +20,33 @@ from __future__ import annotations
 import csv
 import json
 import re
+from collections import Counter
 from pathlib import Path
+
+# Shared fix-to-issue mapping and box-not-placed statuses (stdlib-only so `ace site` never imports
+# fixer/requests/wp). Re-exported by ace/fixer.py.
+CLEARS = {
+    "tags": {"untagged_link", "other_site_tag"},
+    "rel": {"missing_rel_sponsored"},
+    "disclosure": {"no_disclosure"},
+    "blocked": {"blocked_product"},
+    "box": {"first_link_late", "first_link_very_late", "no_amazon_links"},
+    # Short links whose tag is not verified for the site stay, so no finding is sure to clear.
+    "expand_short": set(),
+    "affiliate_links": {"affiliate_mention_unlinked"},
+    "affiliate_rel": {"affiliate_link_missing_sponsored"},
+    # Checked on the live page by verification.retired_problems instead (no audit issue names it).
+    "affiliate_retired": set(),
+}
+NOT_PLACED = {
+    "hand_box_present": "box_not_placed_hand_box_present",
+    "box_no_safe_place": "box_not_placed_no_safe_place",
+}
 
 SEVERITIES = ("critical", "warning", "info")
 LIFT_STATUSES = ("pending", "insufficient_data", "no_change", "improved", "regression")
 EDIT_FIELDS = ("date", "site", "url", "post_id", "change", "asins", "run", "detail")
+LIFT_INSUFFICIENT_MAX = 300  # keep newest zero-traffic rows for Activity; full totals live in lift.counts
 
 WARN_BYTES = 1_500_000   # above this the build warns: the views that load it all get slow on a phone
 MAX_BYTES = 5_000_000    # above this the build fails
@@ -44,7 +66,9 @@ REQUIRED = {"generated": str, "sites": list, "cols": list, "pages": list, "issue
 OPTIONAL = {"previous": str, "repository": str, "auto_fix": list, "trend": dict, "coverage_advice": dict,
             "last_run": dict, "pull_status": dict, "drafts": dict, "boxes": dict, "product_boxes": dict,
             "box_plan": dict, "box_blocked": dict, "alerts": dict, "health": dict, "lift": dict, "edits": list,
-            "removed_boxes": dict, "action_packs": list, "last_refresh": dict, "affiliates": dict, "intelligence": dict}
+            "edits_total": int, "today_summary": dict, "downloads": list, "guard": dict, "experiments": dict,
+            "vault": dict, "held_fixes": list, "removed_boxes": dict, "action_packs": list, "last_refresh": dict,
+            "affiliates": dict, "intelligence": dict}
 
 
 class DataError(ValueError):
@@ -167,7 +191,7 @@ def _json(path: Path):
     if not path.exists():
         return None
     try:
-        return json.loads(path.read_text())
+        return json.loads(path.read_text(encoding="utf-8"))
     except (ValueError, OSError) as exc:
         print(f"dashboard: ignoring {path}: {exc}")
         return None
@@ -198,12 +222,24 @@ def load_health(root: Path = Path("data")) -> dict | None:
         return None
     run = raw.get("run") if isinstance(raw.get("run"), dict) else {}
     steps = run.get("steps") if isinstance(run.get("steps"), dict) else {}
-    return {"generated": _str(raw.get("generated")),
-            "run": {"workflow": _str(run.get("workflow")), "event": _str(run.get("event")),
-                    "steps": {_str(k): _str(v) for k, v in steps.items()}},
-            "did_work": bool(raw.get("did_work")), "breaker_tripped": bool(raw.get("breaker_tripped")),
-            "stale_sources": [_str(s) for s in raw.get("stale_sources") or []],
-            "creators_calls": int(raw.get("creators_calls") or 0)}
+    out = {"generated": _str(raw.get("generated")),
+           "run": {"workflow": _str(run.get("workflow")), "event": _str(run.get("event")),
+                   "steps": {_str(k): _str(v) for k, v in steps.items()}},
+           "did_work": bool(raw.get("did_work")), "breaker_tripped": bool(raw.get("breaker_tripped")),
+           "stale_sources": [_str(s) for s in raw.get("stale_sources") or []],
+           "creators_calls": int(raw.get("creators_calls") or 0)}
+    if isinstance(raw.get("site_guard_open"), dict) and raw["site_guard_open"]:
+        out["site_guard_open"] = {_str(k): _str(v) for k, v in raw["site_guard_open"].items()}
+    if raw.get("affiliate_programs_error"):
+        out["affiliate_programs_error"] = _str(raw.get("affiliate_programs_error"))[:500]
+    if isinstance(raw.get("revenue"), dict):
+        rev = raw["revenue"]
+        out["revenue"] = {
+            "as_of": _str(rev.get("as_of")),
+            "stale_days": rev.get("stale_days"),
+            "sites": {_str(k): _str(v) for k, v in (rev.get("sites") or {}).items()} if isinstance(rev.get("sites"), dict) else {},
+        }
+    return out
 
 
 def _lift_windows(windows) -> dict:
@@ -228,23 +264,54 @@ def _lift_windows(windows) -> dict:
     return out
 
 
-def load_lift(root: Path = Path("data")) -> dict | None:
+def load_lift(root: Path = Path("data"), compact: bool = False) -> dict | None:
     raw = _json(root / "lift.json")
     if not isinstance(raw, dict):
         return None
     edits = []
     for e in raw.get("edits") or []:
         if isinstance(e, dict) and e.get("url"):
-            edits.append({"url": _str(e["url"]), "site": _str(e.get("site")), "date": _str(e.get("date")),
-                          "change": _str(e.get("change")),
-                          "status": e.get("status") if e.get("status") in LIFT_STATUSES else "pending",
-                          "windows": _lift_windows(e.get("windows"))})
-    cohorts = [{"site": _str(c.get("site")), "change": _str(c.get("change")), "n": int(c.get("n") or 0),
+            row = {"url": _str(e["url"]), "site": _str(e.get("site")), "date": _str(e.get("date")),
+                   "change": _str(e.get("change")),
+                   "status": e.get("status") if e.get("status") in LIFT_STATUSES else "pending",
+                   "windows": _lift_windows(e.get("windows"))}
+            if e.get("undone"):
+                row["undone"] = True
+            if isinstance(e.get("hard_rules"), list) and e["hard_rules"]:
+                row["hard_rules"] = [_str(r) for r in e["hard_rules"]]
+            if e.get("later_edit"):
+                row["later_edit"] = True
+            if e.get("external"):
+                row["external"] = _str(e.get("external"))
+            edits.append(row)
+    counts = dict(Counter(e["status"] for e in edits))
+    if compact and len(edits) > LIFT_INSUFFICIENT_MAX:
+        # Keep every active/decided/pending edit plus the newest zero-traffic insufficient_data rows;
+        # full status totals stay exact in `counts`.
+        keep, ins = [], []
+        for e in edits:
+            (ins if e["status"] == "insufficient_data" and not e.get("hard_rules") else keep).append(e)
+        if len(ins) > LIFT_INSUFFICIENT_MAX:
+            ins.sort(key=lambda r: r["date"], reverse=True)
+            ins = ins[:LIFT_INSUFFICIENT_MAX]
+        edits = keep + ins
+    cohorts = []
+    for c in raw.get("cohorts") or []:
+        if not isinstance(c, dict):
+            continue
+        item = {"site": _str(c.get("site")), "change": _str(c.get("change")), "n": int(c.get("n") or 0),
                 "status": c.get("status") if c.get("status") in LIFT_STATUSES else "pending", "detail": _str(c.get("detail"))}
-               for c in raw.get("cohorts") or [] if isinstance(c, dict)]
+        if c.get("control"):
+            item["control"] = _str(c.get("control"))
+        if c.get("metric"):
+            item["metric"] = _str(c.get("metric"))
+        cohorts.append(item)
     through = raw.get("data_through") if isinstance(raw.get("data_through"), dict) else {}
-    return {"generated": _str(raw.get("generated")), "data_through": {k: _str(v) for k, v in through.items()},
-            "edits": edits, "cohorts": cohorts}
+    out = {"generated": _str(raw.get("generated")), "data_through": {k: _str(v) for k, v in through.items()},
+           "edits": edits, "cohorts": cohorts}
+    if compact:
+        out["counts"] = counts
+    return out
 
 
 def load_last_refresh(path: Path = Path("data/last-refresh.json")) -> dict | None:
@@ -269,7 +336,7 @@ def load_edits(path: Path = Path("data/edits.csv")) -> list[dict]:
     except Exception:
         rows = None
     if rows is None:
-        with path.open(newline="") as f:
+        with path.open(newline="", encoding="utf-8") as f:
             rows = list(csv.DictReader(f))
     out = [{k: _str(r.get(k)) for k in EDIT_FIELDS} for r in rows if isinstance(r, dict) and r.get("url")]
     out.sort(key=lambda r: r["date"], reverse=True)  # stable: same-day rows keep the ledger's order
@@ -344,8 +411,86 @@ def load_associates_summary(path: Path = Path("data/associates/summary.json")) -
             except (TypeError, ValueError):
                 entry[metric] = 0.0
                 entry["sources"].pop(metric, None)  # an unreadable figure is not measured
+        if t.get("items_returned") not in (None, ""):
+            try:
+                entry["items_returned"] = int(float(t.get("items_returned") or 0))
+            except (TypeError, ValueError):
+                pass
         tags[_str(tag)] = entry
-    return {"generated": _str(raw.get("generated")), "tags": tags} if tags else None
+    if not tags:
+        return None
+    out = {"generated": _str(raw.get("generated")), "tags": tags}
+    if isinstance(raw.get("validation"), dict):
+        v = raw["validation"]
+        files_val = v.get("files")
+        out["validation"] = {
+            "files": len(files_val) if isinstance(files_val, list) else int(files_val or 0),
+            "duplicate_days_dropped": int(v.get("duplicate_days_dropped") or 0),
+            "overlapping_records_dropped": int(v.get("overlapping_records_dropped") or 0),
+            "notes": [_str(n)[:240] for n in (v.get("notes") or [])][:10],
+        }
+    return out
+
+
+def load_guard(root: Path = Path("data")) -> dict | None:
+    """Per-site circuit breaker and expansion-cap states from data/guard.json."""
+    raw = _json(root / "guard.json")
+    if not isinstance(raw, dict) or not isinstance(raw.get("sites"), dict):
+        return None
+    sites = {}
+    for domain, s in raw["sites"].items():
+        if not isinstance(s, dict):
+            continue
+        exp = {}
+        for ch, ev in (s.get("expansion") or {}).items():
+            if isinstance(ev, dict):
+                exp[_str(ch)] = {"allowed": bool(ev.get("allowed")), "reason": _str(ev.get("reason"))}
+        sites[_str(domain)] = {
+            "state": _str(s.get("state") or "closed"),
+            "since": _str(s.get("since")),
+            "reasons": [_str(r) for r in (s.get("reasons") or [])][:10],
+            "expansion": exp,
+        }
+    return {"generated": _str(raw.get("generated")), "sites": sites} if sites else None
+
+
+def load_experiments(root: Path = Path("data")) -> dict | None:
+    """Randomized holdout experiments from data/experiments/results.json (or active data/experiments.json)."""
+    raw = _json(root / "experiments" / "results.json")
+    if isinstance(raw, dict) and isinstance(raw.get("experiments"), list):
+        items = []
+        for e in raw["experiments"]:
+            if not isinstance(e, dict) or not e.get("id"):
+                continue
+            items.append({
+                "id": _str(e.get("id")), "site": _str(e.get("site")), "fix": _str(e.get("fix")),
+                "share": float(e.get("share") or 0), "started": _str(e.get("started")), "stopped": _str(e.get("stopped")),
+                "status": _str(e.get("status") or "pending"), "detail": _str(e.get("detail")),
+                "treated": int(e.get("treated") or e.get("n_treated") or 0),
+                "holdout": int(e.get("holdout") or e.get("n_holdout") or 0),
+            })
+        return {"generated": _str(raw.get("generated")), "experiments": items} if items else None
+    reg = _json(root / "experiments.json")
+    if isinstance(reg, dict) and isinstance(reg.get("experiments"), list) and reg["experiments"]:
+        items = [{
+            "id": _str(e.get("id")), "site": _str(e.get("site")), "fix": _str(e.get("fix")),
+            "share": float(e.get("share") or 0), "started": _str(e.get("started")), "stopped": _str(e.get("stopped")),
+            "status": "stopped" if e.get("stopped") else "running", "detail": "", "treated": 0, "holdout": 0,
+        } for e in reg["experiments"] if isinstance(e, dict) and e.get("id")]
+        return {"generated": "", "experiments": items} if items else None
+    return None
+
+
+def load_vault(root: Path = Path("data")) -> dict | None:
+    """Aggregate backup-vault status from data/vault/manifest.json (counts only, never file paths)."""
+    raw = _json(root / "vault" / "manifest.json")
+    if not isinstance(raw, dict) or not isinstance(raw.get("files"), dict):
+        return None
+    files = raw["files"]
+    verified = [str(v.get("verified")) for v in files.values() if isinstance(v, dict) and v.get("verified")]
+    total_bytes = sum(int(v.get("size") or 0) for v in files.values() if isinstance(v, dict))
+    return {"files": len(files), "verified": len(verified), "unverified": len(files) - len(verified),
+            "bytes": total_bytes, "latest_verified": max(verified, default="")}
 
 
 def load_ga4_audit(path: Path = Path("data/ga4/audit.json")) -> dict:
@@ -383,7 +528,7 @@ def action_packs(root: Path = Path("data/actionpacks")) -> list[dict]:
     sites = {e.get("domain"): e for e in index.get("sites") or [] if isinstance(e, dict)}
     out = []
     for f in sorted(root.glob("*.md")):
-        first = next((line for line in f.read_text(errors="replace").splitlines() if line.strip()), "")
+        first = next((line for line in f.read_text(encoding="utf-8", errors="replace").splitlines() if line.strip()), "")
         meta = sites.get(f.stem) or {}
         out.append({"domain": f.stem, "path": f.as_posix(), "title": first.lstrip("# ").strip()[:160] or f.stem,
                     "generated": _str(meta.get("generated") or index.get("generated"))})
@@ -397,7 +542,7 @@ def site_options(path: Path = Path("sites.yaml")) -> dict[str, dict]:
         return {}
     try:
         import yaml
-        raw = yaml.safe_load(path.read_text()) or {}
+        raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     except Exception:
         return {}
     return {e["domain"]: e for e in raw.get("sites") or [] if isinstance(e, dict) and e.get("domain")}

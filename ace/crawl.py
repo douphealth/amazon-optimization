@@ -26,14 +26,24 @@ import requests
 from .config import Site, norm_url
 from .page import Page, parse
 
-_local = threading.local()
+_sessions_lock = threading.Lock()
+_sessions: dict[str, requests.Session] = {}
 
 
 def _session(ua: str) -> requests.Session:
-    if not hasattr(_local, "s"):
-        _local.s = requests.Session()
-        _local.s.headers.update({"User-Agent": ua, "Accept-Language": "en-US,en;q=0.9"})
-    return _local.s
+    """Shared keep-alive Session per User-Agent so TLS connections stay warm across batches."""
+    s = _sessions.get(ua)
+    if s is None:
+        with _sessions_lock:
+            s = _sessions.get(ua)
+            if s is None:
+                s = requests.Session()
+                adapter = requests.adapters.HTTPAdapter(pool_connections=16, pool_maxsize=16)
+                s.mount("https://", adapter)
+                s.mount("http://", adapter)
+                s.headers.update({"User-Agent": ua, "Accept-Language": "en-US,en;q=0.9"})
+                _sessions[ua] = s
+    return s
 
 
 RETRY_BUDGET = 60      # retries a site may spend in one crawl; past it each page gets one try
@@ -96,8 +106,9 @@ def _locs(xml_text: str, lastmods: dict | None = None) -> tuple[list[str], list[
     return children, urls
 
 
-def discover(site: Site, lastmods: dict | None = None) -> dict[str, list[str]]:
-    """Map every page URL to the sitemap(s) that list it (and fill `lastmods`: url -> <lastmod>)."""
+def discover(site: Site, lastmods: dict | None = None, failed: list[str] | None = None) -> dict[str, list[str]]:
+    """Map every page URL to the sitemap(s) that list it (and fill `lastmods`: url -> <lastmod>).
+    If `failed` is given, any child sitemap that failed to load is appended to it."""
     roots = list(site.sitemaps)
     if not roots:
         robots = fetch(f"https://{site.domain}/robots.txt", site.user_agent)
@@ -108,6 +119,7 @@ def discover(site: Site, lastmods: dict | None = None) -> dict[str, list[str]]:
         roots = [f"https://{site.domain}/{p}" for p in ("sitemap_index.xml", "sitemap.xml", "wp-sitemap.xml")]
     skip = re.compile(site.skip_sitemaps) if site.skip_sitemaps else None
     seen, queue, found = set(), list(dict.fromkeys(roots)), {}
+    explicit_roots = set(roots)
     while queue:
         sm = queue.pop(0)
         if sm in seen or (skip and skip.search(sm)):
@@ -115,7 +127,12 @@ def discover(site: Site, lastmods: dict | None = None) -> dict[str, list[str]]:
         seen.add(sm)
         r = fetch(sm, site.user_agent)
         if r is None or not r.ok:
+            if failed is not None and (sm not in explicit_roots or bool(site.sitemaps)):
+                failed.append(sm)
             continue
+        final = getattr(r, "url", None)
+        if final:
+            seen.add(final)
         children, urls = _locs(r.text, lastmods)
         queue.extend(children)
         for u in urls:
@@ -127,14 +144,17 @@ def audit_url(url: str, site: Site, budget: Budget | None = None) -> Page:
     r = fetch(url, site.user_agent, budget=budget)
     if r is None:
         return Page(url=url, error="fetch failed")
-    if not r.ok or "html" not in r.headers.get("content-type", ""):
+    ctype = r.headers.get("content-type", "").lower()
+    if not r.ok:
         return Page(url=url, status=r.status_code, final_url=r.url)
+    if "html" not in ctype:
+        return Page(url=url, status=r.status_code, final_url=r.url, error="non-html response")
     page = parse(url, r.text)
     if _empty(page) and (budget is None or budget.take()):
         # A 200 with no article and no links is a bad read (an origin or cache hiccup), not the page:
         # once cached, the incremental crawl would reuse it for weeks and report every link as gone.
         again = fetch(url, site.user_agent, budget=budget)
-        if again is not None and again.ok and "html" in again.headers.get("content-type", ""):
+        if again is not None and again.ok and "html" in again.headers.get("content-type", "").lower():
             r, page = again, parse(url, again.text)
     page.status, page.final_url = r.status_code, r.url
     if _empty(page):
@@ -163,7 +183,7 @@ FETCHED: dict[str, list[Page]] = {}   # domain -> pages fetched (not reused) by 
 
 def fetch_adaptive(urls: list[str], site: Site, budget: Budget, log=print) -> dict[str, Page]:
     """Fetch `urls` in batches; halve the workers after a batch that met throttling or 5xx, add one
-    back (up to site.concurrency) after a clean one."""
+    back (up to site.concurrency) after a clean one. Uses pooled keep-alive Sessions across batches."""
     workers, out = max(1, site.concurrency), {}
     for i in range(0, len(urls), BATCH):
         batch, before = urls[i:i + BATCH], budget.throttled
@@ -187,7 +207,11 @@ def crawl(site: Site, log=print, extra_urls: tuple[str, ...] | list[str] = (), c
     and `cache` is updated in place for crawlcache.save."""
     from . import crawlcache
     lastmods: dict[str, str] = {}
-    sitemap_map = discover(site, lastmods)
+    failed_sitemaps: list[str] = []
+    try:
+        sitemap_map = discover(site, lastmods, failed=failed_sitemaps)
+    except TypeError:  # test stubs with (site, lastmods) signature only
+        sitemap_map = discover(site, lastmods)
     known = {norm_url(u) for u in sitemap_map}
     for url in extra_urls:
         if norm_url(url) not in known:
@@ -209,7 +233,8 @@ def crawl(site: Site, log=print, extra_urls: tuple[str, ...] | list[str] = (), c
     pages = [fetched[u] if u in fetched else crawlcache.page(cache, u) for u in urls]
     FETCHED[site.domain] = list(fetched.values())
     crawlcache.update(cache, fetched, lastmods)
-    crawlcache.forget(cache, urls)
+    if not failed_sitemaps:  # never wipe cached pages when a child sitemap temporarily failed to load
+        crawlcache.forget(cache, urls)
     log(f"[{site.domain}] {len(sitemap_map)} URLs in sitemaps: fetched {len(fetched)}, reused {len(urls) - len(fetched)}"
         f" ({', '.join(f'{k} {v}' for k, v in plan.why.items() if v)}{', drift' if drift else ''})")
     return pages, sitemap_map

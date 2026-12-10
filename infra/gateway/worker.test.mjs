@@ -203,13 +203,15 @@ outside = async (url, init = {}) => {
     const m = u.pathname.match(/^\/client\/v4\/zones\/([^/]+)\/purge_cache$/);
     if (m && cloudflare.refuseCalls > 0) { cloudflare.refuseCalls--; return new Response(JSON.stringify({ success: false }), { status: 429 }); }
     if (m && (cloudflare.refuse || cloudflare.refuseZones.includes(m[1]))) return new Response(JSON.stringify({ success: false }), { status: 500 });
+    if (m && cloudflare.softFail) return new Response(JSON.stringify({ success: false }), { status: 200 });
     if (m) { cloudflare.purges.push({ zone: m[1], files: JSON.parse(init.body).files }); return new Response(JSON.stringify({ success: true })); }
   }
   if (site.pages[url]) {
     site.gets.push(url);
     ok(!u.search, "the live page is fetched as visitors get it, without a cache-buster");
     const purges = cloudflare.purges.filter(p => p.files.includes(url)).length;
-    return new Response(site.pages[url](purges), { headers: { "Content-Type": "text/html" } });
+    const headers = { "Content-Type": "text/html", ...(site.headers?.[url] || {}) };
+    return new Response(site.pages[url](purges), { headers });
   }
   throw new Error("unexpected request to " + url);
 };
@@ -638,6 +640,76 @@ await waited;
   const lastFull = b.runs.find(r => r.workflow === "weekly" && r.status === "completed" && !r.skipped_work);
   eq(lastFull && lastFull.conclusion, "failure", "so the failed catch-up, not the preview, is read as the last full run");
   github.extraRuns = [];
+}
+
+// ---------------------------------------------------------------- P6 hardening: budget, success flag, caching, crowding, idle KV, origin cache
+{
+  // 1. Cloudflare HTTP 200 with {success: false} must NOT settle an entry as purged.
+  const kvP6 = fakeKV(), eP6 = { ...apiEnv, ACE_KV: kvP6 };
+  github.queue = { entries: [{ url: "https://example.com/soft-fail/", expect: "data-ace-box", saved: iso(T + 8 * hour), run: "sf", zone: "z-sf" }] };
+  site.pages["https://example.com/soft-fail/"] = () => "<p>old</p>";
+  cloudflare.softFail = true;
+  let r = await mod.runPurge(eP6, { now: T + 8.1 * hour, sleep });
+  eq([r.purged, r.fresh, r.stale], [0, 0, ["https://example.com/soft-fail/"]], "HTTP 200 with success:false is treated as refused");
+  ok(!kvP6.store.get("purge:done")?.includes("soft-fail"), "soft-fail is not settled");
+  cloudflare.softFail = false;
+
+  // 2. Origin page cache header on persistently stale page surfaces diagnostic hint.
+  site.headers = { "https://example.com/soft-fail/": { "x-seraph-accel-cache": "hit" } };
+  r = await mod.runPurge(eP6, { now: T + 8.2 * hour, sleep });
+  ok(/Origin page cache detected on example\.com/.test(r.error || ""), "origin page cache header is reported when stale");
+  site.headers = {};
+
+  // 3. Subrequest budget defers overflow entries cleanly without miscounting them as refusals.
+  const kvBud = fakeKV(), eBud = { ...apiEnv, ACE_KV: kvBud };
+  github.queue = { entries: [
+    { url: "https://example.com/b1/", expect: "", saved: iso(T + 8.3 * hour), run: "bud", zone: "z-1" },
+    { url: "https://other.org/b2/", expect: "", saved: iso(T + 8.3 * hour + 1000), run: "bud", zone: "z-2" },
+    { url: "https://example.com/b3/", expect: "", saved: iso(T + 8.3 * hour + 2000), run: "bud", zone: "z-3" },
+  ] };
+  for (const x of github.queue.entries) site.pages[x.url] = () => "<p>ok</p>";
+  r = await mod.runPurge(eBud, { now: T + 8.4 * hour, sleep, budget: 3 }); // 1 queue + 2 purges -> 3rd zone deferred
+  eq([r.purged, r.pending, r.stale.length], [2, 1, 0], "tight subrequest budget defers remaining zones without false refusals");
+  eq(JSON.parse(kvBud.store.get("purge:retry") || "{}"), {}, "deferred entries are never counted as refusals");
+
+  // 4. Idle runs within an hour skip redundant purge:last KV writes.
+  const kvIdle = fakeKV(), eIdle = { ...apiEnv, ACE_KV: kvIdle };
+  await kvIdle.put("purge:last", JSON.stringify({ checked: "2026-12-01T10:00:00.000Z", purged: 2, fresh: 2, stale: [], pending: 0 }));
+  github.queue = { entries: [] };
+  kvIdle.puts.length = 0;
+  await mod.runPurge(eIdle, { now: Date.parse("2026-12-01T10:10:00Z"), sleep });
+  eq(kvIdle.puts.filter(p => p.key === "purge:last").length, 0, "idle tick within 1h skips redundant purge:last KV write");
+  await mod.runPurge(eIdle, { now: Date.parse("2026-12-01T11:05:00Z"), sleep });
+  eq(kvIdle.puts.filter(p => p.key === "purge:last").length, 1, "idle tick after 1h refreshes purge:last heartbeat");
+
+  // 5. markSkipped caches completed run job verdicts across repeated /api/status calls.
+  const kvSkip = fakeKV(), eSkip = { ...apiEnv, ACE_KV: kvSkip };
+  github.jobs[901] = [{ name: "guard", conclusion: "success" }, { name: "audit", conclusion: "skipped" }];
+  github.jobCalls = 0;
+  const once = [{ workflow: "weekly", event: "schedule", status: "completed", conclusion: "success", id: 901 }];
+  await mod.markSkipped(eSkip, once);
+  const twice = [{ workflow: "weekly", event: "schedule", status: "completed", conclusion: "success", id: 901 }];
+  await mod.markSkipped(eSkip, twice);
+  eq([once[0].skipped_work, twice[0].skipped_work, github.jobCalls], [true, true, 1], "markSkipped caches completed run verdicts");
+
+  // 6. Crowded /actions/runs?per_page=20 recovers missing daily/weekly workflows directly.
+  github.extraRuns = Array.from({ length: 20 }, (_, i) => ({
+    path: ".github/workflows/tests.yml", display_title: "Tests", status: "completed", conclusion: "success",
+    id: 500 + i, created_at: `2026-12-01T12:${String(59 - i).padStart(2, "0")}:00Z`, updated_at: "2026-12-01T13:00:00Z",
+    html_url: `https://github.com/o/r/actions/runs/${500 + i}`,
+  }));
+  github.wfRuns = {
+    "daily-boxes": [{ path: ".github/workflows/daily-boxes.yml", display_title: "Daily product box refresh", status: "completed", conclusion: "success", id: 777, created_at: "2026-12-01T03:45:00Z", updated_at: "2026-12-01T04:00:00Z", html_url: "https://github.com/o/r/actions/runs/777" }],
+  };
+  const crowded = await (await api("/api/status", { headers: signed })).json();
+  ok(crowded.runs.some(x => x.workflow === "daily" && x.id === 777), "missing daily workflow recovered when 20+ test runs crowd /actions/runs");
+  github.extraRuns = []; github.wfRuns = {};
+
+  // 7. runStarter honors GITHUB_BRANCH.
+  const kvBr = fakeKV(), eBr = { ...apiEnv, ACE_KV: kvBr, GITHUB_BRANCH: "release" };
+  github.wfDispatches = [];
+  await mod.runStarter(eBr, { now: Date.parse("2026-12-01T04:45:00Z") });
+  eq(github.wfDispatches[0]?.body?.ref, "release", "runStarter dispatches configured GITHUB_BRANCH");
 }
 
 ok(mod.shows("<b data-ace-box>", "data-ace-box") && mod.shows("<b>", "!data-ace-box") && !mod.shows("<b data-ace-box>", "!data-ace-box"), "marker present / absent");

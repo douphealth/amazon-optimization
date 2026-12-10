@@ -29,7 +29,6 @@ box or disclosure, site chrome, or blocks another plugin owns. Nothing here cont
 """
 from __future__ import annotations
 
-import fcntl
 import html as htmllib
 import json
 import os
@@ -504,6 +503,7 @@ class _Doc:
 
     def __init__(self, html: str, page: bool = False):
         self.html = html
+        self._page = page
         self.tokens = list(htmlscan.scan(html))
         n, chrome, self.root = len(html), [], None
         for k, tok in enumerate(self.tokens):
@@ -552,7 +552,7 @@ class _Doc:
         segments: list[tuple[int, int]] = []
         blocks: list[str] = []
         pos, raw = 0, False
-        classic = self.root is None and not any(isinstance(t, htmlscan.Comment) and htmlscan.BLOCK.match(t.text) for t in tokens)
+        classic = not self._page and self.root is None and not any(isinstance(t, htmlscan.Comment) and htmlscan.BLOCK.match(t.text) for t in tokens)
         open_elements: list[str] = []  # block-level elements open at this point (classic bodies only)
 
         def gap(start: int, end: int) -> None:
@@ -680,8 +680,8 @@ def _shortcode_spans(html: str) -> _Cuts:
             spans.append((at, close.end()))
             stack = open_tags.get(name)
             if stack:
-                spans.append((stack[0][0], close.end()))  # the earliest open tag encloses everything up to here
-                stack.clear()
+                # Pair with the nearest open tag so an earlier self-closing [name] without '/]' never swallows the article.
+                spans.append((stack.pop()[0], close.end()))
             i = close.end()
             continue
         end = htmlscan._shortcode_end(html, at)
@@ -1000,18 +1000,13 @@ def engine_unlinked(ledger_rows, url: str, runs: set[str] | None = None) -> set[
 def add_skip(path: str | Path, url: str, programs, why: str, day: str | None = None) -> list[str]:
     """Record that these programs must never be linked again on this page. Returns the names new to the file."""
     path, names = Path(path), [str(getattr(p, "name", p)) for p in programs]
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path.with_name(path.name + ".lock"), "w") as handle:
-        fcntl.flock(handle, fcntl.LOCK_EX)
-        try:
-            entries = load_skip(path)
-            have = {(norm_url(str(e["url"])), str(e["program"])) for e in entries}
-            new = [n for n in dict.fromkeys(names) if (norm_url(url), n) not in have]
-            if new:
-                _write_skip(path, _merged(entries, [{"url": url, "program": n, "date": day or today(), "why": why} for n in new]))
-            return new
-        finally:
-            fcntl.flock(handle, fcntl.LOCK_UN)
+    with safeio.file_lock(path):
+        entries = load_skip(path)
+        have = {(norm_url(str(e["url"])), str(e["program"])) for e in entries}
+        new = [n for n in dict.fromkeys(names) if (norm_url(url), n) not in have]
+        if new:
+            _write_skip(path, _merged(entries, [{"url": url, "program": n, "date": day or today(), "why": why} for n in new]))
+        return new
 
 
 def engine_linked(ledger_rows, url: str, runs: set[str] | None = None) -> set[str]:

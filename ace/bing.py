@@ -81,13 +81,17 @@ class Client:
         last, throttled = None, False
         waits = list(self.waits if patient else ())
         for attempt in range(len(waits) + 2):
+            t0 = time.monotonic()
             try:
                 resp = self.session.get(API + method, params={"apikey": self.key, **params}, timeout=90)
             except requests.RequestException as exc:
                 last, throttled = str(exc), False
             else:
                 if self.pause:
-                    self.sleep(self.pause)
+                    # Overlap HTTP RTT with the pacing interval instead of always sleeping a full pause after RTT.
+                    rem = self.pause - (time.monotonic() - t0)
+                    if rem > 0:
+                        self.sleep(rem)
                 if resp.ok:
                     return resp.json().get("d")
                 last = f"HTTP {resp.status_code}: {resp.text[:200]}"
@@ -216,30 +220,17 @@ def pull_site(client: Client, site, site_url: str, root: Path, weeks: int = WEEK
     }
     if weekly_cover:
         meta["page_weekly"] = weekly_cover
+    prev_meta = {}
+    if (folder / "meta.json").exists():
+        try:
+            prev_meta = json.loads((folder / "meta.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            prev_meta = {}
     # Written now, with the files it describes: the per-page and crawl calls below can still fail.
     safeio.write_text(folder / "meta.json", json.dumps(meta, indent=1))
 
-    # Top queries for each page Bing reported, busiest pages first.
-    targets = [p["page"] for p in page_list
-               if p["clicks"] or p["impressions"] >= MIN_QUERY_IMPRESSIONS][:MAX_PAGE_QUERY_CALLS]  # each call costs 1 s+
-
-    # Optional extra: one call per page, made one at a time. On throttling, keep what was fetched.
-    pq, done = [], 0
-    for url in targets:
-        try:
-            rows = client.get("GetPageQueryStats", patient=False, siteUrl=site_url, page=url) or []
-        except Throttled:
-            log(f"[{site.domain}] Bing throttled per-page queries after {done} pages; the rest next run")
-            break
-        except RuntimeError as exc:
-            log(f"[{site.domain}] {exc}")
-            continue
-        done += 1
-        agg = aggregate(rows, "Query", window)
-        pq += sorted(({"page": url, "query": q, **v} for q, v in agg.items() if v["impressions"]),
-                     key=lambda r: (-r["clicks"], -r["impressions"]))[:QUERIES_PER_PAGE]
-    _write(folder / "page_queries.csv", ["page", "query", "clicks", "impressions", "position"], pq)
-
+    # Core crawl stats and crawl issues run BEFORE optional per-page query calls so throttling on
+    # per-page queries never cascades into 30-240s retry stalls on core crawl data.
     crawl = sorted(({
         "date": bing_date(r["Date"]).isoformat(), "crawled_pages": r.get("CrawledPages", 0), "in_index": r.get("InIndex", 0),
         "code_2xx": r.get("Code2xx", 0), "code_301": r.get("Code301", 0), "code_302": r.get("Code302", 0), "code_4xx": r.get("Code4xx", 0),
@@ -253,9 +244,50 @@ def pull_site(client: Client, site, site_url: str, root: Path, weeks: int = WEEK
               for r in client.get("GetCrawlIssues", siteUrl=site_url) or []]
     _write(folder / "crawl_issues.csv", ["url", "http_code", "issues", "in_links"], issues)
 
+    # Top queries for each page Bing reported, busiest pages first.
+    targets = [p["page"] for p in page_list
+               if p["clicks"] or p["impressions"] >= MIN_QUERY_IMPRESSIONS][:MAX_PAGE_QUERY_CALLS]  # each call costs 1 s+
+
+    pq_path = folder / "page_queries.csv"
+    existing_pq: list[dict] = []
+    if pq_path.exists():
+        try:
+            with pq_path.open(newline="", encoding="utf-8") as f:
+                existing_pq = list(csv.DictReader(f))
+        except OSError:
+            existing_pq = []
+    same_bucket = bool(meta["end"] and prev_meta.get("end") == meta["end"] and existing_pq)
+    if same_bucket:
+        # Bing's weekly bucket has not advanced since the last pull: reuse existing page_queries.csv
+        # instead of spending up to 40 sequential GetPageQueryStats calls for identical data.
+        pq = existing_pq
+    else:
+        # Optional extra: one call per page, made one at a time. On throttling, merge what was fetched
+        # with previously cached queries rather than wiping page_queries.csv.
+        pq, done, fetched_urls, was_throttled = [], 0, set(), False
+        for url in targets:
+            try:
+                rows = client.get("GetPageQueryStats", patient=False, siteUrl=site_url, page=url) or []
+            except Throttled:
+                was_throttled = True
+                log(f"[{site.domain}] Bing throttled per-page queries after {done} pages; the rest next run")
+                break
+            except RuntimeError as exc:
+                log(f"[{site.domain}] {exc}")
+                continue
+            done += 1
+            fetched_urls.add(norm_url(url))
+            agg = aggregate(rows, "Query", window)
+            pq += sorted(({"page": url, "query": q, **v} for q, v in agg.items() if v["impressions"]),
+                         key=lambda r: (-r["clicks"], -r["impressions"]))[:QUERIES_PER_PAGE]
+        if was_throttled and existing_pq:
+            pq += [r for r in existing_pq if norm_url(r.get("page", "")) not in fetched_urls]
+        _write(pq_path, ["page", "query", "clicks", "impressions", "position"], pq)
+
     errors = sum(1 for i in issues if set(i["issues"].split()) & CRAWL_ERRORS)
     log(f"[{site.domain}] Bing: {len(page_list)} pages, {page_clicks} of {site_clicks} clicks attributed to pages "
-        f"({meta['start']} to {meta['end']}), {len(pq)} page queries, {len(issues)} crawl-issue URLs ({errors} errors)")
+        f"({meta['start']} to {meta['end']}), {len(pq)} page queries"
+        f"{' (cached)' if same_bucket else ''}, {len(issues)} crawl-issue URLs ({errors} errors)")
     return meta
 
 
@@ -283,7 +315,7 @@ def load_pages(domain: str, root: str | Path = "data/bing") -> dict[str, dict]:
     path = Path(root) / domain / "pages.csv"
     if not path.exists():
         return {}
-    with path.open(newline="") as f:
+    with path.open(newline="", encoding="utf-8") as f:
         return {norm_url(r["page"]): r for r in csv.DictReader(f)}
 
 
@@ -292,5 +324,5 @@ def load_crawl_errors(domain: str, root: str | Path = "data/bing") -> dict[str, 
     path = Path(root) / domain / "crawl_issues.csv"
     if not path.exists():
         return {}
-    with path.open(newline="") as f:
+    with path.open(newline="", encoding="utf-8") as f:
         return {norm_url(r["url"]): r for r in csv.DictReader(f) if set(r["issues"].split()) & CRAWL_ERRORS}

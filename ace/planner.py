@@ -243,7 +243,7 @@ def load_lexicon(domain: str = "", path: Path = LEXICON) -> Lexicon:
     """The nouns that apply to a site: its niches plus `common`. Without a domain, every niche."""
     if not path.exists():
         return Lexicon()
-    raw = yaml.safe_load(path.read_text()) or {}
+    raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     nouns: dict[str, Noun] = {}
     for niche in (raw.get("niches") or {}).values():
         sites = niche.get("sites")
@@ -377,7 +377,7 @@ def load_queries(domain: str, roots: tuple[Path, ...] = (Path("data/gsc"), Path(
             path = root / domain / name
             if not path.exists():
                 continue
-            with path.open(newline="") as f:
+            with path.open(newline="", encoding="utf-8") as f:
                 for row in csv.DictReader(f):
                     page, query = row.get("page") or "", (row.get("query") or "").strip()
                     if not page or not query:
@@ -497,7 +497,7 @@ def load_pages(folder: Path) -> dict[str, list[Page]]:
     if (folder / "audit.json").exists():
         return load_audit(folder)[0]
     pages: dict[str, dict[str, Page]] = {}
-    with (folder / "pages.csv").open(newline="") as f:
+    with (folder / "pages.csv").open(newline="", encoding="utf-8") as f:
         for row in csv.DictReader(f):
             try:
                 status = int(float(row.get("status") or 0))
@@ -509,7 +509,7 @@ def load_pages(folder: Path) -> dict[str, list[Page]]:
             pages.setdefault(row["site"], {})[row["url"]] = Page(url=row["url"], status=status, noindex="noindex" in issues)
     links = folder / "links.csv"
     if links.exists():
-        with links.open(newline="") as f:
+        with links.open(newline="", encoding="utf-8") as f:
             for row in csv.DictReader(f):
                 page = pages.get(row["site"], {}).get(row["page"])
                 if page is not None:
@@ -519,10 +519,41 @@ def load_pages(folder: Path) -> dict[str, list[Page]]:
     return CsvPages({d: list(ps.values()) for d, ps in pages.items()})
 
 
+VERIFY_TTL_DAYS = 28
+
+
+def _recent_verify(entry: dict, today: date, max_age_days: int = VERIFY_TTL_DAYS) -> bool:
+    stamped = entry.get("verified_at")
+    if not stamped or max_age_days <= 0:
+        return False
+    try:
+        age = (today - date.fromisoformat(str(stamped)[:10])).days
+    except ValueError:
+        return False
+    return 0 <= age <= max_age_days
+
+
+def _carry_verify(new_entry: dict, prev_entry: dict | None, today: date, max_age_days: int = VERIFY_TTL_DAYS) -> dict:
+    """Keep a recent Creators verify verdict when replanning produced the exact same picks."""
+    if not isinstance(prev_entry, dict) or not _recent_verify(prev_entry, today, max_age_days):
+        return new_entry
+    if prev_entry.get("box") != new_entry.get("box") or prev_entry.get("picks") != new_entry.get("picks"):
+        return new_entry
+    if not (new_entry.get("critic") or {}).get("passed"):
+        return new_entry
+    prev_critic = prev_entry.get("critic") or {}
+    if prev_critic.get("passed") is False:
+        reasons = [r for r in (prev_critic.get("reasons") or []) if str(r).startswith("verify:")]
+        if reasons:
+            new_entry["critic"] = {"passed": False, "reasons": reasons}
+    new_entry["verified_at"] = prev_entry["verified_at"]
+    return new_entry
+
+
 def plan_new(cfg: Config, pages_by_site: dict[str, list[Page]], reviewed: dict, previous: dict | None = None,
              sites: list[str] | None = None, lexicon_path: Path = LEXICON,
              query_roots: tuple[Path, ...] = (Path("data/gsc"), Path("data/bing")),
-             keep_previous: bool | None = None) -> dict[str, dict]:
+             keep_previous: bool | None = None, today: date | None = None) -> dict[str, dict]:
     """plan-auto.json content: a candidate entry for every live page of the chosen sites that the
     reviewed plan does not cover. Entries of other sites are kept; pages the reviewed plan now
     covers are dropped. A page this audit could not read (a timeout, a 5xx) keeps its entry, and so
@@ -532,6 +563,7 @@ def plan_new(cfg: Config, pages_by_site: dict[str, list[Page]], reviewed: dict, 
     headings) a live page already in `previous` keeps that entry, verify verdict included, and only
     pages new to plan-auto.json are planned."""
     previous = previous or {}
+    today = today or date.today()
     if keep_previous is None:
         keep_previous = getattr(pages_by_site, "partial", False)
     out = {k: v for k, v in previous.items() if k not in reviewed}
@@ -555,7 +587,7 @@ def plan_new(cfg: Config, pages_by_site: dict[str, list[Page]], reviewed: dict, 
             if keep_previous and key in previous:
                 out[key] = previous[key]
                 continue
-            out[key] = plan_page(page, known.get(domain), lexicon, queries.get(key, []))
+            out[key] = _carry_verify(plan_page(page, known.get(domain), lexicon, queries.get(key, [])), previous.get(key), today)
         if any(p.status == 200 for p in pages):  # the crawl reached the site: drop pages it no longer lists
             host = domain.lower().removeprefix("www.")
             for k in [k for k in out if k.split("/", 1)[0] == host and k not in seen]:
@@ -568,12 +600,19 @@ def save(plan: dict[str, dict], path: Path = PLAN_AUTO) -> None:
     safeio.write_text(path, json.dumps(plan, indent=1, ensure_ascii=False) + "\n")
 
 
-def verify(plan: dict[str, dict], client, tag_for: callable, log=print) -> dict[str, int]:
+def verify(plan: dict[str, dict], client, tag_for: callable, log=print, skip_urls=None,
+           max_age_days: int = VERIFY_TTL_DAYS, today: date | None = None) -> dict[str, int]:
     """With Creators API access: an entry the critic passed keeps passing only if at least one of
-    its product types finds a product that passes every check. An outage changes nothing."""
+    its product types finds a product that passes every check. An outage changes nothing.
+    Pages already in `skip_urls` (live boxes) or verified within `max_age_days` are skipped so
+    weekly runs do not burn Creators API quota re-verifying the entire catalog."""
+    today = today or date.today()
+    skip = {norm_url(u) for u in (skip_urls or ())}
     counts = {"checked": 0, "confirmed": 0, "no_product": 0, "unknown": 0}
     for key, entry in plan.items():
         if not entry.get("box") or not entry["critic"]["passed"]:
+            continue
+        if norm_url(key) in skip or _recent_verify(entry, today, max_age_days):
             continue
         counts["checked"] += 1
         pe = products.entry_from_dict(key, entry)
@@ -585,11 +624,13 @@ def verify(plan: dict[str, dict], client, tag_for: callable, log=print) -> dict[
                 break
         if found:
             counts["confirmed"] += 1
+            entry["verified_at"] = today.isoformat()
         elif picker.failed:
             counts["unknown"] += 1
         else:
             counts["no_product"] += 1
             entry["critic"] = {"passed": False, "reasons": entry["critic"]["reasons"] + ["verify: no Amazon search result passes the required words"]}
+            entry["verified_at"] = today.isoformat()
     return counts
 
 

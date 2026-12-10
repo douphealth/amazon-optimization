@@ -45,15 +45,15 @@ def _now() -> datetime:
 
 def _read_json(path: Path):
     try:
-        return json.loads(path.read_text()) if path.exists() else None
+        return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
     except (ValueError, OSError):
         return None
 
 
 def _write_json(path: Path, payload) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(payload, indent=1) + "\n")
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    tmp.write_text(json.dumps(payload, indent=1) + "\n", encoding="utf-8")
     tmp.replace(path)
 
 
@@ -215,14 +215,21 @@ def _legacy(state: str) -> str:
 SCHEDULED = ("schedule", "catch_up")
 
 
+def _is_preview(steps: dict) -> bool:
+    """True when this weekly run intentionally skipped fixes/submissions (manual preview)."""
+    return any("not requested" in str(steps.get(k, "")).lower() for k in ("fix", "submit"))
+
+
 def run_record(health: dict, previous: dict | None, run_number=None, url: str = "", finished: str = "") -> dict:
     """data/last-run.json (weekly) or data/last-refresh.json (daily)."""
     run = health["run"]
     finished = finished or health["generated"]
     last_scheduled = finished if run["event"] in SCHEDULED else (previous or {}).get("last_scheduled")
+    prev_full = (previous or {}).get("last_full") or (previous or {}).get("finished")
+    last_full = prev_full if _is_preview(run["steps"]) and prev_full else finished
     record = {"run_number": run_number, "url": url, "event": run["event"], "workflow": run["workflow"], "finished": finished}
     record.update({name: _legacy(state) for name, state in run["steps"].items()})
-    record.update({"steps": run["steps"], "did_work": health["did_work"], "last_scheduled": last_scheduled})
+    record.update({"steps": run["steps"], "did_work": health["did_work"], "last_scheduled": last_scheduled, "last_full": last_full})
     return record
 
 
@@ -257,10 +264,14 @@ def summarize(health: dict) -> str:
 
 def weekly_overdue(record: dict | None, now: datetime | None = None, days: int = 8) -> bool:
     """True when the weekly run's record (data/last-run.json) is older than `days`, or missing.
-    GitHub does not guarantee scheduled runs (the Monday schedule has been skipped), so the daily
-    job starts the weekly run itself when it is overdue."""
+    A report-only preview run (apply_fixes/submit off) does not reset the 8-day clock once `last_full`
+    is recorded. GitHub does not guarantee scheduled runs (the Monday schedule has been skipped), so
+    the daily job starts the weekly run itself when it is overdue."""
     now = now or _now()
-    finished = (record or {}).get("finished") or ""
+    rec = record or {}
+    finished = rec.get("last_full") or rec.get("finished") or ""
+    if not rec.get("last_full") and _is_preview(rec.get("steps") or {}) and rec.get("last_scheduled"):
+        finished = rec["last_scheduled"]
     try:
         when = datetime.fromisoformat(finished.replace("Z", "+00:00"))
     except ValueError:

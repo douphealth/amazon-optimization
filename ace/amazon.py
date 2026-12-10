@@ -164,14 +164,28 @@ class Creators:
     def token(self) -> str:
         if self._token and self.clock() < self._token_until:
             return self._token
-        r = self.http.post(self.token_url, json={"grant_type": "client_credentials", "client_id": self.credential_id,
-                                                 "client_secret": self.credential_secret, "scope": "creatorsapi::default"}, timeout=30)
-        if r.status_code != 200:
-            raise AmazonError(f"token request failed: HTTP {r.status_code} {r.text[:200]}")
-        body = r.json()
-        self._token = body["access_token"]
-        self._token_until = self.clock() + int(body.get("expires_in", 3600)) - 120
-        return self._token
+        last_err = ""
+        for attempt in range(3):
+            try:
+                r = self.http.post(self.token_url, json={"grant_type": "client_credentials", "client_id": self.credential_id,
+                                                         "client_secret": self.credential_secret, "scope": "creatorsapi::default"}, timeout=30)
+            except requests.RequestException as exc:
+                last_err = str(exc)
+                if attempt < 2:
+                    self.sleep(2 ** attempt)
+                    continue
+                raise AmazonError(f"token request failed: {last_err}") from exc
+            if r.status_code == 200:
+                body = r.json()
+                self._token = body["access_token"]
+                self._token_until = self.clock() + int(body.get("expires_in", 3600)) - 120
+                return self._token
+            last_err = f"HTTP {r.status_code} {r.text[:200]}"
+            if r.status_code in (429, 500, 502, 503, 504) and attempt < 2:
+                self.sleep(2 ** attempt)
+                continue
+            break
+        raise AmazonError(f"token request failed: {last_err}")
 
     def _post(self, op: str, body: dict, attempts: int = 6) -> dict:
         if self.broken:
@@ -215,7 +229,13 @@ class Creators:
             if r.status_code == 404:  # "No items found" is an answer, not a failure
                 return {}
             if r.status_code in (429, 500, 502, 503, 504) and attempt < attempts - 1:
-                self.sleep(min(120.0, float(err.get("retryAfterSeconds") or min(60, 2 ** (attempt + 1)))))
+                hdr_wait = None
+                try:
+                    raw_hdr = getattr(r, "headers", {}).get("Retry-After")
+                    hdr_wait = float(raw_hdr) if raw_hdr else None
+                except (TypeError, ValueError):
+                    hdr_wait = None
+                self.sleep(min(120.0, float(err.get("retryAfterSeconds") or hdr_wait or min(60, 2 ** (attempt + 1)))))
                 continue
             raise AmazonError(f"{op}: HTTP {r.status_code} {err.get('type', '')} {err.get('reason', '')} {err.get('message', '')}".strip())
         raise AmazonError(f"{op}: gave up after {attempts} attempts")

@@ -531,9 +531,10 @@ page's affiliate links in its detail panel.
    of every site inspected took 7 min 20 s on 2026-12-04, against 26 min for the one-at-a-time version.
    Data files are replaced in one step (`ace/safeio.py`), so a cancelled run never leaves half a file.
 5. `ace rank`: score pages and write the report.
-6. `ace lift`: clicks before and after each edit (see below), then each site's circuit breaker and
+6. `ace action-pack`: refresh copy-paste packs (`data/actionpacks/`) for non-WordPress sites and reviewed SEO copy.
+7. `ace lift`: clicks before and after each edit (see below), then each site's circuit breaker and
    expansion caps (`data/guard.json`, see The fixer).
-7. `ace evidence`: writes what ACE knows per URL for the other engines and its edit leases
+8. `ace evidence`: writes what ACE knows per URL for the other engines and its edit leases
    (`data/evidence/`, contract in `docs/evidence-contract.md`): status, noindex, canonical, Google's
    verdict and last crawl, Search Console, Bing, GA4 and Amazon clicks, the last engine edit, the
    lease on the page and its index priority (unindexed pages that already send Amazon clicks first;
@@ -553,24 +554,25 @@ page's affiliate links in its detail panel.
    Allowed: links added, a short link expanded, a re-tag to the site's own ID, and a blocked product's
    link turned into a search by the `blocked` fix. Replayed on 388 consecutive backup pairs it flagged
    none; it caught all 717 one-link removals made from those backups.
-8. `ace plan-new --verify`: plan product boxes for new pages; with the Creators API secrets,
+9. `ace plan-new --verify`: plan product boxes for new pages; with the Creators API secrets,
    `--verify` calls the Creators API to check that real products pass each entry's checks.
-9. `ace fix --apply`: writes to live posts (see Safety); new boxes and affiliate links only as
-   `data/guard.json` allows.
-10. `ace purge-queue --from-log`: queues every page this run saved in `data/purge-queue.json` (also
-   the ones a visitor fetch already showed fresh: other edge servers can keep the old page for hours); the gateway Worker purges them from Cloudflare within about
-   10 minutes of the commit and checks they now see the change (see Remote control).
-11. `ace heal --apply`: undoes engine edits after which a page left Google's index or turned noindex
+10. `ace fix --apply`: writes to live posts (see Safety); new boxes and affiliate links only as
+    `data/guard.json` allows.
+11. `ace purge-queue --from-log`: queues every page this run saved in `data/purge-queue.json` (also
+    the ones a visitor fetch already showed fresh: other edge servers can keep the old page for hours); the gateway Worker purges them from Cloudflare within about
+    10 minutes of the commit and checks they now see the change (see Remote control).
+12. `ace heal --apply`: undoes engine edits after which a page left Google's index or turned noindex
     (`data/lift.json` hard rules), at most 3 pages a run: a product box is withdrawn for good, added
     affiliate links are rolled back. Its fix log (`reports/heal-<date>/`) is queued for the purge like the fix step's.
-12. `ace seo-copy --apply`: saves the reviewed titles and meta descriptions in `data/seo/copy.csv` on
+13. `ace seo-copy --apply`: saves the reviewed titles and meta descriptions in `data/seo/copy.csv` on
     Yoast sites (backup, ledger row `seo_copy`, purge entry); rows already live are left alone.
-13. `ace submit --apply`: sends new and changed URLs to IndexNow.
-14. `ace health`: records what each step really did.
-15. `ace alerts --publish`: opens, updates and closes GitHub issues.
-16. `ace vault push` and `ace vault verify`: copy backups and private analytics to the access-controlled
-    store and prove each copy restores (only once the `ACE_VAULT_URL` secret is set; deletes nothing).
-17. Commit and push (`tools/push.sh`).
+    After edits complete, `ace evidence` and `ace lift` refresh leases, lift, and site guards immediately.
+14. `ace submit --apply`: sends new and changed URLs to IndexNow.
+15. `ace health`: records what each step really did.
+16. `ace alerts --publish`: opens, updates and closes GitHub issues.
+17. `ace vault push` and `ace vault verify --new`: copy backups and private analytics to the access-controlled
+    store and prove each new copy restores (only once the `ACE_VAULT_URL` secret is set; deletes nothing).
+18. Commit and push (`tools/push.sh`).
 
 The fixer only touches sites whose `WP_AUTH_<DOMAIN>` repository secret is set; with no secrets it
 changes nothing. `.github/workflows/daily-boxes.yml` also runs `ace refresh-boxes --apply` every day,

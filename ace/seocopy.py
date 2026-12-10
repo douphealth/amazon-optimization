@@ -35,6 +35,7 @@ from pathlib import Path
 
 import requests
 
+from . import htmlscan
 from .config import Config, norm_url
 from .wp import WordPress, auth_for
 
@@ -103,11 +104,19 @@ def _clean(text: str) -> str:
 
 
 def live_head(page_html: str) -> tuple[str, str]:
-    """(<title>, meta description) of a page, unescaped, whitespace collapsed."""
-    title = re.search(r"<title[^>]*>(.*?)</title>", page_html, re.S | re.I)
-    desc = (re.search(r'<meta\s+name=["\']description["\']\s+content=["\']([^"\']*)["\']', page_html, re.I)
-            or re.search(r'<meta\s+content=["\']([^"\']*)["\']\s+name=["\']description["\']', page_html, re.I))
-    return _clean(title.group(1) if title else ""), _clean(desc.group(1) if desc else "")
+    """(<title>, meta description) of a page, unescaped, whitespace collapsed.
+    Ignores <svg><title> icon labels and handles apostrophes/extra attributes in <meta>."""
+    no_svg = re.sub(r"<svg\b[^>]*>.*?</svg>", " ", page_html, flags=re.S | re.I)
+    title = re.search(r"<title[^>]*>(.*?)</title>", no_svg, re.S | re.I)
+    desc_val = ""
+    for tag in htmlscan.start_tags(page_html, "meta"):
+        name = tag.attr("name")
+        if name and (name.value or "").strip().lower() == "description":
+            content = tag.attr("content")
+            if content and content.value is not None:
+                desc_val = content.value
+                break
+    return _clean(title.group(1) if title else ""), _clean(desc_val)
 
 
 def uses_yoast(domain: str, user_agent: str, session=None) -> bool:
@@ -163,7 +172,26 @@ def run(cfg: Config, rows: list[dict], run_id: str, apply: bool = False, user_ag
     saved (fail closed). A URL named on the command line is the owner's call: neither applies."""
     from . import ledger, purgequeue
     ua = user_agent or (cfg.sites[0].user_agent if cfg.sites else "Mozilla/5.0")
-    fetch = fetch or (lambda u: requests.get(u, headers={"User-Agent": ua}, timeout=60).text)
+    http_session = requests.Session()
+    http_session.headers.update({"User-Agent": ua})
+
+    def _default_fetch(u: str) -> str:
+        import time
+        last_exc: Exception | None = None
+        for attempt in range(3):
+            try:
+                r = http_session.get(u, timeout=60)
+                if r.status_code not in (429, 500, 502, 503, 504):
+                    r.raise_for_status()
+                    return r.text
+                last_exc = requests.HTTPError(f"HTTP {r.status_code} for {u}")
+            except requests.RequestException as exc:
+                last_exc = exc
+            if attempt < 2:
+                time.sleep(2 ** attempt)
+        raise last_exc or RuntimeError(f"could not fetch {u}")
+
+    fetch = fetch or _default_fetch
     injected = wp_factory is not None   # tests bring their own WordPress; a real run needs the login
     clients: dict[str, WordPress] = {}   # one session (and connection pool) per site, not per row
     make = wp_factory or (lambda d: WordPress(d, ua))
@@ -242,19 +270,19 @@ def run(cfg: Config, rows: list[dict], run_id: str, apply: bool = False, user_ag
                 results.append(Result(url, "stored_differs", "WordPress stored other values than were sent", post["id"], old, new))
                 continue
             title, desc = live_head(fetch(url))
-            shows = (TITLE_KEY not in new or title == _clean(new[TITLE_KEY])) and (DESC_KEY not in new or desc == _clean(new[DESC_KEY]))
+            shows = ((TITLE_KEY not in new or same_title(title, _clean(new[TITLE_KEY])))
+                     and (DESC_KEY not in new or desc == _clean(new[DESC_KEY])))
             status = "live" if shows else "saved_live_pending"
             results.append(Result(url, status, "" if shows else f"live title still {title[:70]!r}", post["id"], old, new))
             detail = "; ".join(f"{'title' if k == TITLE_KEY else 'description'}: {old[k][:90]!r} -> {v[:90]!r}" for k, v in new.items())
-            ledger_rows.append({"date": run_id[:10], "site": domain, "url": post["link"], "post_id": post["id"], "change": "seo_copy",
-                                "asins": "", "run": run_id, "detail": f"{status}; {detail}; reviewed by {row['reviewed_by'].strip()}"[:600]})
-            queue.append(purgequeue.entry(cfg, post["link"], marker(new.get(TITLE_KEY, "")), f"seo-{run_id}"))
+            row_entry = {"date": run_id[:10], "site": domain, "url": post["link"], "post_id": post["id"], "change": "seo_copy",
+                         "asins": "", "run": run_id, "detail": f"{status}; {detail}; reviewed by {row['reviewed_by'].strip()}"[:600]}
+            q_entry = purgequeue.entry(cfg, post["link"], marker(new.get(TITLE_KEY, "")), f"seo-{run_id}")
+            # Flush per save so a mid-run kill never drops already-saved edits from the ledger or purge queue.
+            ledger.record(ledger_path or ledger.EDITS, [row_entry])
+            purgequeue.add([q_entry], queue_path or purgequeue.QUEUE)
         except Exception as exc:  # one page's failure never stops the others
             results.append(Result(url, "error", f"{type(exc).__name__}: {exc}"[:200]))
-    if apply and ledger_rows:
-        ledger.record(ledger_path or ledger.EDITS, ledger_rows)
-    if apply and queue:
-        purgequeue.add(queue, queue_path or purgequeue.QUEUE)
     for r in results:
         log(f"{r.status:18} {r.url}" + (f"  ({r.detail})" if r.detail else ""))
     return results

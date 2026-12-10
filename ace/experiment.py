@@ -39,7 +39,6 @@ have a complete after window, `insufficient_data` under MIN_UNITS per arm, else 
 from __future__ import annotations
 
 import csv
-import fcntl
 import hashlib
 import json
 import random
@@ -48,7 +47,7 @@ from contextlib import contextmanager
 from datetime import date, timedelta
 from pathlib import Path
 
-from . import lift, saves
+from . import lift, safeio, saves
 from .config import norm_url
 
 REGISTRY = Path("data/experiments.json")
@@ -148,13 +147,8 @@ def split(exps: list[dict], domain: str, url: str, wanted: list[str], new: set[s
 
 @contextmanager
 def _locked(path: Path):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path.with_name(path.name + ".lock"), "w") as handle:
-        fcntl.flock(handle, fcntl.LOCK_EX)
-        try:
-            yield
-        finally:
-            fcntl.flock(handle, fcntl.LOCK_UN)
+    with safeio.file_lock(path):
+        yield
 
 
 def load_exposures(path: Path = EXPOSURES) -> dict[str, dict[str, dict]]:
@@ -206,7 +200,13 @@ def permutation_p(treat: list[float], hold: list[float], seed: str, n: int = PER
     return (hits + 1) / (n + 1)
 
 
-def contamination(exp: dict, unit: dict, lo: date, hi: date, edits: list[dict], history: dict, sibling: dict) -> str:
+# Compliance changes automatically paired with a new-content save (e.g. adding a disclosure or rel
+# attribute alongside affiliate links/boxes): not separate edits contaminating the treatment arm.
+COMPANION_COMPLIANCE = {"disclosure_added", "rel_added", "affiliate_rel_added"}
+
+
+def contamination(exp: dict, unit: dict, lo: date, hi: date, edits: list[dict] | dict[str, list[dict]],
+                  history: dict, sibling: dict) -> str:
     """Why a unit no longer measures the fix alone, or "" when it still does."""
     key = norm_url(unit["url"])
     within = lambda d: lo.isoformat() <= str(d)[:10] <= hi.isoformat()
@@ -219,12 +219,15 @@ def contamination(exp: dict, unit: dict, lo: date, hi: date, edits: list[dict], 
             return "edited_outside_the_engine"
         prev = s
     own = FIXES[exp["fix"]]
-    for e in edits:
-        if norm_url(e.get("url", "")) != key or not within(e.get("date", "")) or lift.upkeep(e):
+    rows = edits.get(key, []) if isinstance(edits, dict) else [e for e in edits if norm_url(e.get("url", "")) == key]
+    for e in rows:
+        if not within(e.get("date", "")) or lift.upkeep(e):
             continue
         if unit["arm"] == "holdout":
+            if e.get("change") in COMPANION_COMPLIANCE:
+                continue
             return "holdout_received_an_engine_edit"
-        if e.get("change") != own:
+        if e.get("change") != own and e.get("change") not in COMPANION_COMPLIANCE:
             return "other_engine_edit"
     return ""
 
@@ -237,12 +240,16 @@ def evaluate(exp: dict, units: dict[str, dict], series, telemetry: str, edits: l
         out["units"][u["arm"]] += 1
     if telemetry != "measured" or series is None:
         return {**out, "status": "no_telemetry", "detail": f"GA4 Amazon click telemetry is {telemetry}"}
+    edits_by_url: dict[str, list[dict]] = {}
+    for e in edits:
+        if e.get("url"):
+            edits_by_url.setdefault(norm_url(e["url"]), []).append(e)
     outcomes: dict[str, list[float]] = {"treat": [], "holdout": []}
     dirty = {"treat": 0, "holdout": 0}
     for u in units.values():
         first = date.fromisoformat(u["date"])
         (b0, b1), (a0, a1) = series.windows(first, WINDOW_DAYS)
-        why = contamination(exp, u, b0, a1, edits, history, sibling)
+        why = contamination(exp, u, b0, a1, edits_by_url, history, sibling)
         if why:
             dirty[u["arm"]] += 1
             out["excluded"][why] = out["excluded"].get(why, 0) + 1

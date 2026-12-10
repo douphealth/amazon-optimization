@@ -70,8 +70,19 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5.6.0
         with:
           python-version: "3.12"
+          cache: "pip"
+      # Touch the weekly crawl cache so GitHub Actions' 7-day idle cache eviction never wipes it
+      # between Mondays.
+      - name: Keep the weekly crawl cache warm
+        uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684  # v4.2.3
+        continue-on-error: true
+        with:
+          path: data/crawl
+          key: crawl-touch-${{ github.run_id }}
+          restore-keys: crawl-
       - run: |
           pip install -r requirements.txt
+          echo "RUN_DAY=$(date -u +%F)" >> "$GITHUB_ENV"
           echo "RUN_REPORT=reports/refresh-$(date -u +%F)" >> "$GITHUB_ENV"
 
       - name: Rebuild boxes whose products changed
@@ -79,6 +90,8 @@ jobs:
         env:
           AMAZON_CREATORS_CREDENTIAL_ID: ${{ secrets.AMAZON_CREATORS_CREDENTIAL_ID }}
           AMAZON_CREATORS_CREDENTIAL_SECRET: ${{ secrets.AMAZON_CREATORS_CREDENTIAL_SECRET }}
+          ACE_LOCKS_URL: ${{ secrets.ACE_LOCKS_URL }}
+          ACE_LOCKS_TOKEN: ${{ secrets.ACE_LOCKS_TOKEN }}
           WP_AUTH_PLANTASTICHAVEN_COM: ${{ secrets.WP_AUTH_PLANTASTICHAVEN_COM }}
           WP_AUTH_GEARUPTOFIT_COM: ${{ secrets.WP_AUTH_GEARUPTOFIT_COM }}
           WP_AUTH_MICEGONEGUIDE_COM: ${{ secrets.WP_AUTH_MICEGONEGUIDE_COM }}
@@ -106,6 +119,18 @@ jobs:
         if: ${{ always() }}
         continue-on-error: true
         run: python -m ace purge-queue --from-log "$RUN_REPORT/fix-log.csv" --run "$(basename "$RUN_REPORT")-$GITHUB_RUN_ID"
+
+      - name: Copy new backups to the vault
+        id: vault
+        if: ${{ always() }}
+        continue-on-error: true
+        env:
+          ACE_VAULT_URL: ${{ secrets.ACE_VAULT_URL }}
+          ACE_VAULT_SA_JSON: ${{ secrets.ACE_VAULT_SA_JSON }}
+          GSC_SERVICE_ACCOUNT_JSON: ${{ secrets.GSC_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -z "$ACE_VAULT_URL" ]; then exit 0; fi
+          python -m ace vault push && python -m ace vault verify --new
 
       # What this run really did: data/health.json and data/last-refresh.json (the daily run record).
       - name: Record what this run did
@@ -140,8 +165,8 @@ jobs:
           git config merge.ace-registry.driver "python -m ace.registry_merge %O %A %B"
           git config merge.ace-fingerprints.name "saved-fingerprints merge by URL"
           git config merge.ace-fingerprints.driver "python -m ace.saves merge %O %A %B"
-          tools/push.sh "Product box refresh $(date -u +%F)" data/products data/health.json data/alerts.json \
-            data/last-refresh.json data/amazon-breaker.json data/edits.csv data/purge-queue.json reports backups
+          tools/push.sh "Product box refresh $RUN_DAY" data/products data/health.json data/alerts.json \
+            data/last-refresh.json data/amazon-breaker.json data/edits.csv data/purge-queue.json data/vault/manifest.json reports backups
 
       # The run's commit itself, so a person replays it onto main with tools/push.sh (its merge drivers
       # keep what later runs pushed); the data files below are whole-file snapshots, not for copying back.

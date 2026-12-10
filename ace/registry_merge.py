@@ -37,10 +37,10 @@ KEEP_FLAGS = ("removed_by_editor", "withdrawn_by_plan")  # decisions to take a b
 BOOKKEEPING = ("checked", "confirmed_at")  # written by the daily check (ledger.mark_checked); `run` changes only on a save
 
 
-def _newest_date(rec: dict) -> str:
-    """The latest YYYY-MM-DD found in the record's `checked`, `run` or `placed` fields ("" if none)."""
-    found = [m for field in ("checked", "run", "placed") for m in DATE.findall(str(rec.get(field) or ""))]
-    return max(found, default="")
+def _newest_date(rec: dict) -> tuple[str, str]:
+    """(latest YYYY-MM-DD, confirmed_at ISO timestamp) for tie-breaking two records from the same day."""
+    found = [m for field in ("checked", "run", "placed", "confirmed_at") for m in DATE.findall(str(rec.get(field) or ""))]
+    return max(found, default=""), str(rec.get("confirmed_at") or "")
 
 
 def _substance(rec: dict) -> dict:

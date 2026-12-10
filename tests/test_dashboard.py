@@ -775,7 +775,7 @@ def test_views_load_only_the_parts_they_need_and_recover_from_a_failed_load(repo
     assert seen["#/controls"]["json"] == ["data.json"] and seen["#/controls"]["h1"] == "Controls"
     assert seen["#/notes"]["json"] == ["data.json", parts["notes"]] and seen["#/notes"]["h1"] == "Notes"
     assert seen["#/findings"]["json"][0] == "data.json" and parts["notes"] not in seen["#/findings"]["json"]
-    assert seen["today"]["json"][0] == "data.json" and sorted(seen["today"]["json"][1:]) == work  # the first screen's cards
+    assert seen["today"]["json"] == ["data.json"]  # Today renders from today_summary without eagerly fetching WORK parts
     assert all(v["errors"] == 0 for k, v in seen.items() if k.startswith("#/") or k == "today"), seen
     assert seen["failed"]["h1"] == "Pages" and "could not be loaded" in seen["failed"]["error"] and seen["failed"]["retry"], seen
     assert seen["retried"]["rows"] > 0 and seen["retried"]["errors"] == 0, seen

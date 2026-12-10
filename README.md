@@ -286,7 +286,7 @@ uses `plan.json` first, then the plan-auto entries the critic passed, then a tit
 critic passes it too. `--critic-report FILE` runs the same critic over `plan.json` and lists what it
 flags without changing it (`docs/plan-critic-2026-11-30.md`). Pages that already link Amazon
 products late in the article get a box of their own products. A page Amazon had no qualifying
-product for is written to `data/products/no-product.json` (only on an applied run, never during an
+product for (or that holds a hand-written box, which the engine never sits beside) is written to `data/products/no-product.json` (only on an applied run, never during an
 Amazon outage) and is not planned, fetched or searched for a box again for 28 days, unless its
 title changes; its other fixes still run.
 

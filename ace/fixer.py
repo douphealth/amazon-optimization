@@ -174,6 +174,8 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
     for row in rows:
         if row.page.status != 200 or row.page.error or (sites and row.site.domain not in sites) or not row.site.wordpress:
             continue
+        if row.page.final_url and norm_url(row.page.final_url) != norm_url(row.page.url):
+            continue  # a redirect: WordPress has no post at the old URL; the target is planned under its own
         if row.site.skip_fix and re.search(row.site.skip_fix, urlsplit(row.page.url).path):
             continue
         issues, wanted = set(row.issues), []
@@ -235,7 +237,7 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
     if held_out:
         print(f"{held_out} page(s) held out by a running experiment (data/experiments.json)")
     if no_product_skipped:
-        print(f"{no_product_skipped} page(s) skipped: no product found for them in the last {products.NO_PRODUCT_DAYS} days "
+        print(f"{no_product_skipped} page(s) skipped: no product found, or a hand-written box, in the last {products.NO_PRODUCT_DAYS} days "
               f"and their title is unchanged ({products.NO_PRODUCT})")
     if leased:
         print(f"{leased} page(s) leased by another engine (data/evidence/leases): compliance fixes only")
@@ -485,7 +487,7 @@ def run(
                     continue
             new, counts = transform_post(cfg, action, post["raw"], picker)
             action.detail = ", ".join(f"{k}={v}" for k, v in counts.items())
-            missed = next((k for k in ("no_matching_product", "old_box_kept_no_product") if counts.get(k)), None)
+            missed = next((k for k in ("no_matching_product", "old_box_kept_no_product", "hand_box_present") if counts.get(k)), None)
             if apply and missed and registry is not None:  # not searched again for a while (products.NO_PRODUCT)
                 from datetime import date as _date
                 products.record_no_product(registry.parent / products.NO_PRODUCT.name, url,

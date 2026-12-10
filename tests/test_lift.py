@@ -361,7 +361,7 @@ def write_report(root: Path, day: str, rows: list[dict]) -> None:
     folder = root / day
     folder.mkdir(parents=True, exist_ok=True)
     with (folder / "pages.csv").open("w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=["site", "url", "status", "amazon_links", "issues"])
+        w = csv.DictWriter(f, fieldnames=["site", "url", "status", "amazon_links", "issues", "words"])
         w.writeheader()
         w.writerows(rows)
 

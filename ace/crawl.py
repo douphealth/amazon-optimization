@@ -130,10 +130,25 @@ def audit_url(url: str, site: Site, budget: Budget | None = None) -> Page:
     if not r.ok or "html" not in r.headers.get("content-type", ""):
         return Page(url=url, status=r.status_code, final_url=r.url)
     page = parse(url, r.text)
+    if _empty(page) and (budget is None or budget.take()):
+        # A 200 with no article and no links is a bad read (an origin or cache hiccup), not the page:
+        # once cached, the incremental crawl would reuse it for weeks and report every link as gone.
+        again = fetch(url, site.user_agent, budget=budget)
+        if again is not None and again.ok and "html" in again.headers.get("content-type", ""):
+            r, page = again, parse(url, again.text)
     page.status, page.final_url = r.status_code, r.url
+    if _empty(page):
+        page.error = EMPTY_PAGE  # scored as unread, never cached (crawlcache.update), fetched again next run
     if "noindex" in r.headers.get("x-robots-tag", "").lower():
         page.noindex = True
     return page
+
+
+EMPTY_PAGE = "empty page (no text and no links)"
+
+
+def _empty(page: Page) -> bool:
+    return not page.words and not page.links
 
 
 def loaded_share(pages_by_site: dict[str, list[Page]]) -> float:

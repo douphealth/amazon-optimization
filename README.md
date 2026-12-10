@@ -539,6 +539,14 @@ page's affiliate links in its detail panel.
    lease on the page and its index priority (unindexed pages that already send Amazon clicks first;
    `sites.json` flags a site Google indexes almost none of, where per-URL submission will not help).
    The fix and seo-copy steps leave a page another engine has leased alone, compliance fixes excepted.
+   The AEO engine's own claims (`data/coord/<domain>.json` in douphealth/aeo-optimization, rewritten
+   daily) add leases: a `meta_trim` edit leases the page's title and description (seo-copy holds it),
+   any other edit its content and links (the fixer holds it) for 3 days. Fail closed (`ace/coord.py`):
+   when a site's file is unreadable, not valid `portfolio-coord/1` for that domain, or more than 2 days
+   old, every page on the site counts as leased: the fixer runs compliance fixes only
+   (`held_coordination_unknown` in the fix log), seo-copy saves nothing there, and the run log says why.
+   Before every save the fixer re-reads the post and saves only if its body is still the one it read
+   (`skipped_post_changed_during_run` otherwise), with or without the shared lock store (`ACE_LOCKS_URL`).
 8. `ace plan-new --verify`: plan product boxes for new pages; with the Creators API secrets,
    `--verify` calls the Creators API to check that real products pass each entry's checks.
 9. `ace fix --apply`: writes to live posts (see Safety); new boxes and affiliate links only as

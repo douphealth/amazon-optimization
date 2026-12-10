@@ -366,7 +366,7 @@ def load_reports(root: Path = Path("reports")) -> list[tuple[str, dict[str, dict
             continue
         with path.open(newline="") as f:
             pages = {norm_url(r["url"]): {"status": r.get("status", ""), "amazon_links": r.get("amazon_links", ""),
-                                          "issues": (r.get("issues") or "").split()} for r in csv.DictReader(f) if r.get("url")}
+                                          "words": r.get("words", ""), "issues": (r.get("issues") or "").split()} for r in csv.DictReader(f) if r.get("url")}
         out.append((folder.name, pages))
     return out
 
@@ -413,8 +413,11 @@ def hard_rules(url: str, edit: str, reports, history: dict[str, list[dict]], noi
     if change not in REMOVALS:
         # the report dated on the removal day still shows the page before it (the audit runs first)
         _, gone = _around([(d, p) for d, p in seen if not removed_on or d <= removed_on], edit)
+        # a report row with no words at all is a page that did not render (a bad read), not one whose
+        # links were taken out
         if (before and gone and str(before["status"]) == "200" and str(gone["status"]) == "200"
-                and _num(before["amazon_links"]) > 0 and _num(gone["amazon_links"]) == 0):
+                and _num(before["amazon_links"]) > 0 and _num(gone["amazon_links"]) == 0
+                and not (gone.get("words") not in (None, "") and _num(gone["words"]) == 0)):
             rules.append("amazon_links_gone")
     verdicts = [(h.get("date", ""), h.get("verdict", "")) for h in history.get(key, []) if h.get("verdict") not in ("", "ERROR")]
     was, now = _around(verdicts, edit)

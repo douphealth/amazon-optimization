@@ -172,7 +172,7 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
         listed = affiliates.retired_pages(affiliates.load_inventory() if inventory is None else inventory, programs)
     actions = []
     for row in rows:
-        if row.page.status != 200 or (sites and row.site.domain not in sites) or not row.site.wordpress:
+        if row.page.status != 200 or row.page.error or (sites and row.site.domain not in sites) or not row.site.wordpress:
             continue
         if row.site.skip_fix and re.search(row.site.skip_fix, urlsplit(row.page.url).path):
             continue

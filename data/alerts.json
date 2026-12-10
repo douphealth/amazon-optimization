@@ -1,11 +1,11 @@
 {
- "generated": "2026-12-10T04:53:04+00:00",
+ "generated": "2026-12-10T05:27:21+00:00",
  "alerts": [
   {
    "key": "noindex:gearuptofit.com",
    "severity": "critical",
    "title": "gearuptofit.com: 10 page(s) with Amazon links turned noindex",
-   "body": "These pages carry Amazon links (or recorded Amazon clicks) and were indexable on 2026-12-07; on 2026-12-09 they ask search engines not to index them, so they will lose their search traffic. If that is intended, add the paths to `noindex_ok` for the site in sites.yaml.\n\n- https://gearuptofit.com/nutrition/best-vitamin-e-supplements/\n- https://gearuptofit.com/fitness/benefits-of-squats-for-men/\n- https://gearuptofit.com/health/how-to-speed-up-metabolism-after-60/\n- https://gearuptofit.com/running/running-for-weight-loss/\n- https://gearuptofit.com/weight-loss/how-to-get-rid-of-a-pooch-stomach/\n- https://gearuptofit.com/weight-loss/24-hour-fast/\n- https://gearuptofit.com/health/ranking-the-best-vitamins-for-energy-and-tiredness/\n- https://gearuptofit.com/fitness/roller-skating-vs-running-which-is-better-for-your-health/\n- https://gearuptofit.com/fitness/hiit-for-endurance-athletes/\n- https://gearuptofit.com/review/calisthenics-bars/",
+   "body": "These pages carry Amazon links (or recorded Amazon clicks) and were indexable on 2026-12-07; on 2026-12-10 they ask search engines not to index them, so they will lose their search traffic. If that is intended, add the paths to `noindex_ok` for the site in sites.yaml.\n\n- https://gearuptofit.com/nutrition/best-vitamin-e-supplements/\n- https://gearuptofit.com/fitness/benefits-of-squats-for-men/\n- https://gearuptofit.com/health/how-to-speed-up-metabolism-after-60/\n- https://gearuptofit.com/running/running-for-weight-loss/\n- https://gearuptofit.com/weight-loss/how-to-get-rid-of-a-pooch-stomach/\n- https://gearuptofit.com/weight-loss/24-hour-fast/\n- https://gearuptofit.com/health/ranking-the-best-vitamins-for-energy-and-tiredness/\n- https://gearuptofit.com/fitness/roller-skating-vs-running-which-is-better-for-your-health/\n- https://gearuptofit.com/fitness/hiit-for-endurance-athletes/\n- https://gearuptofit.com/review/calisthenics-bars/",
    "urls": [
     "https://gearuptofit.com/nutrition/best-vitamin-e-supplements/",
     "https://gearuptofit.com/fitness/benefits-of-squats-for-men/",
@@ -23,13 +23,10 @@
   {
    "key": "regression:gearuptofit.com",
    "severity": "critical",
-   "title": "gearuptofit.com: 4 page(s) did worse after an edit",
-   "body": "4 page(s) on gearuptofit.com did worse after an engine edit (4 edit(s)); 1 by a rule that needs no statistics.\n\n- lost all Amazon links after the edit: 1\n\nPages:\n\n- https://gearuptofit.com/review/puma-deviate-elite-4/\n- https://gearuptofit.com/review/adidas-adizero-dropset-pro/\n- https://gearuptofit.com/review/best-running-shoes-without-a-carbon-plate/\n- https://gearuptofit.com/running/running-outside-for-beginners/\n\nEach page's before/after numbers are in data/lift.json and on the dashboard; `python -m ace rollback --url <page>` undoes an engine save.",
+   "title": "gearuptofit.com: 1 page(s) did worse after an edit",
+   "body": "1 page(s) on gearuptofit.com did worse after an engine edit (1 edit(s)); 1 by a rule that needs no statistics.\n\n- lost all Amazon links after the edit: 1\n\nPages:\n\n- https://gearuptofit.com/review/puma-deviate-elite-4/\n\nEach page's before/after numbers are in data/lift.json and on the dashboard; `python -m ace rollback --url <page>` undoes an engine save.",
    "urls": [
-    "https://gearuptofit.com/review/puma-deviate-elite-4/",
-    "https://gearuptofit.com/review/adidas-adizero-dropset-pro/",
-    "https://gearuptofit.com/review/best-running-shoes-without-a-carbon-plate/",
-    "https://gearuptofit.com/running/running-outside-for-beginners/"
+    "https://gearuptofit.com/review/puma-deviate-elite-4/"
    ],
    "since": "2026-12-09"
   },
@@ -37,10 +34,8 @@
    "key": "index-suppressed:affiliatemarketingforsuccess.com",
    "severity": "warning",
    "title": "Google indexes almost none of affiliatemarketingforsuccess.com",
-   "body": "1 of 93 inspected pages are indexed; 1 unindexed pages already send Amazon clicks. Google can fetch the pages (robots, status and canonical are checked weekly), so the cause is site-wide: check Search Console > Manual actions and Security issues, then the site's thin or duplicate pages. Per-URL submission will not fix it.\n\nUnindexed pages with Amazon clicks, most first:",
-   "urls": [
-    "https://affiliatemarketingforsuccess.com/affiliate-marketing/beginners-guide/"
-   ],
+   "body": "1 of 93 inspected pages are indexed; 0 unindexed pages already send Amazon clicks. Google can fetch the pages (robots, status and canonical are checked weekly), so the cause is site-wide: check Search Console > Manual actions and Security issues, then the site's thin or duplicate pages. Per-URL submission will not fix it.\n\nUnindexed pages with Amazon clicks, most first:",
+   "urls": [],
    "since": "2026-12-09"
   },
   {
@@ -54,50 +49,17 @@
     "https://gearuptofit.com/review/best-smartwatches-for-kids/",
     "https://gearuptofit.com/running/how-to-choose-the-right-running-shoes/",
     "https://gearuptofit.com/health/supplements/ranking-the-best-over-the-counter-weight-loss-pills/",
-    "https://gearuptofit.com/review/best-dumbbells-for-home-workouts/",
+    "https://gearuptofit.com/review/best-running-shoes-without-a-carbon-plate/",
     "https://gearuptofit.com/review/apple-watch-series-12/",
-    "https://gearuptofit.com/review/best-running-shoes-for-ball-of-foot-pain/",
+    "https://gearuptofit.com/review/best-dumbbells-for-home-workouts/",
     "https://gearuptofit.com/shoe-finder/",
     "https://gearuptofit.com/review/li-ning-feidian-6-elite/"
    ],
    "since": "2026-12-09"
-  },
-  {
-   "key": "regression:micegoneguide.com",
-   "severity": "warning",
-   "title": "micegoneguide.com: 2 page(s) did worse after an edit",
-   "body": "2 page(s) on micegoneguide.com did worse after an engine edit (2 edit(s)); 0 by a rule that needs no statistics.\n\nPages:\n\n- https://micegoneguide.com/best-bait-for-mouse-traps/\n- https://micegoneguide.com/where-to-place-mouse-traps/\n\nEach page's before/after numbers are in data/lift.json and on the dashboard; `python -m ace rollback --url <page>` undoes an engine save.",
-   "urls": [
-    "https://micegoneguide.com/best-bait-for-mouse-traps/",
-    "https://micegoneguide.com/where-to-place-mouse-traps/"
-   ],
-   "since": "2026-12-09"
-  },
-  {
-   "key": "regression:mysticaldigits.com",
-   "severity": "warning",
-   "title": "mysticaldigits.com: 1 page(s) did worse after an edit",
-   "body": "1 page(s) on mysticaldigits.com did worse after an engine edit (1 edit(s)); 0 by a rule that needs no statistics.\n\nPages:\n\n- https://mysticaldigits.com/life-path-number-6-traits-compatibility-and-more/\n\nEach page's before/after numbers are in data/lift.json and on the dashboard; `python -m ace rollback --url <page>` undoes an engine save.",
-   "urls": [
-    "https://mysticaldigits.com/life-path-number-6-traits-compatibility-and-more/"
-   ],
-   "since": "2026-12-04"
-  },
-  {
-   "key": "regression:plantastichaven.com",
-   "severity": "warning",
-   "title": "plantastichaven.com: 3 page(s) did worse after an edit",
-   "body": "3 page(s) on plantastichaven.com did worse after an engine edit (4 edit(s)); 0 by a rule that needs no statistics.\n\nPages:\n\n- https://plantastichaven.com/dripping-water-in-philodendron-plants/\n- https://plantastichaven.com/how-often-to-water-indoor-plants/\n- https://plantastichaven.com/succulent-soil-mix/\n\nEach page's before/after numbers are in data/lift.json and on the dashboard; `python -m ace rollback --url <page>` undoes an engine save.",
-   "urls": [
-    "https://plantastichaven.com/dripping-water-in-philodendron-plants/",
-    "https://plantastichaven.com/how-often-to-water-indoor-plants/",
-    "https://plantastichaven.com/succulent-soil-mix/"
-   ],
-   "since": "2026-12-04"
   }
  ],
  "checked": [
-  "breaker:daily-product-box-refresh",
+  "breaker:weekly-commission-audit",
   "ga4-organic",
   "index-suppressed",
   "link-loss",
@@ -105,8 +67,8 @@
   "push-failed",
   "regression",
   "revenue-data",
-  "run-failed:daily-product-box-refresh",
-  "run-idle:daily-product-box-refresh",
+  "run-failed:weekly-commission-audit",
+  "run-idle:weekly-commission-audit",
   "schedule:daily",
   "schedule:weekly",
   "site-guard",

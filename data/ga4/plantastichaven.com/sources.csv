@@ -1,10 +1,10 @@
 source,medium,channel,sessions,engaged_sessions
-(direct),(none),Direct,323,31
-google,organic,Organic Search,32,19
+(direct),(none),Direct,346,30
+google,organic,Organic Search,36,22
 localhost:5173,referral,Referral,21,20
 bing,organic,Organic Search,15,14
 m.facebook.com,referral,Organic Social,9,0
-facebook.com,referral,Organic Social,6,5
+facebook.com,referral,Organic Social,7,6
 duckduckgo,organic,Organic Search,3,2
 ecosia.org,organic,Organic Search,3,0
 lm.facebook.com,referral,Organic Social,3,1

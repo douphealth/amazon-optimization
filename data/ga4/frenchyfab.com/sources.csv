@@ -1,10 +1,10 @@
 source,medium,channel,sessions,engaged_sessions
-(direct),(none),Direct,353,15
-bing,organic,Organic Search,42,26
-duckduckgo,organic,Organic Search,19,11
-yahoo,organic,Organic Search,15,10
-m.facebook.com,referral,Organic Social,10,0
-facebook.com,referral,Organic Social,9,4
+(direct),(none),Direct,381,16
+bing,organic,Organic Search,44,28
+duckduckgo,organic,Organic Search,22,14
+yahoo,organic,Organic Search,16,10
+m.facebook.com,referral,Organic Social,11,0
+facebook.com,referral,Organic Social,10,5
 (not set),(not set),Unassigned,6,0
 uk.search.yahoo.com,referral,Organic Search,4,0
 Pinterest,organic,Organic Social,3,0

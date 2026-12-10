@@ -1,18 +1,20 @@
 source,medium,channel,sessions,engaged_sessions
-(direct),(none),Direct,2189,50
+(direct),(none),Direct,2233,56
 (not set),(not set),Unassigned,16,0
-m.facebook.com,referral,Organic Social,14,0
+bing,organic,Organic Search,14,7
+m.facebook.com,referral,Organic Social,13,0
 tiktok.com,referral,Organic Social,13,6
-bing,organic,Organic Search,12,7
 wp-content-optimizer,internal-link,Unassigned,12,0
-facebook.com,referral,Organic Social,7,6
+facebook.com,referral,Organic Social,8,6
+duckduckgo,organic,Organic Search,4,3
 instagram.com,referral,Organic Social,4,2
-duckduckgo,organic,Organic Search,3,2
 search.brave.com,referral,Referral,3,3
 chatgpt.com,ai-assistant,AI Assistant,2,2
+ecosia.org,organic,Organic Search,2,2
 yandex.ru,referral,Organic Search,2,1
 au.search.yahoo.com,referral,Organic Search,1,0
-ecosia.org,organic,Organic Search,1,1
 google,organic,Organic Search,1,1
 l.facebook.com,referral,Organic Social,1,0
 lm.facebook.com,referral,Organic Social,1,1
+noai.duckduckgo.com,referral,Organic Search,1,0
+yahoo,organic,Organic Search,1,1

@@ -1,19 +1,18 @@
 source,medium,channel,sessions,engaged_sessions
-(direct),(none),Direct,2918,91
-bing,organic,Organic Search,142,88
-wp-content-optimizer,internal-link,Unassigned,118,0
-Pinterest,organic,Organic Social,108,8
-(not set),(not set),Unassigned,20,0
-aocr.org,referral,Referral,15,1
-m.facebook.com,referral,Organic Social,12,0
+(direct),(none),Direct,2883,87
+bing,organic,Organic Search,142,85
+wp-content-optimizer,internal-link,Unassigned,121,0
+Pinterest,organic,Organic Social,112,9
+(not set),(not set),Unassigned,19,0
+m.facebook.com,referral,Organic Social,13,0
 facebook.com,referral,Organic Social,10,6
 chatgpt.com,ai-assistant,AI Assistant,6,0
+google,organic,Organic Search,4,3
 l.meta.ai,referral,Referral,4,1
-google,organic,Organic Search,3,2
-in.pinterest.com,referral,Organic Social,2,0
 (not set),email,Email,1,0
 DonanimHaber,referral,Referral,1,0
 affiliatemarketingforsuccess_com,homepage_sticky_cta,Unassigned,1,0
+aocr.org,referral,Referral,1,0
 donanimhaber/,referral,Referral,1,0
 ecosia.org,organic,Organic Search,1,0
 follow.it,(not set),Unassigned,1,0

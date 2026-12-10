@@ -1,37 +1,36 @@
 source,medium,channel,sessions,engaged_sessions
-(direct),(none),Direct,12081,632
-bing,organic,Organic Search,761,540
-wp-content-optimizer,internal-link,Unassigned,290,5
-duckduckgo,organic,Organic Search,256,148
-lm.facebook.com,referral,Organic Social,246,116
+(direct),(none),Direct,12108,618
+bing,organic,Organic Search,751,533
+wp-content-optimizer,internal-link,Unassigned,281,5
+duckduckgo,organic,Organic Search,253,148
+lm.facebook.com,referral,Organic Social,248,116
 facebook.com,referral,Organic Social,199,63
-yahoo,organic,Organic Search,106,74
-(not set),(not set),Unassigned,58,6
-chatgpt.com,ai-assistant,AI Assistant,51,28
+yahoo,organic,Organic Search,103,72
+chatgpt.com,ai-assistant,AI Assistant,52,29
+(not set),(not set),Unassigned,44,0
 ecosia.org,organic,Organic Search,36,16
-m.facebook.com,referral,Organic Social,21,5
+m.facebook.com,referral,Organic Social,22,5
 tiktok.com,referral,Organic Social,18,7
-uk.search.yahoo.com,referral,Organic Search,13,9
+uk.search.yahoo.com,referral,Organic Search,16,10
 ca.search.yahoo.com,referral,Organic Search,9,5
 google,organic,Organic Search,8,5
-qwant.com,organic,Organic Search,7,2
-au.search.yahoo.com,referral,Organic Search,6,4
 l.facebook.com,referral,Organic Social,6,4
+au.search.yahoo.com,referral,Organic Search,5,3
+qwant.com,organic,Organic Search,5,2
 search.brave.com,referral,Referral,5,2
 claude.ai,ai-assistant,AI Assistant,4,1
 cn.bing.com,referral,Organic Search,4,2
 in.search.yahoo.com,referral,Organic Search,3,1
 instagram.com,referral,Organic Social,3,1
-noai.duckduckgo.com,referral,Organic Search,3,2
 yandexsmartcamera,organic,Organic Search,3,2
 feedhive,social,Organic Social,2,0
 missinglettr-mastodon,social_link,Unassigned,2,0
+noai.duckduckgo.com,referral,Organic Search,2,2
 perplexity,(not set),Unassigned,2,2
 ph.search.yahoo.com,referral,Organic Search,2,2
 quora.com,referral,Organic Social,2,2
 wp-content-optimizer,(not set),Unassigned,2,0
 yandex.ru,referral,Organic Search,2,1
-aocr.org,referral,Referral,1,0
 baidu,organic,Organic Search,1,0
 de.search.yahoo.com,referral,Organic Search,1,0
 duck.ai,referral,Referral,1,0
@@ -47,4 +46,3 @@ openai,(not set),Unassigned,1,0
 qianwen.com,referral,Referral,1,1
 react_error_boundary,(not set),Unassigned,1,1
 serpcraft.online,referral,Referral,1,0
-us.search.yahoo.com,referral,Organic Search,1,1

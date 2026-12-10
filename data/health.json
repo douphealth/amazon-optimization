@@ -1,16 +1,25 @@
 {
- "generated": "2026-12-10T04:53:03+00:00",
+ "generated": "2026-12-10T05:27:18+00:00",
  "run": {
-  "workflow": "Daily product box refresh",
-  "event": "catch_up",
+  "workflow": "Weekly commission audit",
+  "event": "workflow_dispatch",
   "steps": {
-   "refresh": "ran"
+   "audit": "ran",
+   "shortlinks": "ran",
+   "affiliates": "ran",
+   "pull": "ran",
+   "rank": "ran",
+   "plan": "ran",
+   "fix": "skipped: not requested (apply_fixes was off for this manual run)",
+   "heal": "skipped: not requested (apply_fixes was off for this manual run)",
+   "seo": "skipped: not requested (apply_fixes was off for this manual run)",
+   "submit": "skipped: not requested (submit was off for this manual run)"
   }
  },
  "did_work": true,
  "breaker_tripped": false,
  "stale_sources": [],
- "creators_calls": 103,
+ "creators_calls": 7,
  "revenue": {
   "as_of": "2026-12-10",
   "stale_days": 10,

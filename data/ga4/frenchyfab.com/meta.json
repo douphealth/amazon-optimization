@@ -13,15 +13,15 @@
   "G-K8XBLM8WGT"
  ],
  "service_account": "gsc-api-access@seo-optimizer-456317.iam.gserviceaccount.com",
- "start": "2026-11-10",
- "end": "2026-12-07",
- "pulled": "2026-12-09",
- "sessions": 472,
- "organic_sessions": 85,
- "engaged_sessions": 69,
- "amazon_clicks": 0,
+ "start": "2026-11-11",
+ "end": "2026-12-08",
+ "pulled": "2026-12-10",
+ "sessions": 507,
+ "organic_sessions": 91,
+ "engaged_sessions": 76,
+ "amazon_clicks": 2,
  "affiliate_click_events": 0,
- "click_events": 1,
+ "click_events": 3,
  "notes": [
   "the site's tag G-K8XBLM8WGT belongs to a property this service account cannot read"
  ],

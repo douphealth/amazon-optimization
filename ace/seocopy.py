@@ -154,9 +154,13 @@ def _backup_path(domain: str, post_id: int, run: str, root: Path = BACKUPS) -> P
 
 def run(cfg: Config, rows: list[dict], run_id: str, apply: bool = False, user_agent: str = "", fetch=None,
         wp_factory=None, yoast=None, backups: Path = BACKUPS, ledger_path: Path | None = None,
-        queue_path: Path | None = None, log=print, named: bool = False, leases: dict | None = None) -> list[Result]:
+        queue_path: Path | None = None, log=print, named: bool = False, leases: dict | None = None,
+        coordination: dict[str, str] | None = None) -> list[Result]:
     """Apply (or dry-run) each reviewed row; see the module docstring. `fetch(url) -> html`,
-    `wp_factory(domain) -> WordPress` and `yoast(domain) -> bool` are injectable for tests."""
+    `wp_factory(domain) -> WordPress` and `yoast(domain) -> bool` are injectable for tests.
+    `leases`: the other engines' leases (the CLI adds the AEO engine's, ace/coord.py); a "meta" lease
+    holds the row. `coordination` ({domain: why}): sites whose AEO state is unknown, where nothing is
+    saved (fail closed). A URL named on the command line is the owner's call: neither applies."""
     from . import ledger, purgequeue
     ua = user_agent or (cfg.sites[0].user_agent if cfg.sites else "Mozilla/5.0")
     fetch = fetch or (lambda u: requests.get(u, headers={"User-Agent": ua}, timeout=60).text)
@@ -186,6 +190,9 @@ def run(cfg: Config, rows: list[dict], run_id: str, apply: bool = False, user_ag
             continue
         if norm_url(url) in held:
             results.append(Result(url, "skipped", f"rolled back on {held[norm_url(url)]}; apply it again with --apply --url"))
+            continue
+        if not named and coordination and domain in coordination:
+            results.append(Result(url, "skipped", f"coordination unknown ({coordination[domain]}); apply it with --apply --url"))
             continue
         lease = leases.get(norm_url(url))
         if evidence.blocks(lease, "meta"):

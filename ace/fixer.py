@@ -90,6 +90,8 @@ class Action:
 COMPLIANCE = {"rel", "disclosure", "blocked", "affiliate_rel", "affiliate_retired"}
 # New automatic content: a product box placed on a page without one, an affiliate link inserted. The
 HELD_LOCKED = "held_locked_by_another_engine"      # ace/locks.py: another engine holds the page's lock
+LINKS_AT_RISK = "aborted_would_lose_affiliate_links"  # link_losses: an unexplained loss or re-tag of the article's Amazon links
+HELD_COORDINATION = "held_coordination_unknown"  # ace/coord.py: the AEO engine's state for the site is unknown
 CHANGED_DURING_RUN = "skipped_post_changed_during_run"  # the body changed between our read and our save
 # site guard (data/guard.json) may pause or cap these; never a compliance fix or the upkeep of a box.
 NEW_CONTENT = {"box", "affiliate_links"}
@@ -133,7 +135,8 @@ def annotate(actions, rows, lift_path=None, epc: dict | None = None, cfg=None) -
 
 def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=None, programs=None,
          only=None, inventory=None, leases: dict | None = None, guard=None, experiments: list | None = None,
-         exposures: list | None = None, no_product: dict | None = None) -> list[Action]:
+         exposures: list | None = None, no_product: dict | None = None,
+         coordination: dict[str, str] | None = None) -> list[Action]:
     """Decide which fixes each audited page needs. Reads only the audit (and the product plan),
     not WordPress or Amazon.
 
@@ -153,7 +156,11 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
     ace/evidence.py): a page another engine is changing or measuring gets compliance fixes only.
 
     `guard`: data/guard.json (ace/guard.py): new boxes and affiliate links are held on a site whose
-    breaker is open, and capped per run while their cohort has no control-adjusted verdict."""
+    breaker is open, and capped per run while their cohort has no control-adjusted verdict.
+
+    `coordination` ({domain: why}, ace/coord.py `unknown_sites`): sites whose coordination state with
+    the AEO engine is unknown (its file missing, invalid or stale). Every page there is treated as
+    leased: compliance fixes only, the rest held with HELD_COORDINATION. Fail closed."""
     from . import evidence
     leases = evidence.load_leases() if leases is None else leases
     # Randomized holdouts (ace/experiment.py): none unless the owner started an experiment.
@@ -222,6 +229,14 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
             kept = [f for f in wanted if f in COMPLIANCE]
             leased += len(kept) < len(wanted)
             wanted = kept
+        held_coord = []
+        if coordination and row.site.domain in coordination:  # unknown is not "no claims": hold
+            held_coord = [f for f in wanted if f not in COMPLIANCE]
+            wanted = [f for f in wanted if f in COMPLIANCE]
+            if held_coord and not wanted:
+                actions.append(Action(row=row, fixes=[], programs=programs, held=[f"{f}:{HELD_COORDINATION}" for f in held_coord],
+                                      status=HELD_COORDINATION, detail=coordination[row.site.domain]))
+                continue
         if wanted and experiments:
             before = len(wanted)
             wanted, seen = experiment.split(experiments, row.site.domain, row.page.url, wanted,
@@ -230,7 +245,8 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
             held_out += len(wanted) < before
         if wanted:
             new = {f for f in wanted if f == "affiliate_links" or (f == "box" and new_box)}
-            actions.append(Action(row=row, fixes=wanted, programs=programs, new=new))
+            actions.append(Action(row=row, fixes=wanted, programs=programs, new=new,
+                                  held=[f"{f}:{HELD_COORDINATION}" for f in held_coord]))
     # Per-site caps and the time budget take actions in this order: compliance first (missing rel,
     # disclosure, blocked or retired links), then the pages worth most, so a cap never spends a run on
     # pages nobody visits while a visited page waits for next week. Ties keep the audit order.
@@ -239,6 +255,9 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
     if no_product_skipped:
         print(f"{no_product_skipped} page(s) skipped: no product found, or a hand-written box, in the last {products.NO_PRODUCT_DAYS} days "
               f"and their title is unchanged ({products.NO_PRODUCT})")
+    for domain, why in sorted((coordination or {}).items()):
+        held_n = sum(1 for a in actions if a.row.site.domain == domain and any(h.endswith(HELD_COORDINATION) for h in a.held))
+        print(f"coordination unknown on {domain} ({why}): {held_n} page(s) get compliance fixes only")
     if leased:
         print(f"{leased} page(s) leased by another engine (data/evidence/leases): compliance fixes only")
     annotate(actions, rows, cfg=cfg)
@@ -246,6 +265,43 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
     if guard is not None:  # site circuit breakers and bounded expansion, in this priority order
         sitegate.hold(actions, guard)
     return actions
+
+
+def amazon_inventory(html: str) -> tuple[int, Counter, Counter]:
+    """(Amazon links, product ASINs, tracking IDs) of every Amazon link in `html`, short links included."""
+    n, asins, tags = 0, Counter[str](), Counter[str]()
+    for tag in htmlscan.start_tags(html, "a"):
+        found = transform._amazon_link(tag, allow_short=True)
+        if not found:
+            continue
+        link = found[1]
+        n += 1
+        if link.asin:
+            asins[link.asin.upper()] += 1
+        if link.kind != "short":
+            tags[link.tag] += 1
+    return n, asins, tags
+
+
+def link_losses(before: str, after: str, fixes, allowed_tags: set[str], blocked: dict | None = None) -> list[str]:
+    """What an edit would do to the article's Amazon links that no planned fix explains (the engine's
+    own box is left out of both sides by the caller). Allowed: links added; a blocked product's link
+    turned into a search ("blocked"); a short link expanded; a link re-tagged to one of the site's own
+    tracking IDs. Anything else (a link gone, an ASIN gone, a tag the site does not own, an untagged
+    link) is returned as a reason, and the edit is not saved."""
+    n0, asins0, tags0 = amazon_inventory(before)
+    n1, asins1, tags1 = amazon_inventory(after)
+    out = []
+    if n1 < n0:
+        out.append(f"remove {n0 - n1} of {n0} Amazon link(s)")
+    gone = asins0 - asins1
+    unexplained = [a for a in gone if not ("blocked" in fixes and a in {k.upper() for k in (blocked or {})})]
+    if unexplained:
+        out.append("drop ASIN(s) " + ", ".join(sorted(unexplained)[:5]))
+    foreign = sorted(t for t in set(tags1) - set(tags0) if t not in allowed_tags)
+    if foreign:
+        out.append("introduce tracking ID(s) " + ", ".join(repr(t) for t in foreign))
+    return out
 
 
 def _needs_disclosure(html: str) -> bool:
@@ -375,6 +431,7 @@ def run(
     max_minutes: float | None = None, fingerprints: Path | None = None, edits: Path | None = None,
     programs=None, skip: Path | None = None, only=None, inventory=None, guard=None, leases: dict | None = None,
     locker=None, experiments: list | None = None, experiments_log: Path | None = None,
+    coordination: dict[str, str] | None = None,
 ) -> list[Action]:
     """Plan, apply and verify the fixes. With `edits` (the ledger, data/edits.csv), every save is
     appended to it, one row per kind of change. `programs`: the affiliate programs (default:
@@ -388,7 +445,7 @@ def run(
     history: list | None = None  # the ledger's rows, read once, when a page needs them
     exposed: list = []
     actions = plan(cfg, rows, sites, picker, programs, only=only, inventory=inventory, guard=guard, leases=leases,
-                   experiments=experiments, exposures=exposed,
+                   experiments=experiments, exposures=exposed, coordination=coordination,
                    no_product=(products.load_no_product(registry.parent / products.NO_PRODUCT.name)
                                if registry is not None and picker is not None else None))
     if apply and exposed:  # first exposure per page and experiment, intention to treat
@@ -519,6 +576,12 @@ def run(
             if len(article_after) < 0.9 * len(article_before):
                 action.status = "aborted_would_shrink_post"
                 continue
+            allowed = set(site.tags or []) | ({cfg.default_tag} if cfg.default_tag else set())
+            lost = link_losses(article_before, article_after, action.fixes, allowed, cfg.blocked_asins)
+            if lost:  # the article's own Amazon links are never lost or re-tagged as a side effect
+                action.status, action.detail = LINKS_AT_RISK, "; ".join(lost)
+                log(f"[{site.domain}] {url}: not saved, the edit would {action.detail}")
+                continue
             if not apply:
                 action.status = "would_change"
                 per_site[site.domain] += 1
@@ -529,14 +592,18 @@ def run(
                 if not lock.ok:
                     action.status, action.detail = HELD_LOCKED, lock.detail
                     continue
-                again = (wp.find_by_id(post["id"], url) if hasattr(wp, "find_by_id") else wp.find(url)) or {}
-                if locks.revision(again.get("raw", "")) != lock.revision:  # changed since we read it: never overwrite
+            # Optimistic concurrency, with or without the lock store: re-read the post and save only if
+            # its body is still the one this run read (a person, a plugin or another engine may have
+            # saved it meanwhile). Never overwrite a concurrent edit; the page is tried again next run.
+            again = (wp.find_by_id(post["id"], url) if hasattr(wp, "find_by_id") else wp.find(url)) or {}
+            if locks.revision(again.get("raw", "")) != locks.revision(post["raw"]):
+                if lock is not None:
                     locker.release(lock)
-                    action.status, action.detail = CHANGED_DURING_RUN, "the post changed after it was read; next run"
-                    continue
-                if not locker.check(lock):
-                    action.status, action.detail = HELD_LOCKED, "lost the lock before saving"
-                    continue
+                action.status, action.detail = CHANGED_DURING_RUN, "the post changed after it was read; next run"
+                continue
+            if lock is not None and not locker.check(lock):
+                action.status, action.detail = HELD_LOCKED, "lost the lock before saving"
+                continue
             backup = _backup_file(backups / site.domain, post["id"], out.name, transform.backup_copy(post["raw"]))
             try:
                 stored = wp.save(post["kind"], post["id"], new)

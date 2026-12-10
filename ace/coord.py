@@ -12,8 +12,19 @@ ACE uses them two ways:
    holds new monetization there (compliance fixes still run, ace/fixer.py), and the two engines'
    effects are not mixed in one lift measurement. aeo already holds its saves for 3 days after ACE's.
 
-A file that cannot be read is reported and treated as "no claims": coordination is advisory; the
-fail-closed guards are in ace/guard.py.
+Fail closed (`state`). Every write ACE makes to a site depends on knowing what aeo is doing there.
+aeo rewrites data/coord/<domain>.json daily for every site (`updated`, schema portfolio-coord/1). When
+that file cannot be read (network error, HTTP error, 404), is not valid JSON, has another schema or
+domain, or its `updated` day is more than STALE_DAYS old, the site's coordination state is unknown:
+`state` says why, and the callers treat every page on the site as leased to aeo. The fixer then runs
+compliance fixes only (rel, disclosure, blocked, affiliate_rel, affiliate_retired) and `seo-copy`
+saves nothing there. Unknown is never read as "no claims". Read-only work (audits, pulls, inspections)
+goes on.
+
+Lease scopes follow what aeo changed (the claim's `detail`): META_DETAILS (`meta_trim`: the title or
+description) lease "meta", which `seo-copy` respects; every other edit (faq_schema, internal_links,
+internal_redirect, internal_404, unlink, refresh, ...) leases "content" and "links", which the fixer
+respects.
 
 index-engine keeps its state on the owner's PC (SQLite) and publishes nothing readable yet.
 """
@@ -22,13 +33,64 @@ from __future__ import annotations
 import csv
 import io
 import json
-from datetime import date, timedelta
+from dataclasses import dataclass, field
+from datetime import date, datetime, timedelta, timezone
 
 from .config import norm_url
 
 AEO = "douphealth/aeo-optimization"
 RAW = "https://raw.githubusercontent.com/{repo}/main/{path}"
 EDIT_DAYS = 3
+SCHEMA = "portfolio-coord/1"
+STALE_DAYS = 2           # aeo rewrites every site's file daily; two missed days is no longer "current"
+META_DETAILS = {"meta_trim"}
+OK = "ok"
+
+
+def utc_today() -> date:
+    """Today in UTC: the AEO files are dated by UTC day, as are the CI runs that read them."""
+    return datetime.now(timezone.utc).date()
+
+
+@dataclass
+class Coordination:
+    """One site's coordination state. `status` is OK or why the state is unknown (missing, invalid, stale)."""
+    domain: str
+    status: str
+    reason: str = ""
+    doc: dict = field(default_factory=dict)
+
+    @property
+    def ok(self) -> bool:
+        return self.status == OK
+
+
+def state(domain: str, fetch=None, today: date | None = None, stale_days: int = STALE_DAYS) -> Coordination:
+    """Read and validate aeo's data/coord/<domain>.json. Never raises: a problem is a non-OK state."""
+    status, text = (fetch or _fetch)(RAW.format(repo=AEO, path=f"data/coord/{domain}.json"))
+    if status != 200:
+        return Coordination(domain, "missing", f"aeo coordination file unreadable (HTTP {status or 'error'})")
+    try:
+        doc = json.loads(text)
+    except ValueError:
+        return Coordination(domain, "invalid", "aeo coordination file is not valid JSON")
+    if not isinstance(doc, dict) or doc.get("schema") != SCHEMA or not isinstance(doc.get("claims"), list):
+        return Coordination(domain, "invalid", f"aeo coordination file is not {SCHEMA} with a claims list")
+    if str(doc.get("domain", "")).lower() != domain.lower():
+        return Coordination(domain, "invalid", f"aeo coordination file names {doc.get('domain')!r}, not {domain}")
+    try:
+        updated = date.fromisoformat(str(doc.get("updated", ""))[:10])
+    except ValueError:
+        return Coordination(domain, "invalid", "aeo coordination file has no valid `updated` day")
+    age = ((today or utc_today()) - updated).days
+    if age > stale_days:
+        return Coordination(domain, "stale", f"aeo coordination file last updated {updated} ({age} days ago)")
+    return Coordination(domain, OK, "", doc)
+
+
+def unknown_sites(states: dict[str, Coordination]) -> dict[str, str]:
+    """{domain: reason} for every site whose coordination state is not OK (the callers' hold list)."""
+    return {d: f"{c.status}: {c.reason}" for d, c in states.items() if not c.ok}
 
 
 def _fetch(url: str) -> tuple[int, str]:
@@ -68,24 +130,37 @@ def merge_index(known: dict[str, dict], rows: list[dict], fields: list[str]) -> 
     return n
 
 
-def sibling_leases(domain: str, fetch=None, today: date | None = None, days: int = EDIT_DAYS) -> dict[str, dict]:
-    """{normalised url: lease} for posts aeo saved within `days`, in ace/evidence.py's lease shape."""
-    text = _get(f"data/coord/{domain}.json", fetch)
-    try:
-        doc = json.loads(text) if text else {}
-    except ValueError:
-        doc = {}
-    today = today or date.today()
+def sibling_leases(domain: str, fetch=None, today: date | None = None, days: int = EDIT_DAYS,
+                   doc: dict | None = None) -> dict[str, dict]:
+    """{normalised url: lease} for posts aeo saved within `days`, in ace/evidence.py's lease shape.
+    `doc`: a coordination file `state` already read and validated (else it is fetched here). An empty
+    result does not mean "no claims" unless `state` was OK: callers check `state` first."""
+    if doc is None:
+        text = _get(f"data/coord/{domain}.json", fetch)
+        try:
+            doc = json.loads(text) if text else {}
+        except ValueError:
+            doc = {}
+    today = today or utc_today()
     since = (today - timedelta(days=days)).isoformat()
     out: dict[str, dict] = {}
     for c in doc.get("claims") or []:
         if c.get("kind") != "edit" or not c.get("url") or str(c.get("day", "")) < since:
             continue
-        until = (date.fromisoformat(str(c["day"])[:10]) + timedelta(days=days)).isoformat()
+        try:
+            until = (date.fromisoformat(str(c["day"])[:10]) + timedelta(days=days)).isoformat()
+        except ValueError:
+            continue
+        scope = ["meta"] if c.get("detail") in META_DETAILS else ["content", "links"]
         key = norm_url(c["url"])
-        if key not in out or until > out[key]["until"]:
-            out[key] = {"url": c["url"], "engine": "aeo", "until": until, "scope": ["content", "links"],
+        lease = out.get(key)
+        if lease is None:
+            out[key] = {"url": c["url"], "engine": "aeo", "until": until, "scope": scope,
                         "reason": f"aeo saved it on {c['day']} ({c.get('detail', 'edit')})"}
+        else:  # several claims on one post: the union of what was changed, the latest expiry
+            lease["scope"] = sorted(set(lease["scope"]) | set(scope))
+            if until > lease["until"]:
+                lease["until"], lease["reason"] = until, f"aeo saved it on {c['day']} ({c.get('detail', 'edit')})"
     return out
 
 

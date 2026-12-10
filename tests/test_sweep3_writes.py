@@ -91,12 +91,32 @@ def test_a_save_that_timed_out_and_did_not_apply_is_an_error(tmp_path):
 
 def test_a_save_error_whose_reread_fails_stays_an_error(tmp_path):
     class Down(TimesOut):
+        saves_tried = 0
+
+        def save(self, kind, post_id, content):
+            Down.saves_tried += 1
+            return super().save(kind, post_id, content)
+
         def find_by_id(self, post_id, url):
+            if not Down.saves_tried:  # the check before the save (fixer: never overwrite a concurrent edit)
+                return super().find_by_id(post_id, url)
             raise requests.ConnectionError("down")
 
     TimesOut.applies = True
     acts = _run(tmp_path, {URL: boxed_post()}, wp_factory=Down)
     assert acts[0].status == "error" and "ReadTimeout" in acts[0].detail
+
+
+def test_a_failed_reread_before_the_save_saves_nothing(tmp_path):
+    class Unreadable(TimesOut):
+        def find_by_id(self, post_id, url):
+            raise requests.ConnectionError("down")
+
+        def save(self, kind, post_id, content):
+            raise AssertionError("no save without confirming the post is unchanged")
+
+    acts = _run(tmp_path, {URL: boxed_post()}, wp_factory=Unreadable)
+    assert acts[0].status == "error" and "ConnectionError" in acts[0].detail
 
 
 # ---------- 9: the registry is replaced atomically ----------

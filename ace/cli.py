@@ -158,7 +158,8 @@ def _rows_for_urls(cfg, urls: list[str], fetch=None) -> list:
     return _score(cfg, pages_by_site, _load_inputs(cfg))
 
 
-BLOCKING = ("error", "no_access", "site_unavailable", "not_in_wordpress", "aborted_would_shrink_post", "save_had_no_effect")
+BLOCKING = ("error", "no_access", "site_unavailable", "not_in_wordpress", "aborted_would_shrink_post", "save_had_no_effect",
+            "aborted_would_lose_affiliate_links")
 
 
 def _fail_single(actions, urls, what: str, rows=()) -> None:
@@ -187,6 +188,24 @@ def cmd_check_url(cfg, args) -> None:
     print(f"ok: {args.target}")
 
 
+def _coordination(cfg, only_sites=None) -> tuple[dict[str, dict], dict[str, str]]:
+    """The leases every write must respect, and the sites whose coordination state is unknown
+    (ace/coord.py): the other engines' published leases (data/evidence/leases), plus what the AEO
+    engine claims for each site. A site whose AEO file is missing, invalid or stale is held, not
+    read as "no claims"."""
+    from . import evidence
+    leases = evidence.load_leases()
+    states = {}
+    for s in _sites(cfg, only_sites):
+        c = states[s.domain] = coord.state(s.domain)
+        if c.ok:
+            for key, lease in coord.sibling_leases(s.domain, doc=c.doc).items():
+                leases.setdefault(key, lease)
+        else:
+            print(f"coordination {s.domain}: {c.status} ({c.reason}): only compliance fixes there this run")
+    return leases, coord.unknown_sites(states)
+
+
 def cmd_fix(cfg, args) -> None:
     urls = _single_urls(cfg, args.url)
     picker = _picker(cfg)
@@ -195,13 +214,9 @@ def cmd_fix(cfg, args) -> None:
     if picker and urls:
         picker.known -= set(urls)  # a registered box on these pages is rebuilt now, not left to the daily refresh
     rows = _rows_for_urls(cfg, urls) if urls else _scored(cfg, args)
-    leases = None
+    leases, unknown = None, None
     if not urls:  # other engines' leases, plus posts the AEO engine saved in the last 3 days (ace/coord.py)
-        from . import evidence
-        leases = evidence.load_leases()
-        for s in _sites(cfg, args.site):
-            for key, lease in coord.sibling_leases(s.domain).items():
-                leases.setdefault(key, lease)
+        leases, unknown = _coordination(cfg, args.site)
     from . import locks
     store = locks.store_from()
     actions = fixer.run(cfg, rows, args.out, apply=args.apply, sites=args.site, limit=args.limit, leases=leases,
@@ -209,7 +224,8 @@ def cmd_fix(cfg, args) -> None:
                         require_login=args.only_with_login, picker=picker,
                         registry=products.REGISTRY if picker else None, max_minutes=args.max_minutes, pause=args.pause,
                         edits=ledger.EDITS, only=fixer.BOX_FIXES if urls else None,  # one page (rebuild-box): its box only
-                        guard=None if urls else guard.load(guard.GUARD))  # a page asked for by name is the owner's call
+                        guard=None if urls else guard.load(guard.GUARD),  # a page asked for by name is the owner's call
+                        coordination=unknown)
     _record_creators(picker.client if picker else None, "fix", args.out)  # for data/health.json
     if picker:
         print(f"Creators API calls: {picker.client.calls}")
@@ -1033,7 +1049,9 @@ def cmd_seo_copy(cfg, args) -> None:
     rows = [r for r in seocopy.load(args.copy) if (not args.site or any(d in r["url"] for d in args.site))
             and (not args.url or any(seocopy.norm_url(u) == seocopy.norm_url(r["url"]) for u in args.url))]
     # A URL named on the command line is applied even after a rollback; the weekly run skips those.
-    results = seocopy.run(cfg, rows, run_id=args.run or date.today().isoformat(), apply=args.apply, named=bool(args.url))
+    leases, unknown = (None, None) if args.url else _coordination(cfg, args.site)
+    results = seocopy.run(cfg, rows, run_id=args.run or date.today().isoformat(), apply=args.apply, named=bool(args.url),
+                          leases=leases, coordination=unknown)
     counts = {}
     for r in results:
         counts[r.status] = counts.get(r.status, 0) + 1

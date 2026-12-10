@@ -19,6 +19,15 @@ The loader reads them, writes the per-tag aggregates to summary.json and moves t
 data/associates/raw/, which .gitignore keeps out of the repository. summary.json holds tags,
 periods and sums only. XML downloads are not read: download CSV (or XLSX) instead.
 
+Checks before anything is stored (a refused file adds nothing; its tags stay "missing"):
+- Total row: Associates ends most exports with one. The rows must add up to it (RECONCILE_ABS dollars
+  or items plus RECONCILE_REL of the total, for rounding); otherwise rows were lost or mis-read and the
+  file is refused. `reconciled` per file: yes, no_total_row, subtotals (several Total rows), mismatch.
+- Currency: every site uses amazon.com tags, so amounts must be US dollars. An export whose money
+  columns or title name another currency (GBP, EUR, CA$, £, ...) is refused, never converted.
+- Returns: a Returns / Items Returned column is kept as items_returned. Earnings and revenue are taken
+  as the report states them (net of returns and adjustments when Amazon nets them in the export).
+
 Duplicate and overlapping exports: dated rows are de-duplicated per (report type, tag, day); the
 rolled-up records are then kept per (report type, tag) only where their periods do not overlap,
 the longest (then newest) first. summary.json is itself the durable store: records already in it
@@ -57,7 +66,14 @@ STALE_DAYS = 10
 STATES = ("missing", "stale", "measured_zero", "measured")
 CURRENT = ("measured", "measured_zero")      # states whose figures count as current measurements
 HEADER_LINES = 10
-METRICS = ("clicks", "items_ordered", "items_shipped", "revenue", "earnings")
+METRICS = ("clicks", "items_ordered", "items_shipped", "items_returned", "revenue", "earnings")
+CURRENCY = "USD"     # every site's tracking IDs are amazon.com (US) tags; figures in another currency are refused
+# Money in another currency: an ISO code, or a symbol that is not the plain dollar sign. Never converted
+# (no invented exchange rate): such an export is refused and the tag stays "missing".
+FOREIGN_MONEY = re.compile(r"\b(GBP|EUR|CAD|AUD|JPY|INR|MXN|BRL|SEK|PLN|TRY|AED|SAR|SGD|EGP)\b|[£€¥₹]|"
+                           r"\b(?:C|CA|A|AU|MX|R|S)\$", re.IGNORECASE)
+RECONCILE_ABS = 0.02  # dollars (or items) of rounding allowed between the rows' sum and the report's Total row
+RECONCILE_REL = 0.001
 ITEM_TYPES = ("earnings", "orders")   # exports that list products
 DATED_TYPES = ("daily_trends", "earnings", "orders")
 TAG = re.compile(r"\b([a-z0-9][a-z0-9-]{1,40}-2[0-9])\b", re.I)
@@ -71,6 +87,7 @@ COLUMNS = {
     "clicks": ("total clicks", "clicks"),
     "items_ordered": ("total items ordered", "items ordered", "ordered items", "qty", "quantity"),
     "items_shipped": ("total items shipped", "items shipped", "shipped items"),
+    "items_returned": ("total returns", "returns", "items returned", "returned items"),
     "revenue": ("total revenue", "revenue", "shipped revenue", "ordered revenue"),
     "earnings": ("total earnings", "total ad fees", "earnings", "ad fees", "advertising fees", "commission", "commissions"),
     "title": ("name", "product name", "product title", "title", "item name", "item"),
@@ -168,13 +185,15 @@ def _decode(raw: bytes) -> str:
 class Parsed:
     file: str
     report_type: str | None
-    rows: list[dict]               # {tag, day (date|None), clicks, items_ordered, items_shipped, revenue, earnings}
+    rows: list[dict]               # {tag, day (date|None), clicks, items_ordered, items_shipped, items_returned, revenue, earnings}
     start: date | None
     end: date | None
     has_items: bool                # the export lists products (titles, ASINs or prices)
     rows_read: int
     skipped: dict[str, int]
     note: str = ""
+    reconciled: str = ""           # "yes": the rows sum to the report's Total row; "no_total_row"; "" (not read)
+    currency: str = ""
 
 
 def _header_row(lines: list[list[str]]) -> int | None:
@@ -220,8 +239,12 @@ def parse_text(text: str, name: str = "export.csv") -> Parsed:
     # dates come out first: "2026-10-25" or "DailyTrends-10-24-2026" would otherwise read as a tracking ID
     file_tag = (next(iter(TAG.findall(DATE_IN_TEXT.sub(" ", preamble))), "")
                 or next(iter(TAG.findall(DATE_IN_TEXT.sub(" ", Path(name).stem))), ""))
+    money_cols = [cols[m] for m in ("revenue", "earnings") if m in cols] + ([cols["price"]] if "price" in cols else [])
+    header_money = " ".join(rows[h][i] for i in money_cols if i < len(rows[h]))
+    foreign = FOREIGN_MONEY.search(header_money + " " + preamble)
     skipped: dict[str, int] = {}
     out: list[dict] = []
+    totals: list[dict] = []
     read = 0
     width = max(cols.values()) + 1
 
@@ -236,6 +259,7 @@ def parse_text(text: str, name: str = "export.csv") -> Parsed:
         tag_cell = row[cols["tag"]].strip() if "tag" in cols and len(row) > cols["tag"] else ""
         if TOTAL.fullmatch(first) or TOTAL.fullmatch(tag_cell):
             skip("total row")
+            totals.append({m: number(row[cols[m]]) for m in METRICS if m in cols and len(row) > cols[m]})
             continue
         if len(row) < width:
             skip("short row")
@@ -257,13 +281,29 @@ def parse_text(text: str, name: str = "export.csv") -> Parsed:
         for m in METRICS:
             if m in cols:
                 entry[m] = number(row[cols[m]])
+        if not foreign:
+            foreign = FOREIGN_MONEY.search(" ".join(row[i] for i in money_cols if i < len(row)))
         if kind == "orders":  # an order row has no earnings; its quantity is items ordered
             entry["earnings"] = entry["items_shipped"] = 0.0
         out.append(entry)
     days = sorted(r["day"] for r in out if r["day"])
     start = period[0] if len(period) >= 2 else (days[0] if days else (period[0] if period else None))
     end = period[-1] if len(period) >= 2 else (days[-1] if days else (period[0] if period else None))
-    return Parsed(name, kind, out, start, end, has_items, read, skipped)
+    if foreign:  # never summed as dollars, never converted: the tag stays "missing" until a USD export
+        return Parsed(name, None, [], start, end, has_items, read, skipped,
+                      f"refused: amounts in {foreign.group(0).upper()}, not {CURRENCY}; download the amazon.com report in US dollars",
+                      currency=foreign.group(0).upper())
+    reconciled = "no_total_row"
+    if totals and out:  # (no rows: nothing is stored, so there is nothing to check)
+        grand = totals[-1]  # the last Total row is the report's grand total
+        off = [f"{m} {sum(r[m] for r in out):.2f} vs Total {t:.2f}" for m, t in grand.items()
+               if abs(sum(r[m] for r in out) - t) > RECONCILE_ABS + RECONCILE_REL * abs(t)]
+        if off and len(totals) == 1:  # rows lost or mis-read: refuse the file, never store numbers that disagree with it
+            return Parsed(name, None, [], start, end, has_items, read, skipped,
+                          "refused: rows do not add up to the report's Total row (" + "; ".join(off) + ")",
+                          reconciled="mismatch", currency=CURRENCY)
+        reconciled = "yes" if not off else "subtotals"
+    return Parsed(name, kind, out, start, end, has_items, read, skipped, reconciled=reconciled, currency=CURRENCY)
 
 
 def xlsx_text(raw: bytes) -> str:
@@ -448,6 +488,7 @@ def tag_totals(records: list[dict]) -> dict[str, dict]:
         "clicks": ("tracking_summary", "daily_trends"),
         "earnings": ("tracking_summary", "earnings"),
         "items_shipped": ("tracking_summary", "earnings"),
+        "items_returned": ("tracking_summary", "earnings"),
         "items_ordered": ("tracking_summary", "orders", "daily_trends"),
         "revenue": ("tracking_summary", "earnings"),
     }
@@ -612,7 +653,7 @@ def ingest(root: Path = ROOT, write: bool = True, now: datetime | None = None) -
             continue
         info = {"file": path.name, "report_type": p.report_type, "period_start": p.start.isoformat() if p.start else "",
                 "period_end": p.end.isoformat() if p.end else "", "rows_read": p.rows_read, "rows_used": len(p.rows),
-                "rows_skipped": p.skipped, "per_item": p.has_items}
+                "rows_skipped": p.skipped, "per_item": p.has_items, "reconciled": p.reconciled, "currency": p.currency}
         if p.note:
             info["note"] = p.note
         if write and (p.has_items or p.report_type in ITEM_TYPES) and path.parent == root:

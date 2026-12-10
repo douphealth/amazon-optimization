@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-09T20:01:22+00:00",
+ "generated": "2026-12-10T04:53:04+00:00",
  "alerts": [
   {
    "key": "noindex:gearuptofit.com",
@@ -97,7 +97,7 @@
   }
  ],
  "checked": [
-  "breaker:weekly-commission-audit",
+  "breaker:daily-product-box-refresh",
   "ga4-organic",
   "index-suppressed",
   "link-loss",
@@ -105,8 +105,8 @@
   "push-failed",
   "regression",
   "revenue-data",
-  "run-failed:weekly-commission-audit",
-  "run-idle:weekly-commission-audit",
+  "run-failed:daily-product-box-refresh",
+  "run-idle:daily-product-box-refresh",
   "schedule:daily",
   "schedule:weekly",
   "site-guard",

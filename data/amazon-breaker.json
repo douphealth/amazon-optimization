@@ -1,17 +1,17 @@
 {
- "command": "plan-new",
- "run": "2026-12-09",
- "run_id": "48391330405",
- "date": "2026-12-09",
- "written": "2026-12-09T20:01:20+00:00",
+ "command": "refresh-boxes",
+ "run": "refresh-2026-12-10",
+ "run_id": "48474930682",
+ "date": "2026-12-10",
+ "written": "2026-12-10T04:53:03+00:00",
  "credentials": true,
- "creators_calls": 8,
+ "creators_calls": 103,
  "failures_in_a_row": 0,
  "breaker_tripped": false,
  "commands": {
-  "plan-new": {
+  "refresh-boxes": {
    "credentials": true,
-   "creators_calls": 8,
+   "creators_calls": 103,
    "failures_in_a_row": 0,
    "breaker_tripped": false
   }

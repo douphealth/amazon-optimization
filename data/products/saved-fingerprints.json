@@ -539,6 +539,13 @@
     "sha": "fe54d1ab07a5ee755704f8dff9ec5775ab5f4f973989a192b29187f2fa25efac",
     "before": "4255d14b365c442c83bb8e0944b52de4b1639686f8361d338094a64016b43c17",
     "backup": "backups/frenchyfab.com/165-refresh-2026-12-01.html"
+   },
+   {
+    "run": "refresh-2026-12-10",
+    "date": "2026-12-10",
+    "sha": "4ed6f6356c1836dd1280b63fc598b188ce3bfe3c846df46fc9283d9c7d9a7cdd",
+    "before": "fe54d1ab07a5ee755704f8dff9ec5775ab5f4f973989a192b29187f2fa25efac",
+    "backup": "backups/frenchyfab.com/165-refresh-2026-12-10.html"
    }
   ]
  },
@@ -689,6 +696,13 @@
     "sha": "3712f6a416bf4560bf51db7ff6ecc8a649b2d6dbb4e0145ab145e053fc4a987a",
     "before": "d624f8ff2d3b7015095f130f829bc299bd71c358c5885a51c26b408adcd35233",
     "backup": "backups/frenchyfab.com/3982-refresh-2026-12-01.html"
+   },
+   {
+    "run": "refresh-2026-12-10",
+    "date": "2026-12-10",
+    "sha": "19bf17f84e1a00cb23f9d838289dc0f534b22be0d87b044d32dd081c3dfacb7e",
+    "before": "3712f6a416bf4560bf51db7ff6ecc8a649b2d6dbb4e0145ab145e053fc4a987a",
+    "backup": "backups/frenchyfab.com/3982-refresh-2026-12-10.html"
    }
   ]
  },
@@ -892,6 +906,19 @@
     "sha": "550fd46b139c3c95074fcf63a37b28cec0641b5f3e4f1732d39b046396e7e3b1",
     "before": "b13f4cb6416d4854ad4b05a171b7b9ac2d3f583d1f6f7957f8132ff32b32c6d9",
     "backup": "backups/frenchyfab.com/7065-refresh-2026-12-01.html"
+   }
+  ]
+ },
+ "frenchyfab.com/owning-a-french-bulldog-guide": {
+  "site": "frenchyfab.com",
+  "post_id": 228,
+  "saves": [
+   {
+    "run": "refresh-2026-12-10",
+    "date": "2026-12-10",
+    "sha": "0190297aca69e529a10d9abf9b5e94e99bd46a6ab10cd18bb44554125097562b",
+    "before": "fb20e2ab6958d33dc6a38071a6eb97e247582030d16aec6a26b00a7a14dec018",
+    "backup": "backups/frenchyfab.com/228-refresh-2026-12-10.html"
    }
   ]
  },
@@ -1404,6 +1431,19 @@
    }
   ]
  },
+ "gearuptofit.com/health/supplements/ranking-the-best-creatine-for-men": {
+  "site": "gearuptofit.com",
+  "post_id": 47354,
+  "saves": [
+   {
+    "run": "refresh-2026-12-10",
+    "date": "2026-12-10",
+    "sha": "11407b754f1d62c34ff12513e2eceee05586cac3ef22ee0e26fd721bb61f67d7",
+    "before": "3a1485553bfa0b8494cd75b4c4c87987f1276e3fa6332bcaac54d7ae6a9df548",
+    "backup": "backups/gearuptofit.com/47354-refresh-2026-12-10.html"
+   }
+  ]
+ },
  "gearuptofit.com/health/supplements/ranking-the-best-fish-oil-supplements": {
   "site": "gearuptofit.com",
   "post_id": 47373,
@@ -1427,6 +1467,13 @@
     "sha": "5b686a6b036f02781714ad2e342cfb68d2a5669126db7399ca52c11f51352660",
     "before": "b6423b2ce49e6bcfa519cf9943382b954deac168b10e944ec20b9246ca92288b",
     "backup": "backups/gearuptofit.com/47884-refresh-2026-11-30.html"
+   },
+   {
+    "run": "refresh-2026-12-10",
+    "date": "2026-12-10",
+    "sha": "5b7f8feca9061d739be68b6a4f58fbad797565d06109c7a8ba1953c3f74b612f",
+    "before": "5b686a6b036f02781714ad2e342cfb68d2a5669126db7399ca52c11f51352660",
+    "backup": "backups/gearuptofit.com/47884-refresh-2026-12-10.html"
    }
   ]
  },
@@ -1440,6 +1487,13 @@
     "sha": "be0dad0cc311490ee56e9c74fc4b0e9757f856a2ccfd47390aba194558b25458",
     "before": "65711d03107886f0f8cc79ff28a286e427d1ea25ca8f48795f9c1b6856480227",
     "backup": "backups/gearuptofit.com/47865-2026-12-01.html"
+   },
+   {
+    "run": "refresh-2026-12-10",
+    "date": "2026-12-10",
+    "sha": "d1b4a132a8f02a4c7ef9a5411f1e6cb3552197ad6a643d3c05cc7eeed4e4b56b",
+    "before": "be0dad0cc311490ee56e9c74fc4b0e9757f856a2ccfd47390aba194558b25458",
+    "backup": "backups/gearuptofit.com/47865-refresh-2026-12-10.html"
    }
   ]
  },
@@ -1633,6 +1687,19 @@
    }
   ]
  },
+ "gearuptofit.com/review/amazfit-active-max": {
+  "site": "gearuptofit.com",
+  "post_id": 87055,
+  "saves": [
+   {
+    "run": "refresh-2026-12-10",
+    "date": "2026-12-10",
+    "sha": "5b8e3544b0abffb81f3c3ee28ef23303ca8de407d90981cced662b8da934d747",
+    "before": "870efd628fb763fe058ddc4640aa41b9404ba923d7a822b7d9269013a9841463",
+    "backup": "backups/gearuptofit.com/87055-refresh-2026-12-10.html"
+   }
+  ]
+ },
  "gearuptofit.com/review/amazfit-balance-2": {
   "site": "gearuptofit.com",
   "post_id": 83032,
@@ -1656,6 +1723,19 @@
     "sha": "187ef92b6acc8353ca130086b34cc703e79275a596fbc8fcc785f1dae5ebe00f",
     "before": "7e19abcd129014e16278b1e603b1e95d19fe704980c9e192bc8fd3831239650a",
     "backup": "backups/gearuptofit.com/70744-refresh-2026-12-06.html"
+   }
+  ]
+ },
+ "gearuptofit.com/review/amazfit-t-rex-3-pro": {
+  "site": "gearuptofit.com",
+  "post_id": 83516,
+  "saves": [
+   {
+    "run": "refresh-2026-12-10",
+    "date": "2026-12-10",
+    "sha": "c617bc069f73617629029a623720d9b55245a4dd736692310e0ab6be4401aaf8",
+    "before": "4f288a5d2e2365105cd8b1daafb07be320043df8b5ab797fc025e2024f220e4d",
+    "backup": "backups/gearuptofit.com/83516-refresh-2026-12-10.html"
    }
   ]
  },
@@ -1767,6 +1847,13 @@
     "sha": "4761ef880125a182377a7eeb3f3dc0926bf088a2c0824bed0b752682256f0680",
     "before": "3c8b59da7c14a31ae314055d9df64321a1dbf91709fe98da0a32e98a80feef35",
     "backup": "backups/gearuptofit.com/65029-2026-11-30.html"
+   },
+   {
+    "run": "refresh-2026-12-10",
+    "date": "2026-12-10",
+    "sha": "631a6a8bd6cedc9b08c515a3da123630c139239013df3dda8289599ac56d0c6e",
+    "before": "4761ef880125a182377a7eeb3f3dc0926bf088a2c0824bed0b752682256f0680",
+    "backup": "backups/gearuptofit.com/65029-refresh-2026-12-10.html"
    }
   ]
  },
@@ -1780,6 +1867,19 @@
     "sha": "e172fd7e2a52ec463bb9571d1014d9377b76ce6f5501db743a50fd2a0ada8c40",
     "before": "177aa8414f68628985f04fe5991c74ec1e1a1e4711d3ef49f643a7c9cd5fef37",
     "backup": "backups/gearuptofit.com/90633-refresh-2026-12-02.html"
+   }
+  ]
+ },
+ "gearuptofit.com/review/best-daily-running-shoes": {
+  "site": "gearuptofit.com",
+  "post_id": 87072,
+  "saves": [
+   {
+    "run": "refresh-2026-12-10",
+    "date": "2026-12-10",
+    "sha": "709ddd6ff789ba78489ffa4401ff2ce6362e3c23cd3897be8c989a048cacaeed",
+    "before": "b5776cafd28a5ee158c00103cc5e06a636af81a1c22cb0c9d393b3ecdd1cdc87",
+    "backup": "backups/gearuptofit.com/87072-refresh-2026-12-10.html"
    }
   ]
  },
@@ -2059,6 +2159,19 @@
    }
   ]
  },
+ "gearuptofit.com/review/garmin-fenix-8-pro": {
+  "site": "gearuptofit.com",
+  "post_id": 83494,
+  "saves": [
+   {
+    "run": "refresh-2026-12-10",
+    "date": "2026-12-10",
+    "sha": "09967534c2586cea1a931762b4a3a9d15ca5b5ba297de1d0cc405824d17bb595",
+    "before": "866def9f38a4f807b2b40b541777a34f1fde5b5342696b1249c96fba004030f1",
+    "backup": "backups/gearuptofit.com/83494-refresh-2026-12-10.html"
+   }
+  ]
+ },
  "gearuptofit.com/review/garmin-fenix-8-vs-enduro-3": {
   "site": "gearuptofit.com",
   "post_id": 79722,
@@ -2213,6 +2326,13 @@
     "sha": "7d49dd198362f2feff47e72eb20c433339def2e598f9f9c6a30a3505bcac182c",
     "before": "7c6e92b676f8f6e5c58d795ced6b97080712e486c4d66f5823a3fc37aad95825",
     "backup": "backups/gearuptofit.com/88020-refresh-2026-12-01.html"
+   },
+   {
+    "run": "refresh-2026-12-10",
+    "date": "2026-12-10",
+    "sha": "0118eede473df08e2698fad5d80c9ee6050b438fa899ba11187c528224a5fa97",
+    "before": "7d49dd198362f2feff47e72eb20c433339def2e598f9f9c6a30a3505bcac182c",
+    "backup": "backups/gearuptofit.com/88020-refresh-2026-12-10.html"
    }
   ]
  },
@@ -2226,6 +2346,13 @@
     "sha": "bc204c12fa8810f73b158201c18766f5291946228252bdda975791be99733d1e",
     "before": "47955ed37e55f143b7b11134f232e9a1ebf8c92cdf3176a2d7ce43f26dad00a7",
     "backup": "backups/gearuptofit.com/86849-refresh-2026-11-30.html"
+   },
+   {
+    "run": "refresh-2026-12-10",
+    "date": "2026-12-10",
+    "sha": "de0a74e4229a3f33ecc38d054a1131d1c40ad666b680770639a0efd052bd454d",
+    "before": "77c85ce06a06d32c2688db7d144175f26bdcb5fa789ee0df602609d84e66cc1b",
+    "backup": "backups/gearuptofit.com/86849-refresh-2026-12-10.html"
    }
   ]
  },
@@ -2265,6 +2392,19 @@
     "sha": "9ebe02fe812f41334abf507840c31f2d0efcff64ce40b0410bffd98949a60df1",
     "before": "a10359f87e633089bfa9ecd5fdf5974723d5682ba9b8c94f22c5e1ce1f879fc5",
     "backup": "backups/gearuptofit.com/104456-refresh-2026-12-02.html"
+   }
+  ]
+ },
+ "gearuptofit.com/review/nike-vomero-plus": {
+  "site": "gearuptofit.com",
+  "post_id": 83759,
+  "saves": [
+   {
+    "run": "refresh-2026-12-10",
+    "date": "2026-12-10",
+    "sha": "ef1ff698ca00e3694196d50ad0e8261bed06947e26c58d09d8c81d33261dd0a4",
+    "before": "d40a874df3715ec634bc50e7f55011f2b495c9c7153a7b5ed69956a1920d635e",
+    "backup": "backups/gearuptofit.com/83759-refresh-2026-12-10.html"
    }
   ]
  },
@@ -2350,6 +2490,19 @@
     "sha": "b74e0f3ced1ba762a3594817afcbf123c1536666ba1e72663b7442035e774d5e",
     "before": "d060aebec8306a1b8522e6efb1fea7e4e36c374508b6d3990d564bb2f21738d2",
     "backup": "backups/gearuptofit.com/87226-refresh-2026-11-30.html"
+   }
+  ]
+ },
+ "gearuptofit.com/review/smartwatch/amazfit-gts-2-mini-review": {
+  "site": "gearuptofit.com",
+  "post_id": 44965,
+  "saves": [
+   {
+    "run": "refresh-2026-12-10",
+    "date": "2026-12-10",
+    "sha": "6ae3eb836fcd0e2b71d0e8807ceefaf72aa94870a688b597836fb562d9c66469",
+    "before": "0761c49b143760c20be154ffdcdb1dec8e1d7e45ca801d16bc7730107b5ec1e7",
+    "backup": "backups/gearuptofit.com/44965-refresh-2026-12-10.html"
    }
   ]
  },
@@ -5219,6 +5372,13 @@
     "sha": "a11f98d0811f6734d80722f425347b096bc48a9c5a39290c1e0e5f2a19c2df00",
     "before": "3d2f7b1dc32071702af37cd4278fe98d8aff95767bd2336c6c9802b2566ed800",
     "backup": "backups/mysticaldigits.com/6820-2026-11-28.html"
+   },
+   {
+    "run": "refresh-2026-12-10",
+    "date": "2026-12-10",
+    "sha": "225a8a0a8bb14c32d0ca41dcd79dd4dba8147ac54e95f1f02fdf27d7aa26d54c",
+    "before": "3e3a3d78fb07c8d843eba9d30a2d44df62b6bf56501270f17cd5a9f3a98f8547",
+    "backup": "backups/mysticaldigits.com/6820-refresh-2026-12-10.html"
    }
   ]
  },

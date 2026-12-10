@@ -1,0 +1,17 @@
+site,url,post_id,fixes,status,changes,still_failing_on_live_page
+frenchyfab.com,https://frenchyfab.com/crate-training-french-bulldog-guide/,165,box,fixed,box_updated=1 | B000OX64P8 (search); B09SHZ791K (search); B07RHJWSGX (page),
+frenchyfab.com,https://frenchyfab.com/french-bulldog-puppy-care/,3982,box,fixed,box_updated=1 | B082GH1CHC (search); B000OX64P8 (search); B09SHZ791K (search),
+frenchyfab.com,https://frenchyfab.com/owning-a-french-bulldog-guide/,228,box,fixed,box_updated=1 | B01M6YASY1 (page); B07NHL31CC (page); B0723HRWJW (page),
+gearuptofit.com,https://gearuptofit.com/health/supplements/ranking-the-best-creatine-for-men/,47354,box,live_stale_cache,box_updated=1 | B00GL2HMES (search); B0CXPWMSX6 (search),box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/health/supplements/ranking-the-best-iron-supplement-for-women/,47884,box,live_stale_cache,box_updated=1 | B0797GZDZL (page); B00014ECYU (page); B000WQDD2O (page),box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/health/supplements/ranking-the-best-over-the-counter-weight-loss-pills/,47865,box,live_stale_cache,box_updated=1 | B000OWLNBY (page); B000MGWI02 (page); B01DFQSVK6 (page),box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/review/amazfit-active-max/,87055,box,live_stale_cache,box_updated=1 | B0G4F6ZCSV (search); B0DT3YMDMZ (page),box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/review/amazfit-t-rex-3-pro/,83516,box,live_stale_cache,box_updated=1 | B0FX39Y51N (search),box_not_live
+gearuptofit.com,https://gearuptofit.com/review/best-budget-smartwatches-for-fitness-tracking/,65029,box,live_stale_cache,box_updated=1 | B0G4F6ZCSV (page); B092RCLKHN (page); B0CT3SGHXL (page),box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/review/best-daily-running-shoes/,87072,box,live_stale_cache,box_updated=1 | B0CLB9KY5R (page); B0FP7PM7K3 (page),box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/review/garmin-fenix-8-pro/,83494,box,live_stale_cache,box_updated=1 | B0FPMK7KYX (page); B0DD5DTVRJ (page),box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/review/hoka-speedgoat-7/,88020,box,live_stale_cache,box_updated=1 | B0F9R4N598 (search),box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/review/most-comfortable-shoes/,86849,box,live_stale_cache,box_updated=1 | B0D42FG1WL (page); B0CLB6SPLW (page); B0DJWNXVH3 (page),box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/review/nike-vomero-plus/,83759,box,live_stale_cache,box_updated=1 | B0F2W7XHYM (page),box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/review/smartwatch/amazfit-gts-2-mini-review/,44965,box,live_stale_cache,box_updated=1 | B0DT3YMDMZ (page),box_not_live old_box_still_live
+mysticaldigits.com,https://mysticaldigits.com/the-myths-and-legends-of-the-zodiac-signs/,6820,box,live_stale_cache,box_updated=1 | 1839350962 (search),box_not_live old_box_still_live

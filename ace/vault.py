@@ -30,10 +30,12 @@ import json
 import os
 import subprocess
 import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
+from urllib.request import url2pathname
 
 MANIFEST = Path("data/vault/manifest.json")
 PRIVATE = ("backups/*", "data/gsc/*", "data/ga4/*", "data/bing/*", "data/evidence/*",
@@ -78,11 +80,20 @@ class GCSStore:
         return f"{self.prefix}/{key}" if self.prefix else key
 
     def _call(self, method: str, url: str, **kw):
+        import requests
+        last_exc: Exception | None = None
         for attempt in range(RETRIES):
-            r = self.session.request(method, url, timeout=60, **kw)
-            if r.status_code not in (429, 500, 502, 503, 504):
-                return r
-            time.sleep(2 ** attempt)
+            try:
+                r = self.session.request(method, url, timeout=60, **kw)
+                if r.status_code not in (429, 500, 502, 503, 504):
+                    return r
+                last_exc = VaultError(f"{method} {url}: HTTP {r.status_code}")
+            except requests.RequestException as exc:
+                last_exc = VaultError(f"{method} {url}: {exc}")
+            if attempt < RETRIES - 1:
+                time.sleep(2 ** attempt)
+        if last_exc:
+            raise last_exc
         return r
 
     def put(self, key: str, body: bytes) -> bool:
@@ -126,7 +137,10 @@ def store_from(url: str | None = None):
         bucket, _, prefix = url[5:].partition("/")
         return GCSStore(bucket, prefix)
     if url.startswith("file://"):
-        return FileStore(Path(url[7:]))
+        raw = url[7:]
+        if len(raw) >= 3 and raw[0].isalpha() and raw[1] == ":" and raw[2] in ("/", "\\"):
+            return FileStore(Path(raw))
+        return FileStore(Path(url2pathname(urlsplit(url).path)))
     raise VaultError(f"ACE_VAULT_URL must start with gs:// or file:// (got {url.split(':', 1)[0]}:)")
 
 
@@ -152,7 +166,7 @@ def write(doc: dict, path: Path = MANIFEST) -> None:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     doc["files"] = dict(sorted(doc["files"].items()))
-    tmp = path.with_suffix(".tmp")
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
     tmp.write_text(json.dumps(doc, indent=1) + "\n", encoding="utf-8")
     tmp.replace(path)
 
@@ -162,13 +176,20 @@ def private(rel: str, patterns=PRIVATE) -> bool:
 
 
 def collect(root: Path = Path("."), patterns=PRIVATE) -> list[str]:
-    """The private files in the checkout (tracked ones when git knows the folder, else every file)."""
+    """Private files present on disk in the checkout (tracked AND newly created untracked ones,
+    excluding temp/lock files), so `vault push` before `git add` never skips fresh backups."""
     root = Path(root)
-    try:
-        out = subprocess.run(["git", "ls-files", "-z"], cwd=root, capture_output=True, check=True).stdout
-        names = [n for n in out.decode().split("\0") if n]
-    except (OSError, subprocess.CalledProcessError):
-        names = [p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()]
+    names: set[str] = set()
+    # Walk only top-level roots mentioned in patterns to stay fast and avoid scanning .git/.venv.
+    roots = {p.split("/", 1)[0] for p in patterns}
+    for top in sorted(roots):
+        target = root / top
+        if target.is_file():
+            names.add(top)
+        elif target.is_dir():
+            for p in target.rglob("*"):
+                if p.is_file() and not p.name.endswith((".tmp", ".part", ".lock")):
+                    names.add(p.relative_to(root).as_posix())
     return sorted(n for n in names if private(n, patterns) and (root / n).is_file())
 
 
@@ -212,20 +233,33 @@ def push(store, root: Path = Path("."), manifest: Path = MANIFEST, paths: list[s
     return rep
 
 
-def verify(store, manifest: Path = MANIFEST, paths: list[str] | None = None) -> Report:
-    """Download each recorded copy and check its hash: the restore is proven before anything leaves the checkout."""
+def verify(store, manifest: Path = MANIFEST, paths: list[str] | None = None,
+           only_unverified: bool = False, workers: int = 8) -> Report:
+    """Download recorded copies and check their sha256: restore is proven before anything leaves the checkout.
+    With `only_unverified=True`, entries already verified in the manifest are skipped (fast weekly runs)."""
     doc, rep = load(manifest), Report()
-    for rel in paths if paths is not None else list(doc["files"]):
+    targets = paths if paths is not None else list(doc["files"])
+    todo = []
+    for rel in targets:
         entry = doc["files"].get(rel)
         if not entry:
             rep.failed.append(f"{rel}: not in the manifest")
             continue
+        if only_unverified and entry.get("verified"):
+            rep.present += 1
+            continue
+        todo.append((rel, entry))
+
+    def _check(item):
+        rel, entry = item
         try:
             body = store.get(object_key(entry["sha256"]))
         except VaultError as e:
-            body, why = None, str(e)
-        else:
-            why = "missing from the store"
+            return rel, entry, None, str(e)
+        return rel, entry, body, "missing from the store"
+
+    results = list(ThreadPoolExecutor(max_workers=max(1, min(workers, len(todo)))).map(_check, todo)) if len(todo) > 1 else [_check(x) for x in todo]
+    for rel, entry, body, why in results:
         if body is None or sha256(body) != entry["sha256"]:
             entry["verified"] = None
             rep.failed.append(f"{rel}: {why if body is None else 'hash differs'}")
@@ -255,7 +289,8 @@ def restore(store, rel: str, root: Path = Path("."), manifest: Path = MANIFEST) 
 def ensure(rels: list[str], root: Path = Path("."), manifest: Path = MANIFEST, store=None) -> list[Path]:
     """Restore whichever of `rels` is missing locally but recorded in the manifest (no store: no-op)."""
     root = Path(root)
-    missing = [r for r in rels if not (root / r).exists() and r in load(manifest)["files"]]
+    files = load(manifest)["files"]
+    missing = [r for r in rels if not (root / r).exists() and r in files]
     if not missing:
         return []
     store = store if store is not None else store_from()

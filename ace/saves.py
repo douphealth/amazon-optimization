@@ -17,7 +17,6 @@ Copies written on two machines merge by URL with `merge_files`, a git merge driv
 """
 from __future__ import annotations
 
-import fcntl
 import hashlib
 import json
 import os
@@ -26,6 +25,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
+from . import safeio
 from .config import norm_url
 
 SAVED = Path("data/products/saved-fingerprints.json")
@@ -42,20 +42,15 @@ def fingerprint(body: str) -> str:
 
 @contextmanager
 def _locked(path: Path):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path.with_name(path.name + ".lock"), "w") as handle:
-        fcntl.flock(handle, fcntl.LOCK_EX)
-        try:
-            yield
-        finally:
-            fcntl.flock(handle, fcntl.LOCK_UN)
+    with safeio.file_lock(path):
+        yield
 
 
 def _read(path: Path) -> dict:
     """The file's records: {} when it is missing or empty, Unreadable when it does not parse."""
     if not path.exists():
         return {}
-    text = path.read_text()
+    text = path.read_text(encoding="utf-8")
     if not text.strip():
         return {}
     try:
@@ -72,7 +67,7 @@ def _write(path: Path, data: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
     try:
-        tmp.write_text(json.dumps(dict(sorted(data.items())), indent=1) + "\n")
+        tmp.write_text(json.dumps(dict(sorted(data.items())), indent=1) + "\n", encoding="utf-8")
         os.replace(tmp, path)
     finally:
         tmp.unlink(missing_ok=True)
@@ -100,7 +95,9 @@ def record(path: Path, url: str, site: str, post_id: int, run: str, stored: str,
         data = _read(path)
         entry = data.setdefault(norm_url(url), {"site": site, "post_id": post_id, "saves": []})
         entry["site"], entry["post_id"] = site, post_id
-        save = {"run": run, "date": today or datetime.now(timezone.utc).date().isoformat(), "sha": fingerprint(stored)}
+        now = datetime.now(timezone.utc).replace(microsecond=0)
+        save = {"run": run, "date": today or now.date().isoformat(), "saved_at": now.isoformat().replace("+00:00", "Z"),
+                "sha": fingerprint(stored)}
         if before is not None:
             save["before"] = fingerprint(before)
         save["backup"] = backup
@@ -114,9 +111,41 @@ def latest(path: Path, url: str) -> dict | None:
     return load(path).get(norm_url(url))
 
 
+def _order_same_day(items: list[dict]) -> list[dict]:
+    """Order saves within one UTC day: follow before->sha chains first (so rollback never sees an
+    inverted chain after a rebase), breaking ties by saved_at timestamp then original order."""
+    if len(items) <= 1:
+        return items
+    by_idx = list(enumerate(items))
+    shas = {s.get("sha"): i for i, s in by_idx if s.get("sha")}
+    # Build successor edges: i -> j when j["before"] == i["sha"] (and i != j)
+    succ: dict[int, list[int]] = {i: [] for i, _ in by_idx}
+    indeg: dict[int, int] = {i: 0 for i, _ in by_idx}
+    for j, s in by_idx:
+        prev = shas.get(s.get("before"))
+        if prev is not None and prev != j:
+            succ[prev].append(j)
+            indeg[j] += 1
+    sort_key = lambda i: (items[i].get("saved_at") or "", i)
+    ready = sorted([i for i, d in indeg.items() if d == 0], key=sort_key)
+    ordered = []
+    while ready:
+        i = ready.pop(0)
+        ordered.append(items[i])
+        for nxt in succ[i]:
+            indeg[nxt] -= 1
+            if indeg[nxt] == 0:
+                ready.append(nxt)
+                ready.sort(key=sort_key)
+    if len(ordered) < len(items):  # cycle fallback: keep timestamp/input order for remaining items
+        used = {id(x) for x in ordered}
+        ordered += [items[i] for i in sorted(range(len(items)), key=sort_key) if id(items[i]) not in used]
+    return ordered
+
+
 def merge(ours: dict, theirs: dict) -> dict:
     """Both sides' records: every URL from either side, and for a URL on both sides the saves of both,
-    without duplicates, oldest first (a stable sort by date: same-day saves keep their order)."""
+    without duplicates, oldest first (same-day saves follow their before->sha hash chain and timestamp)."""
     out = {}
     for key in sorted(set(ours) | set(theirs)):
         a, b = ours.get(key), theirs.get(key)
@@ -129,9 +158,12 @@ def merge(ours: dict, theirs: dict) -> dict:
             if ident not in seen:
                 seen.add(ident)
                 merged.append(s)
-        merged.sort(key=lambda s: s.get("date", ""))
-        newest = max((a, b), key=lambda e: max((s.get("date", "") for s in e.get("saves", [])), default=""))
-        out[key] = {**newest, "saves": merged[-KEEP:]}
+        by_day: dict[str, list[dict]] = {}
+        for s in merged:
+            by_day.setdefault(s.get("date", ""), []).append(s)
+        ordered = [s for day in sorted(by_day) for s in _order_same_day(by_day[day])]
+        newest = max((a, b), key=lambda e: max(((s.get("date", ""), s.get("saved_at", "")) for s in e.get("saves", [])), default=("", "")))
+        out[key] = {**newest, "saves": ordered[-KEEP:]}
     return out
 
 

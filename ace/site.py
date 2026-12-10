@@ -17,19 +17,20 @@ import csv
 import hashlib
 import html
 import json
+import os
 import re
 import shutil
 import subprocess
 from collections import Counter
+from datetime import date, timedelta
 from pathlib import Path
 from statistics import median
 from urllib.parse import urlsplit
 
-from .fixer import CLEARS
+from .dashdata import CLEARS, NOT_PLACED, DataError, validate  # noqa: F401  (site.validate is the build's data check)
 from .config import norm_url
 from . import dashdata, intelligence, onelink
 from .score import noindex_intended
-from .dashdata import DataError, validate  # noqa: F401  (site.validate is the build's data check)
 from .report import INDEXATION, ISSUE_TEXT
 
 ASSETS = Path(__file__).parent / "dashboard"
@@ -234,7 +235,7 @@ def markdown(text: str, max_rows: int | None = None) -> str:
 def _csv(path: Path) -> list[dict]:
     if not path.exists():
         return []
-    with path.open(newline="") as f:
+    with path.open(newline="", encoding="utf-8") as f:
         return list(csv.DictReader(f))
 
 
@@ -272,8 +273,9 @@ def control_dirs(root: Path) -> list[Path]:
 
 def repository_public(slug: str) -> bool | None:
     """Whether GitHub shows the repository to anyone (True), hides it (False), or could not say (None).
-    The dashboard skips its live run lookup for a private repository: the browser could never read it."""
-    if not slug:
+    Static builds stay offline by default (no live api.github.com call on shared build NAT IPs);
+    set ACE_CHECK_REPO_PUBLIC=1 to probe GitHub explicitly."""
+    if not slug or os.environ.get("ACE_CHECK_REPO_PUBLIC") != "1":
         return None
     try:
         import requests
@@ -513,14 +515,14 @@ def queries_by_page(domains: list[str], urls: list[str], gsc: Path, bing: Path) 
 
 def schedule(workflow: Path = Path(".github/workflows/weekly-audit.yml")) -> str:
     """The cron line of the scheduled run, e.g. "17 5 * * 1", or "" when there is none."""
-    m = re.search(r'cron:\s*"([^"]+)"', workflow.read_text()) if workflow.exists() else None
+    m = re.search(r'cron:\s*"([^"]+)"', workflow.read_text(encoding="utf-8")) if workflow.exists() else None
     return m.group(1) if m else ""
 
 
 def _product_boxes() -> dict:
     """Live product boxes (data/products/boxes.json): page URL -> product names and where each came from."""
     path = Path("data/products/boxes.json")
-    reg = json.loads(path.read_text()) if path.exists() else {}
+    reg = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     return {url: {"asins": r.get("asins", []), "sources": r.get("sources", []), "run": r.get("run", ""), "placed": r.get("placed", ""),
                   # the run that swapped it for the fallback box (no names or images), until the refresh restores it
                   **({"fallback": r["fallback"]} if r.get("fallback") else {})}
@@ -534,7 +536,7 @@ def _box_plan() -> dict:
     box (withdrawn, or box: false) stays out."""
     from . import products
     path = products.PLAN
-    plan = json.loads(path.read_text()) if path.exists() else {}
+    plan = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     out = {e["url"]: e.get("topic", "") for e in plan.values() if e.get("box")}
     covered = {norm_url(k) for k in plan} | {norm_url(e.get("url") or k) for k, e in plan.items()}
     for key, e in products.load_auto_plan().items():
@@ -560,9 +562,9 @@ def _box_files(root: Path, urls: set[str], by_site: dict[str, list[dict]]) -> di
 
 def _sources(domain: str, gsc: Path, ga4: Path, bing: Path) -> dict:
     """What the dashboard knows about a site's search and analytics data, and how fresh it is."""
-    gmeta = json.loads((gsc / domain / "meta.json").read_text()) if (gsc / domain / "meta.json").exists() else None
-    bmeta = json.loads((bing / domain / "meta.json").read_text()) if (bing / domain / "meta.json").exists() else None
-    ameta = json.loads((ga4 / domain / "meta.json").read_text()) if (ga4 / domain / "meta.json").exists() else None
+    gmeta = json.loads((gsc / domain / "meta.json").read_text(encoding="utf-8")) if (gsc / domain / "meta.json").exists() else None
+    bmeta = json.loads((bing / domain / "meta.json").read_text(encoding="utf-8")) if (bing / domain / "meta.json").exists() else None
+    ameta = json.loads((ga4 / domain / "meta.json").read_text(encoding="utf-8")) if (ga4 / domain / "meta.json").exists() else None
     gdaily, bdaily = _csv(gsc / domain / "daily.csv"), _csv(bing / domain / "daily.csv")
     inspected = [r.get("inspected", "") for r in _csv(gsc / domain / "index.csv")]
     crawl = _csv(bing / domain / "crawl.csv")
@@ -708,7 +710,6 @@ def _box_outcome(r: dict) -> str:
     """Why this fix-log row placed no box, when the next run would not place one either: a
     fixer.NOT_PLACED status, the post missing from WordPress, or a box run that found no product
     (NO_PRODUCT). "" otherwise, e.g. for a page saved, skipped for the site limit or never tried."""
-    from .fixer import NOT_PLACED
     status = r.get("status") or ""
     if status in NOT_PLACED.values() or status == NOT_IN_WORDPRESS:
         return status
@@ -801,6 +802,131 @@ def rescore_stored(rows: list[dict], cfg=None) -> list[dict]:
     return rows
 
 
+EDIT_UI_MAX = 600
+UNDO_CHANGES = frozenset({"rollback", "restored", "box_removed", "seo_copy_rolled_back"})
+UNDOABLE_CHANGES = frozenset({"box_added", "box_updated", "box_removed", "rel_added", "disclosure_added",
+                              "blocked_repointed", "affiliate_link_added", "affiliate_rel_added",
+                              "affiliate_link_removed", "edited"})
+DOWNLOAD_FILES = ("pages.csv", "links.csv", "fix-log.csv", "indexnow-log.csv", "summary.md")
+
+
+def _compact_edits(edits: list[dict], lift: dict | None) -> list[dict]:
+    """Keep the newest EDIT_UI_MAX ledger rows plus any undo rows and any rows for regression URLs,
+    keeping data-edits bounded as the ledger grows while preserving rollback/regression state."""
+    if len(edits) <= EDIT_UI_MAX:
+        return edits
+    reg_urls = {norm_url(e["url"]) for e in (lift or {}).get("edits") or []
+                if isinstance(e, dict) and e.get("status") == "regression" and e.get("url")}
+    out = []
+    for i, e in enumerate(edits):
+        if i < EDIT_UI_MAX or e.get("change") in UNDO_CHANGES or norm_url(e.get("url") or "") in reg_urls:
+            out.append(e)
+    return out
+
+
+def _held_fixes(dirs: list[Path], refreshes: list[Path], controls: list[Path]) -> list[dict]:
+    """Safety holds and aborted saves from the most recent run logs (held_*, aborted_*)."""
+    folders = sorted(dirs[-2:] + refreshes[-2:] + controls[-3:],
+                     key=lambda d: (_folder_date(d), FIX_SOURCES.index(_source_of(d)), _run_order(d.name)),
+                     reverse=True)
+    seen: set[str] = set()
+    out: list[dict] = []
+    for folder in folders:
+        for r in _csv(folder / "fix-log.csv"):
+            st = r.get("status") or ""
+            url = r.get("url") or ""
+            if url and (st.startswith("held_") or st.startswith("aborted_")) and url not in seen:
+                seen.add(url)
+                out.append({"url": url, "site": r.get("site") or "", "status": st,
+                            "fixes": r.get("fixes") or "", "date": _folder_date(folder), "report": folder.name})
+                if len(out) >= 25:
+                    return out
+    return out
+
+
+def _today_summary(rows: list[dict], sites: list[dict], generated: str, product_boxes: dict, box_plan: dict,
+                   removed_boxes: dict, edits: list[dict], fixes: list[dict], lift: dict | None) -> dict:
+    """Compact summary embedded in data.json so #/today renders without eagerly loading 2+ MB of WORK parts."""
+    live_count = len(product_boxes)
+    todo_count = sum(1 for u in box_plan if u not in product_boxes)
+    from_search = sum(1 for b in product_boxes.values() if "search" in (b.get("sources") or ()))
+
+    # Active regressions (matching app.js prepare())
+    by_url_edits: dict[str, list[tuple[str, str, int]]] = {}
+    for i, e in enumerate(edits):
+        by_url_edits.setdefault(norm_url(e.get("url") or ""), []).append((e.get("date") or "", e.get("change") or "", i))
+
+    def _is_undone(e: dict) -> bool:
+        if e.get("undone"):
+            return True
+        rows_u = by_url_edits.get(norm_url(e.get("url") or ""), [])
+        day_s = str(e.get("date") or "")
+        own = max((r[2] for r in rows_u if r[0] == day_s and r[1] == e.get("change")), default=-1)
+        return any(r[1] in UNDO_CHANGES and (r[0] > day_s or (r[0] == day_s and (own < 0 or r[2] > own))) for r in rows_u)
+
+    regress = {e["url"] for e in (lift or {}).get("edits") or []
+               if isinstance(e, dict) and e.get("status") == "regression"
+               and e.get("change") not in UNDO_CHANGES and not _is_undone(e)}
+
+    # Recent edits summary for didCard
+    edits_summary: dict = {"total": len(edits), "latest": "", "week_count": 0, "week_pages": 0, "week_counts": {}, "recent": []}
+    if edits:
+        latest = edits[0]["date"]
+        try:
+            since = (date.fromisoformat(latest[:10]) - timedelta(days=6)).isoformat()
+        except ValueError:
+            since = latest
+        week = [e for e in edits if (e.get("date") or "") >= since]
+        newest_idx: dict[str, int] = {}
+        for i, e in enumerate(edits):
+            u = e.get("url") or ""
+            prev_i = newest_idx.get(u)
+            if prev_i is None or (e.get("date") or "") >= (edits[prev_i].get("date") or ""):
+                newest_idx[u] = i
+        edits_summary = {
+            "total": len(edits), "latest": latest, "week_count": len(week),
+            "week_pages": len({e["url"] for e in week}),
+            "week_counts": dict(Counter(e["change"] for e in week).most_common(12)),
+            "recent": [{
+                "url": e["url"], "site": e["site"], "date": e["date"], "change": e["change"],
+                "run": e["run"], "detail": e["detail"],
+                "undoable": e["change"] in UNDOABLE_CHANGES and newest_idx.get(e["url"]) == i,
+            } for i, e in enumerate(edits[:7])],
+        }
+
+    # Top 5 open opportunities (matching app.js QUEUE + engineFixed)
+    fixed_by_url = {f["url"]: f for f in fixes}
+    site_map = {s["domain"]: s for s in sites}
+    open_opps = []
+    for r in rows:
+        url = r.get("url") or ""
+        score_val = _num(r.get("score"))
+        is_reg = url in regress
+        if not (score_val > 0 or is_reg):
+            continue
+        codes = (r.get("issues") or "").split()
+        f = fixed_by_url.get(url)
+        if f and f.get("status") == "fixed" and not is_reg and not (f.get("date") and generated > f["date"] and any(c in TO_FIX for c in codes)):
+            continue
+        s = site_map.get(r.get("site") or "", {})
+        u_parts = urlsplit(url)
+        path = (u_parts.path or "/") + (f"?{u_parts.query}" if u_parts.query else "")
+        open_opps.append((is_reg, score_val, {
+            "url": url, "path": path, "site": r.get("site") or "", "site_name": s.get("name") or r.get("site") or "",
+            "wordpress": bool(s.get("wordpress", True)),
+            "search": int(_num(r.get("gsc_clicks")) + _num(r.get("bing_clicks"))),
+            "aclicks": int(_num(r.get("ga_amazon_clicks"))),
+            "codes": codes, "regression": is_reg,
+            "live_box": url in product_boxes, "planned_box": url in box_plan, "removed_box": url in removed_boxes,
+        }))
+    open_opps.sort(key=lambda t: (t[0], t[1]), reverse=True)
+    return {
+        "boxes": {"live": live_count, "todo": todo_count, "planned": live_count + todo_count, "from_search": from_search},
+        "edits": edits_summary,
+        "opportunities": [item for _, _, item in open_opps[:5]],
+    }
+
+
 def build_data(cfg=None, reports: Path = Path("reports"), docs: Path = Path("docs"), state: Path = Path("data/indexnow"),
                gsc: Path = Path("data/gsc"), ga4: Path = Path("data/ga4"), bing: Path = Path("data/bing")) -> dict:
     dirs = report_dirs(reports)
@@ -808,7 +934,7 @@ def build_data(cfg=None, reports: Path = Path("reports"), docs: Path = Path("doc
         raise SystemExit(f"No report with a pages.csv found under {reports}/")
     report = dirs[-1]
     rows = rescore_stored(_csv(report / "pages.csv"), cfg)
-    edits = dashdata.load_edits()  # the edit ledger: shown as is, and it tells which fixes a rollback undid
+    edits = dashdata.load_edits()  # full edit ledger: used by all_fixes/box_blocked/today_summary before UI compaction
     previous = dirs[-2] if len(dirs) > 1 else None
     prev_by_site: dict[str, list[dict]] = {}
     for r in (rescore_stored(_csv(previous / "pages.csv"), cfg) if previous else []):
@@ -847,9 +973,9 @@ def build_data(cfg=None, reports: Path = Path("reports"), docs: Path = Path("doc
     for d in domains:
         s = site_stats(by_site[d])
         meta_path = gsc / d / "meta.json"
-        meta = json.loads(meta_path.read_text()) if meta_path.exists() else None
+        meta = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else None
         state_path = state / f"{d}.json"
-        sent = json.loads(state_path.read_text()) if state_path.exists() else {}
+        sent = json.loads(state_path.read_text(encoding="utf-8")) if state_path.exists() else {}
         tags = Counter(t for r in by_site[d] for t in (r.get("tags") or "").split())
         s.update({
             "domain": d, "name": conf[d].name if d in conf else d,
@@ -883,27 +1009,37 @@ def build_data(cfg=None, reports: Path = Path("reports"), docs: Path = Path("doc
                            "bing": _trend_total(trends, all_dates, "bing")}
     notes = []
     if (report / "summary.md").exists():
-        notes.append({"slug": "full-report", "title": f"Full audit report, {report.name}", "html": markdown((report / "summary.md").read_text())})
+        notes.append({"slug": "full-report", "title": f"Full audit report, {report.name}", "html": markdown((report / "summary.md").read_text(encoding="utf-8"))})
     for n in sorted(docs.glob("*.md")) if docs.exists() else []:
-        text = n.read_text()
+        text = n.read_text(encoding="utf-8")
         notes.append({"slug": n.stem, "title": text.splitlines()[0].lstrip("# ").strip() or n.stem, "html": markdown(text)})
 
     codes = sorted({c for r in rows for c in (r.get("issues") or "").split()} | set(ISSUE_TEXT))
     auto_fix = list(getattr(cfg, "auto_fix", []) or [])
     known = {r["url"] for r in rows}
     affiliates = dashdata.load_affiliates()
+    refreshes = refresh_dirs(reports)
+    controls = control_dirs(reports)
+    product_boxes = _product_boxes()
+    box_plan = _box_plan()
+    removed_boxes = dashdata.removed_boxes()
+    fixes = all_fixes(dirs, refreshes, edits, controls)
+    lift = dashdata.load_lift(compact=True)
+    downloads = [name for name in DOWNLOAD_FILES if (report / name).exists()]
+    if Path("data/edits.csv").exists():
+        downloads.append("edits.csv")
     return {
         "generated": report.name, "previous": previous.name if previous else None,
         "repository": repository_slug(cfg),
         "repository_public": repository_public(repository_slug(cfg)),
         "auto_fix": auto_fix, "box_min_clicks": getattr(cfg, "box_min_clicks", 1),
         "schedule": schedule(), "history": total_history, "trend": portfolio_trend, "coverage_advice": COVERAGE_ADVICE,
-        "last_run": json.loads(Path("data/last-run.json").read_text()) if Path("data/last-run.json").exists() else None,
-        "pull_status": json.loads(Path("data/pull-status.json").read_text()) if Path("data/pull-status.json").exists() else None,
+        "last_run": json.loads(Path("data/last-run.json").read_text(encoding="utf-8")) if Path("data/last-run.json").exists() else None,
+        "pull_status": json.loads(Path("data/pull-status.json").read_text(encoding="utf-8")) if Path("data/pull-status.json").exists() else None,
         "last_refresh": dashdata.load_last_refresh(),
         "drafts": _box_files(report / "fixes", known, by_site), "boxes": _box_files(Path("boxes"), known, by_site),
-        "product_boxes": _product_boxes(), "box_plan": _box_plan(),
-        "box_blocked": box_blocked(dirs + refresh_dirs(reports) + control_dirs(reports), edits),
+        "product_boxes": product_boxes, "box_plan": box_plan,
+        "box_blocked": box_blocked(dirs + refreshes + controls, edits),
         "sites": sites, "cols": COLS, "pages": [_page_row(r, index) for r in rows],
         "issues": {
             c: {
@@ -913,12 +1049,17 @@ def build_data(cfg=None, reports: Path = Path("reports"), docs: Path = Path("doc
             } for c in codes
         },
         "attention": attention(sites, rows),
-        "fixes": all_fixes(dirs, refresh_dirs(reports), edits, control_dirs(reports)),
+        "fixes": fixes,
         "submissions": [{**r, "total": sites[index[r["site"]]]["submitted"]} for r in _csv(report / "indexnow-log.csv") if r["site"] in index],
         "notes": notes,
         # Optional signals: absent files give these empty values, and the dashboard shows nothing extra.
-        "alerts": dashdata.load_alerts(), "health": dashdata.load_health(), "lift": dashdata.load_lift(),
-        "edits": edits, "removed_boxes": dashdata.removed_boxes(), "action_packs": dashdata.action_packs(),
+        "alerts": dashdata.load_alerts(), "health": dashdata.load_health(), "lift": lift,
+        "edits": _compact_edits(edits, lift), "edits_total": len(edits),
+        "today_summary": _today_summary(rows, sites, report.name, product_boxes, box_plan, removed_boxes, edits, fixes, lift),
+        "downloads": downloads,
+        "guard": dashdata.load_guard(), "experiments": dashdata.load_experiments(), "vault": dashdata.load_vault(),
+        "held_fixes": _held_fixes(dirs, refreshes, controls),
+        "removed_boxes": removed_boxes, "action_packs": dashdata.action_packs(),
         "affiliates": affiliates, "intelligence": intelligence.build(rows, sites, affiliates, **intelligence.inputs(conf, options, report.name)),
     }
 
@@ -948,9 +1089,9 @@ def split_data(data: dict) -> tuple[dict, dict[str, str]]:
 
 def read_built(out: Path) -> dict:
     """A built dashboard's data as one object: data.json with its parts put back in place."""
-    data = json.loads((out / "data.json").read_text())
+    data = json.loads((out / "data.json").read_text(encoding="utf-8"))
     for key, name in (data.pop("parts", None) or {}).items():
-        value = json.loads((out / name).read_text())
+        value = json.loads((out / name).read_text(encoding="utf-8"))
         if key == "leaders":
             data.setdefault("intelligence", {})["leaders"] = value
         else:
@@ -976,11 +1117,12 @@ def build(out: Path, cfg=None, reports: Path = Path("reports"), docs: Path = Pat
     raw = json.dumps(data, separators=(",", ":"))
     try:  # before anything is written: a bad build must leave the last good dashboard in place
         warnings = validate(data, raw)
-        first_size = len(json.dumps(split_data(data)[0], separators=(",", ":")).encode())
-        for warning in warnings:  # the split sections load when a view needs them: name the first load too
-            print(f"dashboard warning: {warning} (first load: data.json, {first_size / 1e3:.0f} KB)")
     except DataError as exc:
         raise SystemExit("dashboard not built, data.json failed its checks:\n  " + "\n  ".join(exc.problems)) from None
+    first, part_files = split_data(data)
+    first_raw = json.dumps(first, separators=(",", ":"))
+    for warning in warnings:  # the split sections load when a view needs them: name the first load too
+        print(f"dashboard warning: {warning} (first load: data.json, {len(first_raw.encode()) / 1e3:.0f} KB)")
     report = report_dirs(reports)[-1]
     domains = [s["domain"] for s in data["sites"]]
     urls = [row[1] for row in data["pages"]]
@@ -989,8 +1131,7 @@ def build(out: Path, cfg=None, reports: Path = Path("reports"), docs: Path = Pat
     bad = [f"{name}: {p}" for name, value in extra.items() for p in dashdata.forbidden_content(value, extra_raw[name])]
     if bad:  # the page panel's files are published too, so they pass the same product-content check
         raise SystemExit("dashboard not built, its data failed its checks:\n  " + "\n  ".join(bad))
-    first, part_files = split_data(data)
-    page = (ASSETS / "index.html").read_text()
+    page = (ASSETS / "index.html").read_text(encoding="utf-8")
     renamed = {}
     for name in HASHED:
         stem, dot, ext = name.rpartition(".")
@@ -1005,19 +1146,21 @@ def build(out: Path, cfg=None, reports: Path = Path("reports"), docs: Path = Pat
     for asset in sorted(ASSETS.iterdir()):
         if asset.is_file() and asset.name != "index.html":
             shutil.copy(asset, out / renamed.get(asset.name, asset.name))
-    (out / "index.html").write_text(page)
-    (out / "data.json").write_text(json.dumps(first, separators=(",", ":")))
+    (out / "index.html").write_text(page, encoding="utf-8")
+    (out / "data.json").write_text(first_raw, encoding="utf-8")
     for name, text in part_files.items():
-        (out / name).write_text(text)
+        (out / name).write_text(text, encoding="utf-8")
     for name, text in extra_raw.items():
-        (out / name).write_text(text)
+        (out / name).write_text(text, encoding="utf-8")
     (out / "downloads").mkdir()
-    for name in ("pages.csv", "links.csv", "fix-log.csv", "indexnow-log.csv", "summary.md"):
+    for name in DOWNLOAD_FILES:
         if (report / name).exists():
             shutil.copy(report / name, out / "downloads" / name)
+    if Path("data/edits.csv").exists():
+        shutil.copy(Path("data/edits.csv"), out / "downloads" / "edits.csv")
     # Ask search engines to stay away from this working dashboard.
-    (out / "_headers").write_text(headers(sorted(renamed.values())))
-    (out / "robots.txt").write_text("User-agent: *\nDisallow: /\n")
+    (out / "_headers").write_text(headers(sorted(renamed.values())), encoding="utf-8")
+    (out / "robots.txt").write_text("User-agent: *\nDisallow: /\n", encoding="utf-8")
     # Hosting services differ in which folder they publish, so the same site can be written to several.
     for mirror in mirrors or []:
         if mirror.resolve() == out.resolve():

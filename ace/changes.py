@@ -58,7 +58,8 @@ def section(prev: Path, rows: list[Row], current_checks: list[str], labels: dict
         lines.append("No change in the tracked checks.")
     lines.append("")
 
-    lost = [r.page.url for r in rows if r.page.status == 200 and before_links.get(r.page.url, 0) > 0 and not r.page.content_links]
+    lost = [r.page.url for r in rows if r.page.status == 200 and r.page.words > 0
+            and before_links.get(r.page.url, 0) > 0 and not r.page.content_links]
     if lost:
         lines += ["**Pages that had Amazon links before and have none now:**", ""] + [f"- {u}" for u in lost[:40]] + [""]
     skipped = [labels.get(c, c) for c in TRACKED if c not in comparable]

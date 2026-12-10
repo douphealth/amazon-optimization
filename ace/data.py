@@ -161,13 +161,24 @@ def amazon_click_telemetry(domain: str, root: str | Path = "data/ga4", today: da
     if (meta.get("amazon_clicks") or 0) > 0:
         return "measured"
     clicks = meta.get("click_events")
-    if clicks is None:  # a pull from before click_events was recorded: the read-only GA4 audit may know
-        try:
-            audit = json.loads((Path(root) / "audit.json").read_text(encoding="utf-8"))
-            clicks = ((((audit.get("sites") or {}).get(domain) or {}).get("events") or {}).get("events") or {}).get("click")
-        except (OSError, ValueError, AttributeError):
-            clicks = None
-    return "measured" if clicks else "unmeasured"
+    audit_site = None
+    try:
+        audit = json.loads((Path(root) / "audit.json").read_text(encoding="utf-8"))
+        audit_site = (audit.get("sites") or {}).get(domain) if isinstance(audit, dict) else None
+    except (OSError, ValueError, AttributeError):
+        audit_site = None
+    if clicks is None and isinstance(audit_site, dict):  # a pull from before click_events was recorded
+        clicks = ((audit_site.get("events") or {}).get("events") or {}).get("click")
+    if not clicks:
+        return "unmeasured"
+    # A handful of stray clicks across thousands of sessions when the GA4 audit flags a lazy/silent
+    # tag (e.g. tag_on_interaction + affiliate_event_silent) is not reliable zero-click telemetry.
+    sessions = float(meta.get("sessions") or 0)
+    if sessions >= 500 and float(clicks) < 5:
+        codes = {f.get("code") for f in ((audit_site or {}).get("findings") or []) if isinstance(f, dict)}
+        if codes & {"tag_on_interaction", "no_outbound_clicks", "affiliate_event_silent", "enhanced_measurement_off"}:
+            return "unmeasured"
+    return "measured"
 
 
 @dataclass

@@ -43,7 +43,7 @@ attempts=${PUSH_ATTEMPTS:-5}
 wait_s=${PUSH_WAIT:-5}
 python_bin=${PYTHON:-python}
 # Files the run writes from scratch every time: on a conflict this run's copy is the truth.
-regenerated="data/last-run.json data/last-refresh.json data/last-control.json data/control-health.json data/health.json data/alerts.json data/pull-status.json data/amazon-breaker.json data/affiliates/inventory.json"
+regenerated="data/last-run.json data/last-refresh.json data/last-control.json data/control-health.json data/health.json data/alerts.json data/pull-status.json data/amazon-breaker.json data/affiliates/inventory.json data/guard.json data/lift.json data/experiments/results.json data/products/plan-auto.json data/products/shortlinks.json data/evidence/sites.json data/evidence/urls.csv data/evidence/index-opportunities.csv data/evidence/leases/ace.json"
 
 git config merge.ace-registry.name "product-box registry merge by URL"
 git config merge.ace-registry.driver "$python_bin -m ace.registry_merge %O %A %B"
@@ -126,6 +126,42 @@ PY
   rm -rf "$l"
 }
 
+merge_json_map() {
+  local f=$1 mode=$2 tmp
+  tmp=$(mktemp -d)
+  git show ":2:$f" >"$tmp/upstream" 2>/dev/null || : >"$tmp/upstream"
+  git show ":3:$f" >"$tmp/mine" 2>/dev/null || : >"$tmp/mine"
+  if ! "$python_bin" - "$tmp/upstream" "$tmp/mine" "$f" "$mode" <<'PY'
+import json, sys
+from pathlib import Path
+def load(p):
+    raw = Path(p).read_text(encoding="utf-8").strip()
+    return json.loads(raw) if raw else {}
+up, mine, out, mode = load(sys.argv[1]), load(sys.argv[2]), Path(sys.argv[3]), sys.argv[4]
+if mode == "vault":
+    files = dict(up.get("files") or {})
+    for k, v in (mine.get("files") or {}).items():
+        cur = files.get(k)
+        if not cur or (v.get("uploaded") or "") > (cur.get("uploaded") or ""):
+            files[k] = v
+        elif v.get("sha256") == cur.get("sha256") and v.get("verified") and not cur.get("verified"):
+            files[k] = v
+    merged = {"files": dict(sorted(files.items()))}
+else:  # no-product.json: url -> newest ISO date string
+    merged = dict(up)
+    for k, v in mine.items():
+        if str(v) >= str(merged.get(k, "")):
+            merged[k] = v
+    merged = dict(sorted(merged.items()))
+out.write_text(json.dumps(merged, indent=1) + "\n", encoding="utf-8")
+PY
+  then
+    rm -rf "$tmp"
+    return 1
+  fi
+  rm -rf "$tmp"
+}
+
 # Resolve the conflicts of the rebase step that just stopped. Returns 1 if one cannot be resolved.
 resolve() {
   local f conflicted
@@ -169,6 +205,12 @@ resolve() {
       fi
       rm -rf "$tmp"
       git add -- "$f"
+    elif [ "$f" = "data/vault/manifest.json" ]; then
+      merge_json_map "$f" vault || return 1
+      git add -- "$f"
+    elif [ "$f" = "data/products/no-product.json" ]; then
+      merge_json_map "$f" noproduct || return 1
+      git add -- "$f"
     elif [ -n "${PUSH_REPLAY:-}" ] && { [ "$f" = "data/alerts.json" ] || [[ " $regenerated " == *" $f "* ]]; }; then
       # Replaying an older run's commit (the push-failed restore): its run records, health and alerts
       # are older than the branch's, so the branch's copy stays. During a rebase "ours" is the branch.
@@ -183,7 +225,7 @@ resolve() {
       # During a rebase "theirs" is the commit being replayed, i.e. this run's version.
       git checkout --theirs -- "$f" 2>/dev/null || git rm -q -- "$f"
       git add -- "$f" 2>/dev/null || true
-    elif [ -n "${PUSH_REPLAY:-}" ] && [ "$f" != "data/products/saved-fingerprints.json" ] && [ "$f" != "data/edits.csv" ]; then
+    elif [ -n "${PUSH_REPLAY:-}" ] && [ "$f" != "data/products/saved-fingerprints.json" ] && [ "$f" != "data/edits.csv" ] && [ "$f" != "data/products/plan.json" ] && [ "$f" != "data/experiments/exposures.csv" ]; then
       # Replaying an older run: everything else it wrote (data/gsc/..., data/lift.json, a same-day
       # report) was rewritten by a later run, so the branch's newer copy stays. The ledger and the
       # saved fingerprints are merged by their drivers; a conflict there still stops the push.

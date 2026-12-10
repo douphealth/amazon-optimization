@@ -12,6 +12,8 @@ data/products/boxes.json merge=ace-registry
 data/products/saved-fingerprints.json merge=ace-fingerprints
 # The edit ledger only ever gets rows appended: two writers' new rows are both kept.
 data/edits.csv merge=union
+# Holdout experiment exposures are append-only per run as well.
+data/experiments/exposures.csv merge=union
 # The purge queue (ace/purgequeue.py) is merged by URL, the newer save winning:
 #   git config merge.ace-purge-queue.name "purge queue merge by URL"
 #   git config merge.ace-purge-queue.driver "python -m ace.purgequeue merge %O %A %B"

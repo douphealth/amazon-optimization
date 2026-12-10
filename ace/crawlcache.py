@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from dataclasses import asdict, dataclass, field
 from datetime import date
 from pathlib import Path
@@ -45,7 +46,7 @@ def save(domain: str, doc: dict, root: Path = ROOT) -> Path:
     for i, (url, entry) in enumerate(items):
         lines.append(f"{json.dumps(url)}: {json.dumps(entry, sort_keys=True)}" + ("," if i < len(items) - 1 else ""))
     lines.append("}}")
-    tmp = path.with_suffix(".tmp")
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
     tmp.write_text("\n".join(lines) + "\n", encoding="utf-8")
     tmp.replace(path)
     return path
@@ -90,8 +91,8 @@ def plan(cache: dict, urls: list[str], lastmods: dict[str, str], run: int | None
         entry = cache["pages"].get(url)
         if full:
             reason = "full"
-        elif not entry or not entry.get("page"):
-            reason = "new"
+        elif not entry or not entry.get("page") or (not entry["page"].get("words") and not entry["page"].get("links")):
+            reason = "new"  # empty cached 200s (pre-PR #20 bad reads) are never reused
         elif not lastmods.get(url) or lastmods.get(url) != entry.get("lastmod"):
             reason = "lastmod"
         elif _age(entry, today) > FULL_DAYS:

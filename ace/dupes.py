@@ -38,10 +38,20 @@ def clusters(pages: list[Page], threshold: float = THRESHOLD) -> dict[str, int]:
             i = parent[i]
         return i
 
-    floor = int(SKETCH_SIZE * threshold * 0.5)  # cheap pre-filter before the exact estimate
+    floor = max(1, int(SKETCH_SIZE * threshold * 0.5))  # cheap pre-filter before the exact estimate
+    # Inverted index over sketch hashes avoids O(N^2) comparisons when pages share few shingles.
+    postings: dict[int, list[int]] = {}
+    for i, s in enumerate(sets):
+        for h in s:
+            postings.setdefault(h, []).append(i)
     for i in range(len(cands)):
-        for j in range(i + 1, len(cands)):
-            if len(sets[i] & sets[j]) < floor:
+        overlap: dict[int, int] = {}
+        for h in sets[i]:
+            for j in postings[h]:
+                if j > i:
+                    overlap[j] = overlap.get(j, 0) + 1
+        for j, shared in overlap.items():
+            if shared < floor:
                 continue
             if similarity(cands[i].sketch, cands[j].sketch) >= threshold:
                 parent[find(i)] = find(j)

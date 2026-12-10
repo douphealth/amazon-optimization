@@ -16,7 +16,7 @@ AMAZON_TLDS = (
 )
 AMAZON_HOST = re.compile(rf"^(?:www\.|smile\.|m\.)?amazon\.(?:{AMAZON_TLDS})$", re.I)
 SHORT_HOST = re.compile(r"^(?:www\.)?(?:amzn\.to|amzn\.com|a\.co)$", re.I)
-ASIN = re.compile(r"/(?:dp|gp/product|gp/aw/d|exec/obidos/ASIN|product)/([A-Z0-9]{10})(?:[/?]|$)")
+ASIN = re.compile(r"/(?:dp|gp/product|gp/aw/d|exec/obidos/ASIN|product)/([A-Z0-9]{10})(?:[/?]|$)", re.I)
 CLOAK_PATH = re.compile(r"^/(?:go|recommends|recommend|out|refer|link|aff)/[^/]+/?$", re.I)
 DISCLOSURE = re.compile(r"as an amazon associate", re.I)
 # Any plain-language affiliate statement. A bare "Affiliate disclosure" footer link does not count.
@@ -171,10 +171,11 @@ def classify(href: str) -> Link | None:
         return Link(href=href, kind="short")
     if not AMAZON_HOST.match(host):
         return None
-    tag = (parse_qs(parts.query).get("tag") or [""])[0]
+    qs = {k.lower(): v for k, v in parse_qs(parts.query).items()}
+    tag = (qs.get("tag") or [""])[0]
     asin = ASIN.search(parts.path)
     if asin:
-        return Link(href=href, kind="product", tag=tag, asin=asin.group(1))
+        return Link(href=href, kind="product", tag=tag, asin=asin.group(1).upper())
     if parts.path.rstrip("/") in ("/s", "/gp/search") or parts.path.startswith("/s/"):
         return Link(href=href, kind="search", tag=tag)
     return Link(href=href, kind="other", tag=tag)
@@ -314,7 +315,7 @@ def experience_claims(html: str) -> int:
     return sum(1 for m in EXPERIENCE_CLAIM.finditer(own) if not _DENIED.search(own[max(0, m.start() - 80):m.start()]))
 
 
-def parse(url: str, html: str, programs: list | None = None) -> Page:
+def parse(url: str, html: str, programs: list | None = None, *, skip_sketch: bool = False) -> Page:
     """Parse html into a Page. Falls back to counting all text if chrome-skipping ate the article
     (a theme with an unclosed <nav> or <aside> would otherwise hide every link). `programs` are the
     affiliate programs to look for (default: data/affiliates/programs.yaml)."""
@@ -323,16 +324,16 @@ def parse(url: str, html: str, programs: list | None = None) -> Page:
         retry, retry_tokens = _run(url, html, skip_chrome=False)
         if retry.words > 3 * max(page.words, 1):
             page, tokens = retry, retry_tokens
-    page.sketch = sketch(tokens)
+    page.sketch = [] if skip_sketch else sketch(tokens)
     page.title = " ".join(page.title.split())
     page.h1 = " ".join(page.h1.split())
-    page.disclosure = bool(DISCLOSURE.search(html))
-    visible = " ".join(_TAGS.sub(" ", _CODE.sub(" ", html)).split())
+    visible = htmlscan.visible_text(html)
+    page.disclosure = bool(DISCLOSURE.search(visible))
     page.affiliate_notice = bool(AFFILIATE_NOTICE.search(visible))
     page.experience_claims = experience_claims(html)
     amazon_scripts(page, html)
     page.seo_plugin = seo_plugin(html)
-    page.has_box = 'class="ace-quick-picks"' in html
+    page.has_box = bool(re.search(r'\bclass\s*=\s*(?:"[^"]*\bace-quick-picks\b[^"]*"|\'[^\']*\bace-quick-picks\b[^\']*\'|ace-quick-picks\b)', html))
     site = urlsplit(url).netloc.lower().removeprefix("www.")
     page.affiliate_links, page.mentions = affiliates.audit_html(html, programs, site, skip=affiliates.skipped(url))
     return page

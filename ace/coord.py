@@ -33,6 +33,8 @@ from __future__ import annotations
 import csv
 import io
 import json
+import os
+import time
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 
@@ -65,9 +67,16 @@ class Coordination:
         return self.status == OK
 
 
+def _raw_url(repo: str, path: str) -> str:
+    base = os.environ.get("AEO_COORD_BASE", "").strip().rstrip("/")
+    if base and repo == AEO:
+        return f"{base}/{path.lstrip('/')}"
+    return RAW.format(repo=repo, path=path)
+
+
 def state(domain: str, fetch=None, today: date | None = None, stale_days: int = STALE_DAYS) -> Coordination:
     """Read and validate aeo's data/coord/<domain>.json. Never raises: a problem is a non-OK state."""
-    status, text = (fetch or _fetch)(RAW.format(repo=AEO, path=f"data/coord/{domain}.json"))
+    status, text = (fetch or _fetch)(_raw_url(AEO, f"data/coord/{domain}.json"))
     if status != 200:
         return Coordination(domain, "missing", f"aeo coordination file unreadable (HTTP {status or 'error'})")
     try:
@@ -95,15 +104,26 @@ def unknown_sites(states: dict[str, Coordination]) -> dict[str, str]:
 
 def _fetch(url: str) -> tuple[int, str]:
     import requests
-    try:
-        r = requests.get(url, timeout=20)
-        return r.status_code, r.text
-    except requests.RequestException as exc:
-        return 0, str(exc)
+    headers = {}
+    token = os.environ.get("AEO_COORD_TOKEN", "").strip()
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    last = (0, "")
+    for attempt in range(3):
+        try:
+            r = requests.get(url, headers=headers, timeout=20)
+            if r.status_code not in (429, 500, 502, 503, 504):
+                return r.status_code, r.text
+            last = (r.status_code, r.text)
+        except requests.RequestException as exc:
+            last = (0, str(exc))
+        if attempt < 2:
+            time.sleep(1.5 * (attempt + 1))
+    return last
 
 
 def _get(path: str, fetch=None, repo: str = AEO) -> str | None:
-    status, text = (fetch or _fetch)(RAW.format(repo=repo, path=path))
+    status, text = (fetch or _fetch)(_raw_url(repo, path))
     return text if status == 200 else None
 
 
@@ -116,14 +136,16 @@ def sibling_index(domain: str, fetch=None) -> list[dict]:
 
 
 def merge_index(known: dict[str, dict], rows: list[dict], fields: list[str]) -> int:
-    """Put each sibling row whose inspection is newer than ours into `known` (normalised url -> row).
-    Returns how many rows it replaced or added."""
+    """Put each sibling row whose inspection is newer than ours (or replaces an ERROR/empty verdict)
+    into `known` (normalised url -> row). Returns how many rows it replaced or added."""
     n = 0
     for r in rows:
         key = norm_url(r["url"])
         mine = known.get(key) or {}
-        if r.get("inspected", "") > mine.get("inspected", "") or mine.get("verdict") in ("", "ERROR", None):
-            if mine and r.get("inspected", "") <= mine.get("inspected", ""):
+        mine_bad = mine.get("verdict") in ("", "ERROR", None)
+        newer = r.get("inspected", "") > mine.get("inspected", "")
+        if newer or mine_bad:
+            if mine and not mine_bad and r.get("inspected", "") <= mine.get("inspected", ""):
                 continue
             known[key] = {f: r.get(f, "") for f in fields}
             n += 1

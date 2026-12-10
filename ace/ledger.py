@@ -21,13 +21,14 @@ already present. It also fills the registry's `placed` and `checked` dates where
 from __future__ import annotations
 
 import csv
-import fcntl
 import json
 import re
 from collections import Counter
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
+
+from . import safeio
 
 EDITS = Path("data/edits.csv")
 FIELDS = ["date", "site", "url", "post_id", "change", "asins", "run", "detail"]
@@ -127,13 +128,8 @@ def rows_for(site: str, url: str, post_id, status: str, detail: str, run: str, d
 
 @contextmanager
 def _locked(path: Path):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path.with_name(path.name + ".lock"), "w") as handle:
-        fcntl.flock(handle, fcntl.LOCK_EX)
-        try:
-            yield
-        finally:
-            fcntl.flock(handle, fcntl.LOCK_UN)
+    with safeio.file_lock(path):
+        yield
 
 
 def record(path: Path, rows: list[dict]) -> int:

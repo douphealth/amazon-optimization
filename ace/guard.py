@@ -109,8 +109,28 @@ def enabled(site) -> bool:
     return not (value is False or str(value).strip().lower() in ("off", "false", "no", "0"))
 
 
+def _experiments(data_root: Path) -> dict[tuple[str, str], dict]:
+    """Latest evaluated holdout experiment per (site, ledger change) from data/experiments/results.json."""
+    try:
+        raw = json.loads((Path(data_root) / "experiments" / "results.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    out: dict[tuple[str, str], dict] = {}
+    for exp in (raw.get("experiments") if isinstance(raw, dict) else None) or []:
+        if not isinstance(exp, dict):
+            continue
+        change = EXPANSION.get(exp.get("fix", ""))
+        site = exp.get("site")
+        if site and change:
+            prev = out.get((site, change))
+            if prev is None or str(exp.get("start", "")) >= str(prev.get("start", "")):
+                out[(site, change)] = exp
+    return out
+
+
 def build(cfg, result: dict | None, previous: dict | None = None, today: date | None = None,
-          now: datetime | None = None, data_root: Path = Path("data")) -> dict:
+          now: datetime | None = None, data_root: Path = Path("data"),
+          experiments: dict | None = None) -> dict:
     """The contents of data/guard.json from lift's result (None when there is none)."""
     today = today or date.today()
     now = now or datetime.now(timezone.utc).replace(microsecond=0)
@@ -119,9 +139,10 @@ def build(cfg, result: dict | None, previous: dict | None = None, today: date | 
     hard: dict[str, set[str]] = {}
     for e in result.get("edits") or []:
         if (e.get("status") == "regression" and e.get("hard_rules") and e.get("change") not in UNDOING
-                and str(e.get("date", "")) >= since_day):
+                and not e.get("undone") and str(e.get("date", "")) >= since_day):
             hard.setdefault(e.get("site", ""), set()).add(e.get("url", ""))
     cohorts = {(c.get("site"), c.get("change")): c for c in result.get("cohorts") or []}
+    exps = _experiments(Path(data_root)) if experiments is None else experiments
     before = (previous or {}).get("sites") or {}
     sites = {}
     for site in cfg.sites:
@@ -134,12 +155,18 @@ def build(cfg, result: dict | None, previous: dict | None = None, today: date | 
         for (domain, change), c in sorted(cohorts.items()):
             if domain == site.domain and change not in UNDOING and c.get("status") == "regression" and c.get("control") == "matched":
                 reasons.append(f"cohort {change} regressed against matched controls: {c.get('detail', '')}")
+        for (domain, change), exp in sorted(exps.items()):
+            if domain == site.domain and change not in UNDOING and exp.get("status") == "regression":
+                reasons.append(f"experiment {exp.get('id', change)} regressed: {exp.get('detail', '')}".strip())
         state = "off" if not enabled(site) else "open" if reasons else "closed"
         expansion = {}
         for change in EXPANSION.values():
             c = cohorts.get((site.domain, change))
+            exp = exps.get((site.domain, change))
             if state == "off":
                 expansion[change] = {"allowed": True, "reason": "guard: off in sites.yaml"}
+            elif exp is not None and exp.get("status") in ("no_change", "improved"):
+                expansion[change] = {"allowed": True, "reason": f"experiment {exp.get('id', change)}: {exp['status']}"}
             elif c is None:
                 expansion[change] = {"allowed": False, "reason": "no measured edits yet"}
             elif c.get("control") == "matched" and c.get("status") in ("no_change", "improved"):
@@ -166,19 +193,31 @@ def load(path: Path = GUARD) -> dict:
     """data/guard.json, or an empty guard when it is missing or unreadable; `blocked` then holds every
     new box and affiliate link (fail closed): no evidence is never a reason to spread a change."""
     try:
-        raw = json.loads(Path(path).read_text())
+        raw = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         raw = None
     return raw if isinstance(raw, dict) and isinstance(raw.get("sites"), dict) else {"sites": {}}
 
 
-def hold(actions: list, doc: dict) -> list:
+def expansion_capped(doc: dict | None, site, fix: str) -> bool:
+    """True when `fix` (new content) is subject to EXPANSION_CAP on `site`."""
+    if doc is None or not enabled(site):
+        return False
+    entry = (doc.get("sites") or {}).get(site.domain) or {}
+    change = EXPANSION.get(fix, fix)
+    return not ((entry.get("expansion") or {}).get(change) or {}).get("allowed")
+
+
+def hold(actions: list, doc: dict, *, cap: bool = True) -> list:
     """Take new content (each action's `new` fixes) off the actions the guard holds back, in the
-    given (priority) order: everything on an open site, and past EXPANSION_CAP pages per site and
-    change while the change has no control-adjusted verdict. An action left with no fix keeps its
-    place with a held status (the fix log says why); other fixes on the page go ahead."""
+    given (priority) order: everything on an open site, and (when `cap` is True) past EXPANSION_CAP
+    pages per site and change while the change has no control-adjusted verdict. `fixer.run()` passes
+    `cap=False` and enforces EXPANSION_CAP on real/would-be saves instead, so unplaceable or
+    no-product pages never burn expansion slots. An action left with no fix keeps its place with a
+    held status (the fix log says why); other fixes on the page go ahead."""
     used: Counter = Counter()
     why_blocked: dict[str, str] = {}
+    limit = int((doc or {}).get("expansion_cap") or EXPANSION_CAP)
     for action in actions:
         site = action.row.site
         entry = (doc.get("sites") or {}).get(site.domain) or {}
@@ -192,10 +231,11 @@ def hold(actions: list, doc: dict) -> list:
                 why = HELD_NO_EVIDENCE
             elif entry.get("state") == "open":
                 why = HELD_OPEN
-            elif not ((entry.get("expansion") or {}).get(change) or {}).get("allowed") and used[(site.domain, fix)] >= EXPANSION_CAP:
+            elif cap and not ((entry.get("expansion") or {}).get(change) or {}).get("allowed") and used[(site.domain, fix)] >= limit:
                 why = HELD_CAP
             else:
-                used[(site.domain, fix)] += 1
+                if cap:
+                    used[(site.domain, fix)] += 1
                 continue
             action.fixes.remove(fix)
             action.held.append(f"{fix}:{why}")

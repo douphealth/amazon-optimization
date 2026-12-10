@@ -80,9 +80,16 @@ def load_leases(root: Path = LEASES, today: date | None = None, exclude: str = E
                 continue
             scope = set(lease.get("scope") or SCOPES) & SCOPES or SCOPES
             current = out.get(url)
-            if current is None or until.isoformat() > current["until"]:
+            if current is None:
                 out[url] = {"url": raw, "engine": engine, "until": until.isoformat(), "scope": sorted(scope),
                             "reason": str(lease.get("reason", ""))[:200]}
+            else:  # overlapping external leases on one page: union scopes and keep the latest expiry
+                merged_scope = sorted(set(current["scope"]) | scope)
+                if until.isoformat() > current["until"]:
+                    out[url] = {"url": raw, "engine": engine, "until": until.isoformat(), "scope": merged_scope,
+                                "reason": str(lease.get("reason", ""))[:200]}
+                else:
+                    current["scope"] = merged_scope
     return out
 
 
@@ -105,10 +112,18 @@ def ace_leases(edits: list[dict], today: date | None = None, days: int = LEASE_D
         until = day + timedelta(days=days)
         if until < today:
             continue
-        if url not in out or until.isoformat() > out[url]["until"]:
-            scope = ["meta"] if e.get("change", "").startswith("seo_") else ["content", "links"]
+        scope = ["meta"] if e.get("change", "").startswith("seo_") else ["content", "links"]
+        current = out.get(url)
+        if current is None:
             out[url] = {"url": e.get("url", ""), "until": until.isoformat(), "scope": scope,
                         "reason": e.get("change", "edit")}
+        else:  # a later meta edit must never drop an active content/links lease on the same page
+            merged_scope = sorted(set(current["scope"]) | set(scope))
+            if until.isoformat() > current["until"]:
+                out[url] = {"url": e.get("url", ""), "until": until.isoformat(), "scope": merged_scope,
+                            "reason": e.get("change", "edit")}
+            else:
+                current["scope"] = merged_scope
     return out
 
 

@@ -87,7 +87,7 @@ def entry_from_dict(key: str, e: dict) -> PlanEntry:
 def load_plan(path: Path = PLAN) -> dict[str, PlanEntry]:
     if not path.exists():
         return {}
-    return {key: entry_from_dict(key, e) for key, e in json.loads(path.read_text()).items()}
+    return {key: entry_from_dict(key, e) for key, e in json.loads(path.read_text(encoding="utf-8")).items()}
 
 
 def load_auto_plan(path: Path = PLAN_AUTO) -> dict[str, PlanEntry]:
@@ -97,10 +97,25 @@ def load_auto_plan(path: Path = PLAN_AUTO) -> dict[str, PlanEntry]:
     if not path.exists():
         return {}
     out = {}
-    for key, e in json.loads(path.read_text()).items():
+    for key, e in json.loads(path.read_text(encoding="utf-8")).items():
         if (e.get("critic") or {}).get("passed") and critique(e)["passed"]:
             out[key] = entry_from_dict(key, e)
     return out
+
+
+def load_auto_rejected(path: Path = PLAN_AUTO) -> set[str]:
+    """Normalised URL keys in plan-auto.json whose entry failed the critic or `plan-new --verify`.
+    Picker uses this so rejected entries are never resurrected from the page title."""
+    from .planner import critique
+    if not path.exists():
+        return set()
+    rejected: set[str] = set()
+    for key, e in json.loads(path.read_text(encoding="utf-8")).items():
+        if not isinstance(e, dict):
+            continue
+        if not ((e.get("critic") or {}).get("passed") and critique(e)["passed"]):
+            rejected.add(key)
+    return rejected
 
 
 MARKS = re.compile(r"[®™©℠]")
@@ -443,10 +458,11 @@ def auto_entry(url: str, title: str) -> PlanEntry | None:
 class Picker:
     def __init__(self, client: Creators, plan: dict[str, PlanEntry] | None = None,
                  blocked: set[str] | frozenset[str] = frozenset(), log=print, image_check=None,
-                 auto_plan: dict[str, PlanEntry] | None = None):
+                 auto_plan: dict[str, PlanEntry] | None = None, auto_rejected: set[str] | None = None):
         self.client, self.plan, self.blocked, self.log = client, plan if plan is not None else load_plan(), set(blocked), log
         # Planner entries for unreviewed pages (critic passed). Read from disk only with the default plan.
         self.auto_plan = auto_plan if auto_plan is not None else (load_auto_plan() if plan is None else {})
+        self.auto_rejected = set(auto_rejected) if auto_rejected is not None else (load_auto_rejected() if plan is None and auto_plan is None else set())
         self.image_check = image_check if image_check is not None else image_loads
         self._images: dict[str, bool | None] = {}
         self.failed = False  # the last choose() hit an Amazon outage: keep the page as it is
@@ -471,11 +487,13 @@ class Picker:
 
     def entry(self, url: str, title: str = "") -> PlanEntry | None:
         """The reviewed plan first, then the planner's entry (critic passed), then a plan from the
-        title, used only when the critic passes it too."""
+        title, used only when the critic passes it too (and plan-auto did not already reject it)."""
         key = norm_url(url)
         hit = self.plan.get(key)
         if hit is None:
             hit = self.auto_plan.get(key)
+        if hit is None and key in self.auto_rejected:
+            return None
         if hit is None and title:
             from .planner import critique
             hit = auto_entry(url, title)
@@ -560,11 +578,14 @@ class Picker:
                 self.log(f"search '{pick.keywords}' in {index}: {exc}")
                 if "ValidationException" not in str(exc):  # a bad index is an answer; anything else is an outage
                     self.failed = True
+                    break  # do not issue a second search into an outage / tripped breaker
                 continue
-            passing = [(i, it) for i, it in enumerate(results[:LOOK_AT])
-                       if it.asin not in seen and matches(it, pick, self.blocked) and self.image_ok(it.image)]
-            if passing:
-                return min(passing, key=lambda p: rank_key(*p))[1]
+            candidates = [(i, it) for i, it in enumerate(results[:LOOK_AT])
+                          if it.asin not in seen and matches(it, pick, self.blocked)]
+            candidates.sort(key=lambda p: rank_key(*p))
+            for _, it in candidates:
+                if self.image_ok(it.image):
+                    return it
         return None
 
     def box(self, url: str, asins: list[str], tag: str, site_name: str, title: str = "") -> tuple[str, list[Product]]:

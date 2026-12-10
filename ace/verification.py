@@ -30,9 +30,9 @@ def live_page(url: str, site: Site) -> tuple[Page, str]:
     r = crawl.fetch(url, site.user_agent)
     if r is None:
         return Page(url=url, error="fetch failed"), ""
-    if not r.ok or "html" not in r.headers.get("content-type", ""):
+    if not r.ok or "html" not in r.headers.get("content-type", "").lower():
         return Page(url=url, status=r.status_code, final_url=r.url), ""
-    page = parse(url, r.text)
+    page = parse(url, r.text, skip_sketch=True)
     page.status, page.final_url = r.status_code, r.url
     if "noindex" in r.headers.get("x-robots-tag", "").lower():
         page.noindex = True
@@ -87,6 +87,16 @@ def _box_needle(entry: str) -> str:
     return f'data-asins="{entry}"' if ASIN_LIST.fullmatch(entry) else entry
 
 
+def _html_contains(html: str, needle: str) -> bool:
+    if needle in html:
+        return True
+    # WordPress esc_attr/wptexturize can convert &#x27; <-> &#039; <-> ' or smart apostrophe
+    if needle.startswith('alt="'):
+        unesc = htmllib.unescape(needle).replace("\u2019", "'")
+        return unesc in htmllib.unescape(html).replace("\u2019", "'")
+    return False
+
+
 def box_problems(page: Page, html: str | None, want: list[str], gone: list[str]) -> list[str]:
     """What is wrong with the box on a loaded live page ([] when it shows the change). Without the
     page's HTML (a verifier that returns only a parsed page) the box's ASINs must be linked."""
@@ -97,9 +107,9 @@ def box_problems(page: Page, html: str | None, want: list[str], gone: list[str])
         if any(ASIN_LIST.fullmatch(asins) and not set(asins.split(",")) <= linked for asins in want):
             problems.append("box_not_live")
     else:
-        if any(_box_needle(entry) not in html for entry in want):
+        if any(not _html_contains(html, _box_needle(entry)) for entry in want):
             problems.append("box_not_live")
-        if any(_box_needle(entry) in html for entry in gone):
+        if any(_html_contains(html, _box_needle(entry)) for entry in gone):
             problems.append("old_box_still_live")
     if untellable and not problems:  # the box is there, but it may be the old one: never call that fixed
         problems.append(UNTELLABLE)
@@ -179,9 +189,9 @@ def verify(url: str, site: Site, fetch, still_failing) -> tuple[str, list[str]]:
         return FIXED, []
     if visitor == [UNTELLABLE]:  # all else is live; no copy of the page can show which box it carries
         return UNVERIFIED, visitor
-    busted = outcome(fetch(cache_busted(url), site), still_failing)
     if visitor is None:
         return UNVERIFIED, [NOT_LOADED]
+    busted = outcome(fetch(cache_busted(url), site), still_failing)
     if busted in ([], [UNTELLABLE]):
         return STALE, visitor
     if busted is None:

@@ -223,6 +223,8 @@ def link_loss_alerts(prev: dict[str, dict], cur: dict[str, dict], prev_name: str
         c = cur.get(url)
         if c is None or str(p.get("status")) != "200" or str(c.get("status")) != "200":
             continue  # only pages both crawls loaded: a failed fetch is not a lost link
+        if c.get("words") not in (None, "") and _int(c.get("words")) == 0 and _int(c.get("amazon_links")) == 0:
+            continue  # an empty 200 with zero words is a bad read, not a page that lost its links
         if any(d >= prev_name for d in (removed or {}).get(norm_url(url), [])):
             continue  # its links were taken down on purpose (the report dated that day was crawled before)
         by_site.setdefault(p["site"], []).append((url, _int(p.get("amazon_links")), _int(c.get("amazon_links"))))

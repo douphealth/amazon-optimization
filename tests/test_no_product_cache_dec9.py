@@ -78,3 +78,25 @@ def test_compliance_fixes_are_never_held_by_the_memory():
     assert a.fixes == ["rel"]
     [b] = fixer.plan(cfg, [row], picker=picker(FakeAPI()), programs=[], no_product={})
     assert b.fixes == ["rel", "box"]
+
+
+def test_a_hand_written_box_is_remembered_too(tmp_path):
+    hand = ('<div class="ace-quick-picks" style="border:1px solid #d6e4d6"><p>What string of pearls needs</p>'
+            '<ul><li><a href="https://www.amazon.com/s?k=cactus+mix&tag=ex-20">Cactus mix</a></li></ul></div>')
+
+    class HandWP(FakeWP):
+        def find(self, url, title=""):
+            return {"kind": "posts", "id": 7, "link": url, "modified": "", "raw": "<p>" + "w " * 40 + "</p>" + hand + "<h2>x</h2>"}
+    api = FakeAPI()
+    acts = fixer.run(CFG, _rows(1), tmp_path / "r", apply=True, picker=picker(api), registry=tmp_path / "boxes.json",
+                     backups=tmp_path / "bk", wp_factory=HandWP, verify=lambda u, s: Page(url=u, status=200), log=lambda *a: None)
+    assert acts[0].status == "box_not_placed_hand_box_present" and api.asked == []  # no product search either
+    memo = json.loads((tmp_path / "no-product.json").read_text())
+    assert [e["why"] for e in memo.values()] == ["hand_box_present"]
+    assert _run(tmp_path, FakeAPI(), rows=_rows(1)) == []  # not planned or fetched next week
+
+
+def test_a_redirected_url_is_never_planned():
+    rows = [Row(site=SITE, page=Page(url="https://example.com/old/", final_url="https://example.com/new/", status=200, h1=TITLE), gsc=None),
+            Row(site=SITE, page=Page(url="https://example.com/new/", final_url="https://example.com/new/", status=200, h1=TITLE), gsc=None)]
+    assert [a.row.page.url for a in fixer.plan(CFG, rows, picker=picker(FakeAPI()), programs=[], no_product={})] == ["https://example.com/new/"]

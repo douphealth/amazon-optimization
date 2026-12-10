@@ -158,7 +158,8 @@ def _rows_for_urls(cfg, urls: list[str], fetch=None) -> list:
     return _score(cfg, pages_by_site, _load_inputs(cfg))
 
 
-BLOCKING = ("error", "no_access", "site_unavailable", "not_in_wordpress", "aborted_would_shrink_post", "save_had_no_effect")
+BLOCKING = ("error", "no_access", "site_unavailable", "not_in_wordpress", "aborted_would_shrink_post", "save_had_no_effect",
+            "aborted_would_lose_affiliate_links")
 
 
 def _fail_single(actions, urls, what: str, rows=()) -> None:

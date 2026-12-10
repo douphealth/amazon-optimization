@@ -34,7 +34,7 @@ import csv
 import io
 import json
 from dataclasses import dataclass, field
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 from .config import norm_url
 
@@ -45,6 +45,11 @@ SCHEMA = "portfolio-coord/1"
 STALE_DAYS = 2           # aeo rewrites every site's file daily; two missed days is no longer "current"
 META_DETAILS = {"meta_trim"}
 OK = "ok"
+
+
+def utc_today() -> date:
+    """Today in UTC: the AEO files are dated by UTC day, as are the CI runs that read them."""
+    return datetime.now(timezone.utc).date()
 
 
 @dataclass
@@ -77,7 +82,7 @@ def state(domain: str, fetch=None, today: date | None = None, stale_days: int = 
         updated = date.fromisoformat(str(doc.get("updated", ""))[:10])
     except ValueError:
         return Coordination(domain, "invalid", "aeo coordination file has no valid `updated` day")
-    age = ((today or date.today()) - updated).days
+    age = ((today or utc_today()) - updated).days
     if age > stale_days:
         return Coordination(domain, "stale", f"aeo coordination file last updated {updated} ({age} days ago)")
     return Coordination(domain, OK, "", doc)
@@ -136,7 +141,7 @@ def sibling_leases(domain: str, fetch=None, today: date | None = None, days: int
             doc = json.loads(text) if text else {}
         except ValueError:
             doc = {}
-    today = today or date.today()
+    today = today or utc_today()
     since = (today - timedelta(days=days)).isoformat()
     out: dict[str, dict] = {}
     for c in doc.get("claims") or []:

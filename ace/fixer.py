@@ -90,6 +90,7 @@ class Action:
 COMPLIANCE = {"rel", "disclosure", "blocked", "affiliate_rel", "affiliate_retired"}
 # New automatic content: a product box placed on a page without one, an affiliate link inserted. The
 HELD_LOCKED = "held_locked_by_another_engine"      # ace/locks.py: another engine holds the page's lock
+LINKS_AT_RISK = "aborted_would_lose_affiliate_links"  # link_losses: an unexplained loss or re-tag of the article's Amazon links
 HELD_COORDINATION = "held_coordination_unknown"  # ace/coord.py: the AEO engine's state for the site is unknown
 CHANGED_DURING_RUN = "skipped_post_changed_during_run"  # the body changed between our read and our save
 # site guard (data/guard.json) may pause or cap these; never a compliance fix or the upkeep of a box.
@@ -264,6 +265,43 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
     if guard is not None:  # site circuit breakers and bounded expansion, in this priority order
         sitegate.hold(actions, guard)
     return actions
+
+
+def amazon_inventory(html: str) -> tuple[int, Counter, Counter]:
+    """(Amazon links, product ASINs, tracking IDs) of every Amazon link in `html`, short links included."""
+    n, asins, tags = 0, Counter[str](), Counter[str]()
+    for tag in htmlscan.start_tags(html, "a"):
+        found = transform._amazon_link(tag, allow_short=True)
+        if not found:
+            continue
+        link = found[1]
+        n += 1
+        if link.asin:
+            asins[link.asin.upper()] += 1
+        if link.kind != "short":
+            tags[link.tag] += 1
+    return n, asins, tags
+
+
+def link_losses(before: str, after: str, fixes, allowed_tags: set[str], blocked: dict | None = None) -> list[str]:
+    """What an edit would do to the article's Amazon links that no planned fix explains (the engine's
+    own box is left out of both sides by the caller). Allowed: links added; a blocked product's link
+    turned into a search ("blocked"); a short link expanded; a link re-tagged to one of the site's own
+    tracking IDs. Anything else (a link gone, an ASIN gone, a tag the site does not own, an untagged
+    link) is returned as a reason, and the edit is not saved."""
+    n0, asins0, tags0 = amazon_inventory(before)
+    n1, asins1, tags1 = amazon_inventory(after)
+    out = []
+    if n1 < n0:
+        out.append(f"remove {n0 - n1} of {n0} Amazon link(s)")
+    gone = asins0 - asins1
+    unexplained = [a for a in gone if not ("blocked" in fixes and a in {k.upper() for k in (blocked or {})})]
+    if unexplained:
+        out.append("drop ASIN(s) " + ", ".join(sorted(unexplained)[:5]))
+    foreign = sorted(t for t in set(tags1) - set(tags0) if t not in allowed_tags)
+    if foreign:
+        out.append("introduce tracking ID(s) " + ", ".join(repr(t) for t in foreign))
+    return out
 
 
 def _needs_disclosure(html: str) -> bool:
@@ -537,6 +575,12 @@ def run(
             article_after = transform.remove_box(new)[0]
             if len(article_after) < 0.9 * len(article_before):
                 action.status = "aborted_would_shrink_post"
+                continue
+            allowed = set(site.tags or []) | ({cfg.default_tag} if cfg.default_tag else set())
+            lost = link_losses(article_before, article_after, action.fixes, allowed, cfg.blocked_asins)
+            if lost:  # the article's own Amazon links are never lost or re-tagged as a side effect
+                action.status, action.detail = LINKS_AT_RISK, "; ".join(lost)
+                log(f"[{site.domain}] {url}: not saved, the edit would {action.detail}")
                 continue
             if not apply:
                 action.status = "would_change"

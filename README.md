@@ -547,6 +547,12 @@ page's affiliate links in its detail panel.
    (`held_coordination_unknown` in the fix log), seo-copy saves nothing there, and the run log says why.
    Before every save the fixer re-reads the post and saves only if its body is still the one it read
    (`skipped_post_changed_during_run` otherwise), with or without the shared lock store (`ACE_LOCKS_URL`).
+   It also compares the article's Amazon links before and after the edit (the engine's own box left
+   out of both sides) and saves nothing (`aborted_would_lose_affiliate_links`, a blocking status) when
+   a link or an ASIN would go, or a link would gain a tracking ID the site does not own (or none).
+   Allowed: links added, a short link expanded, a re-tag to the site's own ID, and a blocked product's
+   link turned into a search by the `blocked` fix. Replayed on 388 consecutive backup pairs it flagged
+   none; it caught all 717 one-link removals made from those backups.
 8. `ace plan-new --verify`: plan product boxes for new pages; with the Creators API secrets,
    `--verify` calls the Creators API to check that real products pass each entry's checks.
 9. `ace fix --apply`: writes to live posts (see Safety); new boxes and affiliate links only as

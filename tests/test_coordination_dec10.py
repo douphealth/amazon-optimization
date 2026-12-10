@@ -3,12 +3,14 @@ and the optimistic-concurrency check before every save, with or without the lock
 import json
 from datetime import date
 
+from test_seocopy_dec8 import ROW as SEO_ROW
+from test_seocopy_dec8 import URL as SEO_URL
+from test_seocopy_dec8 import FakeWP as MetaWP
+
 from ace import coord, fixer, seocopy
 from ace.config import Config, Site
 from ace.page import Page
 from ace.score import Row
-
-from test_seocopy_dec8 import FakeWP as MetaWP, ROW as SEO_ROW, URL as SEO_URL
 
 TODAY = date(2026, 12, 10)
 DOMAIN = "example.com"
@@ -171,7 +173,7 @@ def test_cli_coordination_reads_each_site_once_and_holds_the_unknown(monkeypatch
         calls.append(domain)
         if domain == "a.com":
             return coord.Coordination(domain, coord.OK, "", doc(domain="a.com", claims=[
-                {"kind": "edit", "url": "https://a.com/x/", "day": date.today().isoformat(), "detail": "faq_schema"}]))
+                {"kind": "edit", "url": "https://a.com/x/", "day": coord.utc_today().isoformat(), "detail": "faq_schema"}]))
         return coord.Coordination(domain, "missing", "aeo coordination file unreadable (HTTP 404)")
     monkeypatch.setattr(coord, "state", fake_state)
     leases, unknown = cli._coordination(cfg)

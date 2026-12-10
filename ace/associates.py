@@ -71,7 +71,7 @@ CURRENCY = "USD"     # every site's tracking IDs are amazon.com (US) tags; figur
 # Money in another currency: an ISO code, or a symbol that is not the plain dollar sign. Never converted
 # (no invented exchange rate): such an export is refused and the tag stays "missing".
 FOREIGN_MONEY = re.compile(r"\b(GBP|EUR|CAD|AUD|JPY|INR|MXN|BRL|SEK|PLN|TRY|AED|SAR|SGD|EGP)\b|[£€¥₹]|"
-                           r"\b(?:C|CA|A|AU|MX|R|S)\$", re.I)
+                           r"\b(?:C|CA|A|AU|MX|R|S)\$", re.IGNORECASE)
 RECONCILE_ABS = 0.02  # dollars (or items) of rounding allowed between the rows' sum and the report's Total row
 RECONCILE_REL = 0.001
 ITEM_TYPES = ("earnings", "orders")   # exports that list products

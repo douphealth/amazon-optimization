@@ -262,6 +262,8 @@ def _check_box(picker, rec: dict, tag: str) -> tuple[str, list[str], float]:
         it = live.get(asin)
         if asin in picker.blocked:
             reasons.append(f"{asin} blocked")
+        elif it and it.image and getattr(it, "availability", "") == "unknown":
+            unchecked = True  # Amazon could not say if it is buyable: unknown is not gone, ask again next run
         elif not it or not it.available or not it.image:
             reasons.append(f"{asin} gone")
         elif (state := picker.image_state(it.image)) is None:  # image server down: not a reason to rebuild

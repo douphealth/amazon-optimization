@@ -340,4 +340,6 @@ def test_ambiguous_availability_is_not_featured():
     assert not item([{"availability": {"type": "UNKNOWN"}}]).available       # Amazon cannot say: not shown
     assert not item([{"availability": {"type": "OUT_OF_STOCK"}}]).available
     assert not item([]).available                                           # no offer at all
-    assert item([{"isBuyBoxWinner": True}]).available                       # a listed offer with no type: buyable
+    # A listed offer with no availability type is not proof a reader can buy it (P0-B1, Dec 11):
+    # it was counted as buyable before; it is "unknown" now and not featured.
+    assert not item([{"isBuyBoxWinner": True}]).available

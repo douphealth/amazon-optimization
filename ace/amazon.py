@@ -64,7 +64,7 @@ PRODUCT_CONTENT_MAX_AGE = min(ITEM_INFO_TTL, IMAGES_TTL, DETAIL_PAGE_URL_TTL)
 PARTS = {
     "itemInfo": (ITEM_INFO_TTL, ("itemInfo.title", "itemInfo.byLineInfo", "itemInfo.features"), ("title", "brand", "features")),
     "images": (IMAGES_TTL, ("images.primary.medium", "images.primary.large"), ("image", "image_w", "image_h", "image_large")),
-    "offersV2": (OFFERS_TTL, ("offersV2.listings.availability", "offersV2.listings.isBuyBoxWinner"), ("available", "buybox")),
+    "offersV2": (OFFERS_TTL, ("offersV2.listings.availability", "offersV2.listings.isBuyBoxWinner"), ("available", "availability", "buybox")),
     "browseNodeInfo": (BROWSE_NODE_INFO_TTL, ("browseNodeInfo.browseNodes", "browseNodeInfo.websiteSalesRank"), ("sales_rank", "nodes")),
     "detailPageURL": (DETAIL_PAGE_URL_TTL, (), ("url",)),
 }
@@ -75,9 +75,41 @@ DISPLAYED = ("itemInfo", "images", "detailPageURL")  # what a product box shows 
 MISSING_TTL = OFFERS_TTL
 # A search answer mixes every part (and is filtered on availability): it lives as long as the shortest.
 SEARCH_TTL = min(CACHE_TTL.values())
-# An offer whose availability Amazon itself reports as UNKNOWN is not featured: a box names only
-# products a reader can buy today. (A listing that gives no type at all still counts as buyable.)
-UNAVAILABLE = {"OUT_OF_STOCK", "UNAVAILABLE", "DISCONTINUED", "UNKNOWN"}
+# offersV2 availability.type, compared without underscores (Amazon's docs spell them both ways).
+# A box names only products a reader can buy: BUYABLE. A listing that is not buyable: NOT_BUYABLE.
+# Anything else (UNKNOWN, no type, a type this code does not know) is unknown, never "available".
+BUYABLE = {"INSTOCK", "INSTOCKSCARCE", "PREORDER", "LEADTIME", "AVAILABLEDATE"}
+NOT_BUYABLE = {"OUTOFSTOCK", "UNAVAILABLE", "DISCONTINUED"}
+UNAVAILABLE = {"OUT_OF_STOCK", "UNAVAILABLE", "DISCONTINUED", "UNKNOWN"}  # kept for callers: not shown
+
+
+def listing_state(listing: dict) -> str:
+    """One offersV2 listing: "available", "unavailable" or "unknown"."""
+    avail = listing.get("availability")
+    raw = avail.get("type") if isinstance(avail, dict) else avail
+    kind = "".join(ch for ch in str(raw or "").upper() if ch.isalpha())
+    return "available" if kind in BUYABLE else "unavailable" if kind in NOT_BUYABLE else "unknown"
+
+
+def offer_state(listings: list) -> tuple[str, dict]:
+    """The item's availability from all its listings, and the listing it rests on.
+    No listing: no offer today ("unavailable"). The buy-box winner decides when it states a known
+    availability (it is the offer the product link leads to); otherwise any buyable listing makes the
+    item available; otherwise unknown if any listing is unknown, else unavailable."""
+    listings = [x for x in listings if isinstance(x, dict)]
+    if not listings:
+        return "unavailable", {}
+    states = [(listing_state(x), x) for x in listings]
+    for st, x in states:
+        if x.get("isBuyBoxWinner") and st != "unknown":
+            return st, x
+    for st, x in states:
+        if st == "available":
+            return st, x
+    for st, x in states:
+        if st == "unknown":
+            return st, x
+    return "unavailable", states[0][1]
 
 
 class AmazonError(RuntimeError):
@@ -95,6 +127,7 @@ class Item:
     image_large: str = ""  # 500 px image
     brand: str = ""
     available: bool = False
+    availability: str = ""  # "available", "unavailable" or "unknown" ("" in caches written before it)
     buybox: bool = False
     sales_rank: int = 0    # 0 = not reported
     nodes: list[str] = field(default_factory=list)
@@ -113,9 +146,7 @@ def parse_item(raw: dict) -> Item:
     img = ((raw.get("images") or {}).get("primary") or {})
     medium, large = img.get("medium") or {}, img.get("large") or {}
     listings = (raw.get("offersV2") or {}).get("listings") or []
-    first = listings[0] if listings else {}
-    avail = first.get("availability")
-    avail_type = (avail.get("type") if isinstance(avail, dict) else avail) or ""
+    state, offer = offer_state(listings)
     nodes_info = raw.get("browseNodeInfo") or {}
     rank = (nodes_info.get("websiteSalesRank") or {}).get("salesRank") or 0
     byline = info.get("byLineInfo") or {}
@@ -127,10 +158,11 @@ def parse_item(raw: dict) -> Item:
         image=medium.get("url") or "", image_w=int(medium.get("width") or 0), image_h=int(medium.get("height") or 0),
         image_large=large.get("url") or "",
         brand=brand.strip(),
-        # Offers are listed for products Amazon or a seller can ship; none, or an out-of-stock
-        # type, means a reader could not buy it today.
-        available=bool(listings) and str(avail_type).upper() not in UNAVAILABLE,
-        buybox=bool(first.get("isBuyBoxWinner")),
+        # Only a stated buyable offer counts: no listing, out of stock or an unknown/missing type
+        # is not shown as a product a reader can buy (offer_state).
+        available=state == "available",
+        availability=state,
+        buybox=bool(offer.get("isBuyBoxWinner")),
         sales_rank=int(rank or 0),
         nodes=[n.get("displayName") or n.get("contextFreeName") or "" for n in (nodes_info.get("browseNodes") or [])],
         features=list(((info.get("features") or {}).get("displayValues") or [])[:5]),

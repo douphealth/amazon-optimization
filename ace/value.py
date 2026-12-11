@@ -107,7 +107,8 @@ def epc_weights(epc: dict[str, float | None]) -> dict[str, float]:
     """{domain: site EPC / mean known EPC}; 1.0 where the EPC is unknown (no evidence either way)."""
     known = [v for v in epc.values() if v is not None]
     mean = sum(known) / len(known) if known else 0.0
-    return {d: (v / mean if v is not None and mean > 0 else 1.0) for d, v in epc.items()}
+    # Net refunds can make a site's EPC negative; a weight below 0 would invert the ranking, so floor it.
+    return {d: (max(v, 0.0) / mean if v is not None and mean > 0 else 1.0) for d, v in epc.items()}
 
 
 def evidence(lift: dict | None) -> tuple[dict, dict]:

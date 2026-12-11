@@ -74,7 +74,8 @@ def value_weights(cfg: Config, tag_stats: dict[str, TagStats]) -> dict[str, floa
         if not mine or portfolio <= 0 or not site_clicks:
             weights[site.domain] = 1.0
         else:
-            weights[site.domain] = (sum(s.earnings for s in mine) / site_clicks) / portfolio
+            # net refunds can make earnings negative: floor at 0 so the weight never inverts the ranking
+            weights[site.domain] = max(sum(s.earnings for s in mine), 0.0) / site_clicks / portfolio
     return weights
 
 

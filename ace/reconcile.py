@@ -141,11 +141,15 @@ def reconcile(summary: dict | None, site_tags: dict[str, set[str]], ga4_root: Pa
             covered = {r["tag"] for r in click_rows}
             p: dict[str, Any] = {"period_start": ps, "period_end": pe, "source": source,
                  "associates_clicks": round(sum(float(r.get("clicks") or 0) for r in click_rows), 2)}
-            earn_kind = next((k for k in EARNING_SOURCES if any(r["report_type"] == k for r in same)), None)
+            # only an export with an earnings column says anything about earnings (a clicks-only summary does not)
+            earn_kind = next((k for k in EARNING_SOURCES
+                              if any(r["report_type"] == k and associates.has_field(r, "earnings") for r in same)), None)
             if earn_kind:
-                earned = [r for r in same if r["report_type"] == earn_kind]
+                earned = [r for r in same if r["report_type"] == earn_kind and associates.has_field(r, "earnings")]
                 p["earnings"] = round(sum(float(r.get("earnings") or 0) for r in earned), 2)
-                p["items_returned"] = round(sum(float(r.get("items_returned") or 0) for r in earned), 2)
+                # no Returns column: returns are unknown (None), never 0
+                p["items_returned"] = (round(sum(float(r.get("items_returned") or 0) for r in earned), 2)
+                                       if all(associates.has_field(r, "items_returned") for r in earned) else None)
                 p["earnings_complete"] = {r["tag"] for r in earned} >= set(tags)
             missing_tags = sorted(set(tags) - covered)
             start, end = date.fromisoformat(ps), date.fromisoformat(pe)

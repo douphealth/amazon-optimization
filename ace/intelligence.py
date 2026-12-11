@@ -360,26 +360,31 @@ def _signed(value):
     return result if isfinite(result) else None
 
 
-def associates_epc(associates, tags, today=None):
+def associates_epc(associates, tags, today=None, shared=()):
     """Measured Amazon EPC (earnings per Associates click) for a site's tracking IDs, or (None, reason).
     Uses the revenue state of each tag (associates.tag_state): a `missing` tag (no earnings export) is
     unknown, never $0; a `stale` one (newest day over 10 days before `today`) is not a current EPC; a
     `measured_zero` tag is a real $0. Clicks and earnings must come from the same Associates report (so
     the same period): associates.py may take clicks from daily trends and earnings from the earnings
     report, which can cover different ranges and would skew the ratio. Without `today` staleness is
-    not judged (the caller has no date)."""
+    not judged (the caller has no date).
+    `shared` names tracking IDs other sites also earn through: their EPC is pooled across those sites,
+    so it is labelled pooled, never "Measured" for this site. When some of the site's IDs have no
+    Associates data, the EPC covers only the others and is labelled partial."""
     from . import associates as assoc
     if not associates or not isinstance(associates.get("tags"), dict) or not associates["tags"]:
         return None, NO_ASSOCIATES
     when = _date(today) or date.max
     earnings = clicks = 0.0
-    found, stale = False, []
+    found, stale, used, absent = False, [], [], []
     for tag in tags or []:
         entry = associates["tags"].get(tag)
         if not isinstance(entry, dict):
+            absent.append(tag)
             continue
         sources = entry.get("sources") or {}
         if "earnings" not in sources or "clicks" not in sources:
+            absent.append(tag)
             continue
         if sources["earnings"] != sources["clicks"]:
             return None, "Associates clicks and earnings come from different reports/periods"
@@ -390,6 +395,7 @@ def associates_epc(associates, tags, today=None):
             stale.append(tag)
             continue
         found = True
+        used.append(tag)
         earnings += tag_earnings
         clicks += tag_clicks
     if not found and stale:
@@ -400,6 +406,13 @@ def associates_epc(associates, tags, today=None):
         return None, "Associates report shows no clicks for this site's tracking IDs"
     if earnings < 0:
         return None, "Associates net earnings are negative for this period (refunds); EPC not used"
+    pooled = [t for t in used if t in set(shared or ())]
+    if pooled:
+        return round(earnings / clicks, 4), (f"Pooled EPC: {', '.join(pooled)} is shared with other sites, so this is "
+                                             "not this site's own measured EPC")
+    if absent:
+        return round(earnings / clicks, 4), (f"Partial EPC: measured for {', '.join(used)}; no Associates data for "
+                                             f"{', '.join(absent)}")
     return round(earnings / clicks, 4), "Measured Associates earnings per click"
 
 
@@ -628,7 +641,8 @@ def enrich(kind, entry, site_ga, epc, epc_reason, fresh, lifts, windows):
         reason = "Effect of a CTA change is not modeled"
         attribution = {"basis": "measured", "note": f"Measured: GA4 landing sessions and no Amazon event on this page ({site_ga.get('window')})."}
     if clicks is not None and epc is not None:
-        revenue, revenue_reason = round(clicks * epc, 2), f"Modeled: affiliate clicks x measured EPC {epc}"
+        basis_word = "measured" if str(epc_reason).startswith("Measured") else str(epc_reason).split(" ", 1)[0].lower()
+        revenue, revenue_reason = round(clicks * epc, 2), f"Modeled: affiliate clicks x {basis_word} EPC {epc}"
     elif entry.get("attribution_only"):
         revenue, revenue_reason = None, "Attribution only: no commission lost, so no revenue at stake"
     else:
@@ -678,10 +692,14 @@ def build(rows, sites, affiliates=None, settings=None, pull_status=None, lift=No
     states = assoc.revenue_states(associates, {d: list(metadata.get(d, {}).get("revenue_tags") or metadata.get(d, {}).get("expected_tags") or [])
                                                for d in sorted(set(grouped) | set(metadata), key=str) if d},
                                   _date(fresh["as_of"]))
+    tag_owners = Counter(t for d in set(grouped) | set(metadata) if d
+                         for t in set(metadata.get(d, {}).get("revenue_tags") or metadata.get(d, {}).get("expected_tags") or []))
+    shared_tags = {t for t, n in tag_owners.items() if n > 1}
     for domain in sorted(grouped, key=str):
         result, candidates = summarize(grouped[domain], metadata, affiliates, settings, calibration, ga)
         site_meta = metadata.get(domain, {})
-        epc, epc_reason = associates_epc(associates, site_meta.get("revenue_tags") or site_meta.get("expected_tags"), fresh["as_of"])
+        epc, epc_reason = associates_epc(associates, site_meta.get("revenue_tags") or site_meta.get("expected_tags"),
+                                         fresh["as_of"], shared=shared_tags)
         site_state = states["sites"].get(domain) or {}
         epc_by_site[domain] = {"epc": epc, "reason": epc_reason, "state": site_state.get("state", "missing"),
                                "state_reason": site_state.get("reason", "")}

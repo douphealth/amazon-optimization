@@ -411,7 +411,8 @@ def load_associates_summary(path: Path = Path("data/associates/summary.json")) -
             except (TypeError, ValueError):
                 entry[metric] = 0.0
                 entry["sources"].pop(metric, None)  # an unreadable figure is not measured
-        if t.get("items_returned") not in (None, ""):
+        # returns are shown only when an export had a Returns column (else unknown, never 0)
+        if t.get("items_returned") not in (None, "") and "items_returned" in (t.get("sources") or {"items_returned": 1}):
             try:
                 entry["items_returned"] = int(float(t.get("items_returned") or 0))
             except (TypeError, ValueError):

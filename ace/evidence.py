@@ -45,6 +45,7 @@ ACTIONS = {
     "improve_content": "Google crawled it and chose not to index it: resubmitting the same page will not help",
     "hold_site_suppressed": "Google indexes almost none of this site: per-URL requests will not help; diagnose the site",
     "review_noindex": "noindex the site's rules do not intend, on a page with demand or Amazon links: a person decides",
+    "review_canonical": "the page's canonical names another URL, on a page with demand or Amazon links: a person decides",
 }
 
 
@@ -159,6 +160,8 @@ def index_action(rec: dict, suppressed: bool, submitted_unchanged: bool, today: 
     monetized = rec.get("has_box") or rec.get("amazon_clicks") or rec.get("_links")
     if rec["noindex"] and not rec["noindex_intended"] and (monetized or rec.get("ga4_sessions") or rec.get("gsc_impressions")):
         return "review_noindex", ACTIONS["review_noindex"]
+    if rec.get("_canonical_elsewhere") and (monetized or rec.get("ga4_sessions") or rec.get("gsc_impressions")):
+        return "review_canonical", ACTIONS["review_canonical"]
     if not rec["index_tier"]:
         return "", ""
     if suppressed:
@@ -179,7 +182,7 @@ def build(cfg, rows, edits: list[dict], today: date | None = None, leases: dict[
     """(per-URL records, per-site summary, ACE's leases). `telemetry`: {domain: data.amazon_click_telemetry};
     `submitted(row) -> bool`: the page was already sent to search engines with its current content."""
     from . import value
-    from .score import noindex_intended
+    from .score import index_blocker, noindex_intended
     today = today or date.today()
     if telemetry is None:
         from . import data
@@ -213,6 +216,7 @@ def build(cfg, rows, edits: list[dict], today: date | None = None, leases: dict[
             "lease_scope": " ".join(lease["scope"]) if lease else "", "index_tier": tier, "index_priority": "",
             "amazon_telemetry": measured, "est_amazon_clicks_28d": round(est, 2) if est else "",
             "index_action": "", "index_reason": "", "_links": int(bool(getattr(page, "links", None))),
+            "_canonical_elsewhere": index_blocker(row) == "canonical_elsewhere",
         }
         unchanged[page.url] = bool(submitted(row)) if submitted else False
         records.append(rec)
@@ -228,6 +232,7 @@ def build(cfg, rows, edits: list[dict], today: date | None = None, leases: dict[
         rec["index_action"], rec["index_reason"] = index_action(rec, suppressed, unchanged.get(rec["url"], False), today)
         rec["submitted_unchanged"] = int(unchanged.get(rec["url"], False))
         rec.pop("_links", None)
+        rec.pop("_canonical_elsewhere", None)
     return records, sites, mine
 
 

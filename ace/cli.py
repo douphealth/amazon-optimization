@@ -659,7 +659,8 @@ def _revenue_states(cfg, root: Path = Path("data/associates")) -> dict:
     """Associates revenue state per site and tracking ID from summary.json (ace/associates.py)."""
     from . import associates
     summary = health_json(root / associates.SUMMARY)
-    return associates.revenue_states(summary if isinstance(summary, dict) else None, associates.expected_tags(cfg))
+    return associates.revenue_states(summary if isinstance(summary, dict) else None, associates.expected_tags(cfg),
+                                     verified=cfg.tracking_ids_verified)
 
 
 def health_json(path: Path):
@@ -820,10 +821,15 @@ def cmd_associates(cfg, args) -> None:
     from . import associates
     summary = associates.ingest(associates.ROOT)
     print(associates.validation_report(summary))
-    states = associates.revenue_states(summary, associates.expected_tags(cfg))
+    states = associates.revenue_states(summary, associates.expected_tags(cfg), verified=cfg.tracking_ids_verified)
     print(f"revenue state on {states['as_of']} (stale after {states['stale_days']} days):")
     for domain, st in states["sites"].items():
         print(f"  {domain}: {st['state']} ({', '.join(f'{t} {v}' for t, v in st['tags'].items()) or 'no tracking ID'})")
+    print("tracking IDs registered to the account:")
+    for tag, reg in states["registration"].items():
+        print(f"  {tag}: {reg['status']} ({reg['source']})")
+    from . import reconcile
+    print(reconcile.report(reconcile.run(cfg, summary)))
     known = {t for s in cfg.sites for t in s.tags} | ({cfg.default_tag} if cfg.default_tag else set())
     other = sorted(set(summary.get("tags") or {}) - known - {"(all)"})
     if other:
@@ -884,12 +890,13 @@ def cmd_experiment(cfg, args) -> None:
 
 
 def _experiment_report(cfg, quiet: bool = False) -> None:
-    from . import data, experiment, score, value
+    from . import data, experiment, value
     if not experiment.load():
         if not quiet:
             print("experiment: none running (start one with: ace experiment start --site D --fix box)")
         return
-    epc = value.smoothed_epc(data.load_associates(), {s.domain: score.site_tags(s, cfg) for s in cfg.sites})
+    from . import reconcile
+    epc = value.smoothed_epc(data.load_associates(), {d: sorted(t) for d, t in reconcile.site_tags_for(cfg).items()})
     result = experiment.build(ledger.load(ledger.EDITS), _date_today(), sibling_edits=coord.sibling_edits, epc=epc)
     experiment.write(result)
     print(experiment.summarize(result))

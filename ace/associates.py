@@ -601,7 +601,7 @@ def site_state(tags: list[str], states: dict[str, dict]) -> dict:
 
 
 def revenue_states(summary: dict | None, sites: dict[str, list[str]], today: date | None = None,
-                   stale_days: int = STALE_DAYS) -> dict:
+                   stale_days: int = STALE_DAYS, verified: dict[str, str] | None = None) -> dict:
     """{as_of, stale_days, tags: {tag: tag_state}, sites: {domain: site_state}} for every tracking ID in
     summary.json and every tag a site expects (`sites`: {domain: [tags]}). A tag no export covers is
     `missing`, never $0."""
@@ -610,7 +610,35 @@ def revenue_states(summary: dict | None, sites: dict[str, list[str]], today: dat
     names = [t for t in entries if t != "(all)"] + [t for tags in sites.values() for t in tags or []]
     tag_states = {t: tag_state(entries.get(t), today, stale_days) for t in dict.fromkeys(names) if t}
     return {"as_of": today.isoformat(), "stale_days": stale_days, "tags": tag_states,
-            "sites": {d: site_state(tags, tag_states) for d, tags in sites.items()}}
+            "sites": {d: site_state(tags, tag_states) for d, tags in sites.items()},
+            "registration": registration(summary, list(tag_states), verified)}
+
+
+def registration(summary: dict | None, tags, verified: dict[str, str] | None = None) -> dict[str, dict]:
+    """{tracking ID: {status, source}}: `confirmed` when an imported Associates export lists the ID (the
+    report is the account's own, so the ID is registered to it) or the owner recorded the day they saw it
+    in Associates Central (sites.yaml tracking_ids_verified); `unconfirmed` otherwise. Nothing on a web
+    page can show that an ID is registered, so unconfirmed is not "wrong": it is unknown."""
+    entries = (summary or {}).get("tags") if isinstance((summary or {}).get("tags"), dict) else {}
+    out = {}
+    for tag in dict.fromkeys(t for t in tags if t):
+        entry = entries.get(tag)
+        if isinstance(entry, dict) and entry.get("sources"):
+            through = entry.get("period_end") or "an undated report"
+            out[tag] = {"status": "confirmed", "source": f"Associates export through {through}"}
+        elif (verified or {}).get(tag):
+            out[tag] = {"status": "confirmed", "source": f"seen in Associates Central on {verified[tag]} (sites.yaml)"}
+        else:
+            out[tag] = {"status": "unconfirmed", "source": "no Associates export lists it and sites.yaml records no check"}
+    return out
+
+
+def registered_tags(summary: dict | None, cfg) -> set[str]:
+    """The tracking IDs confirmed as registered to the account (see registration)."""
+    names = [t for tags in expected_tags(cfg).values() for t in tags] + list(getattr(cfg, "tracking_ids_verified", {}) or {})
+    names += [t for t in ((summary or {}).get("tags") or {}) if t != "(all)"]
+    return {t for t, r in registration(summary, names, getattr(cfg, "tracking_ids_verified", {})).items()
+            if r["status"] == "confirmed"}
 
 
 def expected_tags(cfg) -> dict[str, list[str]]:
@@ -711,6 +739,15 @@ def validation_report(summary: dict) -> str:
         lines.append(f"  {v['overlapping_records_dropped']} overlapping period record(s) left out")
     lines += [f"  note: {n}" for n in v.get("notes") or []]
     return "\n".join(lines)
+
+
+def load_summary(root: Path = ROOT) -> dict | None:
+    """data/associates/summary.json as written by ingest(), or None when absent or unreadable."""
+    try:
+        data = json.loads((Path(root) / SUMMARY).read_text())
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
 
 
 def load_tag_stats(root: Path = ROOT, write: bool = True, today: date | None = None):

@@ -31,6 +31,7 @@ import json
 import re
 from datetime import date, timedelta
 from pathlib import Path
+from typing import Any
 
 from . import associates, safeio
 
@@ -124,7 +125,7 @@ def reconcile(summary: dict | None, site_tags: dict[str, set[str]], ga4_root: Pa
     """{generated_from, units: [{sites, tags, periods: [...], status}]} (see the module notes)."""
     records = [r for r in ((summary or {}).get("records") or []) if isinstance(r, dict) and r.get("tag")]
     ga4 = {d: ga4_daily(d, ga4_root) for ds, _ in units(site_tags) for d in ds}
-    out = []
+    out: list[dict[str, Any]] = []
     for sites, tags in units(site_tags):
         mine = [r for r in records if r["tag"] in tags]
         if not mine:
@@ -132,13 +133,13 @@ def reconcile(summary: dict | None, site_tags: dict[str, set[str]], ga4_root: Pa
                         "reason": "no imported Associates export covers " + ", ".join(tags)})
             continue
         source = next((k for k in CLICK_SOURCES if any(r["report_type"] == k for r in mine)), None)
-        periods = []
+        periods: list[dict[str, Any]] = []
         spans = sorted({(r["period_start"], r["period_end"]) for r in mine if r["report_type"] == source and r["period_start"]})
         for ps, pe in spans:
             same = [r for r in mine if (r["period_start"], r["period_end"]) == (ps, pe)]
             click_rows = [r for r in same if r["report_type"] == source]
             covered = {r["tag"] for r in click_rows}
-            p = {"period_start": ps, "period_end": pe, "source": source,
+            p: dict[str, Any] = {"period_start": ps, "period_end": pe, "source": source,
                  "associates_clicks": round(sum(float(r.get("clicks") or 0) for r in click_rows), 2)}
             earn_kind = next((k for k in EARNING_SOURCES if any(r["report_type"] == k for r in same)), None)
             if earn_kind:

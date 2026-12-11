@@ -619,15 +619,17 @@ def registration(summary: dict | None, tags, verified: dict[str, str] | None = N
     report is the account's own, so the ID is registered to it) or the owner recorded the day they saw it
     in Associates Central (sites.yaml tracking_ids_verified); `unconfirmed` otherwise. Nothing on a web
     page can show that an ID is registered, so unconfirmed is not "wrong": it is unknown."""
-    entries = (summary or {}).get("tags") if isinstance((summary or {}).get("tags"), dict) else {}
+    raw = (summary or {}).get("tags")
+    entries: dict = raw if isinstance(raw, dict) else {}
+    checked = verified or {}
     out = {}
     for tag in dict.fromkeys(t for t in tags if t):
         entry = entries.get(tag)
         if isinstance(entry, dict) and entry.get("sources"):
             through = entry.get("period_end") or "an undated report"
             out[tag] = {"status": "confirmed", "source": f"Associates export through {through}"}
-        elif (verified or {}).get(tag):
-            out[tag] = {"status": "confirmed", "source": f"seen in Associates Central on {verified[tag]} (sites.yaml)"}
+        elif checked.get(tag):
+            out[tag] = {"status": "confirmed", "source": f"seen in Associates Central on {checked[tag]} (sites.yaml)"}
         else:
             out[tag] = {"status": "unconfirmed", "source": "no Associates export lists it and sites.yaml records no check"}
     return out

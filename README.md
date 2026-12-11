@@ -443,7 +443,21 @@ Associates exports: what the owner downloads, and where it goes.
    per-item exports into a local checkout) and run `python -m ace associates` (every `ace rank` does
    it too). It writes `data/associates/summary.json` (sums per tracking ID and period only, with a
    validation report: rows skipped and why, duplicate days, overlapping periods) and prints each
-   site's revenue state.
+   site's revenue state, whether each tracking ID is confirmed as registered to the account (an ID an
+   export lists is; `tracking_ids_verified` in `sites.yaml` records one the owner saw in Associates
+   Central > Manage Tracking IDs), and the GA4 reconciliation below.
+4. GA4 against Associates (`ace/reconcile.py`, written to `data/associates/reconcile.json`): for every
+   Associates period that reports clicks, the same days' outbound Amazon clicks from GA4
+   (`data/ga4/<domain>/daily.csv` `amazon_clicks`, pulled from the GA4 pull after 2026-12-11), per group
+   of sites joined by a tracking ID they share (configured or seen live: `papalex-20` on GearUpToFit,
+   Plantastic Haven and Mystical Digits pages joins them with the two default-tag sites). Ratio
+   Associates / GA4: `consistent` between 0.5 and 3, `associates_low` (links may carry an ID Amazon
+   does not credit), `ga4_low` (click tracking missing), `too_few_clicks` (under 20 both sides). A
+   tracking ID with no report for the period makes it `incomplete`, and a site without outbound-click
+   tracking or a missing GA4 day makes it `ga4_unavailable`: never 0. Earnings, returns and EPC per
+   Associates click and per GA4 click are given only when the period's earnings cover every ID of the
+   group. Nothing is split between sites or attributed to a page; a tracking ID on several sites
+   counts in no site's own EPC (only once in the portfolio's).
 
 Export formats checked against the parser's documented layouts and synthetic fixtures
 (`tests/fixtures/associates/`, `tests/test_revenue_ga4_audit_dec9.py`), not against a real download:
@@ -554,6 +568,13 @@ page's affiliate links in its detail panel.
    Allowed: links added, a short link expanded, a re-tag to the site's own ID, and a blocked product's
    link turned into a search by the `blocked` fix. Replayed on 388 consecutive backup pairs it flagged
    none; it caught all 717 one-link removals made from those backups.
+   A new product box goes only where Google can index the page as it stands: an unintended noindex
+   (not matched by `noindex_ok`) or a canonical naming another URL routes the page to the Index Engine
+   instead (`routed_to_index_engine`; `review_noindex` / `review_canonical` in
+   `data/evidence/index-opportunities.csv`). Compliance fixes still run; a box already there stays.
+   The `tags` fix re-tags links only to a tracking ID confirmed as registered to the account: listed in
+   an imported Associates export, or recorded by the owner under `tracking_ids_verified` in
+   `sites.yaml` (`held_tracking_id_unconfirmed` otherwise; `tracking_ids` in `data/health.json`).
 9. `ace plan-new --verify`: plan product boxes for new pages; with the Creators API secrets,
    `--verify` calls the Creators API to check that real products pass each entry's checks.
 10. `ace fix --apply`: writes to live posts (see Safety); new boxes and affiliate links only as

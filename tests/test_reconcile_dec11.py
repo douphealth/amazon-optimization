@@ -91,6 +91,7 @@ def test_run_writes_nothing_without_imports(tmp_path):
 
 def test_shared_tag_gives_no_site_its_epc():
     from types import SimpleNamespace as NS
+
     from ace import value
     stats = {"papalex-20": NS(clicks=400.0, earnings=40.0, current=True), "t-a-20": NS(clicks=100.0, earnings=2.0, current=True)}
     epc = value.smoothed_epc(stats, {"a.com": ["t-a-20", "papalex-20"], "om.com": ["papalex-20"], "egp.com": ["papalex-20"]})

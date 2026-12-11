@@ -330,3 +330,14 @@ def test_an_outage_never_degrades_boxes_in_bulk(monkeypatch, tmp_path, capsys):
     picker.known = set(registry)
     cli.cmd_refresh_boxes(cfg, args)
     assert ran == [] and not getattr(picker, "fallback", {}) and "FALLBACK HELD" in capsys.readouterr().out
+
+
+def test_ambiguous_availability_is_not_featured():
+    from ace import amazon
+    def item(listings):
+        return amazon.parse_item({"asin": "B0TEST0001", "offersV2": {"listings": listings}})
+    assert item([{"availability": {"type": "IN_STOCK"}}]).available
+    assert not item([{"availability": {"type": "UNKNOWN"}}]).available       # Amazon cannot say: not shown
+    assert not item([{"availability": {"type": "OUT_OF_STOCK"}}]).available
+    assert not item([]).available                                           # no offer at all
+    assert item([{"isBuyBoxWinner": True}]).available                       # a listed offer with no type: buyable

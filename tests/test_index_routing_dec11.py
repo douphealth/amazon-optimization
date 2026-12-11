@@ -26,8 +26,8 @@ def row(path="/x/", issues=(), **page):
                issues=list(issues), sessions=5)
 
 
-def plan(*rows, picker=Picker()):
-    return fixer.plan(CFG, list(rows), picker=picker, programs=[], leases={}, no_product={})
+def plan(*rows):
+    return fixer.plan(CFG, list(rows), picker=Picker(), programs=[], leases={}, no_product={})
 
 
 def test_index_blocker_names_what_stops_google():

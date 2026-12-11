@@ -43,7 +43,7 @@ attempts=${PUSH_ATTEMPTS:-5}
 wait_s=${PUSH_WAIT:-5}
 python_bin=${PYTHON:-python}
 # Files the run writes from scratch every time: on a conflict this run's copy is the truth.
-regenerated="data/last-run.json data/last-refresh.json data/last-control.json data/control-health.json data/health.json data/alerts.json data/pull-status.json data/amazon-breaker.json data/affiliates/inventory.json data/guard.json data/lift.json data/experiments/results.json data/products/plan-auto.json data/products/shortlinks.json data/evidence/sites.json data/evidence/urls.csv data/evidence/index-opportunities.csv data/evidence/leases/ace.json"
+regenerated="data/last-run.json data/last-refresh.json data/last-control.json data/control-health.json data/health.json data/alerts.json data/pull-status.json data/amazon-breaker.json data/amazon-cooldown.json data/amazon-usage.json data/affiliates/inventory.json data/guard.json data/lift.json data/experiments/results.json data/products/plan-auto.json data/products/shortlinks.json data/evidence/sites.json data/evidence/urls.csv data/evidence/index-opportunities.csv data/evidence/leases/ace.json"
 
 git config merge.ace-registry.name "product-box registry merge by URL"
 git config merge.ace-registry.driver "$python_bin -m ace.registry_merge %O %A %B"
@@ -66,6 +66,15 @@ for p in "$@"; do
 done
 if [ ${#paths[@]} -gt 0 ]; then
   git add -A -- "${paths[@]}"
+fi
+# What a run may publish to this public repository (tools/publication_guard.py): denied paths are
+# unstaged, a credential in an added line stops the commit.
+if ! git diff --cached --quiet; then
+  if ! "$python_bin" "$(dirname "$0")/publication_guard.py" --staged; then
+    git reset -q
+    echo "push.sh: the publication guard found a credential in the staged changes; nothing was committed" >&2
+    exit 3
+  fi
 fi
 if ! git diff --cached --quiet; then
   git commit -q -m "$message" || { echo "push.sh: commit failed" >&2; exit 1; }

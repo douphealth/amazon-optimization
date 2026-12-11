@@ -229,9 +229,8 @@ def cmd_fix(cfg, args) -> None:
     if not urls:  # other engines' leases, plus posts the AEO engine saved in the last 3 days (ace/coord.py)
         leases, unknown = _coordination(cfg, args.site)
     from . import locks
-    store = locks.store_from()
     actions = fixer.run(cfg, rows, args.out, apply=args.apply, sites=args.site, limit=args.limit, leases=leases,
-                        locker=locks.Locker(store) if store is not None else None,
+                        locker=locks.locker_from(),
                         require_login=args.only_with_login, picker=picker,
                         registry=products.REGISTRY if picker else None, max_minutes=args.max_minutes, pause=args.pause,
                         edits=ledger.EDITS, only=fixer.BOX_FIXES if urls else None,  # one page (rebuild-box): its box only
@@ -262,6 +261,8 @@ def _check_box(picker, rec: dict, tag: str) -> tuple[str, list[str], float]:
         it = live.get(asin)
         if asin in picker.blocked:
             reasons.append(f"{asin} blocked")
+        elif it and it.image and getattr(it, "availability", "") == "unknown":
+            unchecked = True  # Amazon could not say if it is buyable: unknown is not gone, ask again next run
         elif not it or not it.available or not it.image:
             reasons.append(f"{asin} gone")
         elif (state := picker.image_state(it.image)) is None:  # image server down: not a reason to rebuild
@@ -358,12 +359,16 @@ def cmd_refresh_boxes(cfg, args) -> None:
             unconfirmed.pop(url, None)
             check(url, live_boxes[url])
         due = [u for u in unconfirmed if products.fallback_due(live_boxes[u], time.time())]
+    # Amazon's 24-hour limit is a deadline, not a budget: every box whose content would outlive it goes to
+    # the fallback box, the soonest deadline first (and ahead of ordinary rebuilds), however many there are.
+    # Many at once means an outage or lost credentials: the run says so loudly (alerts.fallback_alerts) and
+    # the boxes come back by themselves once Amazon confirms their products again.
+    due.sort(key=lambda u: products.confirmed_at(live_boxes[u]))
     if len(due) > products.FALLBACK_MAX_PER_RUN:
-        print(f"FALLBACK HELD: {len(due)} boxes could not be confirmed (more than {products.FALLBACK_MAX_PER_RUN}): "
-              "an outage or missing credentials, not dead products; no box is degraded this run. "
-              "Restore the Creators API, or degrade them deliberately with refresh-boxes --apply --site <domain>")
-        if not args.site:
-            due = []
+        print(f"::error::FALLBACK BULK: {len(due)} boxes could not be confirmed with Amazon (more than "
+              f"{products.FALLBACK_MAX_PER_RUN}): an outage or missing credentials, not dead products. Their product "
+              "content comes down now to stay within Amazon's 24-hour limit; restore the Creators API and the next "
+              "refresh rebuilds them.")
     for url, why in unconfirmed.items():
         rec = live_boxes[url]
         if url in due:
@@ -389,15 +394,14 @@ def cmd_refresh_boxes(cfg, args) -> None:
         ledger.mark_checked(products.REGISTRY, current, confirmed=confirmed)
     rows = [score.Row(site=cfg.site(live_boxes[u]["site"]),
                       page=Page(url=u, status=200, has_box=True, h1=live_boxes[u].get("title", "")), gsc=None)
-            for u in stale + list(fallback)]
+            for u in list(fallback) + stale]  # deadline work first: a time budget never leaves expired content up
     if rows:
         from . import locks
-        store = locks.store_from()
         picker.fallback = fallback
         picker.known -= {r.page.url for r in rows}  # these are exactly the boxes to rebuild or degrade
         actions = fixer.run(cfg, rows, args.out, apply=args.apply, require_login=args.only_with_login,
                             picker=picker, registry=products.REGISTRY, max_minutes=args.max_minutes, edits=ledger.EDITS,
-                            locker=locks.Locker(store) if store is not None else None,
+                            locker=locks.locker_from(),
                             only=fixer.BOX_FIXES)  # the daily refresh rebuilds boxes; affiliate edits stay weekly
         _record_creators(client, "refresh-boxes", args.out)
         print(fixer.summarize(actions))
@@ -451,10 +455,9 @@ def cmd_withdraw(cfg, args) -> None:
         picker.registered.add(url)  # take down an engine box even when the registry does not list it
         print(f"{url}: plan entry {'set' if args.apply else 'would be set'} to box:false, withdrawn ({entry['why']})")
     from . import locks
-    store = locks.store_from()
     rows = _rows_for_urls(cfg, urls)
     actions = fixer.run(cfg, rows, args.out, apply=args.apply, picker=picker,
-                        locker=locks.Locker(store) if store is not None else None,
+                        locker=locks.locker_from(),
                         registry=products.REGISTRY, pause=args.pause, edits=ledger.EDITS, only=fixer.BOX_FIXES)
     actions = [a for a in actions if "box" in a.fixes]
     print(fixer.summarize(actions))
@@ -768,7 +771,7 @@ def cmd_vault(cfg, args) -> None:
 
 def cmd_rollback(cfg, args) -> None:
     """Put a post back as it was before an engine save, from backups/ (dry run unless --apply)."""
-    from . import experiment, rollback
+    from . import experiment, locks, rollback
     mutation = getattr(args, "mutation", None)
     if mutation and not args.url:  # the mutation id names its URL
         found = experiment.mutations().get(mutation)
@@ -778,7 +781,7 @@ def cmd_rollback(cfg, args) -> None:
     if not args.url:
         raise SystemExit("rollback needs --url or --mutation")
     result = rollback.rollback(cfg, args.url, run=args.run, apply=args.apply, registry=products.REGISTRY,
-                               wp_factory=rollback.WordPress, mutation=mutation)
+                               wp_factory=rollback.WordPress, mutation=mutation, locker=locks.locker_from())
     print(f"{result.status}: {result.url} (post {result.post_id or '?'}, run {result.run or '?'}) {result.detail}".rstrip())
     if result.backup:
         print(f"backup: {result.backup}")
@@ -1090,12 +1093,12 @@ def cmd_action_pack(cfg, args) -> None:
 
 def cmd_seo_copy(cfg, args) -> None:
     """Put the reviewed titles and descriptions in data/seo/copy.csv live on Yoast sites (ace/seocopy.py)."""
-    from . import seocopy
+    from . import locks, seocopy
     if args.rollback:
         if not args.url:
             raise SystemExit("seo-copy --rollback needs --url")
         for url in args.url:
-            r = seocopy.rollback(cfg, url, apply=args.apply)
+            r = seocopy.rollback(cfg, url, apply=args.apply, locker=locks.locker_from())
             print(f"{r.status:18} {url}  ({r.detail})")
         return
     rows = [r for r in seocopy.load(args.copy) if (not args.site or any(d in r["url"] for d in args.site))
@@ -1103,7 +1106,7 @@ def cmd_seo_copy(cfg, args) -> None:
     # A URL named on the command line is applied even after a rollback; the weekly run skips those.
     leases, unknown = (None, None) if args.url else _coordination(cfg, args.site)
     results = seocopy.run(cfg, rows, run_id=args.run or date.today().isoformat(), apply=args.apply, named=bool(args.url),
-                          leases=leases, coordination=unknown)
+                          leases=leases, coordination=unknown, locker=locks.locker_from())
     counts = {}
     for r in results:
         counts[r.status] = counts.get(r.status, 0) + 1

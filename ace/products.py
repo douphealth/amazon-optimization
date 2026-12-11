@@ -664,8 +664,8 @@ BOX_CHECK_INTERVAL = 24 * 3600
 # asks Amazon once more (a short outage or throttling burst should not take every box down).
 FALLBACK_RETRY_WAIT = 300
 # More boxes due for the fallback in one run than this is an Amazon outage or lost credentials, not a
-# few dead products: degrading hundreds of live posts at once (and rebuilding them all the next day) is a
-# bulk edit, so the run degrades none, says why, and leaves the decision to the owner.
+# few dead products. They are still all degraded (Amazon's 24-hour limit on product content is not
+# optional), soonest deadline first, and the run raises a critical alert (alerts.fallback_alerts).
 FALLBACK_MAX_PER_RUN = 25
 FALLBACK_MARK = 'data-ace-fallback="1"'
 FALLBACK_BOX = (

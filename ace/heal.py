@@ -77,8 +77,11 @@ def run(cfg: Config, apply: bool = False, limit: int = 3, lift_path: Path = LIFT
         plan = json.loads(products.PLAN.read_text()) if products.PLAN.exists() else {}
         withdrawn = {k for k, v in plan.items() if isinstance(v, dict) and v.get("withdrawn")}
     todo = candidates(json.loads(Path(lift_path).read_text(encoding="utf-8")), Path(ledger_path), withdrawn)
-    undo = undo or (lambda url: rollback.rollback(cfg, url, apply=apply, registry=products.REGISTRY,
-                                                  wp_factory=rollback.WordPress, ledger_path=Path(ledger_path)))
+    if undo is None:
+        from . import locks
+        locker = locks.locker_from()
+        undo = (lambda url: rollback.rollback(cfg, url, apply=apply, registry=products.REGISTRY,
+                                              wp_factory=rollback.WordPress, ledger_path=Path(ledger_path), locker=locker))
     why = lambda e: f"{e['change']} on {e['date']} ({', '.join(sorted(HEAL_RULES & set(e['hard_rules'])))})"
     act, out = todo[:limit], []
     boxes = [e for e in act if e["change"] in BOX_CHANGES]

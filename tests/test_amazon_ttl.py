@@ -2,6 +2,7 @@
 and the fallback box for product content that can no longer be confirmed. Offline: fake API, fake
 WordPress, temporary registry."""
 import argparse
+import dataclasses
 import json
 import re
 import types
@@ -319,17 +320,70 @@ def test_the_purge_check_expects_the_fallback_box():
     assert purgequeue.FALLBACK_MARKER == products.FALLBACK_MARK
 
 
-def test_an_outage_never_degrades_boxes_in_bulk(monkeypatch, tmp_path, capsys):
-    """Regression: with Amazon down or the secrets gone, every box is unconfirmable; the fallback must
-    not rewrite hundreds of live posts in one run."""
-    n = products.FALLBACK_MAX_PER_RUN + 1
+def test_an_outage_degrades_every_due_box_soonest_deadline_first_and_says_so(monkeypatch, tmp_path, capsys):
+    """P0-B3 (Dec 11): the old rule held every fallback when more than FALLBACK_MAX_PER_RUN were due, so an
+    outage left product content live past Amazon's 24-hour limit. Now every due box is degraded, oldest
+    confirmation first, ahead of ordinary rebuilds, and the run prints a FALLBACK BULK error."""
+    n = products.FALLBACK_MAX_PER_RUN + 5
     registry = {f"https://example.com/p{i}/": {"site": SITE.domain, "asins": ["B000000001"], "title": "A",
-                                                "confirmed_at": "2026-12-08T03:45:00Z"} for i in range(n)}
+                                                "confirmed_at": f"2026-12-08T{10 - i % 10:02d}:{i:02d}:00Z"} for i in range(n)}
     cfg, args, picker, ran, slept = _refresh(monkeypatch, tmp_path, None)
     monkeypatch.setattr(products, "load_registry", lambda *a: registry)
     picker.known = set(registry)
     cli.cmd_refresh_boxes(cfg, args)
-    assert ran == [] and not getattr(picker, "fallback", {}) and "FALLBACK HELD" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "FALLBACK BULK" in out and "FALLBACK HELD" not in out
+    assert len(picker.fallback) == n and len(ran) == 1
+    order = ran[0][0]
+    assert sorted(order) == sorted(registry)
+    times = [products.confirmed_at(registry[u]) for u in order]
+    assert times == sorted(times)        # the soonest (oldest) deadline is written first
+
+
+def test_fallback_goes_ahead_of_ordinary_rebuilds(monkeypatch, tmp_path):
+    stale_url = "https://example.com/stale/"
+    registry = {URL: {"site": SITE.domain, "asins": ["B000000001"], "title": "A", "confirmed_at": "2026-12-08T03:45:00Z"},
+                stale_url: {"site": SITE.domain, "asins": ["B000000002"], "title": "B", "confirmed_at": "2026-12-08T03:45:00Z"}}
+    cfg, args, picker, ran, slept = _refresh(monkeypatch, tmp_path, None)
+    monkeypatch.setattr(products, "load_registry", lambda *a: registry)
+    picker.known = set(registry)
+    monkeypatch.setattr(cli, "_check_box", lambda p, rec, tag: ("stale", ["name changed"], 0.0) if rec["title"] == "B"
+                        else ("unconfirmed", ["no answer"], 0.0))
+    cli.cmd_refresh_boxes(cfg, args)
+    assert ran[0][0] == [URL, stale_url]
+
+
+def test_a_site_fix_cap_never_holds_a_fallback(tmp_path):
+    """sites.yaml max_fixes_per_run spreads edits on a fragile server; a box at its 24-hour limit is not one of them."""
+    from tests.test_write_safety_dec11 import RevWP
+    capped = dataclasses.replace(SITE, max_fixes_per_run=1)
+    urls = [f"https://{SITE.domain}/p{i}/" for i in range(3)]
+    rows = [Row(site=capped, page=Page(url=u, status=200, h1="T"), gsc=None, issues=["missing_rel_sponsored"]) for u in urls + urls[:1]]
+    cfg = Config("papalex", "www.amazon.com", [capped], auto_fix=["rel"])
+
+    def run(fallback):
+        picker = types.SimpleNamespace(fallback=fallback, known=set(), withdrawn=lambda u: False, wants_box=lambda u, t: False)
+        acts = fixer.run(cfg, rows[:3], tmp_path / "r", apply=False, programs=[], wp_factory=lambda d, ua: RevWP(),
+                         leases={}, picker=picker, verify=lambda u, s: Page(url=u, status=200), log=lambda *a: None,
+                         backups=tmp_path / "bk")
+        return {a.row.page.url: a.status for a in acts}
+    assert list(run({}).values()) == ["would_change"] + ["left_for_next_run_site_limit"] * 2   # the cap, as before
+    st = run({u: "<div></div>" for u in urls[1:]})
+    assert [st[u] for u in urls] == ["would_change"] * 3                                        # deadline work passes it
+
+
+def test_bulk_fallback_raises_a_critical_alert(tmp_path):
+    from ace import alerts
+    reg = {f"https://example.com/p{i}/": {"asins": ["A"], "fallback": "refresh-2026-12-11"} for i in range(products.FALLBACK_MAX_PER_RUN + 1)}
+    reg["https://example.com/ok/"] = {"asins": ["A"]}
+    (tmp_path / "products").mkdir()
+    (tmp_path / "products" / "boxes.json").write_text(json.dumps(reg))
+    found, read = alerts.fallback_alerts(tmp_path)
+    assert read and [a.key for a in found] == ["fallback:bulk"] and found[0].severity == "critical"
+    reg = {u: r for u, r in list(reg.items())[:3]}
+    (tmp_path / "products" / "boxes.json").write_text(json.dumps(reg))
+    assert alerts.fallback_alerts(tmp_path) == ([], True)
+    assert alerts.fallback_alerts(tmp_path / "none") == ([], False)
 
 
 def test_ambiguous_availability_is_not_featured():
@@ -340,4 +394,6 @@ def test_ambiguous_availability_is_not_featured():
     assert not item([{"availability": {"type": "UNKNOWN"}}]).available       # Amazon cannot say: not shown
     assert not item([{"availability": {"type": "OUT_OF_STOCK"}}]).available
     assert not item([]).available                                           # no offer at all
-    assert item([{"isBuyBoxWinner": True}]).available                       # a listed offer with no type: buyable
+    # A listed offer with no availability type is not proof a reader can buy it (P0-B1, Dec 11):
+    # it was counted as buyable before; it is "unknown" now and not featured.
+    assert not item([{"isBuyBoxWinner": True}]).available

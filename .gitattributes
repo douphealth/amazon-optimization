@@ -18,3 +18,5 @@ data/experiments/exposures.csv merge=union
 #   git config merge.ace-purge-queue.name "purge queue merge by URL"
 #   git config merge.ace-purge-queue.driver "python -m ace.purgequeue merge %O %A %B"
 data/purge-queue.json merge=ace-purge-queue
+# The write journal (ace/journal.py) is append-only JSON lines: two runs' appends are both kept.
+data/write-journal.jsonl merge=union

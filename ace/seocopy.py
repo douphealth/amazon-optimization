@@ -35,7 +35,7 @@ from pathlib import Path
 
 import requests
 
-from . import htmlscan
+from . import htmlscan, locks
 from .config import Config, norm_url
 from .wp import WordPress, auth_for
 
@@ -164,7 +164,7 @@ def _backup_path(domain: str, post_id: int, run: str, root: Path = BACKUPS) -> P
 def run(cfg: Config, rows: list[dict], run_id: str, apply: bool = False, user_agent: str = "", fetch=None,
         wp_factory=None, yoast=None, backups: Path = BACKUPS, ledger_path: Path | None = None,
         queue_path: Path | None = None, log=print, named: bool = False, leases: dict | None = None,
-        coordination: dict[str, str] | None = None) -> list[Result]:
+        coordination: dict[str, str] | None = None, locker=None) -> list[Result]:
     """Apply (or dry-run) each reviewed row; see the module docstring. `fetch(url) -> html`,
     `wp_factory(domain) -> WordPress` and `yoast(domain) -> bool` are injectable for tests.
     `leases`: the other engines' leases (the CLI adds the AEO engine's, ace/coord.py); a "meta" lease
@@ -265,7 +265,21 @@ def run(cfg: Config, rows: list[dict], run_id: str, apply: bool = False, user_ag
                 path.write_text(json.dumps({"url": url, "kind": post["kind"], "post_id": post["id"], "meta": old,
                                             "saved": datetime.now(timezone.utc).isoformat(timespec="seconds")},
                                            ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-            stored = _save_meta(wp, post["kind"], post["id"], new)
+            if locks.write_blocked(apply, locker):  # fail closed: no live write without the shared lock store
+                results.append(Result(url, locks.HELD_NO_STORE, locks.NO_STORE_DETAIL, post["id"], old, new))
+                continue
+            lock = locker.acquire(url, ["meta"], key=f"seo-{run_id}:{post['id']}") if locker is not None else None
+            if lock is not None and not lock.ok:
+                results.append(Result(url, "held_locked", lock.detail, post["id"], old, new))
+                continue
+            try:
+                if lock is not None and not locker.check(lock):
+                    results.append(Result(url, "held_locked", "lost the lock before saving", post["id"], old, new))
+                    continue
+                stored = _save_meta(wp, post["kind"], post["id"], new)
+            finally:
+                if lock is not None:
+                    locker.release(lock)
             if any(stored.get(k) != v for k, v in new.items()):
                 results.append(Result(url, "stored_differs", "WordPress stored other values than were sent", post["id"], old, new))
                 continue
@@ -289,7 +303,8 @@ def run(cfg: Config, rows: list[dict], run_id: str, apply: bool = False, user_ag
 
 
 def rollback(cfg: Config, url: str, apply: bool = False, user_agent: str = "", wp_factory=None, backups: Path = BACKUPS,
-             ledger_path: Path | None = None, today: str | None = None, queue_path: Path | None = None) -> Result:
+             ledger_path: Path | None = None, today: str | None = None, queue_path: Path | None = None,
+             locker=None) -> Result:
     """Write the newest seo backup's values for `url` back to the post."""
     from . import ledger, purgequeue
     domain = re.sub(r"^www\.", "", url.split("/")[2])
@@ -309,8 +324,17 @@ def rollback(cfg: Config, url: str, apply: bool = False, user_agent: str = "", w
     if not apply:
         return Result(url, "dry_run", f"would restore {backup['meta']} from run {run_id}", backup["post_id"], new=backup["meta"])
     ua = user_agent or (cfg.sites[0].user_agent if cfg.sites else "Mozilla/5.0")
+    if locks.write_blocked(apply, locker):  # fail closed, as for every live write
+        return Result(url, locks.HELD_NO_STORE, locks.NO_STORE_DETAIL, backup["post_id"])
     wp = (wp_factory or (lambda d: WordPress(d, ua)))(domain)
-    stored = _save_meta(wp, backup["kind"], backup["post_id"], backup["meta"])
+    lock = locker.acquire(url, ["meta"], key=f"seo-rollback:{backup['post_id']}") if locker is not None else None
+    if lock is not None and not lock.ok:
+        return Result(url, "held_locked", lock.detail, backup["post_id"])
+    try:
+        stored = _save_meta(wp, backup["kind"], backup["post_id"], backup["meta"])
+    finally:
+        if lock is not None:
+            locker.release(lock)
     if any(stored.get(k) != v for k, v in backup["meta"].items()):
         return Result(url, "stored_differs", "WordPress stored other values than were sent", backup["post_id"])
     day = today or date.today().isoformat()

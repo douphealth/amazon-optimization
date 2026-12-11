@@ -33,7 +33,11 @@ Stores (ACE_LOCKS_URL):
   Any engine with a token that can write that branch can take part: GitHub Actions (GITHUB_TOKEN for
   this repository), the Index Engine's PC (a fine-grained token), the AEO engine (a token secret).
 - file:///<dir>: one host only (tests, a single machine): O_EXCL guard file + atomic rename.
-Without ACE_LOCKS_URL, ACE takes no lock (as before) and the published leases still apply.
+Without ACE_LOCKS_URL, ACE makes no live write (fail closed, held_no_lock_store): dry runs and reads go
+on. ACE_ALLOW_UNLOCKED_WRITES=1 lifts that for a single operator on one machine who knows nothing else
+writes meanwhile; it is never set in the workflows. The workflows default to github://<this repo>@ace-locks
+with their own token, so the store works without an owner secret; ACE_LOCKS_URL/ACE_LOCKS_TOKEN replace it
+when other engines share one store.
 """
 from __future__ import annotations
 
@@ -141,16 +145,56 @@ class GitHubCAS:
         body = r.json()
         return json.loads(base64.b64decode(body["content"])), body["sha"]
 
+    def _missing_branch(self, r) -> bool:
+        try:
+            msg = str(r.json().get("message", ""))
+        except ValueError:
+            return False
+        return "branch" in msg.lower() and ("not found" in msg.lower() or "does not exist" in msg.lower())
+
+    def _create_branch(self) -> bool:
+        """Create the lock branch from the default branch's head (the first lock in a new store)."""
+        repo = self.session.get(f"{self.API}/repos/{self.repo}", timeout=20)
+        repo.raise_for_status()
+        default = repo.json()["default_branch"]
+        head = self.session.get(f"{self.API}/repos/{self.repo}/git/ref/heads/{default}", timeout=20)
+        head.raise_for_status()
+        r = self.session.post(f"{self.API}/repos/{self.repo}/git/refs", timeout=20,
+                              json={"ref": f"refs/heads/{self.branch}", "sha": head.json()["object"]["sha"]})
+        return r.status_code in (201, 422)  # 422: another run created it meanwhile
+
     def write(self, key: str, record: dict, version) -> bool:
         payload = {"message": f"lock {record.get('url', key)} fence {record.get('fence')}", "branch": self.branch,
                    "content": base64.b64encode(json.dumps(record, sort_keys=True).encode()).decode()}
         if version:
             payload["sha"] = version
         r = self.session.put(self._url(key), json=payload, timeout=20)
+        if r.status_code in (404, 422) and not version and self._missing_branch(r) and self._create_branch():
+            r = self.session.put(self._url(key), json=payload, timeout=20)  # first lock ever: the branch now exists
         if r.status_code in (409, 422):  # stale sha, or created by someone else meanwhile
             return False
         r.raise_for_status()
         return True
+
+
+HELD_NO_STORE = "held_no_lock_store"
+NO_STORE_DETAIL = ("no lock store (ACE_LOCKS_URL is unset): live writes are held; set it, or "
+                   "ACE_ALLOW_UNLOCKED_WRITES=1 for a single-operator run")
+
+
+def unlocked_writes_allowed() -> bool:
+    return os.environ.get("ACE_ALLOW_UNLOCKED_WRITES", "").strip().lower() in ("1", "true", "yes")
+
+
+def locker_from(url: str | None = None):
+    """The Locker for ACE_LOCKS_URL, or None when it is unset."""
+    store = store_from(url)
+    return Locker(store) if store is not None else None
+
+
+def write_blocked(apply: bool, locker) -> bool:
+    """True when a live write must be held: apply mode, no lock store, and no explicit override."""
+    return bool(apply) and locker is None and not unlocked_writes_allowed()
 
 
 def store_from(url: str | None = None):

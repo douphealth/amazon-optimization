@@ -39,7 +39,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from . import affiliates, crawl, experiment, fixes, guard as sitegate, htmlscan, ledger, locks, products, safeio, saves, shortlinks, transform, verification
+from . import affiliates, crawl, experiment, fixes, guard as sitegate, htmlscan, journal, ledger, locks, products, safeio, saves, shortlinks, transform, verification
 from .config import Config, norm_url
 from .page import AFFILIATE_NOTICE
 from .score import Row, has_demand, index_blocker, page_issues
@@ -83,6 +83,8 @@ HELD_COORDINATION = "held_coordination_unknown"  # ace/coord.py: the AEO engine'
 TAG_UNCONFIRMED = "held_tracking_id_unconfirmed"  # the tags fix: the target ID is not confirmed as registered
 ROUTED_INDEX = "routed_to_index_engine"  # no new box: the page cannot be indexed as it stands (score.index_blocker)
 CHANGED_DURING_RUN = "skipped_post_changed_during_run"  # the body changed between our read and our save
+CONCURRENT_EDIT_RESTORED = "restored_concurrent_edit"  # a newer edit landed between our re-read and our save: put back
+JOURNAL_HELD = "held_write_journal_unresolved"  # an earlier write to this post has no known outcome yet
 # site guard (data/guard.json) may pause or cap these; never a compliance fix or the upkeep of a box.
 NEW_CONTENT = {"box", "affiliate_links"}
 
@@ -464,7 +466,7 @@ def run(
     max_minutes: float | None = None, fingerprints: Path | None = None, edits: Path | None = None,
     programs=None, skip: Path | None = None, only=None, inventory=None, guard=None, leases: dict | None = None,
     locker=None, experiments: list | None = None, experiments_log: Path | None = None,
-    coordination: dict[str, str] | None = None,
+    coordination: dict[str, str] | None = None, journal_path: Path | None = None,
 ) -> list[Action]:
     """Plan, apply and verify the fixes. With `edits` (the ledger, data/edits.csv), every save is
     appended to it, one row per kind of change. `programs`: the affiliate programs (default:
@@ -509,6 +511,13 @@ def run(
     if apply:  # a damaged fingerprint file stops the run before its first live save, not after it
         saves.check(fingerprint_file)
     untracked = False  # the fingerprint file became unreadable mid-run: make no further saves
+    # The write journal (ace/journal.py): data/write-journal.jsonl beside backups/.
+    journal_file = journal_path or backups.parent / journal.JOURNAL
+    reconciled: set[str] = set()  # sites whose pending intents this run has resolved
+    journal_hold: set = set()     # (site, post id) whose earlier write is unresolved or diverged
+    no_store = locks.write_blocked(apply, locker)
+    if no_store:
+        log(f"LIVE WRITES HELD: {locks.NO_STORE_DETAIL}")
     logged: set[str] = set()  # pages whose fix-log row this run wrote as soon as the save went live
     for action in actions:
         site, url = action.row.site, action.row.page.url
@@ -526,7 +535,10 @@ def run(
         if untracked:
             action.status = "left_for_next_run_fingerprints_unreadable"
             continue
-        if site.max_fixes_per_run and per_site[site.domain] >= site.max_fixes_per_run:
+        # A box going to the fallback (its Amazon content is past or at its 24-hour limit) is a deadline,
+        # not an expansion: a fragile server's per-run cap spreads other edits, never this one.
+        deadline_work = picker is not None and url in (getattr(picker, "fallback", None) or {})
+        if site.max_fixes_per_run and per_site[site.domain] >= site.max_fixes_per_run and not deadline_work:
             action.status = "left_for_next_run_site_limit"
             continue
         if deadline is not None and time.monotonic() >= deadline:
@@ -536,6 +548,9 @@ def run(
             action.status = "no_access" if errors_in_a_row[site.domain] < 5 else "site_unavailable"
             continue
         wp = clients.setdefault(site.domain, wp_factory(site.domain, site.user_agent))
+        if apply and not no_store and site.domain not in reconciled:
+            reconciled.add(site.domain)
+            journal_hold |= _reconcile_journal(journal_file, site.domain, wp, log)
         try:
             post = wp.find(url, action.row.page.h1 or action.row.page.title)
             if post is None:
@@ -644,6 +659,13 @@ def run(
                     if "affiliate_links" in action.new and counts.get("affiliate_links_added"):
                         expansion_used[(site.domain, "affiliate_links")] += 1
                 continue
+            if no_store:  # fail closed: a live write needs the shared lock store (ace/locks.py)
+                action.status, action.detail = locks.HELD_NO_STORE, locks.NO_STORE_DETAIL
+                continue
+            if (site.domain, post["id"]) in journal_hold:
+                action.status = JOURNAL_HELD
+                action.detail = "an earlier write to this post has no known outcome, or the post diverged since: see the write journal"
+                continue
             lock = None
             if locker is not None:  # the shared URL lock (ace/locks.py): taken before the write, checked right before it
                 lock = locker.acquire(url, ["content", "links"], revision=locks.revision(post["raw"]), key=f"{out.name}:{post['id']}")
@@ -668,13 +690,30 @@ def run(
                     action.status, action.detail = HELD_LOCKED, "lost the lock before saving"
                     continue
                 backup = _backup_file(backups / site.domain, post["id"], out.name, transform.backup_copy(post["raw"]))
+                eid = journal.intent(journal_file, run=out.name, site=site.domain, url=url, post_id=post["id"],
+                                     kind=post["kind"], before=locks.revision(post["raw"]), after=locks.revision(new))
                 try:
                     stored = wp.save(post["kind"], post["id"], new)
                 except NoAccess:
+                    journal.outcome(journal_file, eid, "refused", detail="no write access")
                     raise
                 except Exception as exc:  # a timeout or 5xx can arrive after WordPress applied the save
-                    stored = _stored_despite(wp, post, url, new, exc)
+                    try:
+                        stored = _stored_despite(wp, post, url, new, exc)
+                    except Exception:
+                        journal.outcome(journal_file, eid, "failed", detail=f"{type(exc).__name__}")
+                        raise
                     log(f"[{site.domain}] {url}: the save answered {type(exc).__name__}, but the post holds the new body: recorded as saved")
+                clobbered = _intervening_edit(wp, post, stored) if stored != post["raw"] else None
+                if clobbered is not None:  # our save overwrote a newer edit: put that edit back, ours waits
+                    restored = wp.save(post["kind"], post["id"], clobbered)
+                    journal.outcome(journal_file, eid, "restored_concurrent_edit", locks.revision(restored),
+                                    "a newer edit landed between the re-read and the save; it was put back")
+                    action.status = CONCURRENT_EDIT_RESTORED
+                    action.detail = "someone saved the post between the re-read and our save: their edit was put back; next run"
+                    log(f"[{site.domain}] {url}: {action.detail}")
+                    continue
+                journal.outcome(journal_file, eid, "saved" if stored != post["raw"] else "no_effect", locks.revision(stored))
             finally:
                 if lock is not None:
                     locker.release(lock)
@@ -766,6 +805,47 @@ def _stored_despite(wp, post: dict, url: str, new: str, exc: Exception) -> str:
     if again is None or saves.fingerprint(again["raw"]) != saves.fingerprint(new):
         raise exc
     return again["raw"]
+
+
+def intervening_edit(revisions: list[dict], base: str, stored: str) -> str | None:
+    """From the post's revisions (newest first), the body of an edit that landed between the body this
+    run read (`base`) and its own save (`stored`), or None. Proven only by the order base -> other -> ours:
+    our revision is the newest, the one right before it is neither ours nor the base, and the base itself
+    appears further back. Anything less (no revisions, ours not the newest, the base not found) is not
+    proof, and nothing is restored."""
+    if not revisions or revisions[0].get("raw") != stored:
+        return None  # ours is not the newest (someone saved after us, or revisions are off): leave it
+    rest = revisions[1:]
+    if not rest or rest[0].get("raw") in (base, stored):
+        return None  # the save followed the body it read: no edit in between
+    if not any(r.get("raw") == base for r in rest[1:]):
+        return None  # the base is not among the revisions: the order cannot be shown
+    return rest[0]["raw"]
+
+
+def _intervening_edit(wp, post: dict, stored: str) -> str | None:
+    if not hasattr(wp, "revisions"):
+        return None
+    try:
+        revs = wp.revisions(post["kind"], post["id"])
+    except Exception:  # the check is extra protection: a failed read leaves the save as it is
+        return None
+    return intervening_edit(revs, post["raw"], stored)
+
+
+def _reconcile_journal(path: Path, domain: str, wp, log) -> set:
+    """Resolve the site's writes that have an intent and no outcome (ace/journal.py)."""
+    def read(rec):
+        found = wp.find_by_id(rec["post_id"], rec["url"], kind=rec.get("kind")) if hasattr(wp, "find_by_id") else wp.find(rec["url"])
+        return None if found is None else found["raw"]
+    try:
+        resolved, hold = journal.reconcile(path, domain, read, locks.revision)
+    except OSError as exc:
+        log(f"[{domain}] the write journal could not be read: {exc}")
+        return set()
+    for r in resolved:
+        log(f"[{domain}] write journal: {r['url']} (run {r['run']}): {r['status']}")
+    return hold
 
 
 def _backup_file(folder: Path, post_id: int, run: str, copy: str) -> Path:

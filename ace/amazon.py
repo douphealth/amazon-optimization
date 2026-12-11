@@ -64,7 +64,7 @@ PRODUCT_CONTENT_MAX_AGE = min(ITEM_INFO_TTL, IMAGES_TTL, DETAIL_PAGE_URL_TTL)
 PARTS = {
     "itemInfo": (ITEM_INFO_TTL, ("itemInfo.title", "itemInfo.byLineInfo", "itemInfo.features"), ("title", "brand", "features")),
     "images": (IMAGES_TTL, ("images.primary.medium", "images.primary.large"), ("image", "image_w", "image_h", "image_large")),
-    "offersV2": (OFFERS_TTL, ("offersV2.listings.availability", "offersV2.listings.isBuyBoxWinner"), ("available", "buybox")),
+    "offersV2": (OFFERS_TTL, ("offersV2.listings.availability", "offersV2.listings.isBuyBoxWinner"), ("available", "availability", "buybox")),
     "browseNodeInfo": (BROWSE_NODE_INFO_TTL, ("browseNodeInfo.browseNodes", "browseNodeInfo.websiteSalesRank"), ("sales_rank", "nodes")),
     "detailPageURL": (DETAIL_PAGE_URL_TTL, (), ("url",)),
 }
@@ -75,9 +75,41 @@ DISPLAYED = ("itemInfo", "images", "detailPageURL")  # what a product box shows 
 MISSING_TTL = OFFERS_TTL
 # A search answer mixes every part (and is filtered on availability): it lives as long as the shortest.
 SEARCH_TTL = min(CACHE_TTL.values())
-# An offer whose availability Amazon itself reports as UNKNOWN is not featured: a box names only
-# products a reader can buy today. (A listing that gives no type at all still counts as buyable.)
-UNAVAILABLE = {"OUT_OF_STOCK", "UNAVAILABLE", "DISCONTINUED", "UNKNOWN"}
+# offersV2 availability.type, compared without underscores (Amazon's docs spell them both ways).
+# A box names only products a reader can buy: BUYABLE. A listing that is not buyable: NOT_BUYABLE.
+# Anything else (UNKNOWN, no type, a type this code does not know) is unknown, never "available".
+BUYABLE = {"INSTOCK", "INSTOCKSCARCE", "PREORDER", "LEADTIME", "AVAILABLEDATE"}
+NOT_BUYABLE = {"OUTOFSTOCK", "UNAVAILABLE", "DISCONTINUED"}
+UNAVAILABLE = {"OUT_OF_STOCK", "UNAVAILABLE", "DISCONTINUED", "UNKNOWN"}  # kept for callers: not shown
+
+
+def listing_state(listing: dict) -> str:
+    """One offersV2 listing: "available", "unavailable" or "unknown"."""
+    avail = listing.get("availability")
+    raw = avail.get("type") if isinstance(avail, dict) else avail
+    kind = "".join(ch for ch in str(raw or "").upper() if ch.isalpha())
+    return "available" if kind in BUYABLE else "unavailable" if kind in NOT_BUYABLE else "unknown"
+
+
+def offer_state(listings: list) -> tuple[str, dict]:
+    """The item's availability from all its listings, and the listing it rests on.
+    No listing: no offer today ("unavailable"). The buy-box winner decides when it states a known
+    availability (it is the offer the product link leads to); otherwise any buyable listing makes the
+    item available; otherwise unknown if any listing is unknown, else unavailable."""
+    listings = [x for x in listings if isinstance(x, dict)]
+    if not listings:
+        return "unavailable", {}
+    states = [(listing_state(x), x) for x in listings]
+    for st, x in states:
+        if x.get("isBuyBoxWinner") and st != "unknown":
+            return st, x
+    for st, x in states:
+        if st == "available":
+            return st, x
+    for st, x in states:
+        if st == "unknown":
+            return st, x
+    return "unavailable", states[0][1]
 
 
 class AmazonError(RuntimeError):
@@ -95,6 +127,7 @@ class Item:
     image_large: str = ""  # 500 px image
     brand: str = ""
     available: bool = False
+    availability: str = ""  # "available", "unavailable" or "unknown" ("" in caches written before it)
     buybox: bool = False
     sales_rank: int = 0    # 0 = not reported
     nodes: list[str] = field(default_factory=list)
@@ -113,9 +146,7 @@ def parse_item(raw: dict) -> Item:
     img = ((raw.get("images") or {}).get("primary") or {})
     medium, large = img.get("medium") or {}, img.get("large") or {}
     listings = (raw.get("offersV2") or {}).get("listings") or []
-    first = listings[0] if listings else {}
-    avail = first.get("availability")
-    avail_type = (avail.get("type") if isinstance(avail, dict) else avail) or ""
+    state, offer = offer_state(listings)
     nodes_info = raw.get("browseNodeInfo") or {}
     rank = (nodes_info.get("websiteSalesRank") or {}).get("salesRank") or 0
     byline = info.get("byLineInfo") or {}
@@ -127,20 +158,84 @@ def parse_item(raw: dict) -> Item:
         image=medium.get("url") or "", image_w=int(medium.get("width") or 0), image_h=int(medium.get("height") or 0),
         image_large=large.get("url") or "",
         brand=brand.strip(),
-        # Offers are listed for products Amazon or a seller can ship; none, or an out-of-stock
-        # type, means a reader could not buy it today.
-        available=bool(listings) and str(avail_type).upper() not in UNAVAILABLE,
-        buybox=bool(first.get("isBuyBoxWinner")),
+        # Only a stated buyable offer counts: no listing, out of stock or an unknown/missing type
+        # is not shown as a product a reader can buy (offer_state).
+        available=state == "available",
+        availability=state,
+        buybox=bool(offer.get("isBuyBoxWinner")),
         sales_rank=int(rank or 0),
         nodes=[n.get("displayName") or n.get("contextFreeName") or "" for n in (nodes_info.get("browseNodes") or [])],
         features=list(((info.get("features") or {}).get("displayValues") or [])[:5]),
     )
 
 
+# ---------- shared spacing, provider cooldown and daily budget ----------
+# Every client of one credential and marketplace in this process shares one gate: the spacing between
+# calls, and the provider's cooldown. A cooldown longer than MAX_INLINE_WAIT is not slept through: it is
+# written to <state dir>/cooldown.json, and every caller (this run and later ones) refuses to call Amazon
+# until it is over. An optional daily call budget is reserved under a file lock before each call.
+MAX_INLINE_WAIT = 120.0
+
+
+class _Gate:
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.last = 0.0
+        self.cooldown_until = 0.0
+
+
+_GATES: dict[tuple, _Gate] = {}
+_GATES_LOCK = threading.Lock()
+
+
+def _gate(key: tuple) -> _Gate:
+    with _GATES_LOCK:
+        return _GATES.setdefault(key, _Gate())
+
+
+def retry_after_seconds(value, now: float) -> float | None:
+    """Retry-After as seconds or as an HTTP date; None when absent or unreadable."""
+    if value in (None, ""):
+        return None
+    try:
+        return max(0.0, float(value))
+    except (TypeError, ValueError):
+        pass
+    try:
+        from email.utils import parsedate_to_datetime
+        return max(0.0, parsedate_to_datetime(str(value)).timestamp() - now)
+    except (TypeError, ValueError, IndexError):
+        return None
+
+
+def _locked_json(path: Path, update):
+    """Read-modify-write a small JSON file under an exclusive lock (fcntl where available)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "a+", encoding="utf-8") as fh:
+        try:
+            import fcntl
+            fcntl.flock(fh, fcntl.LOCK_EX)
+        except (ImportError, OSError):
+            pass
+        fh.seek(0)
+        raw = fh.read()
+        try:
+            data = json.loads(raw) if raw.strip() else {}
+        except ValueError:
+            data = {}
+        result, new = update(data)
+        if new is not None:
+            fh.seek(0)
+            fh.truncate()
+            fh.write(json.dumps(new, sort_keys=True))
+        return result
+
+
 class Creators:
     def __init__(self, credential_id: str, credential_secret: str, version: str = "3.1",
                  marketplace: str = "www.amazon.com", cache_dir: Path | None = Path("data/amazon/cache"),
-                 min_interval: float = 1.05, session=None, clock=time.time, sleep=time.sleep, log=print):
+                 min_interval: float = 1.05, session=None, clock=time.time, sleep=time.sleep, log=print,
+                 max_calls_per_day: int | None = None):
         if version not in TOKEN_URLS:
             raise AmazonError(f"Unsupported credential version {version}: use 3.1, 3.2 or 3.3")
         self.credential_id, self.credential_secret = credential_id, credential_secret
@@ -150,6 +245,13 @@ class Creators:
         self.clock, self.sleep, self.log = clock, sleep, log
         self._token, self._token_until, self._last = "", 0.0, 0.0
         self._lock = threading.Lock()
+        self._gate = _gate((credential_id, marketplace))
+        # Where the cooldown and the daily usage live. The default cache is not committed, so the engine's
+        # own runs keep them in data/ (committed by every workflow: later runs honour the cooldown);
+        # any other cache keeps them inside it; none without a cache.
+        self.state_dir = (Path("data") if cache_dir == Path("data/amazon/cache") else cache_dir / "_state") if cache_dir else None
+        env_budget = os.environ.get("ACE_CREATORS_MAX_CALLS_PER_DAY", "")
+        self.max_calls_per_day = max_calls_per_day if max_calls_per_day is not None else (int(env_budget) if env_budget.isdigit() else None)
         self.calls = 0
         self.failures = 0     # calls that failed after every retry, in a row
         self.broken = False   # after 3 such failures every later call fails fast: Amazon is down or the quota is spent
@@ -205,11 +307,13 @@ class Creators:
     def _post_once(self, op: str, body: dict, attempts: int) -> dict:
         refreshed = False
         for attempt in range(attempts):
-            with self._lock:  # one call at a time, spaced out: excess calls in a second are throttled
-                wait = self._last + self.min_interval - self.clock()
+            self._check_cooldown(op)
+            self._reserve_budget(op)
+            with self._gate.lock:  # one call at a time per credential, spaced out: excess calls are throttled
+                wait = max(self._gate.last + self.min_interval, self._gate.cooldown_until) - self.clock()
                 if wait > 0:
                     self.sleep(wait)
-                self._last = self.clock()
+                self._gate.last = self._last = self.clock()
             self.calls += 1
             try:
                 r = self.http.post(f"{API}/{op}", json=body, timeout=30, headers={
@@ -230,17 +334,58 @@ class Creators:
                 continue
             if r.status_code == 404:  # "No items found" is an answer, not a failure
                 return {}
-            if r.status_code in (429, 500, 502, 503, 504) and attempt < attempts - 1:
-                hdr_wait = None
-                try:
-                    raw_hdr = getattr(r, "headers", {}).get("Retry-After")
-                    hdr_wait = float(raw_hdr) if raw_hdr else None
-                except (TypeError, ValueError):
-                    hdr_wait = None
-                self.sleep(min(120.0, float(err.get("retryAfterSeconds") or hdr_wait or min(60, 2 ** (attempt + 1)))))
-                continue
+            if r.status_code in (429, 500, 502, 503, 504):
+                asked = retry_after_seconds(err.get("retryAfterSeconds"), self.clock())
+                if asked is None:
+                    asked = retry_after_seconds((getattr(r, "headers", None) or {}).get("Retry-After"), self.clock())
+                if asked is not None and asked > MAX_INLINE_WAIT:  # the provider's cooldown, honoured in full
+                    self._set_cooldown(self.clock() + asked, f"{op}: HTTP {r.status_code}")
+                    raise AmazonError(f"{op}: HTTP {r.status_code}, Amazon asked to cool down for {asked:.0f} s; "
+                                      "no call until then")
+                if attempt < attempts - 1:
+                    self.sleep(asked if asked is not None else min(60, 2 ** (attempt + 1)))
+                    continue
             raise AmazonError(f"{op}: HTTP {r.status_code} {err.get('type', '')} {err.get('reason', '')} {err.get('message', '')}".strip())
         raise AmazonError(f"{op}: gave up after {attempts} attempts")
+
+    def _cooldown_file(self) -> Path | None:
+        return self.state_dir / ("amazon-cooldown.json" if self.state_dir == Path("data") else "cooldown.json") if self.state_dir else None
+
+    def _set_cooldown(self, until: float, why: str) -> None:
+        with self._gate.lock:
+            self._gate.cooldown_until = max(self._gate.cooldown_until, until)
+        f = self._cooldown_file()
+        if f:
+            _locked_json(f, lambda d: (None, {"until": max(float(d.get("until") or 0), until), "why": why,
+                                              "set_at": self.clock()}))
+        self.log(f"Creators API: cooling down until {time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime(until))} UTC ({why})")
+
+    def _check_cooldown(self, op: str) -> None:
+        until = self._gate.cooldown_until
+        f = self._cooldown_file()
+        if f and f.exists():
+            try:
+                until = max(until, float(json.loads(f.read_text() or "{}").get("until") or 0))
+            except (ValueError, OSError):
+                pass
+        if until > self.clock():
+            raise AmazonError(f"{op}: Creators API cooling down for {until - self.clock():.0f} s more "
+                              "(Amazon asked to wait); not called")
+
+    def _reserve_budget(self, op: str) -> None:
+        if not self.max_calls_per_day:
+            return
+        day = time.strftime("%Y-%m-%d", time.gmtime(self.clock()))
+        limit = self.max_calls_per_day
+
+        def take(d):
+            used = int(d.get(day) or 0)
+            if used >= limit:
+                return False, None
+            return True, {day: used + 1}  # only today's count is kept
+        ok = _locked_json(self.state_dir / ("amazon-usage.json" if self.state_dir == Path("data") else "usage.json"), take) if self.state_dir else True
+        if not ok:
+            raise AmazonError(f"{op}: the daily Creators API budget ({limit} calls) is used up; not called")
 
     # ---------- cache ----------
 

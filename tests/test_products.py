@@ -431,12 +431,18 @@ def test_registered_boxes_are_left_to_the_refresh_which_then_rebuilds_them():
     assert [a.fixes for a in fixer.plan(cfg, [row], picker=pk)] == [["box"]]
 
 
-def test_retry_waits_are_capped_and_corrupt_cache_files_are_ignored(tmp_path):
+def test_a_long_provider_wait_is_honoured_and_corrupt_cache_files_are_ignored(tmp_path):
+    # Before Dec 11 a 99999 s Retry-After was cut to a 120 s sleep and the call retried early. Now the
+    # provider's wait is honoured: no early retry, a cooldown every caller respects (test_creators_quota_dec11).
     clock = Clock()
-    http = FakeHTTP([Resp(429, {"type": "ThrottleException", "retryAfterSeconds": 99999}), Resp(200, {"searchResult": {"items": [RAW]}})])
+    http = FakeHTTP([Resp(429, {"type": "ThrottleException", "retryAfterSeconds": 99999})])
     c = client(http, clock, tmp_path)
+    with pytest.raises(amazon.AmazonError, match="cool"):
+        c.search("moisture meter", "t")
+    assert not clock.slept or max(clock.slept) < 120
+    clock.t += 100000                                   # the cooldown is over
+    http.api = [Resp(200, {"searchResult": {"items": [RAW]}})]
     c.search("moisture meter", "t")
-    assert max(clock.slept) == 120
     for f in (tmp_path / "search").glob("*.json"):
         f.write_text("{half a fi")
     http.api = [Resp(200, {"searchResult": {"items": [RAW]}})]

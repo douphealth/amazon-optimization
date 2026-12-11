@@ -67,6 +67,15 @@ done
 if [ ${#paths[@]} -gt 0 ]; then
   git add -A -- "${paths[@]}"
 fi
+# What a run may publish to this public repository (tools/publication_guard.py): denied paths are
+# unstaged, a credential in an added line stops the commit.
+if ! git diff --cached --quiet; then
+  if ! "$python_bin" "$(dirname "$0")/publication_guard.py" --staged; then
+    git reset -q
+    echo "push.sh: the publication guard found a credential in the staged changes; nothing was committed" >&2
+    exit 3
+  fi
+fi
 if ! git diff --cached --quiet; then
   git commit -q -m "$message" || { echo "push.sh: commit failed" >&2; exit 1; }
 fi

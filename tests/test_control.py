@@ -328,7 +328,8 @@ def test_control_workflow_takes_the_contract_inputs_and_matches_the_gateway():
     assert inputs["url"]["default"] == "" and inputs["requested_by"]["type"] == "string"
     assert wf["run-name"] == "Control: ${{ inputs.action }} ${{ inputs.url }}"
     assert wf["permissions"] == {"contents": "write", "issues": "write", "actions": "write"}
-    assert wf["concurrency"] == {"group": "wordpress-writes", "cancel-in-progress": False}
+    # contract changed (P9): a group per request, not wordpress-writes, where a third run cancelled a waiting one
+    assert wf["concurrency"] == {"group": "control-${{ inputs.action }}-${{ inputs.url }}", "cancel-in-progress": False}
     worker = (ROOT / "infra" / "gateway" / "worker.js").read_text()
     block = re.search(r"export const ACTIONS = \{(.*?)\};", worker, re.S).group(1)
     assert dict(re.findall(r'"([a-z-]+)": (true|false)', block)) == {a: "true" if a in PAGE_ACTIONS else "false" for a in ACTIONS}

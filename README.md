@@ -120,19 +120,27 @@ amazon-optimization.pages.dev there is no `/api/`, so it stays read-only and the
 Each control run queues the pages it saved for the cache purge, records `data/last-control.json`
 (and `data/control-health.json`, so the weekly and daily health the alerts read is left alone) and
 pushes with `tools/push.sh`. A page the owner named that cannot be done (no WordPress login, not in
-WordPress, would shrink the post, not submittable) fails the run with the reason. It shares the
-`wordpress-writes` concurrency group with the weekly and daily runs, so it waits for them; GitHub
-keeps only the newest waiting run of a group, so an older waiting one shows as cancelled.
+WordPress, would shrink the post, not submittable) fails the run with the reason. Each request has its
+own concurrency group (`control-<action>-<url>`), so distinct requests never cancel each other and an
+identical one waits behind it (GitHub keeps only the newest waiting run of a group). It may run beside
+the weekly or daily run (which share `wordpress-writes`): every WordPress write takes the page's lock
+first (`ace/locks.py`, fail-closed), so the two never overwrite each other's save.
 
 **API** (only on the gateway, only with a valid Access sign-in):
 
 - `GET /api/status` -> `{"ok": true, "user", "can_act", "runs": [...], "purge": {"checked", "purged", "fresh", "stale"}}`:
   the latest 20 runs of the weekly, daily, control, tests and dashboard workflows (a control run
-  carries its `action` and `target` page) and the last cache purge.
+  carries its `action` and `target` page) and the last cache purge (with `expired`, queued pages too
+  old to purge, and `dead_letter`/`dead`, pages given up on, when there are any); also `dispatches`
+  (the last control dispatches: action, target, idempotency key, time) and `catch_up_failed` (schedule
+  catch-ups the gateway gave up on, with the reason).
 - `POST /api/action` with `Content-Type: application/json`, `X-Ace-Action: 1` and the gateway's own
-  `Origin`, body `{"action": A, "url": page}` -> `202 {"ok": true, "queued", "url", "runs_url"}`,
-  or `400/403/429/502 {"ok": false, "error": "<plain words>"}`. Only the actions above; a page must
-  be `https://` on a site in `SITE_DOMAINS`; at most 6 actions per person per 10 minutes.
+  `Origin`, body `{"action": A, "url": page}` -> `202 {"ok": true, "dispatched", "url", "duplicate", "dispatch", "runs_url"}`,
+  or `400/403/422/429/502 {"ok": false, "error": "<plain words>"}`. Only the actions above; a page must
+  be `https://` on a site in `SITE_DOMAINS`; at most 6 actions per person per 10 minutes. "dispatched"
+  means GitHub accepted the request, not that the run will start or succeed. One dispatch per
+  idempotency key: an optional `Idempotency-Key` header (kept a day), else the action and page for 2
+  minutes; a repeat gets the first answer with `"duplicate": true` and dispatches nothing.
 
 **Cache purge.** Every 10 minutes the Worker reads `data/purge-queue.json` from the repository
 (`ace/purgequeue.py`: one entry per page, newest save wins, last 2,500 kept; dropping any is said

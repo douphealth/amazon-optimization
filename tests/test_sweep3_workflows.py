@@ -67,7 +67,11 @@ def test_writing_jobs_check_out_the_branch_tip_and_the_whole_run_waits_in_the_gr
         wf = _wf(name)
         # Workflow level: the guard runs only once the run ahead has finished, so it skips only when
         # that run did the slot's work (schedule_guard counts a still-running run as done).
-        assert wf["concurrency"] == GROUP, name
+        # Contract changed (P9): control.yml has a group per request instead (tests/test_gateway_p9_dec11.py).
+        if name == "control.yml":
+            assert wf["concurrency"] == {"group": "control-${{ inputs.action }}-${{ inputs.url }}", "cancel-in-progress": False}
+        else:
+            assert wf["concurrency"] == GROUP, name
         job = wf["jobs"][work]
         assert all("concurrency" not in j for j in wf["jobs"].values()), name
         checkout = job["steps"][0]

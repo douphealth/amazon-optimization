@@ -161,13 +161,20 @@ def combine(entries: list[dict], new: list[dict], keep: int = MAX_ENTRIES) -> li
 
 
 def merge(a: list[dict], b: list[dict]) -> list[dict]:
-    """Both sides' entries (git merge): per URL the newer save."""
+    """Both sides' entries (git merge): per URL the newer save. Over MAX_ENTRIES, the oldest saves drop
+    off, and that is said on stderr (as add() does): they are never purged."""
     by_url: dict[str, dict] = {}
     for e in list(a) + list(b):
         key = norm_url(e["url"])
         if key not in by_url or str(e.get("saved", "")) > str(by_url[key].get("saved", "")):
             by_url[key] = e
-    return sorted(by_url.values(), key=lambda e: str(e.get("saved", "")))[-MAX_ENTRIES:]
+    out = sorted(by_url.values(), key=lambda e: str(e.get("saved", "")))   # oldest first
+    dropped = len(out) - MAX_ENTRIES
+    if dropped > 0:
+        print(f"purge-queue merge: {dropped} oldest entries dropped (more than {MAX_ENTRIES} queued); "
+              "they will not be purged", file=sys.stderr)
+        out = out[dropped:]
+    return out
 
 
 def site_of(cfg: Config, url: str):

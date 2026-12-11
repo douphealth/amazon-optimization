@@ -260,7 +260,12 @@ eq(upstream.length, proxied, "no /api request reached the dashboard");
 res = await post({ action: "rebuild-box", url: "https://www.example.com/best-trowels/" });
 eq(res.status, 202, "an allowed action is accepted");
 body = await noSecrets(res, "action");
-eq(body, { ok: true, queued: "rebuild-box", url: "https://www.example.com/best-trowels/", runs_url: "https://github.com/o/r/actions/workflows/control.yml" }, "the contract's answer");
+// Contract changed (idempotent dispatch): the answer says "dispatched" (GitHub accepted it; not a promise
+// that it runs) instead of "queued", and carries the dispatch record (also kept for /api/status).
+eq(body.dispatch.key.startsWith("a-") && typeof body.dispatch.at === "string", true, "the dispatch record carries its idempotency key and time");
+eq(body, { ok: true, dispatched: "rebuild-box", url: "https://www.example.com/best-trowels/", duplicate: false,
+           dispatch: { action: "rebuild-box", target: "https://www.example.com/best-trowels/", key: body.dispatch.key, at: body.dispatch.at, state: "dispatched" },
+           runs_url: "https://github.com/o/r/actions/workflows/control.yml" }, "the contract's answer");
 eq(github.dispatches.at(-1), { ref: "main", inputs: { action: "rebuild-box", url: "https://www.example.com/best-trowels/", requested_by: "dashboard" } }, "control.yml is dispatched without the person's email");
 ok(!JSON.stringify(github.dispatches).includes("owner@example.com"), "no email in any dispatch");
 ok(github.calls.at(-1).auth === "Bearer ghs_SECRET_token_value" && github.calls.at(-1).method === "POST", "dispatched with the GitHub token");
@@ -299,16 +304,18 @@ for (const [name, r, code] of refused) {
 }
 eq(github.dispatches.length, dispatchedBefore, "a refused action never reached GitHub");
 
-// rate limit: six actions per person per ten minutes, kept in ACE_KV
-for (let i = 0; i < 6; i++) eq((await post({ action: "plan-new" }, { email: "busy@example.com" })).status, 202, `action ${i + 1} of 6`);
-res = await post({ action: "plan-new" }, { email: "busy@example.com" });
+// rate limit: six actions per person per ten minutes, kept in ACE_KV. Each request carries its own
+// Idempotency-Key (contract changed: identical requests without one are now a single dispatch).
+const idem = k => ({ headers: { "Idempotency-Key": `test-key-${k}` } });
+for (let i = 0; i < 6; i++) eq((await post({ action: "plan-new" }, { email: "busy@example.com", ...idem(`busy${i}`) })).status, 202, `action ${i + 1} of 6`);
+res = await post({ action: "plan-new" }, { email: "busy@example.com", ...idem("busy6") });
 eq(res.status, 429, "the seventh action in ten minutes waits");
 ok(/at most 6/.test((await res.json()).error), "the limit is explained");
-eq((await post({ action: "plan-new" }, { email: "other-person@example.com" })).status, 202, "the limit is per person");
+eq((await post({ action: "plan-new" }, { email: "other-person@example.com", ...idem("other0") })).status, 202, "the limit is per person");
 ok(kv.puts.some(p => p.key === "rate:busy@example.com" && p.opts.expirationTtl === 600), "the counter lives in ACE_KV and expires");
 const noKv = { ...apiEnv, ACE_KV: undefined };
-for (let i = 0; i < 6; i++) await post({ action: "plan-new" }, { email: "mem@example.com", e: noKv });
-eq((await post({ action: "plan-new" }, { email: "mem@example.com", e: noKv })).status, 429, "without ACE_KV the limit is kept in memory");
+for (let i = 0; i < 6; i++) await post({ action: "plan-new" }, { email: "mem@example.com", e: noKv, ...idem(`mem${i}`) });
+eq((await post({ action: "plan-new" }, { email: "mem@example.com", e: noKv, ...idem("mem6") })).status, 429, "without ACE_KV the limit is kept in memory");
 
 // GitHub refusing the dispatch is a 502 in plain words, never GitHub's own message
 github.dispatchStatus = 403;
@@ -348,13 +355,14 @@ ok(cloudflare.purges.some(p => p.zone === "z-given"), "the queued zone is purged
 ok(!site.gets.includes("https://example.com/too-old/") && !site.gets.some(u => u.includes("not-ours")), "old entries and other hosts are left alone");
 const unknownError = result.error;
 delete result.error;
-eq(result, { checked: "2026-11-30T12:00:00.000Z", purged: 3, fresh: 3, unchecked: 0, stale: [], pending: 0 }, "every page checked out fresh");
+// contract changed (defect 6): the too-old entry, never purged, is now counted as expired instead of dropped silently
+eq(result, { checked: "2026-11-30T12:00:00.000Z", purged: 3, fresh: 3, unchecked: 0, stale: [], pending: 0, expired: 1 }, "every page checked out fresh");
 // Sweep 8: a queued page on a site missing from SITE_DOMAINS is not purged, but it is reported, not dropped silently
 ok(/1 queued page is on sites the gateway does not know \(not-ours\.example\)/.test(unknownError || "") && /deploy_gateway\.py/.test(unknownError), "a page on a site the gateway does not know is reported");
 eq(sleeps, [2000, 4000, 2000], "backoff before each check (2 s, then 4 s)");
 eq(cloudflare.purges.filter(p => p.files.includes("https://example.com/stale-then-fresh/")).length, 2, "a page still stale is purged again");
 body = await (await api("/api/status", { headers: signed })).json();
-eq(body.purge, { checked: "2026-11-30T12:00:00.000Z", purged: 3, fresh: 3, stale: [], error: unknownError }, "/api/status shows the last purge");
+eq(body.purge, { checked: "2026-11-30T12:00:00.000Z", purged: 3, fresh: 3, stale: [], expired: 1, error: unknownError }, "/api/status shows the last purge");
 
 // the next run: nothing new, nothing purged, the last result kept
 const purgesSoFar = cloudflare.purges.length;
@@ -383,7 +391,9 @@ eq(sleeps, [2000, 4000, 8000], "three tries with backoff");
 eq(cloudflare.zoneLookups, ["example.com"], "the zone id is cached");
 eq(cloudflare.purges.filter(p => p.files.includes("https://example.com/never/")).length, 3, "purged on every try");
 const done = JSON.parse(kv.store.get("purge:done"));
-ok(!Object.keys(done).some(k => k.includes("too-old")) && Object.keys(done).length === 4, "only processed entries still in the queue are remembered");
+// contract changed (defect 4): /never/ was purged but its check failed, so it is no longer settled (3, not 4)
+ok(!Object.keys(done).some(k => k.includes("too-old")) && Object.keys(done).length === 3, "only processed entries still in the queue are remembered");
+ok(!Object.keys(done).some(k => k.includes("/never/")) && JSON.parse(kv.store.get("purge:verify"))["https://example.com/never/|" + iso(T + hour)] === 1, "a page still stale after its checks is not settled");
 
 // a big queue (a weekly run saves ~1,000 pages) is purged PURGE_PER_RUN at a time, in one call per zone
 // of at most PURGE_FILES_PER_CALL URLs; only the first CHECKS_PER_RUN are fetched to check them
@@ -560,15 +570,21 @@ await waited;
   const kv3 = fakeKV(), e3 = { ...apiEnv, ACE_KV: kv3 };
   eq(await mod.runStarter(e3, { now: at("2026-12-14T06:20:00Z") }), ["weekly-audit.yml"], "a manual preview run does not cover the slot");
   ok(mod.coversSlot({ event: "workflow_dispatch", display_title: "Weekly commission audit (catch-up)" }) && mod.coversSlot({ event: "schedule" }), "catch-up and scheduled runs cover a slot");
-  // Once dispatched, the slot is done for the gateway: a pending or cancelled catch-up is never dispatched again
-  // (a cancel may be the owner's, or make room for a dashboard run in wordpress-writes)
+  // A pending catch-up is left alone. Contract changed (defect 3): a catch-up that is cancelled (or fails)
+  // does not cover the slot (as tools/schedule_guard.py), so it is dispatched again, at most START_TRIES
+  // dispatches per slot, and then dead-lettered with the reason, shown by /api/status.
   const wk = github.wfRuns["weekly-audit"];
-  wk.push({ created_at: "2026-12-14T06:20:05Z", conclusion: null, event: "workflow_dispatch", display_title: "Weekly commission audit (catch-up)" });
+  wk.push({ id: 61, created_at: "2026-12-14T06:20:05Z", conclusion: null, event: "workflow_dispatch", display_title: "Weekly commission audit (catch-up)" });
   eq(await mod.runStarter(e3, { now: at("2026-12-14T06:30:00Z") }), [], "a pending catch-up is left alone");
   eq(JSON.parse(kv3.store.get("start:weekly-audit.yml")).done, "started", "the slot is started");
   wk.at(-1).conclusion = "cancelled";
-  for (let i = 0; i < 4; i++) eq(await mod.runStarter(e3, { now: at("2026-12-14T06:40:00Z") + i * 600000 }), [], "a cancelled catch-up is not dispatched again");
-  eq(github.wfDispatches.length, 1, "one dispatch per slot");
+  eq(await mod.runStarter(e3, { now: at("2026-12-14T06:40:00Z") }), ["weekly-audit.yml"], "a cancelled catch-up is dispatched again");
+  for (let i = 1; i < 12; i++) {
+    wk.unshift({ id: 61 + i, created_at: new Date(at("2026-12-14T06:40:00Z") + (i - 1) * 600000 + 5000).toISOString(), conclusion: "cancelled", event: "workflow_dispatch", display_title: "Weekly commission audit (catch-up)" });
+    await mod.runStarter(e3, { now: at("2026-12-14T06:40:00Z") + i * 600000 });
+  }
+  eq(github.wfDispatches.length, mod.START_TRIES, "at most START_TRIES dispatches per slot");
+  ok(/cancelled/.test(JSON.parse(kv3.store.get("start:weekly-audit.yml")).gave_up || ""), "then the slot is dead-lettered with the reason");
   // ... and a catch-up that finished is never dispatched again
   const kv4 = fakeKV(), e4 = { ...apiEnv, ACE_KV: kv4 };
   github.wfRuns = { "daily-boxes": [{ created_at: "2026-12-14T03:50:00Z", conclusion: "success", event: "schedule" }], "weekly-audit": [] }; github.wfDispatches = [];
@@ -718,6 +734,179 @@ await waited;
   github.wfDispatches = [];
   await mod.runStarter(eBr, { now: Date.parse("2026-12-01T04:45:00Z") });
   eq(github.wfDispatches[0]?.body?.ref, "release", "runStarter dispatches configured GITHUB_BRANCH");
+}
+
+
+// ---------------------------------------------------------------- P9 regressions (dispatch audit, 2026-12-11)
+{
+  const pause = ms => new Promise(r => setTimeout(r, ms));
+  // KV with real latency, as Cloudflare's: concurrent requests interleave between a read and a write
+  const slowKV = (ms = 15) => {
+    const k = fakeKV();
+    return { ...k, async get(key, type) { await pause(ms); return k.get(key, type); }, async put(key, v, o) { await pause(ms); return k.put(key, v, o); } };
+  };
+
+  // Defect 1: a double click is one dispatch; the repeat gets the first one's dispatch record
+  {
+    const e = { ...apiEnv, ACE_KV: slowKV() };
+    github.dispatches = [];
+    const page = "https://example.com/p9-double-click/";
+    const rs = await Promise.all([post({ action: "rebuild-box", url: page }, { e, email: "p9a@example.com" }), post({ action: "rebuild-box", url: page }, { e, email: "p9a@example.com" })]);
+    const bs = await Promise.all(rs.map(r => r.json()));
+    eq(rs.map(r => r.status), [202, 202], "P9 defect 1: both clicks are answered");
+    eq(github.dispatches.length, 1, "P9 defect 1: a double click on rebuild-box dispatches once");
+    // either click may win (they race through the sign-in check): one is the dispatch, the other its repeat
+    eq([bs.map(b => b.duplicate).sort(), bs[0].dispatch.key === bs[1].dispatch.key, bs[0].dispatch.at === bs[1].dispatch.at, bs.map(b => b.dispatch.state)], [[false, true], true, true, ["dispatched", "dispatched"]], "P9 defect 1: the repeat gets the original dispatch record");
+    // the same request a moment later, from another isolate (a fresh module, the same KV): still one dispatch
+    fs.copyFileSync(path.join(dir, "worker.mjs"), path.join(dir, "worker2.mjs"));
+    const other = (await import(pathToFileURL(path.join(dir, "worker2.mjs")).href)).default;
+    const r2 = await other.fetch(new Request(GATE + "/api/action", { method: "POST", body: JSON.stringify({ action: "rebuild-box", url: page.replace("://", "://www.") }),
+      headers: { ...(await signedAs("p9b@example.com")), "Content-Type": "application/json", "X-Ace-Action": "1", Origin: GATE } }), e);
+    const b2 = await r2.json();
+    eq([r2.status, b2.duplicate, b2.dispatch.key, github.dispatches.length], [202, true, bs[0].dispatch.key, 1], "P9 defect 1: the KV record, written before the dispatch, stops another isolate's repeat");
+    // and /api/status shows the dispatch
+    const st = await (await api("/api/status", { headers: signed, e })).json();
+    eq([st.dispatches.length, st.dispatches[0].action, st.dispatches[0].key, st.dispatches[0].state], [1, "rebuild-box", bs[0].dispatch.key, "dispatched"], "P9 defect 1: /api/status lists the dispatch");
+    ok(!JSON.stringify(st.dispatches).includes("@example.com"), "P9 defect 1: no email in the dispatch record");
+  }
+  // Defect 1: a burst of 12 identical requests is one dispatch; 12 distinct ones stop at RATE_MAX
+  {
+    const e = { ...apiEnv, ACE_KV: slowKV() };
+    github.dispatches = [];
+    let rs = await Promise.all(Array.from({ length: 12 }, () => post({ action: "undo-change", url: "https://example.com/p9-burst/" }, { e, email: "p9c@example.com" })));
+    eq([rs.every(r => r.status === 202), github.dispatches.length], [true, 1], "P9 defect 1: 12 identical concurrent requests dispatch once");
+    github.dispatches = [];
+    rs = await Promise.all(Array.from({ length: 12 }, (_, i) => post({ action: "plan-new" }, { e, email: "p9d@example.com", headers: { "Idempotency-Key": `p9-burst-${i}` } })));
+    const codes = rs.map(r => r.status);
+    eq([github.dispatches.length, codes.filter(c => c === 202).length, codes.filter(c => c === 429).length], [mod.RATE_MAX, mod.RATE_MAX, 12 - mod.RATE_MAX], "P9 defect 1: a concurrent burst never passes RATE_MAX");
+    // a client's key reused for another request is refused, not dispatched
+    const again = await post({ action: "refresh-boxes" }, { e, email: "p9d2@example.com", headers: { "Idempotency-Key": "p9-key-reuse" } });
+    const reuse = await post({ action: "run-weekly" }, { e, email: "p9d2@example.com", headers: { "Idempotency-Key": "p9-key-reuse" } });
+    eq([again.status, reuse.status], [202, 422], "P9 defect 1: an Idempotency-Key names one request");
+    eq((await post({ action: "run-weekly" }, { e, email: "p9d2@example.com", headers: { "Idempotency-Key": "bad key!" } })).status, 400, "P9 defect 1: a malformed Idempotency-Key is refused");
+    // a refused dispatch is not remembered: the retry dispatches
+    github.dispatchStatus = 500;
+    eq((await post({ action: "resubmit-page", url: "https://example.com/p9-retry/" }, { e, email: "p9e@example.com" })).status, 502, "P9 defect 1: a refused dispatch is a 502");
+    github.dispatchStatus = 204;
+    const n = github.dispatches.length;
+    eq((await post({ action: "resubmit-page", url: "https://example.com/p9-retry/" }, { e, email: "p9e@example.com" })).status, 202, "P9 defect 1: and its retry is dispatched");
+    eq(github.dispatches.length, n + 1, "P9 defect 1: once");
+  }
+
+  // Defect 3: a failed run does not cover the slot; a catch-up that dies is dispatched again; a give-up is shown
+  {
+    const at = x => Date.parse(x);
+    const slot = "2026-12-10T03:41:00Z", T0 = at("2026-12-10T05:41:00Z");
+    // A: GitHub's own run of the slot failed: a catch-up is dispatched (it was marked "ran" before)
+    let kvA = fakeKV(), eA = { ...apiEnv, ACE_KV: kvA };
+    github.wfDispatches = []; github.wfRunsStatus = 200; github.wfDispatchStatus = 204;
+    github.wfRuns = { "daily-boxes": [{ id: 1, created_at: "2026-12-10T03:42:00Z", status: "completed", conclusion: "failure", event: "schedule", display_title: "Daily product box refresh" }], "weekly-audit": [] };
+    eq(await mod.runStarter(eA, { now: T0 }), ["daily-boxes.yml"], "P9 defect 3: a failed scheduled run gets a catch-up");
+    // B: that catch-up dies: looked at again after START_RECHECK_MS and dispatched again
+    github.wfRuns["daily-boxes"].unshift({ id: 2, created_at: "2026-12-10T05:41:05Z", status: "completed", conclusion: "failure", event: "workflow_dispatch", display_title: "Daily product box refresh (catch-up)" });
+    eq(await mod.runStarter(eA, { now: T0 + 600000 }), [], "P9 defect 3: not looked at again before START_RECHECK_MS");
+    eq(await mod.runStarter(eA, { now: T0 + mod.START_RECHECK_MS }), ["daily-boxes.yml"], "P9 defect 3: a failed catch-up is dispatched again");
+    eq(JSON.parse(kvA.store.get("start:daily-boxes.yml")).retry_of, "the catch-up run 2 ended failure", "P9 defect 3: found by its run, with why");
+    // the retry succeeds: the slot is done
+    github.wfRuns["daily-boxes"].unshift({ id: 3, created_at: new Date(T0 + mod.START_RECHECK_MS + 5000).toISOString(), status: "completed", conclusion: "success", event: "workflow_dispatch", display_title: "Daily product box refresh (catch-up)" });
+    eq(await mod.runStarter(eA, { now: T0 + 2 * mod.START_RECHECK_MS }), [], "P9 defect 3: a successful catch-up is left alone");
+    eq(JSON.parse(kvA.store.get("start:daily-boxes.yml")), { slot: new Date(at(slot)).toISOString(), done: "ran", run_id: 3 }, "P9 defect 3: and the slot is done by that run");
+    eq(github.wfDispatches.length, 2, "P9 defect 3: two dispatches in all");
+    // a dispatched catch-up that never shows up as a run is dispatched again after START_TIMEOUT_MS
+    const kvT = fakeKV(), eT = { ...apiEnv, ACE_KV: kvT };
+    github.wfRuns = { "daily-boxes": [], "weekly-audit": [] }; github.wfDispatches = [];
+    await mod.runStarter(eT, { now: T0 });
+    eq(await mod.runStarter(eT, { now: T0 + mod.START_RECHECK_MS }), [], "P9 defect 3: not listed yet: waited for");
+    eq(await mod.runStarter(eT, { now: T0 + mod.START_TIMEOUT_MS }), ["daily-boxes.yml"], "P9 defect 3: a catch-up lost on the way is dispatched again");
+    // C: refused dispatches: bounded, then dead-lettered and shown by /api/status
+    const kvC = fakeKV(), eC = { ...apiEnv, ACE_KV: kvC };
+    github.wfDispatchStatus = 500; github.wfDispatches = [];
+    for (let i = 0; i < mod.START_TRIES + 3; i++) await mod.runStarter(eC, { now: T0 + i * 600000 });
+    eq(github.wfDispatches.length, mod.START_TRIES, "P9 defect 3: refused dispatches are bounded");
+    github.wfDispatchStatus = 204;
+    const st = await (await api("/api/status", { headers: signed, e: eC })).json();
+    eq(st.catch_up_failed.map(x => [x.workflow, x.slot, x.tries]), [["daily-boxes.yml", new Date(at(slot)).toISOString(), mod.START_TRIES]], "P9 defect 3: the give-up is shown by /api/status");
+    ok(/HTTP 500/.test(st.catch_up_failed[0].reason), "P9 defect 3: with the reason");
+    // an unreadable KV state never starts the slot again
+    const kvR = fakeKV(), eR = { ...apiEnv, ACE_KV: kvR };
+    await mod.runStarter(eR, { now: T0 });
+    github.wfDispatches = [];
+    const flaky = { ...kvR, async get(key, type) { if (key.startsWith("start:")) throw new Error("KV 5xx"); return kvR.get(key, type); } };
+    for (let i = 1; i < 4; i++) await mod.runStarter({ ...apiEnv, ACE_KV: flaky }, { now: T0 + i * mod.START_TIMEOUT_MS });
+    eq(github.wfDispatches.length, 0, "P9 defect 5: a failed read of a slot's state starts nothing");
+    github.wfRuns = {}; github.wfDispatches = [];
+  }
+
+  // Defect 4: an entry is settled only once its check passes; a page that stays stale is retried, then dead-lettered
+  {
+    const kvP = fakeKV(), eP = { ...apiEnv, ACE_KV: kvP };
+    const t0 = Date.parse("2026-12-11T10:00:00Z");
+    const stuck = { url: "https://example.com/p9-stale/", expect: "data-ace-box", saved: "2026-12-11T09:55:00Z", run: "control-2026-12-11-99", zone: "z-p9" };
+    github.queue = { entries: [stuck] };
+    site.pages[stuck.url] = () => "<p>old copy, no box</p>";
+    let r = await mod.runPurge(eP, { now: t0, sleep });
+    eq([r.purged, r.fresh, r.stale], [1, 0, [stuck.url]], "P9 defect 4: purged, still stale");
+    ok(!JSON.parse(kvP.store.get("purge:done"))[`${stuck.url}|${stuck.saved}`], "P9 defect 4: a page whose check failed is not settled");
+    const fresh2 = { url: "https://example.com/p9-ok/", expect: "", saved: "2026-12-11T10:05:00Z", run: "control-2026-12-11-100", zone: "z-p9" };
+    github.queue.entries.push(fresh2); site.pages[fresh2.url] = () => "<p>ok</p>";
+    r = await mod.runPurge(eP, { now: t0 + 600000, sleep });
+    eq([r.purged, r.fresh, r.stale], [2, 1, [stuck.url]], "P9 defect 4: the stale page is purged and checked again on the next run");
+    for (let i = 2; i < mod.PURGE_VERIFY_TRIES; i++) r = await mod.runPurge(eP, { now: t0 + (i + 1) * 600000, sleep });
+    eq([r.dead_letter, r.dead], [1, [stuck.url]], "P9 defect 4: after PURGE_VERIFY_TRIES failed runs it is dead-lettered, with a count");
+    const purgesNow = cloudflare.purges.length;
+    r = await mod.runPurge(eP, { now: t0 + 10 * 600000, sleep });
+    eq([cloudflare.purges.length, r.dead_letter], [purgesNow, 1], "P9 defect 4: and not tried again, still counted");
+    const st = await (await api("/api/status", { headers: signed, e: eP })).json();
+    eq([st.purge.dead_letter, st.purge.dead], [1, [stuck.url]], "P9 defect 4: /api/status shows the dead letter");
+    // a page that goes fresh on a later run settles then
+    const kvQ = fakeKV(), eQ = { ...apiEnv, ACE_KV: kvQ };
+    let purgesOf = 0;
+    const late = { url: "https://example.com/p9-late/", expect: "data-ace-box", saved: "2026-12-11T09:56:00Z", run: "x", zone: "z-p9" };
+    github.queue = { entries: [late] };
+    site.pages[late.url] = () => (++purgesOf > mod.PURGE_TRIES ? boxed : "<p>old</p>");
+    await mod.runPurge(eQ, { now: t0, sleep });
+    r = await mod.runPurge(eQ, { now: t0 + 600000, sleep });
+    eq([r.fresh, r.stale, JSON.parse(kvQ.store.get("purge:done"))[`${late.url}|${late.saved}`]], [1, [], new Date(t0 + 600000).toISOString()], "P9 defect 4: settled once a check passes");
+  }
+
+  // Defect 5: a failed read of the purge progress never overwrites it
+  {
+    const kvF = fakeKV(); let failGet = null;
+    const flaky = { ...kvF, async get(key, type) { if (key === failGet) throw new Error("KV 5xx"); return kvF.get(key, type); } };
+    const eF = { ...apiEnv, ACE_KV: flaky };
+    const t0 = Date.parse("2026-12-11T10:00:00Z");
+    github.queue = { entries: Array.from({ length: 40 }, (_, i) => ({ url: `https://example.com/p9f${i}/`, expect: "", saved: `2026-12-11T09:${String(i).padStart(2, "0")}:00Z`, run: "w", zone: "z-f" })) };
+    for (const x of github.queue.entries) site.pages[x.url] = () => "<p>ok</p>";
+    await mod.runPurge(eF, { now: t0, sleep }); await mod.runPurge(eF, { now: t0 + 6e5, sleep });
+    const doneBefore = kvF.store.get("purge:done"), purgesBefore = cloudflare.purges.length;
+    eq(Object.keys(JSON.parse(doneBefore)).length, 40, "P9 defect 5: two runs settle the queue");
+    for (const k of ["purge:done", "purge:retry", "purge:verify"]) {
+      failGet = k;
+      const r = await mod.runPurge(eF, { now: t0 + 12e5, sleep });
+      ok(/Could not read the purge progress/.test(r.error || ""), `P9 defect 5: a failed read of ${k} is reported`);
+    }
+    failGet = null;
+    eq([cloudflare.purges.length, kvF.store.get("purge:done")], [purgesBefore, doneBefore], "P9 defect 5: nothing re-purged, the progress kept");
+    failGet = "purge:last";
+    const lastBefore = kvF.store.get("purge:last");
+    await mod.runPurge(eF, { now: t0 + 18e5, sleep });
+    eq(kvF.store.get("purge:last"), lastBefore, "P9 defect 5: a record that could not be read is not overwritten");
+    failGet = null;
+  }
+
+  // Defect 6: queued pages too old to purge are counted, not dropped silently
+  {
+    const kvE = fakeKV(), eE = { ...apiEnv, ACE_KV: kvE };
+    const t0 = Date.parse("2026-12-11T10:00:00Z");
+    github.queue = { entries: [
+      { url: "https://example.com/p9-old1/", expect: "", saved: "2026-12-07T10:00:00Z", run: "o", zone: "z-e" },
+      { url: "https://example.com/p9-old2/", expect: "", saved: "2026-12-06T10:00:00Z", run: "o", zone: "z-e" },
+    ] };
+    const r = await mod.runPurge(eE, { now: t0, sleep });
+    eq([r.expired, r.pending], [2, 0], "P9 defect 6: expired entries are counted");
+    eq((await (await api("/api/status", { headers: signed, e: eE })).json()).purge.expired, 2, "P9 defect 6: and shown by /api/status");
+  }
+  github.queue = { entries: [] };
 }
 
 ok(mod.shows("<b data-ace-box>", "data-ace-box") && mod.shows("<b>", "!data-ace-box") && !mod.shows("<b data-ace-box>", "!data-ace-box"), "marker present / absent");

@@ -914,7 +914,7 @@ async function askAction(action, url) {
     if (r.status === 202 && j && j.ok) {
       const item = { id: `${action}|${url}|${Date.now()}`, action, url: url || "", at: Date.now(), runs_url: typeof j.runs_url === "string" ? j.runs_url : "" };
       PENDING.push(item); savePending(); NOTES.set(item.id, t);
-      t.set(`<b>${esc(spec.label)}</b>${where}: accepted. GitHub starts it within a minute; this updates every 15 seconds.`, "busy");
+      t.set(`<b>${esc(spec.label)}</b>${where}: dispatched to GitHub, which usually starts it within a minute (it can still wait, be cancelled or fail); this updates every 15 seconds.`, "busy");
       safe(paintApi);
       clearTimeout(pollTimer); pollTimer = setTimeout(loadApi, 15000);
     } else t.set(`<b>${esc(spec.label)}</b> was not started. ${esc(plainError(r, j))}`, "bad");

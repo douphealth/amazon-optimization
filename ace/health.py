@@ -60,11 +60,12 @@ def _write_json(path: Path, payload) -> None:
 
 # ---------- written by the commands that call Amazon ----------
 
-def record_creators(client, command: str, out: Path, path: Path = BREAKER, now: datetime | None = None) -> None:
+def record_creators(client, command: str, out: Path, path: Path | None = None, now: datetime | None = None) -> None:
     """Note this command's Creators API use: calls made and whether the circuit breaker tripped
     (three failed calls in a row stop the run calling Amazon). `client` is an amazon.Creators or None.
     Several commands of one run (plan-new --verify, then fix) each have their own client: the file
     keeps each command's numbers under `commands`, and the totals cover the whole run."""
+    path = path or BREAKER  # read at call time, so a test (or a caller) can point it elsewhere
     now = now or _now()
     run_id, run = os.environ.get("GITHUB_RUN_ID", ""), Path(out).name
     previous = _read_json(path)

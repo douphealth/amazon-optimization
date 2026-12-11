@@ -118,6 +118,20 @@ class WordPress:
             return self._match(k, self._check(resp).json(), url)
         return None
 
+    def revisions(self, kind: str, post_id: int, per_page: int = 5) -> list[dict]:
+        """The post's newest revisions, newest first: [{id, date_gmt, author, raw}]. [] when the site
+        keeps none (WP_POST_REVISIONS off) or the endpoint is not there."""
+        resp = self._get(f"{self.base}/{kind}/{post_id}/revisions", timeout=40,
+                         params={"context": "edit", "per_page": per_page, "orderby": "date", "order": "desc",
+                                 "_fields": "id,date_gmt,author,content"})
+        if resp.status_code in (400, 404):
+            return []
+        out = []
+        for item in self._check(resp).json():
+            out.append({"id": item.get("id"), "date_gmt": item.get("date_gmt") or "", "author": item.get("author"),
+                        "raw": (item.get("content") or {}).get("raw", "")})
+        return out
+
     def save(self, kind: str, post_id: int, content: str) -> str:
         """Save new content (WordPress keeps the old version as a revision). Returns what was stored."""
         resp = self._check(self.session.post(

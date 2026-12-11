@@ -90,8 +90,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           AMAZON_CREATORS_CREDENTIAL_ID: ${{ secrets.AMAZON_CREATORS_CREDENTIAL_ID }}
           AMAZON_CREATORS_CREDENTIAL_SECRET: ${{ secrets.AMAZON_CREATORS_CREDENTIAL_SECRET }}
-          ACE_LOCKS_URL: ${{ secrets.ACE_LOCKS_URL }}
-          ACE_LOCKS_TOKEN: ${{ secrets.ACE_LOCKS_TOKEN }}
+          ACE_LOCKS_URL: ${{ secrets.ACE_LOCKS_URL || format('github://{0}@ace-locks', github.repository) }}
+          ACE_LOCKS_TOKEN: ${{ secrets.ACE_LOCKS_TOKEN || github.token }}
           ACE_VAULT_URL: ${{ secrets.ACE_VAULT_URL }}
           ACE_VAULT_SA_JSON: ${{ secrets.ACE_VAULT_SA_JSON }}
           GSC_SERVICE_ACCOUNT_JSON: ${{ secrets.GSC_SERVICE_ACCOUNT_JSON }}

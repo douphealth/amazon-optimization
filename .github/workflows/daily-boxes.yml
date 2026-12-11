@@ -90,8 +90,8 @@ jobs:
         env:
           AMAZON_CREATORS_CREDENTIAL_ID: ${{ secrets.AMAZON_CREATORS_CREDENTIAL_ID }}
           AMAZON_CREATORS_CREDENTIAL_SECRET: ${{ secrets.AMAZON_CREATORS_CREDENTIAL_SECRET }}
-          ACE_LOCKS_URL: ${{ secrets.ACE_LOCKS_URL }}
-          ACE_LOCKS_TOKEN: ${{ secrets.ACE_LOCKS_TOKEN }}
+          ACE_LOCKS_URL: ${{ secrets.ACE_LOCKS_URL || format('github://{0}@ace-locks', github.repository) }}
+          ACE_LOCKS_TOKEN: ${{ secrets.ACE_LOCKS_TOKEN || github.token }}
           WP_AUTH_PLANTASTICHAVEN_COM: ${{ secrets.WP_AUTH_PLANTASTICHAVEN_COM }}
           WP_AUTH_GEARUPTOFIT_COM: ${{ secrets.WP_AUTH_GEARUPTOFIT_COM }}
           WP_AUTH_MICEGONEGUIDE_COM: ${{ secrets.WP_AUTH_MICEGONEGUIDE_COM }}
@@ -166,7 +166,7 @@ jobs:
           git config merge.ace-fingerprints.name "saved-fingerprints merge by URL"
           git config merge.ace-fingerprints.driver "python -m ace.saves merge %O %A %B"
           tools/push.sh "Product box refresh $RUN_DAY" data/products data/health.json data/alerts.json \
-            data/last-refresh.json data/amazon-breaker.json data/amazon-cooldown.json data/amazon-usage.json data/edits.csv data/purge-queue.json data/vault/manifest.json reports backups
+            data/last-refresh.json data/amazon-breaker.json data/amazon-cooldown.json data/amazon-usage.json data/write-journal.jsonl data/edits.csv data/purge-queue.json data/vault/manifest.json reports backups
 
       # The run's commit itself, so a person replays it onto main with tools/push.sh (its merge drivers
       # keep what later runs pushed); the data files below are whole-file snapshots, not for copying back.

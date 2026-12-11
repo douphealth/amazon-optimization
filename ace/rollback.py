@@ -61,7 +61,7 @@ def rollback(
     cfg: Config, url: str, run: str | None = None, apply: bool = False, backups: Path = Path("backups"),
     fingerprints: Path | None = None, registry: Path | None = None, wp_factory=WordPress,
     ledger_path: Path | None = None, today: str | None = None, skip: Path | None = None, plan: Path | None = None,
-    mutation: str | None = None,
+    mutation: str | None = None, locker=None,
 ) -> Result:
     fingerprints = fingerprints or backups.parent / saves.SAVED
     plan = plan or backups.parent / products.PLAN
@@ -165,11 +165,36 @@ def rollback(
     if not apply:
         result.status = "would_restore"
         return result
+    from . import journal, locks
+    if locks.write_blocked(apply, locker):  # fail closed: the undo is a live write like any other
+        result.status, result.detail = "refused_no_lock_store", locks.NO_STORE_DETAIL
+        return result
+    lock = None
+    if locker is not None:
+        lock = locker.acquire(url, ["content", "links"], revision=locks.revision(post["raw"]), key=f"rollback:{post_id}")
+        if not lock.ok:
+            result.status, result.detail = "refused_locked", lock.detail
+            return result
+    journal_file = backups.parent / journal.JOURNAL
     try:
-        stored = wp.save(post["kind"], post["id"], restored)
-    except Exception as exc:  # a timeout or 5xx can still have applied: re-read before calling it failed
-        from .fixer import _stored_despite
-        stored = _stored_despite(wp, post, url, restored, exc)
+        if lock is not None and not locker.check(lock):
+            result.status, result.detail = "refused_locked", "lost the lock before saving"
+            return result
+        eid = journal.intent(journal_file, run=f"rollback-{chosen['run']}", site=site.domain, url=url, post_id=post_id,
+                             kind=post["kind"], before=locks.revision(post["raw"]), after=locks.revision(restored), op="rollback")
+        try:
+            stored = wp.save(post["kind"], post["id"], restored)
+        except Exception as exc:  # a timeout or 5xx can still have applied: re-read before calling it failed
+            from .fixer import _stored_despite
+            try:
+                stored = _stored_despite(wp, post, url, restored, exc)
+            except Exception:
+                journal.outcome(journal_file, eid, "failed", detail=type(exc).__name__)
+                raise
+        journal.outcome(journal_file, eid, "saved" if stored != post["raw"] else "no_effect", locks.revision(stored))
+    finally:
+        if lock is not None:
+            locker.release(lock)
     if saves.fingerprint(stored) == saves.fingerprint(post["raw"]):
         result.status = "save_had_no_effect"
         return result

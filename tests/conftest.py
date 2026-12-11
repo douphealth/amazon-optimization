@@ -8,3 +8,11 @@ def _fresh_creators_gates():
     amazon._GATES.clear()
     yield
     amazon._GATES.clear()
+
+
+@pytest.fixture(autouse=True)
+def _single_operator_writes(monkeypatch):
+    """Live writes fail closed without a lock store (ace/locks.py). Tests that exercise a write path with
+    fakes run as the documented single-operator override; tests of the fail-closed rule delete it."""
+    monkeypatch.setenv("ACE_ALLOW_UNLOCKED_WRITES", "1")
+    monkeypatch.delenv("ACE_LOCKS_URL", raising=False)

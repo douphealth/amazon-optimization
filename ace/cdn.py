@@ -184,17 +184,20 @@ def purge_and_verify(urls: list[str], expect: str | dict[str, str] | None, zone_
     session = session or _session()
     client = (api or Cloudflare(token, session=session, retries=retries, backoff=backoff, sleep=sleep)) if token else None
     note = ""
-    purged = False
+    purged_urls: set[str] = set()   # per URL: a failed later batch does not undo the batches before it
     if client is None:
         note = f"{TOKEN_ENV} not set: not purged"
     elif not zone_id:
         note = "no Cloudflare zone id: not purged"
     else:
-        try:
-            client.purge_urls(zone_id, urls)
-            purged = True
-        except CloudflareError as exc:
-            note = f"purge failed: {exc}"
+        for i in range(0, len(urls), MAX_FILES):
+            batch = urls[i:i + MAX_FILES]
+            try:
+                client.purge_urls(zone_id, batch)
+                purged_urls.update(batch)
+            except CloudflareError as exc:
+                note = f"purge failed for {len(batch)} of {len(urls)} page(s): {exc}"
+    purged = bool(purged_urls)
 
     last: dict[str, Check] = {}
     done: dict[str, int] = {}
@@ -214,6 +217,7 @@ def purge_and_verify(urls: list[str], expect: str | dict[str, str] | None, zone_
         if edge:
             try:
                 client.purge_urls(zone_id, edge)
+                purged_urls.update(edge)
             except CloudflareError as exc:
                 note = f"repeat purge failed: {exc}"
 
@@ -241,7 +245,7 @@ def purge_and_verify(urls: list[str], expect: str | dict[str, str] | None, zone_
         if not fresh:
             detail = "; ".join(x for x in (_explain(c), note) if x)
         results.append(Result(url=url, fresh=fresh, layer=c.layer, verified=c.has_marker is not None,
-                              attempts=done.get(url, rounds + (1 if zone_purged else 0)), purged=purged,
+                              attempts=done.get(url, rounds + (1 if zone_purged else 0)), purged=url in purged_urls or zone_purged,
                               zone_purged=zone_purged, cf_cache_status=c.cf_cache_status,
                               origin_cache=c.origin_cache, detail=detail))
     return results

@@ -42,7 +42,6 @@ ADMIN = ga4.ADMIN
 ADMIN_ALPHA = "https://analyticsadmin.googleapis.com/v1alpha"
 DATA = "https://analyticsdata.googleapis.com/v1beta/properties/{pid}"
 GTM_JS = "https://www.googletagmanager.com/gtm.js?id={id}"
-AMAZON = re.compile(ga4.AMAZON_LINK, re.I)
 AMAZON_TEXT = re.compile(r"(^|[/.])(amazon\.[a-z.]+|amzn\.(to|eu|asia))(/|$|\?)", re.I)
 EM_FLAGS = {"streamEnabled": "stream_enabled", "scrollsEnabled": "scrolls", "outboundClicksEnabled": "outbound_clicks",
             "siteSearchEnabled": "site_search", "videoEngagementEnabled": "video", "fileDownloadsEnabled": "file_downloads",
@@ -51,6 +50,36 @@ EM_FLAGS = {"streamEnabled": "stream_enabled", "scrollsEnabled": "scrolls", "out
 LINK_PARAMS = ("link_domain", "link_url", "affiliate_host", "affiliate_url", "merchant", "event_label", "outbound_url")
 EVENT_NAME = re.compile(r"""(?:['"]event['"]\s*,\s*|\bevent\s*:\s*|\bsend\(\s*)['"]([a-z][a-z0-9_]{2,40})['"]""", re.I)
 LAZY = re.compile(r"(touchstart|mousemove|keydown)", re.I)
+SCRIPT = re.compile(r"<script\b([^>]*)>(.*?)</script>", re.I | re.S)
+TIMER = re.compile(r"setTimeout\(\s*[\w$.]+\s*,\s*(\d{3,6})\s*\)|setTimeout\([\s\S]{0,800}?\}\s*,\s*(\d{3,6})\s*\)")
+DYNAMIC_LOADER = re.compile(r"""gtag/js\?id=['"]?\s*\+""")
+PLAIN = re.compile(r"""type\s*=\s*['"]?text/plain""", re.I)
+CONSENT_MODE = re.compile(r"""gtag\(\s*['"]consent['"]\s*,\s*['"]default['"]""")
+CMPS = {"CookieYes": re.compile(r"cookieyes", re.I), "Cookiebot": re.compile(r"cookiebot", re.I),
+        "Complianz": re.compile(r"complianz|cmplz", re.I), "OneTrust": re.compile(r"onetrust|optanon", re.I)}
+
+
+def tag_loading(raw: str, decoded: list[str]) -> dict:
+    """How the Google tag is loaded, from every script that requests gtag.js (inline, in a data: URI,
+    or as its src): after a timer (the longest delay), on an idle callback, on first interaction, only
+    after cookie consent (a text/plain script a consent banner switches on), and with the ID put
+    together at run time ('gtag/js?id='+id), whose IDs are the ones the same script names."""
+    scripts = [(a, b) for a, b in SCRIPT.findall(raw or "")] + [("", d) for d in decoded]
+    timers, idle, interaction, gated, dynamic = [], False, False, set(), set()
+    for attrs, body in scripts:
+        if "gtag/js" not in attrs and "gtag/js" not in body:
+            continue
+        ids = set(ga4.TAG.findall(attrs + " " + body))
+        if PLAIN.search(attrs):
+            gated |= ids or {"(unnamed)"}
+            continue
+        timers += [int(a or b) for a, b in TIMER.findall(body)]
+        idle = idle or "requestIdleCallback" in body
+        interaction = interaction or bool(LAZY.search(body))
+        if DYNAMIC_LOADER.search(body):
+            dynamic |= ids
+    return {"delay_ms": max(timers) if timers else None, "idle": idle, "on_interaction": interaction,
+            "consent_gated": sorted(gated), "dynamic_ids": sorted(dynamic)}
 UA = ga4.BROWSER
 
 
@@ -117,7 +146,10 @@ def page_scan(domain: str, get=requests.get) -> dict:
     loaders = re.findall(r"googletagmanager\.com/gtag/js\?id=([A-Z0-9-]+)", html)
     configs = sorted(set(re.findall(r"""gtag\(\s*['"]config['"]\s*,\s*['"]([A-Z0-9-]+)['"]""", html)))
     decoded = html[len(raw):]
-    lazy = bool(decoded) and "gtag/js" in decoded and bool(LAZY.search(decoded)) and "gtag/js" not in raw
+    loading = tag_loading(raw, [decoded] if decoded else [])
+    loaders += loading["dynamic_ids"]  # 'gtag/js?id='+id: the loader is there, its ID is put together at run time
+    configs = sorted(set(configs) | (set(loading["dynamic_ids"]) if re.search(r"""gtag\(\s*['"]config['"]\s*,\s*[\w$]""", html) else set()))
+    lazy = loading["on_interaction"] and not loading["delay_ms"] and not loading["idle"]
     events = sorted({e for e in EVENT_NAME.findall(html) if "affiliate" in e.lower()})
     containers = {}
     for cid in gtm_ids:
@@ -129,7 +161,9 @@ def page_scan(domain: str, get=requests.get) -> dict:
         containers[cid] = {"checked": bool(body), "ga": sorted(set(ga4.TAG.findall(body)))} if body else {"checked": False, "ga": []}
     return {"checked": True, "ga": ga_ids, "gtm": gtm_ids, "gt": sorted(set(re.findall(r"\b(GT-[A-Z0-9]{5,12})\b", html))),
             "gtag_loaders": loaders, "gtag_config": configs, "data_uri_tag": any(t not in raw for t in ga_ids),
-            "loads_on_interaction_only": lazy, "affiliate_events": events,
+            "loads_on_interaction_only": lazy, "tag_loading": loading,
+            "consent_mode": bool(CONSENT_MODE.search(html)), "cmp": [n for n, rx in CMPS.items() if rx.search(raw)],
+            "affiliate_events": events,
             "affiliate_params": [p for p in LINK_PARAMS if re.search(rf"\b{p}\b", html)], "gtm_containers": containers}
 
 
@@ -160,7 +194,7 @@ def property_events(session, pid: str, domain: str, start: date, end: date, page
     for d, n in _report(session, pid, {"dateRanges": dr, "dimensions": [{"name": "linkDomain"}], "metrics": [{"name": "eventCount"}],
                                        "dimensionFilter": _event_filter(host, ["click"])}):
         by_domain[d or "(not set)"] = by_domain.get(d or "(not set)", 0) + _num(n)
-    amazon = sum(n for d, n in by_domain.items() if AMAZON.search(d))
+    amazon = sum(n for d, n in by_domain.items() if ga4.amazon_host(d))
     custom = []
     try:
         meta = session.get(f"{DATA.format(pid=pid)}/metadata", timeout=60)
@@ -177,7 +211,7 @@ def property_events(session, pid: str, domain: str, start: date, end: date, page
                                                          "metrics": [{"name": "eventCount"}], "dimensionFilter": _event_filter(host, ["click"])}):
             cell = clicks_at.setdefault((path, minute), [0, 0])
             cell[0] += _num(n)
-            cell[1] += _num(n) if AMAZON.search(d or "") else 0
+            cell[1] += _num(n) if ga4.amazon_host(d or "") else 0
     for name in names:
         count = events.get(name, 0)
         entry = {"count": count, "link_domains": {}, "custom_dimensions": {}, "amazon": None,
@@ -194,10 +228,10 @@ def property_events(session, pid: str, domain: str, start: date, end: date, page
                     values[v or "(not set)"] = values.get(v or "(not set)", 0) + _num(n)
                 filled = {v: n for v, n in values.items() if v not in ("(not set)", "")}
                 entry["custom_dimensions"][dim] = {"filled": sum(filled.values()), "not_set": sum(values.values()) - sum(filled.values()),
-                                                   "amazon": sum(n for v, n in filled.items() if AMAZON_TEXT.search(v) or AMAZON.search(v))}
+                                                   "amazon": sum(n for v, n in filled.items() if AMAZON_TEXT.search(v) or ga4.amazon_host(v))}
             known = {k: n for k, n in entry["link_domains"].items() if k != "(not set)"}
             if known:
-                entry["amazon"] = sum(n for k, n in known.items() if AMAZON.search(k))
+                entry["amazon"] = sum(n for k, n in known.items() if ga4.amazon_host(k))
             else:
                 filled_dims = [v for v in entry["custom_dimensions"].values() if v["filled"]]
                 if filled_dims:
@@ -259,6 +293,22 @@ def findings(site: dict) -> list[dict]:
     if unknown and site.get("inventory_complete"):
         out.append(_f("tag_unreadable", "warning", f"The page's tag {', '.join(unknown)} belongs to no property the service account can read.",
                       "Give the service account Viewer access to that property (find it by measurement ID in GA4 Admin > Data streams), or remove the tag if the property is unused."))
+    loading = page.get("tag_loading") or {}
+    gated = loading.get("consent_gated") or []
+    if gated:
+        cmp = ", ".join(page.get("cmp") or []) or "a consent banner"
+        out.append(_f("tag_consent_gated", "warning",
+                      f"The Google tag ({', '.join(gated)}) is blocked until a visitor accepts analytics cookies in {cmp}"
+                      + ("" if page.get("consent_mode") else ", and Google Consent Mode is not set up")
+                      + ": visitors who do not accept send nothing, so GA4 click counts are a sample of consenting visitors.",
+                      "In the consent banner, turn on Google Consent Mode (v2) so the tag loads in a denied state and sends cookieless pings, "
+                      "instead of blocking the script; until then read GA4 Amazon clicks as a lower bound."))
+    if (loading.get("delay_ms") or 0) >= 3000:
+        out.append(_f("tag_delayed", "warning",
+                      f"The Google tag is requested {loading['delay_ms'] / 1000:g}s after the page loads"
+                      + (" (or on the first interaction, if sooner)" if loading.get("on_interaction") else "")
+                      + ": visits that end sooner, and clicks made before it loads, are not recorded.",
+                      "Load the Google tag in the header without a delay (exclude it from the optimiser's delayed JavaScript)."))
     if page.get("loads_on_interaction_only"):
         out.append(_f("tag_on_interaction", "warning", "The Google tag is injected by script only after the first scroll, click or key press: visits without interaction, and the "
                       "first click itself, are not recorded.",
@@ -287,8 +337,10 @@ def findings(site: dict) -> list[dict]:
         for name, a in (ev.get("affiliate") or {}).items():
             if not a["count"]:
                 if name in (page.get("affiliate_events") or []):
+                    why = ("the Google tag waits for cookie consent, so most visitors' events never leave the page"
+                           if gated else "it may go to another property, or only to the dataLayer with no GA4 tag listening")
                     out.append(_f("affiliate_event_silent", "info", f"The page's script sends `{name}` but GA4 recorded none in {site['window']}.",
-                                  f"Check that `{name}` reaches this property ({pid}): it may go to another property, or only to the dataLayer with no GA4 tag listening."))
+                                  f"Check that `{name}` reaches this property ({pid}): {why}."))
                 continue
             if a["amazon"] is None:
                 dims = a.get("custom_dimensions") or {}

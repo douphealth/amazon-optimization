@@ -535,7 +535,10 @@ def run(
         if untracked:
             action.status = "left_for_next_run_fingerprints_unreadable"
             continue
-        if site.max_fixes_per_run and per_site[site.domain] >= site.max_fixes_per_run:
+        # A box going to the fallback (its Amazon content is past or at its 24-hour limit) is a deadline,
+        # not an expansion: a fragile server's per-run cap spreads other edits, never this one.
+        deadline_work = picker is not None and url in (getattr(picker, "fallback", None) or {})
+        if site.max_fixes_per_run and per_site[site.domain] >= site.max_fixes_per_run and not deadline_work:
             action.status = "left_for_next_run_site_limit"
             continue
         if deadline is not None and time.monotonic() >= deadline:

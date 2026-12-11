@@ -359,12 +359,16 @@ def cmd_refresh_boxes(cfg, args) -> None:
             unconfirmed.pop(url, None)
             check(url, live_boxes[url])
         due = [u for u in unconfirmed if products.fallback_due(live_boxes[u], time.time())]
+    # Amazon's 24-hour limit is a deadline, not a budget: every box whose content would outlive it goes to
+    # the fallback box, the soonest deadline first (and ahead of ordinary rebuilds), however many there are.
+    # Many at once means an outage or lost credentials: the run says so loudly (alerts.fallback_alerts) and
+    # the boxes come back by themselves once Amazon confirms their products again.
+    due.sort(key=lambda u: products.confirmed_at(live_boxes[u]))
     if len(due) > products.FALLBACK_MAX_PER_RUN:
-        print(f"FALLBACK HELD: {len(due)} boxes could not be confirmed (more than {products.FALLBACK_MAX_PER_RUN}): "
-              "an outage or missing credentials, not dead products; no box is degraded this run. "
-              "Restore the Creators API, or degrade them deliberately with refresh-boxes --apply --site <domain>")
-        if not args.site:
-            due = []
+        print(f"::error::FALLBACK BULK: {len(due)} boxes could not be confirmed with Amazon (more than "
+              f"{products.FALLBACK_MAX_PER_RUN}): an outage or missing credentials, not dead products. Their product "
+              "content comes down now to stay within Amazon's 24-hour limit; restore the Creators API and the next "
+              "refresh rebuilds them.")
     for url, why in unconfirmed.items():
         rec = live_boxes[url]
         if url in due:
@@ -390,7 +394,7 @@ def cmd_refresh_boxes(cfg, args) -> None:
         ledger.mark_checked(products.REGISTRY, current, confirmed=confirmed)
     rows = [score.Row(site=cfg.site(live_boxes[u]["site"]),
                       page=Page(url=u, status=200, has_box=True, h1=live_boxes[u].get("title", "")), gsc=None)
-            for u in stale + list(fallback)]
+            for u in list(fallback) + stale]  # deadline work first: a time budget never leaves expired content up
     if rows:
         from . import locks
         picker.fallback = fallback

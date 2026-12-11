@@ -450,6 +450,29 @@ def guard_alerts(data_root: Path = Path("data")) -> tuple[list[Alert], bool]:
     return out, True
 
 
+def fallback_alerts(data_root: Path = Path("data")) -> tuple[list[Alert], bool]:
+    """`fallback:bulk` (critical) when more live boxes show the fallback box than one run should ever
+    need (products.FALLBACK_MAX_PER_RUN): the Creators API is down or its credentials are gone, and the
+    product content came down to stay within Amazon's 24-hour limit. Read from the box registry."""
+    from . import products
+    try:
+        reg = json.loads((data_root / "products" / "boxes.json").read_text())
+    except (OSError, ValueError):
+        return [], False
+    live = {u: r for u, r in reg.items() if isinstance(r, dict) and not r.get("removed_by_editor")
+            and not r.get("withdrawn_by_plan")} if isinstance(reg, dict) else {}
+    down = sorted(u for u, r in live.items() if r.get("fallback"))
+    if len(down) <= products.FALLBACK_MAX_PER_RUN:
+        return [], True
+    runs = sorted({str(live[u]["fallback"]) for u in down})
+    return [Alert("fallback:bulk", "critical", f"{len(down)} of {len(live)} product boxes show the fallback box",
+                  f"The daily refresh could not confirm these boxes' products with Amazon (runs: {', '.join(runs[-3:])}), "
+                  "so their names, images and prices were taken down to stay within Amazon's 24-hour limit on "
+                  "product content. Only tagged text links are left. Usual causes: Creators API outage, spent quota "
+                  "(data/amazon-usage.json, data/amazon-cooldown.json) or missing CREATORS_* secrets. The next refresh "
+                  "that can confirm them rebuilds the boxes by itself.")], True
+
+
 def index_alerts(data_root: Path = Path("data")) -> tuple[list[Alert], bool]:
     """One `index-suppressed:<domain>` alert per site Google indexes almost none of
     (data/evidence/sites.json, see ace/evidence.py): a site-level cause, not something per-URL
@@ -659,7 +682,8 @@ def compute(cfg, h: dict | None = None, reports_root: Path = Path("reports"), da
     keep |= {f"ga4-organic:{d}" for d in unread}
     alerts += revenue_alerts(cfg, data_root, now.date())
     checked.append("revenue-data")
-    for found, read, scope in (*guard_alerts(data_root), "site-guard"), (*index_alerts(data_root), "index-suppressed"):
+    for found, read, scope in ((*guard_alerts(data_root), "site-guard"), (*index_alerts(data_root), "index-suppressed"),
+                               (*fallback_alerts(data_root), "fallback")):
         alerts += found
         if read:
             checked.append(scope)

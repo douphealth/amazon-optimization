@@ -57,6 +57,9 @@ sites:
     gsc_property: "https://gearuptofit.com/"   # a URL-prefix property: the account has no domain property for this site
     ga4_properties: [250003756, 375653719]
     tags: [papalex-gutf-20]
+    # Owner's pause (ace/config.py edits_paused): compliance fixes, the 24-hour fallback box and the
+    # daily box upkeep go on; no new boxes, affiliate links, box re-renders or SEO copy. Remove to resume.
+    edits_paused: "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here"
     skip_fix: "^/(?:watch-match|shoe-finder|compare)/"   # separate apps (watch match, shoe finder, shoe compare), not WordPress
     # Page cache (checked 2026-12-04): Seraphinite Accelerator (advanced-cache.php drop-in), behind
     # Cloudflare. It refreshes a post when the post is saved, but not after theme or snippet changes:
@@ -92,6 +95,7 @@ sites:
     gsc_property: "sc-domain:affiliatemarketingforsuccess.com"
     ga4_properties: [260509481]
     tags: [papalex-amfs-20]
+    edits_paused: "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here"   # see gearuptofit.com above
 
   - domain: frenchyfab.com
     name: FrenchyFab

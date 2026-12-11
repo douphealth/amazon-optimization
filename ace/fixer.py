@@ -80,6 +80,7 @@ COMPLIANCE = {"rel", "disclosure", "blocked", "affiliate_rel", "affiliate_retire
 HELD_LOCKED = "held_locked_by_another_engine"      # ace/locks.py: another engine holds the page's lock
 LINKS_AT_RISK = "aborted_would_lose_affiliate_links"  # link_losses: an unexplained loss or re-tag of the article's Amazon links
 HELD_COORDINATION = "held_coordination_unknown"  # ace/coord.py: the AEO engine's state for the site is unknown
+HELD_PAUSED = "held_edits_paused"  # sites.yaml edits_paused: the owner gave the site's posts to another engine for now
 TAG_UNCONFIRMED = "held_tracking_id_unconfirmed"  # the tags fix: the target ID is not confirmed as registered
 ROUTED_INDEX = "routed_to_index_engine"  # no new box: the page cannot be indexed as it stands (score.index_blocker)
 CHANGED_DURING_RUN = "skipped_post_changed_during_run"  # the body changed between our read and our save
@@ -130,7 +131,7 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
          only=None, inventory=None, leases: dict | None = None, guard=None, experiments: list | None = None,
          exposures: list | None = None, no_product: dict | None = None,
          coordination: dict[str, str] | None = None, *, cap_in_run: bool = False,
-         registered: set[str] | None = None) -> list[Action]:
+         registered: set[str] | None = None, paused: dict[str, str] | None = None) -> list[Action]:
     """Decide which fixes each audited page needs. Reads only the audit (and the product plan),
     not WordPress or Amazon.
 
@@ -155,6 +156,10 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
     `coordination` ({domain: why}, ace/coord.py `unknown_sites`): sites whose coordination state with
     the AEO engine is unknown (its file missing, invalid or stale). Every page there is treated as
     leased: compliance fixes only, the rest held with HELD_COORDINATION. Fail closed.
+
+    `paused` ({domain: why}, config.paused): sites where the owner paused this engine's optional
+    edits (`edits_paused` in sites.yaml). The same rule: compliance fixes and the fallback box only,
+    the rest held with HELD_PAUSED.
 
     `registered`: the tracking IDs confirmed as registered to the account (associates.registered_tags;
     default: from data/associates/summary.json and sites.yaml tracking_ids_verified). The `tags` fix
@@ -254,6 +259,15 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
                     actions.append(Action(row=row, fixes=[], programs=programs, held=held_index, status=ROUTED_INDEX,
                                           detail=f"{blocker}: see data/evidence/index-opportunities.csv"))
                     continue
+        held_pause = []
+        if paused and row.site.domain in paused:  # the owner's pause: compliance and Amazon's deadline only
+            held_pause = [f for f in wanted if f not in COMPLIANCE and not (f == "box" and is_fallback)]
+            wanted = [f for f in wanted if f in COMPLIANCE or (f == "box" and is_fallback)]
+            held_index += [f"{f}:{HELD_PAUSED}" for f in held_pause]
+            if held_pause and not wanted:
+                actions.append(Action(row=row, fixes=[], programs=programs, held=held_index, status=HELD_PAUSED,
+                                      detail=paused[row.site.domain]))
+                continue
         held_coord = []
         if coordination and row.site.domain in coordination:  # unknown is not "no claims": hold
             held_coord = [f for f in wanted if f not in COMPLIANCE and not (f == "box" and is_fallback)]
@@ -292,6 +306,9 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
     for domain, why in sorted((coordination or {}).items()):
         held_n = sum(1 for a in actions if a.row.site.domain == domain and any(h.endswith(HELD_COORDINATION) for h in a.held))
         print(f"coordination unknown on {domain} ({why}): {held_n} page(s) get compliance fixes only")
+    for domain, why in sorted((paused or {}).items()):
+        held_n = sum(1 for a in actions if a.row.site.domain == domain and any(h.endswith(HELD_PAUSED) for h in a.held))
+        print(f"{domain}: {why}: {held_n} page(s) get compliance fixes only")
     if tag_held:
         ids = sorted({t for _, ts in tag_held for t in ts})
         print(f"{len(tag_held)} page(s): tracking IDs left as they are, {', '.join(ids)} not confirmed as registered "
@@ -467,6 +484,7 @@ def run(
     programs=None, skip: Path | None = None, only=None, inventory=None, guard=None, leases: dict | None = None,
     locker=None, experiments: list | None = None, experiments_log: Path | None = None,
     coordination: dict[str, str] | None = None, journal_path: Path | None = None,
+    paused: dict[str, str] | None = None,
 ) -> list[Action]:
     """Plan, apply and verify the fixes. With `edits` (the ledger, data/edits.csv), every save is
     appended to it, one row per kind of change. `programs`: the affiliate programs (default:
@@ -481,7 +499,7 @@ def run(
     exposed: list = []
     plan_rows = [r for r in rows if auth_for(r.site.domain)] if require_login else rows
     actions = plan(cfg, plan_rows, sites, picker, programs, only=only, inventory=inventory, guard=guard, leases=leases,
-                   experiments=experiments, exposures=exposed, coordination=coordination, cap_in_run=True,
+                   experiments=experiments, exposures=exposed, coordination=coordination, cap_in_run=True, paused=paused,
                    no_product=(products.load_no_product(registry.parent / products.NO_PRODUCT.name)
                                if registry is not None and picker is not None else None))
     if apply and exposed:  # first exposure per page and experiment, intention to treat

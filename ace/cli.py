@@ -235,7 +235,7 @@ def cmd_fix(cfg, args) -> None:
                         registry=products.REGISTRY if picker else None, max_minutes=args.max_minutes, pause=args.pause,
                         edits=ledger.EDITS, only=fixer.BOX_FIXES if urls else None,  # one page (rebuild-box): its box only
                         guard=None if urls else guard.load(guard.GUARD),  # a page asked for by name is the owner's call
-                        coordination=unknown)
+                        coordination=unknown, paused=None if urls else config.paused(cfg, args.site))
     _record_creators(picker.client if picker else None, "fix", args.out)  # for data/health.json
     if picker:
         print(f"Creators API calls: {picker.client.calls}")
@@ -1106,7 +1106,8 @@ def cmd_seo_copy(cfg, args) -> None:
     # A URL named on the command line is applied even after a rollback; the weekly run skips those.
     leases, unknown = (None, None) if args.url else _coordination(cfg, args.site)
     results = seocopy.run(cfg, rows, run_id=args.run or date.today().isoformat(), apply=args.apply, named=bool(args.url),
-                          leases=leases, coordination=unknown, locker=locks.locker_from())
+                          leases=leases, coordination=unknown, locker=locks.locker_from(),
+                          paused=None if args.url else config.paused(cfg, args.site))
     counts = {}
     for r in results:
         counts[r.status] = counts.get(r.status, 0) + 1

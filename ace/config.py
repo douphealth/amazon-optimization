@@ -34,6 +34,11 @@ class Site:
     purge_everything_ok: bool = False  # if a URL stays stale after its own purge, purge the whole zone once
     default_tag_ok: bool = False       # the action pack may offer default_tag for this site's untagged links
     guard: bool | str = True           # `guard: off`: no circuit breaker or expansion cap on this site (ace/guard.py)
+    # The owner's pause of this engine's optional edits on the site, with the reason (and date): another
+    # engine owns its posts for now. The scheduled weekly fix then makes compliance fixes and Amazon's
+    # 24-hour fallback box only; seo-copy saves nothing there. Never paused: the daily box upkeep,
+    # heal/rollback and pages the owner names (dashboard actions, --url). See paused() below.
+    edits_paused: bool | str = ""
 
 
 @dataclass
@@ -57,6 +62,22 @@ class Config:
             if s.domain == domain:
                 return s
         raise KeyError(f"{domain} is not in sites.yaml")
+
+
+def pause_reason(site) -> str:
+    """Why the owner paused this engine's optional edits on `site` ('' when not paused). `edits_paused: true`
+    pauses without a reason; false, no, off, 0 and an empty value do not pause."""
+    value = getattr(site, "edits_paused", "")
+    if value is True:
+        return "paused in sites.yaml"
+    text = "" if value in (None, False) else str(value).strip()
+    return "" if text.lower() in ("", "false", "no", "off", "0") else text
+
+
+def paused(cfg: "Config", only_sites: list[str] | None = None) -> dict[str, str]:
+    """{domain: reason} for the sites (all, or `only_sites`) whose owner paused this engine's optional edits."""
+    return {s.domain: f"edits paused in sites.yaml: {why}" for s in cfg.sites
+            if (not only_sites or s.domain in only_sites) and (why := pause_reason(s))}
 
 
 def load(path: str | Path = "sites.yaml") -> Config:

@@ -266,6 +266,43 @@ def _turned_noindex(prev: dict[str, dict], cur: dict[str, dict], allow: dict[str
     return by_site
 
 
+DROPPED_LOOKBACK = 7   # reports back in which a page counts as earning for the dropped-page check
+
+
+def dropped_alerts(history: list[tuple[str, dict[str, dict]]], cur: dict[str, dict], cur_name: str,
+                   allow: dict[str, str]) -> list[Alert]:
+    """dropped:<site>: pages with Amazon links (or recorded Amazon clicks) in any of the last
+    DROPPED_LOOKBACK reports that the latest crawl no longer has at all. The crawl follows the
+    sitemap, so a page that turns noindex by an X-Robots-Tag header or leaves the sitemap disappears
+    instead of showing as noindex (affiliatemarketingforsuccess.com, 27 pages, 2026-12-07..09). A site
+    the latest crawl has no page of is not judged (a failed crawl is not a lost page). The alert stays
+    while the page is missing and closes when it is crawled again or listed in noindex_ok."""
+    crawled = {str(r.get("site") or "") for r in cur.values()}
+    first_seen: dict[str, tuple[str, str]] = {}
+    for name, pages in history:
+        for url, p in pages.items():
+            earning = _int(p.get("amazon_links")) > 0 or data._num(p.get("ga_amazon_clicks", "")) > 0
+            if earning and url not in cur and url not in first_seen and str(p.get("status")) == "200":
+                first_seen[url] = (str(p.get("site") or ""), name)
+    by_site: dict[str, list[tuple[str, str]]] = {}
+    for url, (site, name) in first_seen.items():
+        pattern = allow.get(site) or ""
+        if site in crawled and not (pattern and re.search(pattern, urlsplit(url).path or "/")):
+            by_site.setdefault(site, []).append((url, name))
+    out = []
+    for site, items in sorted(by_site.items()):
+        urls = sorted(u for u, _ in items)
+        last = max(n for _, n in items)
+        out.append(Alert(f"dropped:{site}", "warning",
+                         f"{site}: {len(urls)} page(s) with Amazon links dropped out of the crawl",
+                         f"These pages had Amazon links in the report of {last} or earlier and are not in {cur_name} at "
+                         "all: the crawl follows the sitemap, so a page set to noindex (also by an X-Robots-Tag header), "
+                         "redirected or deleted leaves it without showing as noindex. Open each URL and check its "
+                         "status, redirect and X-Robots-Tag header. If they were pruned on purpose, add the paths to "
+                         "`noindex_ok` for the site in sites.yaml.", urls[:25]))
+    return out
+
+
 def _noindex_alert(site: str, urls: list[str], prev_name: str, cur_name: str) -> Alert:
     return Alert(f"noindex:{site}", "critical", f"{site}: {len(urls)} page(s) with Amazon links turned noindex",
                  f"These pages carry Amazon links (or recorded Amazon clicks) and were indexable on {prev_name}; on "
@@ -676,6 +713,9 @@ def compute(cfg, h: dict | None = None, reports_root: Path = Path("reports"), da
                              + noindex_alerts(prev, cur, allow, reports[-2].name, reports[-1].name),
                              {"alerts": old}, reports, prev, cur, allow, removed)
         checked += ["link-loss", "noindex"]
+        history = [(r.name, read_pages(r)) for r in reports[-1 - DROPPED_LOOKBACK:-1]]
+        alerts += dropped_alerts(history, cur, reports[-1].name, allow)
+        checked.append("dropped")
     unread: list[str] = []
     alerts += ga4_alerts([s.domain for s in cfg.sites], data_root, unread)
     checked.append("ga4-organic")

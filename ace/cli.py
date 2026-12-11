@@ -851,11 +851,27 @@ def cmd_ga4_audit(cfg, args) -> None:
     print(f"GA4 audit: {ga4audit.AUDIT}")
 
 
+def _sibling_edits(cfg) -> dict:
+    """The other editor's (aeo) saves per site for lift's contamination check; a site whose claims file
+    cannot be read is listed as unknown, never read as "no other edits"."""
+    edits, unknown = {}, {}
+    for site in cfg.sites:
+        try:
+            st = coord.state(site.domain)
+            if st.ok:
+                edits[site.domain] = coord.edit_days(st.doc)
+            else:
+                unknown[site.domain] = st.reason or st.status
+        except Exception as exc:  # a read failure is "unknown", never a crash of the lift run
+            unknown[site.domain] = type(exc).__name__
+    return {"edits": edits, "unknown": unknown}
+
+
 def cmd_lift(cfg, args) -> None:
     """Measure every ledger edit against the per-page weekly series: data/lift.json; then each
     site's circuit breaker and expansion caps from it: data/guard.json (ace/guard.py)."""
     from . import lift
-    result = lift.build(cfg, ledger.load(ledger.EDITS))
+    result = lift.build(cfg, ledger.load(ledger.EDITS), sibling=_sibling_edits(cfg))
     lift.write(result, lift.LIFT)
     print(lift.summarize(result))
     print(f"lift: {lift.LIFT}")

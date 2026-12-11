@@ -257,6 +257,8 @@ def test_ga4_pull_uses_first_property_with_visits(tmp_path):
                 rows = [["/a", "5", "3"], ["/a/", "2", "1"], ["(not set)", "4", "0"]]
             elif dims == ["pagePath"]:
                 rows = [["/a/", "7"]]
+            elif dims == ["date"]:  # outbound Amazon clicks per day
+                rows = [["20261120", "4"], ["20261121", "2"]]
             elif dims == ["sessionSource", "sessionMedium", "sessionDefaultChannelGroup"]:
                 rows = [["bing", "organic", "Organic Search", "9", "6"], ["(direct)", "(none)", "Direct", "40", "2"]]
             else:
@@ -275,7 +277,8 @@ def test_ga4_pull_uses_first_property_with_visits(tmp_path):
     visits = data.load_ga4("example.com", tmp_path)
     assert visits["example.com/a"]["sessions"] == 7 and visits["example.com/a"]["amazon_clicks"] == 7
     daily = (tmp_path / "example.com" / "daily.csv").read_text().splitlines()
-    assert daily[1] == "2026-11-20,13,3,3"
+    assert daily[0].endswith(",amazon_clicks") and daily[1] == "2026-11-20,13,3,3,4"
+    assert daily[2] == "2026-11-21,0,0,0,2"  # a day with clicks and no session row is still recorded
     assert meta["unreadable_tags"] == ["G-NOTMINE1"] and any("G-NOTMINE1" in n for n in meta["notes"])
 
 
@@ -470,7 +473,7 @@ def _fixer_setup(tmp_path):
     raw = RAW.replace("<p>Intro paragraph.</p>", "<p>Intro paragraph. " + "word " * 300 + "</p>")
     FakeWP.store, FakeWP.saves = {url: raw}, []
     cfg = Config("papalex", "www.amazon.com", [SITE], blocked_asins={"B084KRDD5F": "indoor potting mix"},
-                 auto_fix=list(fixer.FIXES))
+                 auto_fix=list(fixer.FIXES), tracking_ids_verified={"papalex-ex-20": "2026-12-11"})  # the tags fix needs it
     page = parse(url, body.format(raw))
     page.status = 200
     rows = score.build_rows(cfg, {"example.com": [page]}, {}, {})

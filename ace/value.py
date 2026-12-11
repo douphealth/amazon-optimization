@@ -22,7 +22,8 @@ earnings are measured and never mixed into the ranking with clicks. Nothing here
   "mixed" when some were, "prior" when none, "no_telemetry" when the site's clicks are not measured.
 - EPC: per site, earnings / clicks from the current Associates reports, shrunk toward the portfolio
   EPC (EPC_PRIOR_CLICKS clicks of weight); None when no current report covers the site. A tracking ID
-  shared by several sites counts once in the portfolio EPC.
+  on several sites (configured or seen live: reconcile.site_tags_for) counts once in the portfolio EPC
+  and in no site's own EPC: nothing is attributed to a site that cannot be told apart.
 - cost: minutes of execution per fix (COST_MINUTES), including the purge and check.
 """
 from __future__ import annotations
@@ -85,7 +86,13 @@ def smoothed_epc(tag_stats: dict, tags_by_site: dict[str, list[str]]) -> dict[st
     site (a missing or stale export is unknown, never $0: see associates.revenue_states). The portfolio
     EPC counts each tracking ID once, however many sites share it."""
     usable = {t: s for t, s in tag_stats.items() if getattr(s, "current", True)}
-    stats = {d: [usable[t] for t in dict.fromkeys(tags) if t in usable] for d, tags in tags_by_site.items()}
+    owners: dict[str, int] = {}
+    for tags in tags_by_site.values():
+        for t in set(tags):
+            owners[t] = owners.get(t, 0) + 1
+    # A tracking ID on several sites says nothing about any one of them: its clicks and earnings are
+    # never split or copied between sites (they still count, once, in the portfolio EPC).
+    stats = {d: [usable[t] for t in dict.fromkeys(tags) if t in usable and owners[t] == 1] for d, tags in tags_by_site.items()}
     unique = {t: usable[t] for tags in tags_by_site.values() for t in tags if t in usable}
     all_clicks = sum(s.clicks for s in unique.values())
     portfolio = sum(s.earnings for s in unique.values()) / all_clicks if all_clicks else None

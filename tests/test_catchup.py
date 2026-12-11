@@ -101,3 +101,18 @@ def test_an_on_time_catch_up_keeps_the_weekly_schedule_alerts_quiet():
     preview = {"workflow_runs": [run(7, "2026-12-07T06:20:00Z", event="workflow_dispatch", title="Weekly commission audit (preview)")]}
     out, _ = alerts.schedule_alerts({}, None, now, runs=preview, weekly_cron="17 5 * * 1")
     assert [a.title for a in out] == ["The weekly audit did not run on its schedule"]   # a preview is not
+
+
+def test_a_catch_up_with_fixes_off_is_titled_a_preview():
+    """weekly-audit's run-name: the preview test comes before the catch-up one, so a manual catch-up with
+    fixes or submissions off never stands in for the scheduled run (schedule_guard, worker coversSlot)."""
+    import re
+    from pathlib import Path
+    text = Path(".github/workflows/weekly-audit.yml").read_text()
+    name = re.search(r"run-name: >-\n((?:  .*\n)+)", text).group(1)
+    assert name.index("(preview)") < name.index("(catch-up)")
+    # The gateway's own catch-up sends catch_up only: apply_fixes and submit keep their true defaults.
+    worker = Path("infra/gateway/worker.js").read_text()
+    assert 'inputs: { catch_up: "true" }' in worker
+    for field in ("apply_fixes", "submit"):
+        assert re.search(rf"{field}:\n(?:        .*\n)*?        default: true", text), field

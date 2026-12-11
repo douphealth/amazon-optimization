@@ -18,6 +18,7 @@ data/health.json:
      "did_work": bool, "breaker_tripped": bool, "stale_sources": [names], "creators_calls": int,
      "revenue": {"as_of", "stale_days", "sites": {domain: missing|stale|measured_zero|measured},
                  "tags": {tracking ID: state}} (Associates revenue state, ace/associates.py),
+     "tracking_ids": {tracking ID: confirmed|unconfirmed} (registered to the account: associates.registration),
      "affiliate_programs_error": str (only when data/affiliates/programs.yaml does not load: the
      audit and the fixer then use no other affiliate program at all),
      "site_guard_open": {domain: "since <day>: <reasons>"} (only when a site's circuit breaker is
@@ -189,6 +190,8 @@ def build(steps: dict[str, str], workflow: str, event: str, pull_status: dict | 
         out["revenue"] = {"as_of": revenue.get("as_of"), "stale_days": revenue.get("stale_days"),
                           "sites": {d: s["state"] for d, s in (revenue.get("sites") or {}).items()},
                           "tags": {t: s["state"] for t, s in (revenue.get("tags") or {}).items()}}
+        # Whether each tracking ID is known to be registered to the account (associates.registration).
+        out["tracking_ids"] = {t: r["status"] for t, r in (revenue.get("registration") or {}).items()}
     if programs_error:
         out["affiliate_programs_error"] = programs_error[:1000]
     guard = (_read_json(Path(data_root) / "guard.json") or {}).get("sites")

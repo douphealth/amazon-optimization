@@ -48,6 +48,9 @@ class Config:
     box_needs_demand: bool = False  # new boxes only where the page is indexed or shows demand (score.has_demand)
     repository: str = ""   # owner/name on GitHub, for the dashboard's action links
     default_tag: str = ""  # tracking ID for product boxes on sites with no tag of their own
+    # {tracking ID: "YYYY-MM-DD"}: the day the owner saw it listed in Associates Central > Manage Tracking IDs.
+    # An imported Associates export that lists the ID confirms it too (associates.registration).
+    tracking_ids_verified: dict[str, str] = field(default_factory=dict)
 
     def site(self, domain: str) -> Site:
         for s in self.sites:
@@ -74,6 +77,7 @@ def load(path: str | Path = "sites.yaml") -> Config:
         box_needs_demand=bool(raw.get("box_needs_demand", False)),
         repository=str(raw.get("repository") or ""),
         default_tag=str(raw.get("default_tag") or ""),
+        tracking_ids_verified={str(k): str(v) for k, v in (raw.get("tracking_ids_verified") or {}).items() if v},
     )
 
 

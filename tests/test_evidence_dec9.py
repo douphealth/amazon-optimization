@@ -68,7 +68,7 @@ def test_fixer_keeps_only_compliance_fixes_on_a_leased_page(tmp_path):
     f, c, rows, url, raw, verify = _fixer_setup(tmp_path)
     lease = {norm_url(url): {"engine": "aeo", "until": "2026-12-20", "scope": ["content"]}}
     c.auto_fix = ["tags"]
-    rows[0].site.tags = True
+    assert rows[0].site.tags == ["papalex-ex-20"]  # confirmed in the fixture (tracking_ids_verified)
     rows[0].issues = list(rows[0].issues) + sorted(fixer.CLEARS["tags"])[:1]
     assert f.plan(c, rows, leases={}) and f.plan(c, rows, leases=lease) == []   # tags wait for the lease
     c.auto_fix = ["rel", "tags"]

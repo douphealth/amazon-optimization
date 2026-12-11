@@ -366,6 +366,14 @@ github.queue.entries = github.queue.entries.filter(e => !e.url.includes("not-our
 result = await mod.runPurge(apiEnv, { now: T + 1.5 * hour, sleep });
 eq(result.error, undefined, "the report goes once the queue no longer holds the unknown site's pages");
 
+// an empty SITE_DOMAINS allows nothing (as checkPageUrl): no purge, no fetch, and it is reported
+github.queue.entries.push({ url: "https://example.com/no-list/", expect: "data-ace-box", saved: iso(T + 1.5 * hour), run: "r1" });
+const purgesBefore = cloudflare.purges.length, getsBefore = site.gets.length;
+result = await mod.runPurge({ ...apiEnv, SITE_DOMAINS: "" }, { now: T + 1.6 * hour, sleep });
+ok(cloudflare.purges.length === purgesBefore && site.gets.length === getsBefore, "an empty site list purges and fetches nothing");
+ok(/does not know \(example\.com\)/.test(result.error || ""), "and says which site it held back");
+github.queue.entries = github.queue.entries.filter(e => !e.url.includes("/no-list/"));
+
 // a page that stays stale is reported after three tries; the zone id comes from KV now
 github.queue.entries.push({ url: "https://example.com/never/", expect: "data-ace-box", saved: iso(T + hour), run: "r2" });
 sleeps.length = 0;

@@ -412,7 +412,7 @@ export async function runPurge(env, { now = Date.now(), sleep = ms => new Promis
     if (!(saved > now - PURGE_MAX_AGE_MS)) return false;
     let host;
     try { host = new URL(e.url).hostname.toLowerCase().replace(/^www\./, ""); } catch { return false; }
-    if (!allowed.size || allowed.has(host)) return true;
+    if (allowed.has(host)) return true;  // an empty SITE_DOMAINS allows nothing (as checkPageUrl)
     unknown.set(host, (unknown.get(host) || 0) + 1);  // never purge or fetch outside the engine's sites,
     return false;                                     // but say so: the site may be new in sites.yaml
   }).sort((a, b) => tries(a) - tries(b) || a.saved.localeCompare(b.saved));  // untried first, then oldest

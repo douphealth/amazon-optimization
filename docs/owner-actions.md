@@ -98,3 +98,56 @@ Danger Zone > Change repository visibility > Private. Nothing else needs to chan
 and the Cloudflare Pages deployment keep working, and the dashboard then shows the last run from the
 record each run commits (`data/last-run.json`) instead of asking GitHub live. To undo, change it
 back to Public in the same place.
+
+## 6. Associates exports and tracking IDs (unblocks every revenue figure)
+
+`data/health.json` shows revenue `missing` for all 9 sites and every tracking ID `unconfirmed`: no
+Associates export has been imported. Amazon offers no API for these reports, so only the owner can
+download them.
+
+1. Associates Central > Reports > download, for the last 60 days, in US dollars (amazon.com):
+   **Tracking ID Summary** (clicks, items, earnings per tracking ID) and **Earnings** (adds returns).
+   Keep Amazon's title line with the dates.
+2. Put the files in `data/associates/` and run `python -m ace associates`. Read its output: the
+   validation report (a file whose rows do not add up to its Total row, or in another currency, is
+   refused, and says so), each site's revenue state, which tracking IDs are confirmed, and the GA4
+   reconciliation per group of sites.
+3. Associates Central > Manage Tracking IDs: for each of `papalex-20`, `papalex-gutf-20`,
+   `papalex-ph-20`, `papalex-mgg-20`, `papalex-gutg-20`, `papalex-amfs-20`, `papalex-ff-20`,
+   `papalex-md-20` that is listed, add it to `tracking_ids_verified` in `sites.yaml` with today's date.
+   An ID that is not listed there is not credited by Amazon: tell the engine's maintainer before
+   anything else, because live links use it.
+
+## 7. GearUpToFit: remove the legacy Amazon widget from the child theme footer (approval needed)
+
+482 GearUpToFit pages load Amazon's `link_enhancement_widget` (the legacy Native Shopping Ads /
+link-enhancement loader) with `amzn_assoc_linkid = "{{link_id}}"`, a template placeholder that was
+never filled in. It is hard-coded in `twentyten-child/footer.php` (found 2026-12-03; its tracking ID
+was corrected to `papalex-gutf-20` then). Amazon has published a deprecation notice for Native
+Shopping Ads. No GearUpToFit page has an untagged Amazon link (2026-12-10 audit), so nothing relies on
+the widget to tag links. It is not OneLink.
+
+Change, in wp-admin > Appearance > Theme File Editor > Twenty Ten Child > `footer.php`: delete exactly
+this block and nothing else:
+
+```html
+<script type="text/javascript">
+    amzn_assoc_ad_type = "link_enhancement_widget";
+    amzn_assoc_tracking_id = "papalex-gutf-20";
+    amzn_assoc_linkid = "{{link_id}}";
+    amzn_assoc_placement = "";
+    amzn_assoc_marketplace = "amazon";
+    amzn_assoc_region = "US";
+</script>
+<script src="//ws-na.amazon-adsystem.com/widgets/q?ServiceVersion=20070822&Operation=GetScript&ID=OneJS&WS=1&MarketPlace=US"></script>
+```
+
+Before: copy the whole file into `backups/gearuptofit.com/theme-footer-<date>/footer.php`.
+After: clear the Seraphinite Accelerator cache, then check one page, for example
+`curl -s "https://gearuptofit.com/review/best-treadmills-for-home/?v=$RANDOM" | grep -c amzn_assoc`
+must print 0, and the next weekly audit must show 0 pages with `amazon_widget_legacy` and
+`amazon_script_unfilled` on GearUpToFit. Rollback: paste the backup back in the same editor.
+
+OneLink: if you want links to earn in other Amazon stores, set OneLink up in Associates Central >
+Tools > OneLink and record it under `onelink:` in `sites.yaml` (`global_earning` or `regional_tags`,
+and `verified`). The engine only checks it; nothing on the site changes.

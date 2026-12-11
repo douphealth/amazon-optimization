@@ -47,7 +47,9 @@ def test_the_weekly_run_name_marks_previews_only_for_manual_runs_with_fixes_or_s
     assert "inputs.catch_up && 'Weekly commission audit (catch-up)'" in name
     assert ("github.event_name == 'workflow_dispatch' && (!inputs.apply_fixes || !inputs.submit)"
             " && 'Weekly commission audit (preview)'") in name
-    assert name.index("(catch-up)") < name.index("(preview)")   # a catch-up is never a preview
+    # A run with fixes or submissions off is a preview, catch-up or not (it does not do the slot's work);
+    # the gateway's own catch-up sends catch_up only, so apply_fixes and submit keep their true defaults.
+    assert name.index("(preview)") < name.index("(catch-up)")
 
 
 def test_the_gateway_never_re_dispatches_a_started_catch_up():

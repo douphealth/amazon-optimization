@@ -75,7 +75,9 @@ DISPLAYED = ("itemInfo", "images", "detailPageURL")  # what a product box shows 
 MISSING_TTL = OFFERS_TTL
 # A search answer mixes every part (and is filtered on availability): it lives as long as the shortest.
 SEARCH_TTL = min(CACHE_TTL.values())
-UNAVAILABLE = {"OUT_OF_STOCK", "UNAVAILABLE", "DISCONTINUED"}
+# An offer whose availability Amazon itself reports as UNKNOWN is not featured: a box names only
+# products a reader can buy today. (A listing that gives no type at all still counts as buyable.)
+UNAVAILABLE = {"OUT_OF_STOCK", "UNAVAILABLE", "DISCONTINUED", "UNKNOWN"}
 
 
 class AmazonError(RuntimeError):

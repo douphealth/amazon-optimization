@@ -12,6 +12,10 @@ account_tag_prefix: papalex
 marketplace: www.amazon.com
 # The tracking ID product boxes use on sites with no tag of their own (tags: []).
 default_tag: papalex-20
+# Tracking IDs the owner saw listed in Associates Central > Manage Tracking IDs, with the day of the
+# check. An ID an imported Associates export lists counts as confirmed anyway. The `tags` fix only
+# re-tags to a confirmed ID. Example:  tracking_ids_verified: {papalex-gutf-20: "2026-12-11"}
+tracking_ids_verified: {}
 
 # Products whose links should no longer be used. The fixer points each link at an Amazon search:
 # the link's own text when it is descriptive, otherwise the fallback phrase given here.

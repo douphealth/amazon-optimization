@@ -12,7 +12,7 @@ Files written per site, under data/ga4/<domain>/:
   sessions.csv        page, sessions, engaged_sessions   organic-search sessions by landing page
   amazon_clicks.csv   page, amazon_clicks                outbound clicks to Amazon, by page
   sources.csv         source, medium, channel, sessions, engaged_sessions
-  daily.csv           date, sessions, engaged_sessions, organic_sessions
+  daily.csv           date, sessions, engaged_sessions, organic_sessions, amazon_clicks (outbound Amazon clicks that day)
   page_weekly.csv     page, week_start, amazon_clicks, sessions   page x ISO week, kept for lift (ace/weekly.py);
                       sessions are organic-search sessions by landing page, as in sessions.csv
   meta.json           property, start, end, pulled, totals, notes and page_weekly {start, end}
@@ -229,6 +229,12 @@ def pull_property(session, pid: str, domain: str, start: date, end: date) -> dic
     daily = _report(session, pid, {"dateRanges": [{"startDate": (end - timedelta(days=89)).isoformat(), "endDate": end.isoformat()}],
                                    "dimensions": [{"name": "date"}, {"name": "sessionDefaultChannelGroup"}],
                                    "metrics": [{"name": "sessions"}, {"name": "engagedSessions"}], "dimensionFilter": host})
+    # Outbound Amazon clicks per day over the same 90 days, so they can be set against an Associates
+    # report's exact period (ace/reconcile.py). The site's own affiliate_click events count, never twice.
+    daily_dr = [{"startDate": (end - timedelta(days=89)).isoformat(), "endDate": end.isoformat()}]
+    daily_clicks = _max_merge(_report(session, pid, {"dateRanges": daily_dr, "dimensions": [{"name": "date"}],
+                                                     "metrics": [{"name": "eventCount"}], "dimensionFilter": _amazon_click_filter(host)}),
+                              _affiliate_amazon(session, pid, host, [{"name": "date"}], daily_dr), 1)
     # Session counts are estimates that do not add up across rows, so totals come from GA4 itself.
     def total(extra=None):
         rows = _report(session, pid, {"dateRanges": dr, "metrics": [{"name": "sessions"}, {"name": "engagedSessions"}],
@@ -253,6 +259,11 @@ def pull_property(session, pid: str, domain: str, start: date, end: date) -> dic
         row["engaged_sessions"] += int(e)
         if channel == "Organic Search":
             row["organic_sessions"] += int(s)
+    for d, n in daily_clicks:
+        row = by_day.setdefault(d, {"date": f"{d[:4]}-{d[4:6]}-{d[6:]}", "sessions": 0, "engaged_sessions": 0, "organic_sessions": 0})
+        row["amazon_clicks"] = row.get("amazon_clicks", 0) + int(n)
+    for row in by_day.values():
+        row.setdefault("amazon_clicks", 0)  # the query ran: a day without a click event is a measured 0
     merged: dict[str, dict] = {}
     for path, s, e in landing:
         page = _page(path)
@@ -345,7 +356,7 @@ def pull(sites, days: int = 28, root: str | Path = "data/ga4", session=None, tod
         _write(folder / "sessions.csv", ["page", "sessions", "engaged_sessions"], data["sessions"])
         _write(folder / "amazon_clicks.csv", ["page", "amazon_clicks"], data["amazon_clicks"])
         _write(folder / "sources.csv", ["source", "medium", "channel", "sessions", "engaged_sessions"], data["sources"])
-        _write(folder / "daily.csv", ["date", "sessions", "engaged_sessions", "organic_sessions"], data["daily"])
+        _write(folder / "daily.csv", ["date", "sessions", "engaged_sessions", "organic_sessions", "amazon_clicks"], data["daily"])
         total, organic = data["totals"]["sessions"], data["totals"]["organic_sessions"]
         meta = {"property": chosen, "tags": tags, "unreadable_tags": unreadable, "service_account": account,
                 "start": start.isoformat(), "end": end.isoformat(), "pulled": today.isoformat(),

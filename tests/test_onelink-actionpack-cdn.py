@@ -416,3 +416,23 @@ def test_action_pack_one_site_keeps_the_others_in_the_index(tmp_path, monkeypatc
     _pack(tmp_path, monkeypatch)
     out, index = _pack(tmp_path, monkeypatch, only=["outdoormisting.com"])
     assert [e["domain"] for e in index["sites"]] == ["outdoormisting.com", "plantastichaven.com"]
+
+
+def test_a_failed_later_batch_does_not_unmark_the_purged_ones():
+    """31 pages: the first batch of 30 is purged, the second fails. The 30 stay purged (and are checked
+    with the usual backoff); only the 31st reports the failure."""
+    urls = [f"https://example.com/p{i}/" for i in range(31)]
+
+    class Api:
+        calls: list = []
+
+        def purge_urls(self, zone, batch):
+            self.calls.append(list(batch))
+            if urls[30] in batch:
+                raise cdn.CloudflareError("HTTP 500")
+    web = FakeWeb({u: [FRESH] for u in urls})
+    api = Api()
+    results = cdn.purge_and_verify(urls, MARKER, "zone1", TOKEN, session=web, api=api, sleep=lambda s: None)
+    assert [len(c) for c in api.calls] == [30, 1]
+    assert all(r.purged for r in results[:30]) and not results[30].purged
+    assert "purge failed for 1 of 31" in results[30].detail or results[30].fresh

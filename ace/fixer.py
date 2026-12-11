@@ -42,7 +42,7 @@ from urllib.parse import urlsplit
 from . import affiliates, crawl, experiment, fixes, guard as sitegate, htmlscan, ledger, locks, products, safeio, saves, shortlinks, transform, verification
 from .config import Config, norm_url
 from .page import AFFILIATE_NOTICE
-from .score import Row, has_demand, page_issues
+from .score import Row, has_demand, index_blocker, page_issues
 from .wp import NoAccess, WordPress, auth_for
 
 FIXES = ("tags", "rel", "disclosure", "blocked", "box", "affiliate_links", "affiliate_rel")
@@ -80,6 +80,8 @@ COMPLIANCE = {"rel", "disclosure", "blocked", "affiliate_rel", "affiliate_retire
 HELD_LOCKED = "held_locked_by_another_engine"      # ace/locks.py: another engine holds the page's lock
 LINKS_AT_RISK = "aborted_would_lose_affiliate_links"  # link_losses: an unexplained loss or re-tag of the article's Amazon links
 HELD_COORDINATION = "held_coordination_unknown"  # ace/coord.py: the AEO engine's state for the site is unknown
+TAG_UNCONFIRMED = "held_tracking_id_unconfirmed"  # the tags fix: the target ID is not confirmed as registered
+ROUTED_INDEX = "routed_to_index_engine"  # no new box: the page cannot be indexed as it stands (score.index_blocker)
 CHANGED_DURING_RUN = "skipped_post_changed_during_run"  # the body changed between our read and our save
 # site guard (data/guard.json) may pause or cap these; never a compliance fix or the upkeep of a box.
 NEW_CONTENT = {"box", "affiliate_links"}
@@ -108,9 +110,10 @@ def annotate(actions, rows, lift_path=None, epc: dict | None = None, cfg=None) -
     telemetry = {d: _data.amazon_click_telemetry(d) for d in {a.row.site.domain for a in actions}}
     rates = value.site_rates(rows, telemetry)
     if epc is None and cfg is not None:
-        from . import data, score
+        from . import data
         try:
-            epc = value.smoothed_epc(data.load_associates(), {s.domain: score.site_tags(s, cfg) for s in cfg.sites})
+            from . import reconcile
+            epc = value.smoothed_epc(data.load_associates(), {d: sorted(t) for d, t in reconcile.site_tags_for(cfg).items()})
         except Exception as exc:  # the ordering must never fail on an unreadable export: clicks are the unit then
             print(f"Associates EPC not used ({exc}): actions are ranked by expected clicks")
             epc = None
@@ -124,7 +127,8 @@ def annotate(actions, rows, lift_path=None, epc: dict | None = None, cfg=None) -
 def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=None, programs=None,
          only=None, inventory=None, leases: dict | None = None, guard=None, experiments: list | None = None,
          exposures: list | None = None, no_product: dict | None = None,
-         coordination: dict[str, str] | None = None, *, cap_in_run: bool = False) -> list[Action]:
+         coordination: dict[str, str] | None = None, *, cap_in_run: bool = False,
+         registered: set[str] | None = None) -> list[Action]:
     """Decide which fixes each audited page needs. Reads only the audit (and the product plan),
     not WordPress or Amazon.
 
@@ -148,7 +152,11 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
 
     `coordination` ({domain: why}, ace/coord.py `unknown_sites`): sites whose coordination state with
     the AEO engine is unknown (its file missing, invalid or stale). Every page there is treated as
-    leased: compliance fixes only, the rest held with HELD_COORDINATION. Fail closed."""
+    leased: compliance fixes only, the rest held with HELD_COORDINATION. Fail closed.
+
+    `registered`: the tracking IDs confirmed as registered to the account (associates.registered_tags;
+    default: from data/associates/summary.json and sites.yaml tracking_ids_verified). The `tags` fix
+    re-tags links only to a confirmed ID; otherwise it is held with TAG_UNCONFIRMED."""
     from . import evidence
     leases = evidence.load_leases() if leases is None else leases
     # Randomized holdouts (ace/experiment.py): none unless the owner started an experiment.
@@ -161,6 +169,8 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
     today = _date.today().isoformat()
     no_product_skipped = 0
     leased = 0
+    routed: Counter = Counter()
+    tag_held: list = []
     programs = affiliates.usable_programs() if programs is None else programs
     inv = affiliates.load_inventory() if inventory is None else inventory
     listed = affiliates.retired_pages(inv, programs) if any(p.status == "retired" for p in programs) else {}
@@ -175,8 +185,15 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
         if row.site.skip_fix and re.search(row.site.skip_fix, urlsplit(row.page.url).path):
             continue
         issues, wanted = set(row.issues), []
-        if row.site.tags and issues & CLEARS["tags"]:
-            wanted.append("tags")
+        if row.site.tags and issues & CLEARS["tags"] and ("tags" in cfg.auto_fix or (only and "tags" in only)):
+            if registered is None:
+                from . import associates
+                registered = associates.registered_tags(associates.load_summary(), cfg)
+            unconfirmed = [t for t in row.site.tags if t not in registered]
+            if unconfirmed:  # a link moved to an ID Amazon may not credit would lose its commission
+                tag_held.append((row, unconfirmed))
+            else:
+                wanted.append("tags")
         for name in ("rel", "disclosure", "blocked"):
             if issues & CLEARS[name]:
                 wanted.append(name)
@@ -223,6 +240,18 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
             kept = [f for f in wanted if f in COMPLIANCE or (f == "box" and is_fallback)]
             leased += len(kept) < len(wanted)
             wanted = kept
+        held_index = []
+        if new_box and "box" in wanted:  # a box earns from search only where Google can index the page
+            blocker = index_blocker(row)
+            if blocker:
+                wanted.remove("box")
+                new_box = False
+                held_index = [f"box:{ROUTED_INDEX}"]
+                routed[blocker] += 1
+                if not wanted:
+                    actions.append(Action(row=row, fixes=[], programs=programs, held=held_index, status=ROUTED_INDEX,
+                                          detail=f"{blocker}: see data/evidence/index-opportunities.csv"))
+                    continue
         held_coord = []
         if coordination and row.site.domain in coordination:  # unknown is not "no claims": hold
             held_coord = [f for f in wanted if f not in COMPLIANCE and not (f == "box" and is_fallback)]
@@ -234,7 +263,7 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
         if wanted:
             new = {f for f in wanted if f == "affiliate_links" or (f == "box" and new_box)}
             actions.append(Action(row=row, fixes=wanted, programs=programs, new=new,
-                                  held=[f"{f}:{HELD_COORDINATION}" for f in held_coord]))
+                                  held=held_index + [f"{f}:{HELD_COORDINATION}" for f in held_coord]))
     annotate(actions, rows, cfg=cfg)
     actions.sort(key=priority)
     if guard is not None:  # site circuit breakers and bounded expansion, in this priority order
@@ -261,6 +290,13 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
     for domain, why in sorted((coordination or {}).items()):
         held_n = sum(1 for a in actions if a.row.site.domain == domain and any(h.endswith(HELD_COORDINATION) for h in a.held))
         print(f"coordination unknown on {domain} ({why}): {held_n} page(s) get compliance fixes only")
+    if tag_held:
+        ids = sorted({t for _, ts in tag_held for t in ts})
+        print(f"{len(tag_held)} page(s): tracking IDs left as they are, {', '.join(ids)} not confirmed as registered "
+              f"(import an Associates export that lists it, or record it under tracking_ids_verified in sites.yaml)")
+    if routed:
+        print(f"{sum(routed.values())} page(s) get no new box: Google cannot index them as they stand "
+              f"({', '.join(f'{k} {v}' for k, v in sorted(routed.items()))}); routed to the Index Engine")
     if leased:
         print(f"{leased} page(s) leased by another engine (data/evidence/leases): compliance fixes only")
     return actions

@@ -60,14 +60,16 @@ def value_weights(cfg: Config, tag_stats: dict[str, TagStats]) -> dict[str, floa
     `measured_zero` tag counts as an EPC of 0, while a `missing` tag (no earnings export, e.g. clicks
     from daily trends only) or a `stale` one (newest day over 10 days old) is unknown and left out,
     never read as $0. Both EPCs are click-weighted (total earnings / total clicks). A site with no
-    counted tag, or a portfolio with no earnings at all, gets the neutral 1.0."""
+    counted tag of its own (an ID shared with another site, such as default_tag, is not its own), or a
+    portfolio with no earnings at all, gets the neutral 1.0."""
     known = {t for site in cfg.sites for t in site_tags(site, cfg)}
     counted = {t: s for t, s in tag_stats.items() if t in known and s.current and s.clicks >= MIN_EPC_CLICKS}
     clicks = sum(s.clicks for s in counted.values())
     portfolio = sum(s.earnings for s in counted.values()) / clicks if clicks else 0.0
+    owners = Counter(t for site in cfg.sites for t in set(site_tags(site, cfg)))
     weights = {}
-    for site in cfg.sites:
-        mine = [counted[t] for t in dict.fromkeys(site_tags(site, cfg)) if t in counted]
+    for site in cfg.sites:  # an ID several sites earn through is no evidence about any one of them
+        mine = [counted[t] for t in dict.fromkeys(site_tags(site, cfg)) if t in counted and owners[t] == 1]
         site_clicks = sum(s.clicks for s in mine)
         if not mine or portfolio <= 0 or not site_clicks:
             weights[site.domain] = 1.0
@@ -216,6 +218,19 @@ def index_issues(row: Row) -> list[str]:
         return ["google_verdict_outdated"]
     demand = row.visits > 0 or row.amazon_clicks > 0 or (row.bing is not None and row.bing.impressions >= DEMAND_BING_IMPRESSIONS)
     return ["demand_page_not_in_google" if demand else "not_in_google"]
+
+
+def index_blocker(row: Row) -> str:
+    """Why Google cannot index this page as it stands ('' when nothing on the page stops it): a noindex
+    the site's rules do not intend (sites.yaml noindex_ok), or a canonical naming another URL. A box on
+    such a page earns nothing from search; the page goes to the Index Engine (data/evidence) first."""
+    page = row.page
+    if page.noindex and not noindex_intended(row.site, page.url):
+        return "noindex"
+    canonical = (page.canonical or "").strip()
+    if canonical and urlsplit(canonical).netloc and norm_url(canonical) != norm_url(page.final_url or page.url):
+        return "canonical_elsewhere"
+    return ""
 
 
 def noindex_intended(site: Site, url: str) -> bool:

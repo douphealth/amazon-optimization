@@ -1,0 +1,13 @@
+site,url,post_id,fixes,status,changes,still_failing_on_live_page
+frenchyfab.com,https://frenchyfab.com/french-bulldog-heat-cycle-guide/,3544,box,fixed,box_updated=1 | B073NYN74F (search),
+gearuptofit.com,https://gearuptofit.com/review/adidas-adios-pro-4-vs-nike-alphafly-3/,82545,box,live_stale_cache,box_updated=1 | B0FXJLW5DX (search); B0DYVRXGHY (search); B0FT56K17F (page),box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/review/adizero-adios-pro-4-vs-metaspeed-sky-edge-paris/,82536,box,live_stale_cache,box_updated=1 | B0FXJLW5DX (search); B0DPLTGPM1 (search),box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/review/best-smartwatches-for-seniors/,63891,box,live_stale_cache,box_updated=1 | B0HJ9ZNRKT (search); B0HNW2PGBJ (search),box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/review/hoka-skyward-x-2/,91246,box,live_stale_cache,box_updated=1 | B0F9QKJ89Z (search),box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/review/most-comfortable-shoes/,86849,box,live_stale_cache,box_updated=1 | B0CLB6SPLW (page); B0DJWNXVH3 (page),box_not_live old_box_still_live
+gearuptogrow.com,https://gearuptogrow.com/health/focus-supplements/,1121,box,fixed,box_updated=1 | B0731JC54K (search); B000NPYY04 (search); B0DM3CY7L6 (page),
+micegoneguide.com,https://micegoneguide.com/best-bait-for-mouse-traps/,3540,box,fixed,box_updated=1 | B09R9DBWH6 (page); B012RGNVI2 (search); B0BR7SGFCJ (page),
+micegoneguide.com,https://micegoneguide.com/how-to-get-rid-of-mice-in-walls/,715,box,fixed,box_updated=1 | B01MZ19B3O (search); B08L7JFSSC (search); B0BR7SGFCJ (page),
+micegoneguide.com,https://micegoneguide.com/how-to-remove-mice-droppings-safely/,366,box,fixed,box_updated=1 | B0BR7SGFCJ (page); B01DCG0GPC (search); B007ZUDVC2 (search),
+micegoneguide.com,https://micegoneguide.com/mouse-cleanup-safety/,3157,box,fixed,box_updated=1 | B0BR7SGFCJ (page); B01DCG0GPC (search); B08YYPKFCG (page),
+micegoneguide.com,https://micegoneguide.com/where-to-place-mouse-traps/,3524,box,live_stale_cache,box_updated=1 | B09R9DBWH6 (page); B0BC7WT66G (page); B0BR7SGFCJ (page),box_not_live old_box_still_live

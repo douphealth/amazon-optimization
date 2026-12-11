@@ -1,27 +1,18 @@
 {
- "generated": "2026-12-10T05:27:18+00:00",
+ "generated": "2026-12-11T04:53:13+00:00",
  "run": {
-  "workflow": "Weekly commission audit",
-  "event": "workflow_dispatch",
+  "workflow": "Daily product box refresh",
+  "event": "catch_up",
   "steps": {
-   "audit": "ran",
-   "shortlinks": "ran",
-   "affiliates": "ran",
-   "pull": "ran",
-   "rank": "ran",
-   "plan": "ran",
-   "fix": "skipped: not requested (apply_fixes was off for this manual run)",
-   "heal": "skipped: not requested (apply_fixes was off for this manual run)",
-   "seo": "skipped: not requested (apply_fixes was off for this manual run)",
-   "submit": "skipped: not requested (submit was off for this manual run)"
+   "refresh": "ran"
   }
  },
  "did_work": true,
  "breaker_tripped": false,
  "stale_sources": [],
- "creators_calls": 7,
+ "creators_calls": 104,
  "revenue": {
-  "as_of": "2026-12-10",
+  "as_of": "2026-12-11",
   "stale_days": 10,
   "sites": {
    "gearuptofit.com": "missing",

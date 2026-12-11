@@ -1,12 +1,6 @@
 {
  "entries": [
   {
-   "url": "https://gearuptofit.com/review/nike-alphafly-4/",
-   "expect": "data-ace-box",
-   "saved": "2026-12-07T10:25:39Z",
-   "run": "2026-12-07-47798031127"
-  },
-  {
    "url": "https://efficientgptprompts.com/anxiety-and-stress-relief-journal-prompts/",
    "expect": "data-asins=\"B0FDHV3Q5M\"",
    "saved": "2026-12-08T04:53:29Z",
@@ -71,12 +65,6 @@
    "expect": "data-asins=\"B01HQXF0PS,B0C73TDZCQ\"",
    "saved": "2026-12-08T04:53:29Z",
    "run": "refresh-2026-12-08-47989560891"
-  },
-  {
-   "url": "https://frenchyfab.com/french-bulldog-heat-cycle-guide/",
-   "expect": "French Bulldog Heat Cycle",
-   "saved": "2026-12-08T08:44:55Z",
-   "run": "seo-2026-12-08"
   },
   {
    "url": "https://gearuptofit.com/nutrition/nutrition-plan-for-an-athlete/",
@@ -355,12 +343,6 @@
    "run": "refresh-2026-12-10-48474930682"
   },
   {
-   "url": "https://gearuptofit.com/review/most-comfortable-shoes/",
-   "expect": "data-asins=\"B0D42FG1WL,B0CLB6SPLW,B0DJWNXVH3\"",
-   "saved": "2026-12-10T04:53:03Z",
-   "run": "refresh-2026-12-10-48474930682"
-  },
-  {
    "url": "https://gearuptofit.com/review/nike-vomero-plus/",
    "expect": "data-asins=\"B0F2W7XHYM\"",
    "saved": "2026-12-10T04:53:03Z",
@@ -377,6 +359,78 @@
    "expect": "data-asins=\"1839350962\"",
    "saved": "2026-12-10T04:53:03Z",
    "run": "refresh-2026-12-10-48474930682"
+  },
+  {
+   "url": "https://frenchyfab.com/french-bulldog-heat-cycle-guide/",
+   "expect": "data-asins=\"B073NYN74F\"",
+   "saved": "2026-12-11T04:53:13Z",
+   "run": "refresh-2026-12-11-48716170481"
+  },
+  {
+   "url": "https://gearuptofit.com/review/adidas-adios-pro-4-vs-nike-alphafly-3/",
+   "expect": "data-asins=\"B0FXJLW5DX,B0DYVRXGHY,B0FT56K17F\"",
+   "saved": "2026-12-11T04:53:13Z",
+   "run": "refresh-2026-12-11-48716170481"
+  },
+  {
+   "url": "https://gearuptofit.com/review/adizero-adios-pro-4-vs-metaspeed-sky-edge-paris/",
+   "expect": "data-asins=\"B0FXJLW5DX,B0DPLTGPM1\"",
+   "saved": "2026-12-11T04:53:13Z",
+   "run": "refresh-2026-12-11-48716170481"
+  },
+  {
+   "url": "https://gearuptofit.com/review/best-smartwatches-for-seniors/",
+   "expect": "data-asins=\"B0HJ9ZNRKT,B0HNW2PGBJ\"",
+   "saved": "2026-12-11T04:53:13Z",
+   "run": "refresh-2026-12-11-48716170481"
+  },
+  {
+   "url": "https://gearuptofit.com/review/hoka-skyward-x-2/",
+   "expect": "data-asins=\"B0F9QKJ89Z\"",
+   "saved": "2026-12-11T04:53:13Z",
+   "run": "refresh-2026-12-11-48716170481"
+  },
+  {
+   "url": "https://gearuptofit.com/review/most-comfortable-shoes/",
+   "expect": "data-asins=\"B0CLB6SPLW,B0DJWNXVH3\"",
+   "saved": "2026-12-11T04:53:13Z",
+   "run": "refresh-2026-12-11-48716170481"
+  },
+  {
+   "url": "https://gearuptogrow.com/health/focus-supplements/",
+   "expect": "data-asins=\"B0731JC54K,B000NPYY04,B0DM3CY7L6\"",
+   "saved": "2026-12-11T04:53:13Z",
+   "run": "refresh-2026-12-11-48716170481"
+  },
+  {
+   "url": "https://micegoneguide.com/best-bait-for-mouse-traps/",
+   "expect": "data-asins=\"B09R9DBWH6,B012RGNVI2,B0BR7SGFCJ\"",
+   "saved": "2026-12-11T04:53:13Z",
+   "run": "refresh-2026-12-11-48716170481"
+  },
+  {
+   "url": "https://micegoneguide.com/how-to-get-rid-of-mice-in-walls/",
+   "expect": "data-asins=\"B01MZ19B3O,B08L7JFSSC,B0BR7SGFCJ\"",
+   "saved": "2026-12-11T04:53:13Z",
+   "run": "refresh-2026-12-11-48716170481"
+  },
+  {
+   "url": "https://micegoneguide.com/how-to-remove-mice-droppings-safely/",
+   "expect": "data-asins=\"B0BR7SGFCJ,B01DCG0GPC,B007ZUDVC2\"",
+   "saved": "2026-12-11T04:53:13Z",
+   "run": "refresh-2026-12-11-48716170481"
+  },
+  {
+   "url": "https://micegoneguide.com/mouse-cleanup-safety/",
+   "expect": "data-asins=\"B0BR7SGFCJ,B01DCG0GPC,B08YYPKFCG\"",
+   "saved": "2026-12-11T04:53:13Z",
+   "run": "refresh-2026-12-11-48716170481"
+  },
+  {
+   "url": "https://micegoneguide.com/where-to-place-mouse-traps/",
+   "expect": "data-asins=\"B09R9DBWH6,B0BC7WT66G,B0BR7SGFCJ\"",
+   "saved": "2026-12-11T04:53:13Z",
+   "run": "refresh-2026-12-11-48716170481"
   }
  ]
 }

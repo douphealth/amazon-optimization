@@ -2358,3 +2358,15 @@ date,site,url,post_id,change,asins,run,detail
 2026-12-10,gearuptofit.com,https://gearuptofit.com/review/nike-vomero-plus/,83759,box_updated,B0F2W7XHYM,refresh-2026-12-10,live_stale_cache; box_updated=1; still failing: box_not_live old_box_still_live
 2026-12-10,gearuptofit.com,https://gearuptofit.com/review/smartwatch/amazfit-gts-2-mini-review/,44965,box_updated,B0DT3YMDMZ,refresh-2026-12-10,live_stale_cache; box_updated=1; still failing: box_not_live old_box_still_live
 2026-12-10,mysticaldigits.com,https://mysticaldigits.com/the-myths-and-legends-of-the-zodiac-signs/,6820,box_updated,1839350962,refresh-2026-12-10,live_stale_cache; box_updated=1; still failing: box_not_live old_box_still_live
+2026-12-11,frenchyfab.com,https://frenchyfab.com/french-bulldog-heat-cycle-guide/,3544,box_updated,B073NYN74F,refresh-2026-12-11,fixed; box_updated=1
+2026-12-11,gearuptofit.com,https://gearuptofit.com/review/adidas-adios-pro-4-vs-nike-alphafly-3/,82545,box_updated,B0FXJLW5DX B0DYVRXGHY B0FT56K17F,refresh-2026-12-11,live_stale_cache; box_updated=1; still failing: box_not_live old_box_still_live
+2026-12-11,gearuptofit.com,https://gearuptofit.com/review/adizero-adios-pro-4-vs-metaspeed-sky-edge-paris/,82536,box_updated,B0FXJLW5DX B0DPLTGPM1,refresh-2026-12-11,live_stale_cache; box_updated=1; still failing: box_not_live old_box_still_live
+2026-12-11,gearuptofit.com,https://gearuptofit.com/review/best-smartwatches-for-seniors/,63891,box_updated,B0HJ9ZNRKT B0HNW2PGBJ,refresh-2026-12-11,live_stale_cache; box_updated=1; still failing: box_not_live old_box_still_live
+2026-12-11,gearuptofit.com,https://gearuptofit.com/review/hoka-skyward-x-2/,91246,box_updated,B0F9QKJ89Z,refresh-2026-12-11,live_stale_cache; box_updated=1; still failing: box_not_live old_box_still_live
+2026-12-11,gearuptofit.com,https://gearuptofit.com/review/most-comfortable-shoes/,86849,box_updated,B0CLB6SPLW B0DJWNXVH3,refresh-2026-12-11,live_stale_cache; box_updated=1; still failing: box_not_live old_box_still_live
+2026-12-11,gearuptogrow.com,https://gearuptogrow.com/health/focus-supplements/,1121,box_updated,B0731JC54K B000NPYY04 B0DM3CY7L6,refresh-2026-12-11,fixed; box_updated=1
+2026-12-11,micegoneguide.com,https://micegoneguide.com/best-bait-for-mouse-traps/,3540,box_updated,B09R9DBWH6 B012RGNVI2 B0BR7SGFCJ,refresh-2026-12-11,fixed; box_updated=1
+2026-12-11,micegoneguide.com,https://micegoneguide.com/how-to-get-rid-of-mice-in-walls/,715,box_updated,B01MZ19B3O B08L7JFSSC B0BR7SGFCJ,refresh-2026-12-11,fixed; box_updated=1
+2026-12-11,micegoneguide.com,https://micegoneguide.com/how-to-remove-mice-droppings-safely/,366,box_updated,B0BR7SGFCJ B01DCG0GPC B007ZUDVC2,refresh-2026-12-11,fixed; box_updated=1
+2026-12-11,micegoneguide.com,https://micegoneguide.com/mouse-cleanup-safety/,3157,box_updated,B0BR7SGFCJ B01DCG0GPC B08YYPKFCG,refresh-2026-12-11,fixed; box_updated=1
+2026-12-11,micegoneguide.com,https://micegoneguide.com/where-to-place-mouse-traps/,3524,box_updated,B09R9DBWH6 B0BC7WT66G B0BR7SGFCJ,refresh-2026-12-11,live_stale_cache; box_updated=1; still failing: box_not_live old_box_still_live

@@ -938,7 +938,14 @@ def _record_box(path: Path, action: Action, run: str) -> None:
     products.save_registry(reg, path)
 
 
-LOG_FIELDS = ["site", "url", "post_id", "fixes", "status", "changes", "still_failing_on_live_page"]
+# run: the GitHub Actions run (GITHUB_RUN_ID, plus the attempt when re-run) that wrote the row, or
+# "local": every mutation is traceable to the run that made it. Rows written before Dec 12 have none.
+LOG_FIELDS = ["site", "url", "post_id", "fixes", "status", "changes", "still_failing_on_live_page", "run"]
+
+
+def run_label() -> str:
+    run, attempt = os.environ.get("GITHUB_RUN_ID", ""), os.environ.get("GITHUB_RUN_ATTEMPT", "")
+    return f"{run}.{attempt}" if run and attempt and attempt != "1" else (run or "local")
 
 
 def write_log(out: Path, actions: list[Action], overwrite: set[str] = frozenset()) -> set[str]:
@@ -955,11 +962,13 @@ def _write_log(out: Path, actions: list[Action], overwrite: set[str] = frozenset
     path = out / "fix-log.csv"
     rows: dict[str, dict] = {}
     written: set[str] = set()
+    run = run_label()
     if path.exists():
         with path.open(encoding="utf-8") as f:
             rows = {r["url"]: r for r in csv.DictReader(f)}
     for a in actions:
-        new = dict(zip(LOG_FIELDS, [a.row.site.domain, a.row.page.url, a.post_id or "", " ".join(a.fixes), a.status, a.detail, " ".join(a.remaining)]))
+        new = dict(zip(LOG_FIELDS, [a.row.site.domain, a.row.page.url, a.post_id or "", " ".join(a.fixes), a.status, a.detail,
+                                    " ".join(a.remaining), run]))
         old = rows.get(new["url"])
         # An earlier save's row gives way only to a row that records a save too (a later save of the
         # page into the same report must replace it, or the purge queue expects the old box).
@@ -970,7 +979,7 @@ def _write_log(out: Path, actions: list[Action], overwrite: set[str] = frozenset
     tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")  # replaced in one step: a killed run never leaves half a log
     try:
         with tmp.open("w", newline="", encoding="utf-8") as f:
-            w = csv.DictWriter(f, fieldnames=LOG_FIELDS)
+            w = csv.DictWriter(f, fieldnames=LOG_FIELDS, restval="", extrasaction="ignore")
             w.writeheader()
             w.writerows(rows.values())
         os.replace(tmp, path)

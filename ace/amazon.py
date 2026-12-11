@@ -169,10 +169,73 @@ def parse_item(raw: dict) -> Item:
     )
 
 
+# ---------- shared spacing, provider cooldown and daily budget ----------
+# Every client of one credential and marketplace in this process shares one gate: the spacing between
+# calls, and the provider's cooldown. A cooldown longer than MAX_INLINE_WAIT is not slept through: it is
+# written to <state dir>/cooldown.json, and every caller (this run and later ones) refuses to call Amazon
+# until it is over. An optional daily call budget is reserved under a file lock before each call.
+MAX_INLINE_WAIT = 120.0
+
+
+class _Gate:
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.last = 0.0
+        self.cooldown_until = 0.0
+
+
+_GATES: dict[tuple, _Gate] = {}
+_GATES_LOCK = threading.Lock()
+
+
+def _gate(key: tuple) -> _Gate:
+    with _GATES_LOCK:
+        return _GATES.setdefault(key, _Gate())
+
+
+def retry_after_seconds(value, now: float) -> float | None:
+    """Retry-After as seconds or as an HTTP date; None when absent or unreadable."""
+    if value in (None, ""):
+        return None
+    try:
+        return max(0.0, float(value))
+    except (TypeError, ValueError):
+        pass
+    try:
+        from email.utils import parsedate_to_datetime
+        return max(0.0, parsedate_to_datetime(str(value)).timestamp() - now)
+    except (TypeError, ValueError, IndexError):
+        return None
+
+
+def _locked_json(path: Path, update):
+    """Read-modify-write a small JSON file under an exclusive lock (fcntl where available)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "a+", encoding="utf-8") as fh:
+        try:
+            import fcntl
+            fcntl.flock(fh, fcntl.LOCK_EX)
+        except (ImportError, OSError):
+            pass
+        fh.seek(0)
+        raw = fh.read()
+        try:
+            data = json.loads(raw) if raw.strip() else {}
+        except ValueError:
+            data = {}
+        result, new = update(data)
+        if new is not None:
+            fh.seek(0)
+            fh.truncate()
+            fh.write(json.dumps(new, sort_keys=True))
+        return result
+
+
 class Creators:
     def __init__(self, credential_id: str, credential_secret: str, version: str = "3.1",
                  marketplace: str = "www.amazon.com", cache_dir: Path | None = Path("data/amazon/cache"),
-                 min_interval: float = 1.05, session=None, clock=time.time, sleep=time.sleep, log=print):
+                 min_interval: float = 1.05, session=None, clock=time.time, sleep=time.sleep, log=print,
+                 max_calls_per_day: int | None = None):
         if version not in TOKEN_URLS:
             raise AmazonError(f"Unsupported credential version {version}: use 3.1, 3.2 or 3.3")
         self.credential_id, self.credential_secret = credential_id, credential_secret
@@ -182,6 +245,13 @@ class Creators:
         self.clock, self.sleep, self.log = clock, sleep, log
         self._token, self._token_until, self._last = "", 0.0, 0.0
         self._lock = threading.Lock()
+        self._gate = _gate((credential_id, marketplace))
+        # Where the cooldown and the daily usage live. The default cache is not committed, so the engine's
+        # own runs keep them in data/ (committed by every workflow: later runs honour the cooldown);
+        # any other cache keeps them inside it; none without a cache.
+        self.state_dir = (Path("data") if cache_dir == Path("data/amazon/cache") else cache_dir / "_state") if cache_dir else None
+        env_budget = os.environ.get("ACE_CREATORS_MAX_CALLS_PER_DAY", "")
+        self.max_calls_per_day = max_calls_per_day if max_calls_per_day is not None else (int(env_budget) if env_budget.isdigit() else None)
         self.calls = 0
         self.failures = 0     # calls that failed after every retry, in a row
         self.broken = False   # after 3 such failures every later call fails fast: Amazon is down or the quota is spent
@@ -237,11 +307,13 @@ class Creators:
     def _post_once(self, op: str, body: dict, attempts: int) -> dict:
         refreshed = False
         for attempt in range(attempts):
-            with self._lock:  # one call at a time, spaced out: excess calls in a second are throttled
-                wait = self._last + self.min_interval - self.clock()
+            self._check_cooldown(op)
+            self._reserve_budget(op)
+            with self._gate.lock:  # one call at a time per credential, spaced out: excess calls are throttled
+                wait = max(self._gate.last + self.min_interval, self._gate.cooldown_until) - self.clock()
                 if wait > 0:
                     self.sleep(wait)
-                self._last = self.clock()
+                self._gate.last = self._last = self.clock()
             self.calls += 1
             try:
                 r = self.http.post(f"{API}/{op}", json=body, timeout=30, headers={
@@ -262,17 +334,58 @@ class Creators:
                 continue
             if r.status_code == 404:  # "No items found" is an answer, not a failure
                 return {}
-            if r.status_code in (429, 500, 502, 503, 504) and attempt < attempts - 1:
-                hdr_wait = None
-                try:
-                    raw_hdr = getattr(r, "headers", {}).get("Retry-After")
-                    hdr_wait = float(raw_hdr) if raw_hdr else None
-                except (TypeError, ValueError):
-                    hdr_wait = None
-                self.sleep(min(120.0, float(err.get("retryAfterSeconds") or hdr_wait or min(60, 2 ** (attempt + 1)))))
-                continue
+            if r.status_code in (429, 500, 502, 503, 504):
+                asked = retry_after_seconds(err.get("retryAfterSeconds"), self.clock())
+                if asked is None:
+                    asked = retry_after_seconds((getattr(r, "headers", None) or {}).get("Retry-After"), self.clock())
+                if asked is not None and asked > MAX_INLINE_WAIT:  # the provider's cooldown, honoured in full
+                    self._set_cooldown(self.clock() + asked, f"{op}: HTTP {r.status_code}")
+                    raise AmazonError(f"{op}: HTTP {r.status_code}, Amazon asked to cool down for {asked:.0f} s; "
+                                      "no call until then")
+                if attempt < attempts - 1:
+                    self.sleep(asked if asked is not None else min(60, 2 ** (attempt + 1)))
+                    continue
             raise AmazonError(f"{op}: HTTP {r.status_code} {err.get('type', '')} {err.get('reason', '')} {err.get('message', '')}".strip())
         raise AmazonError(f"{op}: gave up after {attempts} attempts")
+
+    def _cooldown_file(self) -> Path | None:
+        return self.state_dir / ("amazon-cooldown.json" if self.state_dir == Path("data") else "cooldown.json") if self.state_dir else None
+
+    def _set_cooldown(self, until: float, why: str) -> None:
+        with self._gate.lock:
+            self._gate.cooldown_until = max(self._gate.cooldown_until, until)
+        f = self._cooldown_file()
+        if f:
+            _locked_json(f, lambda d: (None, {"until": max(float(d.get("until") or 0), until), "why": why,
+                                              "set_at": self.clock()}))
+        self.log(f"Creators API: cooling down until {time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime(until))} UTC ({why})")
+
+    def _check_cooldown(self, op: str) -> None:
+        until = self._gate.cooldown_until
+        f = self._cooldown_file()
+        if f and f.exists():
+            try:
+                until = max(until, float(json.loads(f.read_text() or "{}").get("until") or 0))
+            except (ValueError, OSError):
+                pass
+        if until > self.clock():
+            raise AmazonError(f"{op}: Creators API cooling down for {until - self.clock():.0f} s more "
+                              "(Amazon asked to wait); not called")
+
+    def _reserve_budget(self, op: str) -> None:
+        if not self.max_calls_per_day:
+            return
+        day = time.strftime("%Y-%m-%d", time.gmtime(self.clock()))
+        limit = self.max_calls_per_day
+
+        def take(d):
+            used = int(d.get(day) or 0)
+            if used >= limit:
+                return False, None
+            return True, {day: used + 1}  # only today's count is kept
+        ok = _locked_json(self.state_dir / ("amazon-usage.json" if self.state_dir == Path("data") else "usage.json"), take) if self.state_dir else True
+        if not ok:
+            raise AmazonError(f"{op}: the daily Creators API budget ({limit} calls) is used up; not called")
 
     # ---------- cache ----------
 

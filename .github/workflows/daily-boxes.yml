@@ -166,7 +166,7 @@ jobs:
           git config merge.ace-fingerprints.name "saved-fingerprints merge by URL"
           git config merge.ace-fingerprints.driver "python -m ace.saves merge %O %A %B"
           tools/push.sh "Product box refresh $RUN_DAY" data/products data/health.json data/alerts.json \
-            data/last-refresh.json data/amazon-breaker.json data/edits.csv data/purge-queue.json data/vault/manifest.json reports backups
+            data/last-refresh.json data/amazon-breaker.json data/amazon-cooldown.json data/amazon-usage.json data/edits.csv data/purge-queue.json data/vault/manifest.json reports backups
 
       # The run's commit itself, so a person replays it onto main with tools/push.sh (its merge drivers
       # keep what later runs pushed); the data files below are whole-file snapshots, not for copying back.

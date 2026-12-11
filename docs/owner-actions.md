@@ -118,7 +118,17 @@ download them.
    An ID that is not listed there is not credited by Amazon: tell the engine's maintainer before
    anything else, because live links use it.
 
-## 7. GearUpToFit: remove the legacy Amazon widget from the child theme footer (approval needed)
+## 7. GearUpToFit: remove the legacy Amazon widget from the child theme footer (done 2026-12-11)
+
+**Done 2026-12-11, on the owner's go-ahead.** The block below was deleted through the Theme File Editor's own
+save request (`edit-theme-plugin-file`). Before the save, the whole file was copied to
+`backups/gearuptofit.com/theme-footer-2026-12-11/footer.php` (12,168 characters). WordPress reported
+"File edited successfully". Read back from the editor, the file is exactly the backup minus this block
+(416 characters, 0 `amzn_assoc`, no `GetScript`). Cache-busted live pages showed 0 `amzn_assoc`, GTM
+present, a complete `</html>`, and their `papalex-gutf-20` product links unchanged. Seraphinite
+Accelerator's "Revalidate cache" (All) was then started, so cached copies are replaced in the background.
+Rollback: paste that backup back into the same editor, then press Seraphinite's "Revalidate cache" again.
+
 
 482 GearUpToFit pages load Amazon's `link_enhancement_widget` (the legacy Native Shopping Ads /
 link-enhancement loader) with `amzn_assoc_linkid = "{{link_id}}"`, a template placeholder that was

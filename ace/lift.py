@@ -101,6 +101,7 @@ MIN_IMPRESSIONS = 30
 COHORT_MIN_EVENTS = 175
 COHORT_MIN_IMPRESSIONS = 3000   # a cohort read on impressions (its sites have too few clicks)
 COHORT_CHANGE = 0.25
+POWER_Z = 2.8                # z(alpha/2 = .025) + z(power .80): the change a window could detect (mde)
 CONTROL_MIN_PAGES = 10       # unedited pages at half to twice an edited page's level before their ratio stands in for a site-wide swing
 CONTROL_MIN_COVERAGE = 0.8   # share of a cohort's before count that must have such controls
 DISPERSION_MIN_PAIRS = 30    # unedited page-windows needed before a site's own dispersion is used
@@ -637,14 +638,24 @@ def _cohort_min(metric: str) -> int:
     return COHORT_MIN_IMPRESSIONS if metric == "impressions" else COHORT_MIN_EVENTS
 
 
-def _rule(ratio: float | None, before: float, metric: str) -> str:
-    if before < _cohort_min(metric):
+def mde(before: float) -> float | None:
+    """The smallest relative change a before/after pair with `before` events could detect at alpha .05
+    (two-sided) with 80% power: Poisson counts, log ratio with standard error sqrt(2 / before)."""
+    return round(math.exp(POWER_Z * math.sqrt(2 / before)) - 1, 3) if before > 0 else None
+
+
+def _rule(ratio: float | None, before: float, metric: str, p: float | None = None) -> str:
+    """A cohort verdict: a move of COHORT_CHANGE or more that is also significant (p < ALPHA) is a
+    regression or improvement; a smaller move is no_change only when the window could have detected a
+    COHORT_CHANGE move (mde); everything else is insufficient_data. Insufficient data is not success."""
+    if before < _cohort_min(metric) or ratio is None:
         return "insufficient_data"
-    if ratio <= 1 - COHORT_CHANGE:
-        return "regression"
-    if ratio >= 1 + COHORT_CHANGE:
-        return "improved"
-    return "no_change"
+    if ratio <= 1 - COHORT_CHANGE or ratio >= 1 + COHORT_CHANGE:
+        if p is not None and p >= ALPHA:
+            return "insufficient_data"  # a large move the counts cannot tell from noise
+        return "regression" if ratio < 1 else "improved"
+    m = mde(before)
+    return "no_change" if m is not None and m <= COHORT_CHANGE else "insufficient_data"
 
 
 def _cohort_windows(members: list[dict], series: dict, metric: str, controls: Controls | None = None) -> dict:
@@ -692,10 +703,11 @@ def _cohort_windows(members: list[dict], series: dict, metric: str, controls: Co
             continue
         ratio = after / before if before else None
         fell, rose = rate_test(before, after)
-        status = _rule(ratio, before, metric)
+        p_raw = fell if after < before else rose
+        status = _rule(ratio, before, metric, p_raw)
         w = {"metric": metric, "edits": counted, "before": _int(before), "after": _int(after),
              "ratio": round(ratio, 3) if ratio is not None else None,
-             "p": _sig(fell if after < before else rose), "status": status, "control": "none"}
+             "p": _sig(p_raw), "mde": mde(before), "status": status, "control": "none"}
         if matched and expected:
             control_ratio = expected / matched
             coverage = matched / before
@@ -704,7 +716,11 @@ def _cohort_windows(members: list[dict], series: dict, metric: str, controls: Co
             if ratio is not None:
                 w["adjusted_ratio"] = round(ratio / control_ratio, 3)
             if ratio is not None and coverage >= CONTROL_MIN_COVERAGE:
-                w.update(control="matched", raw_status=status, status=_rule(ratio / control_ratio, before, metric))
+                # significance against what the controls expected: before x control ratio vs after
+                expect = before * control_ratio
+                p_adj = rate_test(expect, after)[0 if after < expect else 1]
+                w.update(control="matched", raw_status=status, p_adjusted=_sig(p_adj),
+                         status=_rule(ratio / control_ratio, before, metric, p_adj))
         windows[str(days)] = w
     return windows
 
@@ -746,8 +762,14 @@ def cohorts(entries: list[dict], series_by_site: dict[str, dict[str, Series]], c
 # ---------- putting it together ----------
 
 def build(cfg, edits: list[dict], today: date | None = None, data_root: Path = Path("data"),
-          reports_root: Path = Path("reports"), now: datetime | None = None) -> dict:
-    """The contents of data/lift.json for these ledger rows."""
+          reports_root: Path = Path("reports"), now: datetime | None = None, sibling: dict | None = None) -> dict:
+    """The contents of data/lift.json for these ledger rows.
+
+    `sibling`: {"edits": {domain: {normalised url: [days another editor (aeo) saved the page]}},
+    "unknown": {domain: why its claims could not be read}}. An edit whose before or after windows hold
+    another editor's save cannot be credited or blamed: a metric verdict becomes insufficient_data,
+    kept under "confounded" (hard rules still stand: a lost index is a lost index). Sites whose claims
+    could not be read are listed, never read as "no other edits"."""
     today = today or date.today()
     now = now or datetime.now(timezone.utc).replace(microsecond=0)
     domains = [s.domain for s in cfg.sites]
@@ -779,6 +801,7 @@ def build(cfg, edits: list[dict], today: date | None = None, data_root: Path = P
                 seo_undone_by.setdefault(norm_url(e["url"]), []).append(e["date"].strip())
     controls = Controls(series_by_site, by_url)
     spread = Dispersion(series_by_site, controls)
+    sib_edits = (sibling or {}).get("edits") or {}
     entries, cohort_entries, skipped = [], [], 0
     for e in edits:
         url, day, site = (e.get("url") or "").strip(), (e.get("date") or "").strip(), (e.get("site") or "").strip()
@@ -819,7 +842,15 @@ def build(cfg, edits: list[dict], today: date | None = None, data_root: Path = P
         later = sorted(d for d in by_url.get(key, []) if day < d <= last_after.isoformat())
         if later:
             entry["later_edit"] = later[0]  # another edit inside the after windows: read the result with care
+        first_before = (edit_day - timedelta(days=max(WINDOWS))).isoformat()
+        others = sorted(d for d in sib_edits.get(site, {}).get(key, []) if first_before <= d <= last_after.isoformat())
+        if others:
+            entry["confounded"] = {"by": "aeo", "days": others, "metric_status": entry["status"]}
+            if not rules and entry["status"] in DECIDED:
+                entry["status"] = "insufficient_data"
         entries.append(entry)
+        if others:
+            continue  # never in a cohort: its change is not the engine's alone
         if not upkeep(e):  # daily refresh upkeep must not pollute weekly box_updated cohorts
             cohort_entries.append(entry)
     through_by_site: dict[str, dict[str, str]] = {}
@@ -833,7 +864,10 @@ def build(cfg, edits: list[dict], today: date | None = None, data_root: Path = P
         counts[e["status"]] = counts.get(e["status"], 0) + 1
     return {"generated": now.isoformat(), "data_through": {k: through[k] for k in SOURCES if k in through},
             "data_through_by_site": through_by_site, "counts": counts, "skipped_rows": skipped,
-            "edits": entries, "cohorts": cohorts(cohort_entries, series_by_site, controls)}
+            "edits": entries, "cohorts": cohorts(cohort_entries, series_by_site, controls),
+            "contamination": {"checked": sorted(sib_edits), "unknown": dict((sibling or {}).get("unknown") or {})
+                              if sibling is not None else {d: "not checked" for d in domains},
+                              "confounded": sum(1 for e in entries if e.get("confounded"))}}
 
 
 def write(result: dict, path: Path = LIFT) -> None:

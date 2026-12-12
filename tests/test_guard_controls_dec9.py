@@ -44,17 +44,18 @@ def _build(tmp_path, root, edits):
 
 def test_cohort_regression_that_the_whole_site_shares_is_no_change_against_matched_controls(tmp_path):
     root = tmp_path / "data"
-    treated = {f"/p{i}/": (20, 14) for i in range(10)}               # 200 -> 140: -30%
-    _clicks(root, treated, {f"/u{i}/": 20 for i in range(12)})       # unedited pages: 240 -> 168, -30% too
+    # 400 before: enough to detect a 25% move (mde 0.219), so "no change" is a finding, not a guess
+    treated = {f"/p{i}/": (40, 28) for i in range(10)}               # 400 -> 280: -30%
+    _clicks(root, treated, {f"/u{i}/": 40 for i in range(12)})       # unedited pages: 480 -> 336, -30% too
     result = _build(tmp_path, root, [edit(p, domain=SITE) for p in treated])
     [c] = result["cohorts"]
     w = c["windows"]["7"]
-    assert (w["before"], w["after"], w["raw_status"]) == (200, 140, "regression")
+    assert (w["before"], w["after"], w["raw_status"]) == (400, 280, "regression")
     assert (w["control"], w["control_pages"], w["control_ratio"], w["adjusted_ratio"], w["coverage"]) == ("matched", 12, 0.7, 1.0, 1.0)
-    assert (w["control_before"], w["control_after"]) == (200, 140)
+    assert (w["control_before"], w["control_after"]) == (400, 280)
     assert w["status"] == "no_change" and c["status"] == "no_change" and c["control"] == "matched"
     assert "12 unedited control pages -30%, adjusted +0%" in c["detail"]
-    # each edit is tested against its controls too: 20 -> 14 where 14 was expected
+    # each edit is tested against its controls too: 40 -> 28 where 28 was expected
     e = result["edits"][0]["windows"]["7"]
     assert (e["control_pages"], e["control_ratio"], e["adjusted_ratio"], e["status"], e["raw_status"]) == (12, 0.7, 1.0, "no_change", "no_change")
 
@@ -113,8 +114,8 @@ def test_pending_cohort_windows_report_the_controls_their_before_windows_have(tm
 def test_controlled_lift_json_keeps_the_dashboard_contract(tmp_path):
     from ace import dashdata
     root = tmp_path / "data"
-    treated = {f"/p{i}/": (20, 14) for i in range(10)}
-    _clicks(root, treated, {f"/u{i}/": 20 for i in range(12)})
+    treated = {f"/p{i}/": (40, 28) for i in range(10)}
+    _clicks(root, treated, {f"/u{i}/": 40 for i in range(12)})
     lift.write(_build(tmp_path, root, [edit(p, domain=SITE) for p in treated]), tmp_path / "lift.json")
     raw = json.loads((tmp_path / "lift.json").read_text())
     for item in raw["edits"] + raw["cohorts"]:

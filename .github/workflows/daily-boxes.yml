@@ -23,7 +23,7 @@ permissions:
   actions: write    # read the weekly audit's runs, and start it when its schedule was missed
 
 concurrency:
-  group: wordpress-writes   # never at the same time as another run that edits posts
+  group: wordpress-writes   # never at the same time as the weekly audit (control runs have their own groups; page locks keep their writes apart)
   cancel-in-progress: false
 
 jobs:

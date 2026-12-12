@@ -36,7 +36,18 @@ from . import gcp, safeio, weekly
 API = "https://analyticsdata.googleapis.com/v1beta/properties/{pid}:runReport"
 SCOPE = gcp.ANALYTICS
 PAGE_SIZE = 100000
-AMAZON_LINK = r"(^|\.)(amazon\.[a-z.]+|amzn\.(to|eu|asia))$"
+# GA4's FULL_REGEXP must match the WHOLE value (RE2), so subdomains are spelled out, not anchored with
+# (^|\.): "www.amazon.com" must match. Local checks use re.fullmatch with the same pattern (amazon_host).
+AMAZON_LINK = r"([a-z0-9-]+\.)*(amazon\.[a-z]{2,3}(\.[a-z]{2})?|amzn\.(to|eu|asia))"
+# The sites' own affiliate-click events and the parameter each one carries the destination host in:
+# frenchyfab.com sends ff_affiliate_click with link_domain (GA4's Link domain dimension), the others
+# affiliate_click with an affiliate_host custom dimension.
+AFFILIATE_EVENTS = {"affiliate_click": "customEvent:affiliate_host", "ff_affiliate_click": "linkDomain"}
+
+
+def amazon_host(value: str) -> bool:
+    """Whether a link domain is Amazon's, judged exactly as GA4's FULL_REGEXP filter judges it."""
+    return bool(re.fullmatch(AMAZON_LINK, (value or "").strip().lower()))
 
 
 ADMIN = "https://analyticsadmin.googleapis.com/v1beta"
@@ -158,16 +169,25 @@ def _amazon_click_filter(host: dict) -> dict:
 
 
 def _affiliate_amazon(session, pid: str, host: dict, dims: list[dict], dr: list[dict]) -> list[list[str]]:
-    """The site's own `affiliate_click` events whose `affiliate_host` (an event-scoped custom dimension)
-    is Amazon's, by `dims`. A property without that dimension registered answers 400: no rows, not an error."""
-    flt = _and(host, {"filter": {"fieldName": "eventName", "stringFilter": {"value": "affiliate_click"}}},
-               {"filter": {"fieldName": "customEvent:affiliate_host", "stringFilter": {"matchType": "FULL_REGEXP", "value": AMAZON_LINK}}})
-    try:
-        return _report(session, pid, {"dateRanges": dr, "dimensions": dims, "metrics": [{"name": "eventCount"}], "dimensionFilter": flt})
-    except requests.HTTPError as exc:
-        if getattr(exc.response, "status_code", None) == 400:
-            return []
-        raise
+    """The site's own affiliate-click events (AFFILIATE_EVENTS) whose destination host is Amazon's, by
+    `dims`; per key the larger of the event names' counts, so a click never counts twice. A property without an event's
+    custom dimension registered answers 400 for that event: no rows from it, not an error."""
+    merged: dict[tuple, int] = {}
+    keys = len(dims)
+    for event, field in AFFILIATE_EVENTS.items():
+        flt = _and(host, {"filter": {"fieldName": "eventName", "stringFilter": {"value": event}}},
+                   {"filter": {"fieldName": field, "stringFilter": {"matchType": "FULL_REGEXP", "value": AMAZON_LINK}}})
+        try:
+            rows = _report(session, pid, {"dateRanges": dr, "dimensions": dims, "metrics": [{"name": "eventCount"}],
+                                          "dimensionFilter": flt})
+        except requests.HTTPError as exc:
+            if getattr(exc.response, "status_code", None) == 400:
+                continue
+            raise
+        for row in rows:  # per key the larger count: a click one script reports under both names counts once
+            k = tuple(row[:keys])
+            merged[k] = max(merged.get(k, 0), int(float(row[-1])))
+    return [[*k, str(v)] for k, v in merged.items()]
 
 
 def _max_merge(a: list[list[str]], b: list[list[str]], keys: int) -> list[list[str]]:
@@ -244,7 +264,7 @@ def pull_property(session, pid: str, domain: str, start: date, end: date) -> dic
     # The sites' own affiliate_click events (all networks), counted so a site that tracks clicks this way
     # is not read as "not measured". Those whose `affiliate_host` dimension is Amazon's are Amazon clicks above.
     affiliate_rows = _report(session, pid, {"dateRanges": dr, "metrics": [{"name": "eventCount"}],
-                                            "dimensionFilter": _and(host, {"filter": {"fieldName": "eventName", "stringFilter": {"value": "affiliate_click"}}})})
+                                            "dimensionFilter": _and(host, {"filter": {"fieldName": "eventName", "inListFilter": {"values": sorted(AFFILIATE_EVENTS)}}})})
     affiliate_events = int(affiliate_rows[0][0]) if affiliate_rows else 0
     # Every outbound `click` event, any domain: zero means the stream records no outbound clicks at all
     # (enhanced measurement off, a tag that loads late), so a zero Amazon count is not a measurement.

@@ -193,8 +193,13 @@ def sibling_edits(domain: str, fetch=None) -> dict[str, list[str]]:
         doc = json.loads(text) if text else {}
     except ValueError:
         doc = {}
+    return edit_days(doc)
+
+
+def edit_days(doc: dict) -> dict[str, list[str]]:
+    """{normalised url: [days]} of a coordination file's edit claims."""
     out: dict[str, list[str]] = {}
-    for c in doc.get("claims") or []:
-        if c.get("kind") == "edit" and c.get("url") and c.get("day"):
+    for c in (doc or {}).get("claims") or []:
+        if isinstance(c, dict) and c.get("kind") == "edit" and c.get("url") and c.get("day"):
             out.setdefault(norm_url(c["url"]), []).append(str(c["day"])[:10])
     return out

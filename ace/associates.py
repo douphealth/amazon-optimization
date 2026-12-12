@@ -63,6 +63,7 @@ SUMMARY = "summary.json"
 RAW = "raw"
 EXTENSIONS = {".csv", ".tsv", ".txt", ".xlsx"}
 STALE_DAYS = 10
+RECENT_DAYS = 30     # the window a tag's current revenue state is judged on (see tag_totals)
 STATES = ("missing", "stale", "measured_zero", "measured")
 CURRENT = ("measured", "measured_zero")      # states whose figures count as current measurements
 HEADER_LINES = 10
@@ -79,6 +80,10 @@ RECONCILE_REL = 0.001
 ITEM_TYPES = ("earnings", "orders")   # exports that list products
 DATED_TYPES = ("daily_trends", "earnings", "orders")
 TAG = re.compile(r"\b([a-z0-9][a-z0-9-]{1,40}-2[0-9])\b", re.I)
+US_TAG_SUFFIX = "-20"   # amazon.com tracking IDs end in -20 (amazon.ca's do too: a .ca export is not told apart here)
+# Amazon's export file names start with the report's name: "Fee-DailyTrends-<tag>-<dates>.csv".
+REPORT_PREFIX = re.compile(r"^(?:(?:fee|fees|daily[ _-]?trends|earnings|orders|tracking|summary|report|bounty|"
+                           r"link[ _-]?type|trends)[ _-]+)+", re.I)
 TOTAL = re.compile(r"\s*(grand\s+)?totals?\s*:?\s*", re.I)   # a whole cell: "Total", "Totals:", "Grand Total"
 
 # Column names after normalising (lower case, "($)" and the like removed, spaces collapsed).
@@ -121,7 +126,11 @@ def map_columns(header: list[str]) -> dict[str, int]:
 def number(value: str) -> float:
     """"$1,234.56" -> 1234.56; "(1.20)" -> -1.2; "1.234,56" -> 1234.56; "" and "-" -> 0."""
     s = (value or "").strip().replace(" ", "").replace(" ", "")
-    neg = s.startswith("(") and s.endswith(")") or s.startswith("-")
+    # A refund can be written "-1.20", "$-1.20", "-$1.20", "\u22121.20" (Unicode minus), "($1.20)",
+    # "$(1.20)" or "1.20-": judge the sign on the text without currency marks and letters.
+    signed = re.sub(r"[^0-9.,()\-\u2212\u2012\u2013]", "", s)
+    neg = (signed.startswith(("-", "\u2212", "\u2012", "\u2013")) or signed.endswith(("-", "\u2212"))
+           or (signed.startswith("(") and signed.endswith(")")))
     s = re.sub(r"[^0-9.,]", "", s)
     if not s:
         return 0.0
@@ -196,6 +205,8 @@ class Parsed:
     note: str = ""
     reconciled: str = ""           # "yes": the rows sum to the report's Total row; "no_total_row"; "" (not read)
     currency: str = ""
+    fields: tuple = ()             # the METRICS the export has a column for (an absent column is unknown, not 0)
+    name_only: str = ""            # the tracking ID only the file name gives (no tag column, none in the title)
 
 
 def _header_row(lines: list[list[str]]) -> int | None:
@@ -239,11 +250,15 @@ def parse_text(text: str, name: str = "export.csv") -> Parsed:
     preamble = " ".join(" ".join(r) for r in rows[:h])
     period = sorted(dates_in(preamble)) or sorted(dates_in(Path(name).stem.replace("_", " ")))
     # dates come out first: "2026-10-25" or "DailyTrends-10-24-2026" would otherwise read as a tracking ID
-    file_tag = (next(iter(TAG.findall(DATE_IN_TEXT.sub(" ", preamble))), "")
-                or next(iter(TAG.findall(DATE_IN_TEXT.sub(" ", Path(name).stem))), ""))
+    title_tag = next(iter(TAG.findall(DATE_IN_TEXT.sub(" ", preamble))), "")
+    name_tag = next(iter(TAG.findall(REPORT_PREFIX.sub("", DATE_IN_TEXT.sub(" ", Path(name).stem).strip()))), "")
+    file_tag = title_tag or name_tag
+    # a name someone typed on the file is not Amazon's word that the ID is registered (see registration)
+    name_only = name_tag if not title_tag and "tag" not in cols else ""
     money_cols = [cols[m] for m in ("revenue", "earnings") if m in cols] + ([cols["price"]] if "price" in cols else [])
     header_money = " ".join(rows[h][i] for i in money_cols if i < len(rows[h]))
-    foreign = FOREIGN_MONEY.search(header_money + " " + preamble)
+    # a money column's header is a label, not prose: "Ad Fees (gbp)" names its currency in any case
+    foreign = FOREIGN_MONEY.search(header_money.upper() + " " + preamble)
     skipped: dict[str, int] = {}
     out: list[dict] = []
     totals: list[dict] = []
@@ -266,7 +281,12 @@ def parse_text(text: str, name: str = "export.csv") -> Parsed:
         if len(row) < width:
             skip("short row")
             continue
+        if not foreign:  # before any row is skipped: one foreign amount refuses the whole export
+            foreign = FOREIGN_MONEY.search(" ".join(row[i] for i in money_cols if i < len(row)))
         tag = tag_cell or file_tag
+        if tag and not tag.lower().endswith(US_TAG_SUFFIX):
+            skip("non-US tracking ID")  # amazon.co.uk/.de (-21), .co.jp (-22): another currency, never summed as USD
+            continue
         if not tag:
             if kind == "daily_trends":
                 tag = "(all)"
@@ -283,8 +303,6 @@ def parse_text(text: str, name: str = "export.csv") -> Parsed:
         for m in METRICS:
             if m in cols:
                 entry[m] = number(row[cols[m]])
-        if not foreign:
-            foreign = FOREIGN_MONEY.search(" ".join(row[i] for i in money_cols if i < len(row)))
         if kind == "orders":  # an order row has no earnings; its quantity is items ordered
             entry["earnings"] = entry["items_shipped"] = 0.0
         out.append(entry)
@@ -311,7 +329,9 @@ def parse_text(text: str, name: str = "export.csv") -> Parsed:
                           "refused: rows do not add up to the report's Total row (" + "; ".join(off) + ")",
                           reconciled="mismatch", currency=CURRENCY)
         reconciled = "yes" if not off else "subtotals"
-    return Parsed(name, kind, out, start, end, has_items, read, skipped, reconciled=reconciled, currency=CURRENCY)
+    fields = tuple(m for m in METRICS if m in cols and not (kind == "orders" and m in ("earnings", "items_shipped")))
+    return Parsed(name, kind, out, start, end, has_items, read, skipped, reconciled=reconciled, currency=CURRENCY,
+                  fields=fields, name_only=name_only)
 
 
 def xlsx_text(raw: bytes) -> str:
@@ -362,9 +382,19 @@ def parse_file(path: Path) -> Parsed:
 
 # ---------- records ----------
 
-def _blank(kind: str, tag: str, start, end) -> dict:
-    return {"report_type": kind, "tag": tag, "period_start": start.isoformat() if start else "",
-            "period_end": end.isoformat() if end else "", **{m: 0.0 for m in METRICS}}
+def _blank(kind: str, tag: str, start, end, fields=None) -> dict:
+    rec = {"report_type": kind, "tag": tag, "period_start": start.isoformat() if start else "",
+           "period_end": end.isoformat() if end else "", **{m: 0.0 for m in METRICS}}
+    if fields is not None:
+        rec["fields"] = sorted(fields)
+    return rec
+
+
+def has_field(record: dict, metric: str) -> bool:
+    """Whether the record's export had a column for `metric` (records stored before Dec 12 carry no
+    "fields" list: every metric counts, as it did then)."""
+    fields = record.get("fields")
+    return metric in fields if isinstance(fields, list) else True
 
 
 def records_from(parsed: list[Parsed], notes: list[str]) -> tuple[list[dict], int]:
@@ -375,6 +405,8 @@ def records_from(parsed: list[Parsed], notes: list[str]) -> tuple[list[dict], in
     ordered = sorted((p for p in parsed if p.report_type), key=lambda p: (p.end or date.min, p.file))
     days: dict[tuple[str, str, date], tuple[str, dict]] = {}
     cover: dict[tuple[str, str], list[date]] = {}
+    fields_of: dict[tuple[str, str], set] = {}  # (type, tag): metrics some contributing export had a column for
+    in_content: set[tuple[str, str]] = set()   # (type, tag) some export names in its rows or title, not only its file name
     for p in ordered:
         if p.report_type in DATED_TYPES and all(r["day"] for r in p.rows):  # undated: one period record per tag
             per_day: dict[tuple[str, date], dict] = {}
@@ -383,6 +415,9 @@ def records_from(parsed: list[Parsed], notes: list[str]) -> tuple[list[dict], in
                 for m in METRICS:
                     cell[m] += r[m]
             for (tag, day), cell in per_day.items():
+                fields_of.setdefault((p.report_type, tag), set()).update(p.fields or METRICS)
+                if tag != p.name_only:
+                    in_content.add((p.report_type, tag))
                 key = (p.report_type, tag, day)
                 if key in days:
                     duplicates += 1
@@ -392,7 +427,9 @@ def records_from(parsed: list[Parsed], notes: list[str]) -> tuple[list[dict], in
         else:
             by_tag: dict[str, dict] = {}
             for r in p.rows:
-                rec = by_tag.setdefault(r["tag"], _blank(p.report_type, r["tag"], p.start, p.end))
+                rec = by_tag.setdefault(r["tag"], _blank(p.report_type, r["tag"], p.start, p.end, p.fields or METRICS))
+                if r["tag"] == p.name_only:
+                    rec["tag_from"] = "file name"
                 for m in METRICS:
                     rec[m] += r[m]
             if not p.start:
@@ -405,7 +442,10 @@ def records_from(parsed: list[Parsed], notes: list[str]) -> tuple[list[dict], in
         lo, hi = min(span + [day]), max(span + [day])
         m_start = day.replace(day=1)
         m_end = (m_start + timedelta(days=32)).replace(day=1) - timedelta(days=1)
-        rec = months.setdefault((kind, tag, m_start.isoformat()), _blank(kind, tag, max(m_start, lo), min(m_end, hi)))
+        rec = months.setdefault((kind, tag, m_start.isoformat()),
+                                _blank(kind, tag, max(m_start, lo), min(m_end, hi), fields_of.get((kind, tag), METRICS)))
+        if (kind, tag) not in in_content:
+            rec["tag_from"] = "file name"
         for m in METRICS:
             rec[m] += cell[m]
     out += list(months.values())
@@ -505,11 +545,19 @@ def tag_totals(records: list[dict]) -> dict[str, dict]:
         t: dict = {"sources": {}}
         used: list[dict] = []
         for metric, order in preference.items():
-            kind = next((k for k in order if k in kinds), None)
-            t[metric] = round(sum(r[metric] for r in kinds.get(kind, [])), 2) if kind else 0.0
+            # Only exports with a column for the metric can say anything about it (a clicks-only summary
+            # says nothing about earnings or returns), and between those the one reaching the latest
+            # day wins; the preferred report type only breaks a tie.
+            have = {k: [r for r in kinds[k] if has_field(r, metric)] for k in order if k in kinds}
+            have = {k: rs for k, rs in have.items() if rs}
+            kind = max(have, key=lambda k: (max(r.get("period_end") or "" for r in have[k]), -order.index(k)),
+                       default=None)
+            t[metric] = round(sum(r[metric] for r in have[kind]), 2) if kind else 0.0
             if kind:
                 t["sources"][metric] = kind
-                used += kinds[kind]
+                used += have[kind]
+        if used and all(r.get("tag_from") == "file name" for r in used):
+            t["named_only_by_file"] = True
         starts = [r["period_start"] for r in used if r.get("period_start")]
         ends = [r["period_end"] for r in used if r.get("period_end")]
         t["period_start"], t["period_end"] = (min(starts) if starts else ""), (max(ends) if ends else "")
@@ -519,6 +567,13 @@ def tag_totals(records: list[dict]) -> dict[str, dict]:
             e_ends = [r["period_end"] for r in earned if r.get("period_end")]
             t["earnings_period_start"] = min(e_starts) if e_starts else ""
             t["earnings_period_end"] = max(e_ends) if e_ends else ""
+            # What the newest RECENT_DAYS earned: the revenue state is judged on this, not on a total that
+            # mixes an old good month with a current $0 week.
+            if t["earnings_period_end"]:
+                since = (date.fromisoformat(t["earnings_period_end"]) - timedelta(days=RECENT_DAYS - 1)).isoformat()
+                recent = [r for r in earned if has_field(r, "earnings") and (r.get("period_end") or "") >= since]
+                t["earnings_recent"] = round(sum(r["earnings"] for r in recent), 2)
+                t["earnings_recent_start"] = max(since, min((r.get("period_start") or since) for r in recent)) if recent else since
         out[tag] = t
     return out
 
@@ -563,7 +618,10 @@ def tag_state(entry: dict | None, today: date, stale_days: int = STALE_DAYS) -> 
         return {**out, "state": "missing", "newest_day": None, "age_days": None,
                 "reason": "the earnings figure for this tracking ID is not readable"}
     newest = _day(entry.get("earnings_period_end") or entry.get("period_end"))
-    shown = "measured" if earnings > 0 else "measured_zero"
+    recent = _figure(entry.get("earnings_recent"))
+    judged = recent if recent is not None else earnings  # summaries written before Dec 12 have no recent figure
+    out["earnings_recent"] = recent
+    shown = "measured" if judged > 0 else "measured_zero"
     if newest is None:
         return {**out, "state": "stale", "last": shown, "newest_day": None, "age_days": None,
                 "reason": "the export has no report period (title line or file name), so it cannot be dated"}
@@ -573,9 +631,11 @@ def tag_state(entry: dict | None, today: date, stale_days: int = STALE_DAYS) -> 
         return {**out, "state": "stale", "last": shown,
                 "reason": f"newest day covered is {newest.isoformat()}, {age} days ago (more than {stale_days})"}
     if shown == "measured":
-        return {**out, "state": "measured", "reason": f"${earnings:,.2f} earned through {newest.isoformat()}"}
+        return {**out, "state": "measured", "reason": f"${judged:,.2f} earned in the {RECENT_DAYS} days to {newest.isoformat()}"
+                if recent is not None else f"${earnings:,.2f} earned through {newest.isoformat()}"}
     return {**out, "state": "measured_zero",
-            "reason": f"an export through {newest.isoformat()} shows ${earnings:,.2f} earned"
+            "reason": f"an export through {newest.isoformat()} shows ${judged:,.2f} earned"
+                      + (f" in its last {RECENT_DAYS} days" if recent is not None else "")
                       + (f" from {clicks:,.0f} clicks" if clicks is not None else "")}
 
 
@@ -625,7 +685,10 @@ def registration(summary: dict | None, tags, verified: dict[str, str] | None = N
     out = {}
     for tag in dict.fromkeys(t for t in tags if t):
         entry = entries.get(tag)
-        if isinstance(entry, dict) and entry.get("sources"):
+        if isinstance(entry, dict) and entry.get("sources") and entry.get("named_only_by_file"):
+            out[tag] = {"status": "unconfirmed",
+                        "source": "only an export's file name gives this ID; no report row or title lists it"}
+        elif isinstance(entry, dict) and entry.get("sources"):
             through = entry.get("period_end") or "an undated report"
             out[tag] = {"status": "confirmed", "source": f"Associates export through {through}"}
         elif checked.get(tag):
@@ -702,7 +765,10 @@ def ingest(root: Path = ROOT, write: bool = True, now: datetime | None = None) -
     fresh, duplicate_days = records_from(parsed, notes)
     kept = [r for r in (old.get("records") or []) if isinstance(r, dict) and r.get("report_type") and r.get("tag")]
     kept = [{"report_type": r["report_type"], "tag": r["tag"], "period_start": r.get("period_start", ""),
-             "period_end": r.get("period_end", ""), **{m: float(r.get(m) or 0) for m in METRICS}} for r in kept]
+             "period_end": r.get("period_end", ""), **{m: float(r.get(m) or 0) for m in METRICS},
+             # what the export could say (its columns) and where the ID came from survive a re-import
+             **({"fields": sorted(r["fields"])} if isinstance(r.get("fields"), list) else {}),
+             **({"tag_from": r["tag_from"]} if r.get("tag_from") else {})} for r in kept]
     records, dropped = dedupe(fresh, kept, notes)
     for r in records:
         for m in METRICS:

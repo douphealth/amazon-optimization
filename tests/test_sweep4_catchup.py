@@ -52,7 +52,13 @@ def test_the_weekly_run_name_marks_previews_only_for_manual_runs_with_fixes_or_s
     assert name.index("(preview)") < name.index("(catch-up)")
 
 
-def test_the_gateway_never_re_dispatches_a_started_catch_up():
+def test_the_gateway_re_dispatches_a_dead_catch_up_a_bounded_number_of_times():
+    # Contract changed (P9, defect 3): a started catch-up was never looked at again, so one that failed
+    # left the slot undone with nothing said. It is now looked at again after START_RECHECK_MS and, when it
+    # failed, was cancelled or never showed up, dispatched again: at most START_TRIES times per slot, then
+    # dead-lettered (gave_up) and shown by /api/status. Behaviour: infra/gateway/worker.test.mjs ("P9").
     body = WORKER[WORKER.index("export async function runStarter"):WORKER.index("export function basicAuth")]
-    assert re.search(r"if \(prev\.done \|\| tries >= START_TRIES\) continue;", body)
-    assert body.count("/dispatches") == 1 and "prev.at" not in body
+    assert 'if (prev.done === "ran" || prev.gave_up) continue;' in body
+    assert "now - Date.parse(prev.at) < START_RECHECK_MS" in body
+    assert "if (tries >= START_TRIES) { await giveUp(" in body
+    assert body.count("/dispatches") == 1   # one place dispatches

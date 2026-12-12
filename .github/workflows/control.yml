@@ -4,7 +4,7 @@ name: Control
 # the action and the page address, then starts this workflow with workflow_dispatch; it can also be
 # started by hand from the Actions tab. One action per run:
 #
-#   run-weekly     start the weekly audit now (it queues behind this run)
+#   run-weekly     start the weekly audit now (it queues behind any daily run)
 #   refresh-boxes  start the daily box check now
 #   plan-new       plan product boxes for pages the reviewed plan does not cover yet
 #   rebuild-box    rebuild the product box on one page (ace fix --url)
@@ -43,8 +43,15 @@ permissions:
   issues: write     # same as the other writers
   actions: write    # run-weekly and refresh-boxes start those workflows
 
+# One group per request, not the scheduled writers' wordpress-writes: GitHub keeps one pending run per
+# group and cancels it when another arrives, so in a shared group an owner request the gateway had
+# dispatched could be dropped by the next scheduled run or button press. Here distinct requests (another
+# action or page) never cancel each other, and identical ones collapse (one running, one waiting).
+# Running beside the weekly or daily run is safe: every WordPress write takes the page's shared lock first
+# (ace/locks.py: fail closed, no lock store means no write; a page another run holds is refused, never
+# overwritten), and tools/push.sh merges the data files when two runs push.
 concurrency:
-  group: wordpress-writes   # never at the same time as another run that edits posts
+  group: control-${{ inputs.action }}-${{ inputs.url }}
   cancel-in-progress: false
 
 jobs:
@@ -117,7 +124,7 @@ jobs:
               return 0
             fi
             gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/$1/dispatches" -f ref="$GITHUB_REF_NAME"
-            echo "started $1 (it runs after this run finishes)"
+            echo "started $1 (it waits for any weekly or daily run in the wordpress-writes group)"
           }
           need_creators() {
             if [ -z "$AMAZON_CREATORS_CREDENTIAL_ID" ]; then

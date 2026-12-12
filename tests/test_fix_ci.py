@@ -123,6 +123,8 @@ class _Client:
 def _plan_new_env(tmp_path, monkeypatch, client, verify):
     from ace import amazon, cli, planner
     monkeypatch.chdir(tmp_path)
+    # the engine's own relative path, now inside tmp_path (conftest points it at a scratch file by default)
+    monkeypatch.setattr(health, "BREAKER", Path("data/amazon-breaker.json"))
     (tmp_path / "sites.yaml").write_text("sites:\n  - domain: example.com\n")
     monkeypatch.setenv("GITHUB_RUN_ID", "555")
     monkeypatch.setattr(amazon.Creators, "from_env", classmethod(lambda cls, **kw: client))

@@ -8,3 +8,5 @@ This release hardens existing Creators API operations and Associates reporting, 
 - API-returned product URLs and site-specific tracking IDs are unchanged. No live products, account credentials, prices, affiliate earnings or website updates are claimed from offline tests.
 
 Validation: run the existing Tests and Dashboard workflows before production release. The regression module uses synthetic response fixtures and temporary storage. Real Creators API responses, provider quota, Associates exports, and rendered WordPress boxes require separate live verification. Rollback: revert the commit; no schema migration.
+
+Historical EPC remains available for comparable old records; current ranking still requires fresh evidence. Invalid OAuth success responses now use the ordinary outage path, and token endpoint error bodies are not echoed into logs.

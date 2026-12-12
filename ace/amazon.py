@@ -318,17 +318,24 @@ class Creators:
                 r = self.http.post(self.token_url, json={"grant_type": "client_credentials", "client_id": self.credential_id,
                                                          "client_secret": self.credential_secret, "scope": "creatorsapi::default"}, timeout=30)
             except requests.RequestException as exc:
-                last_err = str(exc)
+                last_err = type(exc).__name__  # avoid exception text containing credential data
                 if attempt < 2:
                     self.sleep(2 ** attempt)
                     continue
                 raise AmazonError(f"token request failed: {last_err}") from exc
             if r.status_code == 200:
-                body = r.json()
-                self._token = body["access_token"]
-                self._token_until = self.clock() + int(body.get("expires_in", 3600)) - 120
+                try:
+                    body = r.json()
+                    token = body["access_token"]
+                    expires = int(body.get("expires_in", 3600))
+                    if not isinstance(token, str) or not token.strip() or expires <= 0:
+                        raise ValueError("invalid token or lifetime")
+                except (KeyError, AttributeError, TypeError, ValueError, OverflowError) as exc:
+                    raise AmazonError("token request failed: invalid success response") from exc
+                self._token = token
+                self._token_until = self.clock() + max(0, expires - 120)
                 return self._token
-            last_err = f"HTTP {r.status_code} {r.text[:200]}"
+            last_err = f"HTTP {r.status_code}"  # never echo credential/token endpoint bodies
             if r.status_code in (429, 500, 502, 503, 504) and attempt < 2:
                 self.sleep(2 ** attempt)
                 continue

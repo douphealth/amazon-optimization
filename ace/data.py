@@ -199,7 +199,8 @@ class TagStats:
 
     @property
     def epc(self) -> float | None:
-        return self.earnings / self.clicks if self.current and self.clicks > 0 else None
+        """Historical ratio for comparable records; ranking additionally requires current=True."""
+        return self.earnings / self.clicks if self.same_report and self.state != "missing" and self.clicks > 0 else None
 
 
 def load_associates(root: str | Path = "data/associates", write: bool = True) -> dict[str, TagStats]:

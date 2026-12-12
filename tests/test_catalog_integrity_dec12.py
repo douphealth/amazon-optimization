@@ -133,3 +133,29 @@ def test_comparable_current_records_and_future_dates():
     assert associates.tag_state(t, date(2026, 12, 12))["state"] == "measured"
     assert intelligence.associates_epc({"tags": totals}, [TAG], "2026-12-12")[0] == 0.05
     assert associates.tag_state(t, date(2026, 12, 1))["state"] == "stale"
+
+
+def test_historical_epc_remains_available_but_never_drives_current_ranking():
+    from ace import value
+    old = TagStats(clicks=300, earnings=4.5, state="stale", same_report=True)
+    assert old.epc == 0.015 and not old.current
+    assert value.smoothed_epc({TAG: old}, {"a.com": [TAG]}) == {"a.com": None}
+    assert TagStats(clicks=300, earnings=4.5, state="missing", same_report=True).epc is None
+
+
+@pytest.mark.parametrize("body", [{}, [], {"access_token": ""}, {"access_token": "fixture", "expires_in": "bad"},
+                                  {"access_token": "fixture", "expires_in": 0}])
+def test_malformed_token_response_uses_the_normal_outage_path(tmp_path, body):
+    c = client(FakeHTTP([]), Clock(), tmp_path)
+    c.http.post = lambda *a, **k: Resp(200, body)
+    with pytest.raises(amazon.AmazonError, match="invalid success response"):
+        c.get_items([ASIN], TAG)
+    assert c.failures == 1 and not c._token
+
+
+def test_token_error_does_not_echo_response_body(tmp_path):
+    c = client(FakeHTTP([]), Clock(), tmp_path)
+    c.http.post = lambda *a, **k: Resp(400, {"message": "fixture-secret"})
+    with pytest.raises(amazon.AmazonError, match="HTTP 400") as err:
+        c.token()
+    assert "fixture-secret" not in str(err.value)

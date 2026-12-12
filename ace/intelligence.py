@@ -386,7 +386,7 @@ def associates_epc(associates, tags, today=None, shared=()):
         if "earnings" not in sources or "clicks" not in sources:
             absent.append(tag)
             continue
-        if sources["earnings"] != sources["clicks"]:
+        if sources["earnings"] != sources["clicks"] or entry.get("same_report", True) is not True:
             return None, "Associates clicks and earnings come from different reports/periods"
         tag_earnings, tag_clicks = _signed(entry.get("earnings")), numeric(entry.get("clicks"))
         if tag_earnings is None or tag_clicks is None:

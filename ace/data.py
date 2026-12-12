@@ -199,7 +199,7 @@ class TagStats:
 
     @property
     def epc(self) -> float | None:
-        return self.earnings / self.clicks if self.clicks else None
+        return self.earnings / self.clicks if self.current and self.clicks > 0 else None
 
 
 def load_associates(root: str | Path = "data/associates", write: bool = True) -> dict[str, TagStats]:

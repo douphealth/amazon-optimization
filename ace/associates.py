@@ -544,6 +544,7 @@ def tag_totals(records: list[dict]) -> dict[str, dict]:
     for tag, kinds in sorted(by_tag.items()):
         t: dict = {"sources": {}}
         used: list[dict] = []
+        selected: dict[str, list[dict]] = {}
         for metric, order in preference.items():
             # Only exports with a column for the metric can say anything about it (a clicks-only summary
             # says nothing about earnings or returns), and between those the one reaching the latest
@@ -555,14 +556,21 @@ def tag_totals(records: list[dict]) -> dict[str, dict]:
             t[metric] = round(sum(r[metric] for r in have[kind]), 2) if kind else 0.0
             if kind:
                 t["sources"][metric] = kind
+                selected[metric] = have[kind]
                 used += have[kind]
+        # Identical report types alone do not prove comparable clicks and earnings: a newer
+        # clicks-only export can have the same type as an older full earnings export.
+        c, e = selected.get("clicks", []), selected.get("earnings", [])
+        t["same_report"] = bool(c and e and t["sources"].get("clicks") == t["sources"].get("earnings")
+                                and [id(r) for r in c] == [id(r) for r in e]
+                                and all(r.get("period_start") and r.get("period_end") for r in e))
         if used and all(r.get("tag_from") == "file name" for r in used):
             t["named_only_by_file"] = True
         starts = [r["period_start"] for r in used if r.get("period_start")]
         ends = [r["period_end"] for r in used if r.get("period_end")]
         t["period_start"], t["period_end"] = (min(starts) if starts else ""), (max(ends) if ends else "")
         if "earnings" in t["sources"]:  # the days the earnings figure covers (what the revenue state is judged on)
-            earned = kinds[t["sources"]["earnings"]]
+            earned = selected["earnings"]
             e_starts = [r["period_start"] for r in earned if r.get("period_start")]
             e_ends = [r["period_end"] for r in earned if r.get("period_end")]
             t["earnings_period_start"] = min(e_starts) if e_starts else ""
@@ -573,7 +581,9 @@ def tag_totals(records: list[dict]) -> dict[str, dict]:
                 since = (date.fromisoformat(t["earnings_period_end"]) - timedelta(days=RECENT_DAYS - 1)).isoformat()
                 recent = [r for r in earned if has_field(r, "earnings") and (r.get("period_end") or "") >= since]
                 t["earnings_recent"] = round(sum(r["earnings"] for r in recent), 2)
-                t["earnings_recent_start"] = max(since, min((r.get("period_start") or since) for r in recent)) if recent else since
+                # These are period aggregates, not daily observations. Preserve the actual earliest
+                # included date rather than pretending a partially overlapping report was prorated.
+                t["earnings_recent_start"] = min((r.get("period_start") or since) for r in recent) if recent else since
         out[tag] = t
     return out
 
@@ -609,7 +619,8 @@ def tag_state(entry: dict | None, today: date, stale_days: int = STALE_DAYS) -> 
     sources = entry.get("sources") if isinstance(entry.get("sources"), dict) else {}
     clicks = _figure(entry.get("clicks")) if "clicks" in sources else None
     earnings = _figure(entry.get("earnings")) if "earnings" in sources else None
-    same = "earnings" in sources and sources.get("earnings") == sources.get("clicks")
+    same = ("earnings" in sources and sources.get("earnings") == sources.get("clicks")
+            and entry.get("same_report", True) is True)
     out = {"clicks": clicks, "earnings": earnings, "same_report": bool(same and clicks is not None and earnings is not None)}
     if "earnings" not in sources:
         return {**out, "state": "missing", "newest_day": None, "age_days": None,
@@ -627,16 +638,19 @@ def tag_state(entry: dict | None, today: date, stale_days: int = STALE_DAYS) -> 
                 "reason": "the export has no report period (title line or file name), so it cannot be dated"}
     age = (today - newest).days
     out.update({"newest_day": newest.isoformat(), "age_days": age})
+    if age < 0:
+        return {**out, "state": "stale", "last": shown,
+                "reason": f"report ends in the future ({newest.isoformat()}), so freshness is unverified"}
     if age > stale_days:
         return {**out, "state": "stale", "last": shown,
                 "reason": f"newest day covered is {newest.isoformat()}, {age} days ago (more than {stale_days})"}
+    start = _day(entry.get("earnings_recent_start"))
+    period = (f" in selected report periods from {start.isoformat()} through {newest.isoformat()}"
+              if recent is not None and start else f" through {newest.isoformat()}")
     if shown == "measured":
-        return {**out, "state": "measured", "reason": f"${judged:,.2f} earned in the {RECENT_DAYS} days to {newest.isoformat()}"
-                if recent is not None else f"${earnings:,.2f} earned through {newest.isoformat()}"}
-    return {**out, "state": "measured_zero",
-            "reason": f"an export through {newest.isoformat()} shows ${judged:,.2f} earned"
-                      + (f" in its last {RECENT_DAYS} days" if recent is not None else "")
-                      + (f" from {clicks:,.0f} clicks" if clicks is not None else "")}
+        return {**out, "state": "measured", "reason": f"${judged:,.2f} earned{period}"}
+    # All-time clicks need not cover the same recent periods, so do not imply a matching denominator.
+    return {**out, "state": "measured_zero", "reason": f"imported exports show ${judged:,.2f} earned{period}"}
 
 
 def site_state(tags: list[str], states: dict[str, dict]) -> dict:

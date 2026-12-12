@@ -22,12 +22,15 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import threading
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 import requests
+
+from .safeio import file_lock, write_text
 
 TOKEN_URLS = {
     "3.1": "https://api.amazon.com/auth/o2/token",
@@ -114,6 +117,55 @@ def offer_state(listings: list) -> tuple[str, dict]:
 
 class AmazonError(RuntimeError):
     pass
+
+
+# https://affiliate-program.amazon.com/creatorsapi/docs/en-us/troubleshooting/processing-of-errors
+# A successful catalog response may carry both valid items and documented item-level errors.
+_ITEM_ERRORS = frozenset({"InvalidParameterValue", "ItemNotFound"})
+_ASIN = re.compile(r"[A-Z0-9]{10}", re.ASCII)
+
+
+def catalog_items(data: dict, op: str, requested: list[str] | None = None) -> list[Item]:
+    """Reject untrustworthy envelopes before any product or negative cache entry is written.
+
+    Explicit empty results are valid. Partial GetItems results are accepted only when any errors
+    are documented item-level errors and identify the omitted ASINs, not an ambiguous outage.
+    """
+    keys = ("itemsResult", "itemResults") if op == "getItems" else ("searchResult",)
+    if not isinstance(data, dict):
+        raise AmazonError(f"{op}: invalid catalog response")
+    containers = [data[k] for k in keys if k in data]
+    if len(containers) != 1 or not isinstance(containers[0], dict):
+        raise AmazonError(f"{op}: missing or ambiguous result container")
+    raw = containers[0].get("items")
+    if not isinstance(raw, list):
+        raise AmazonError(f"{op}: missing or invalid items array")
+    errors = data.get("errors", [])
+    if not isinstance(errors, list) or any(not isinstance(e, dict) or e.get("code") not in _ITEM_ERRORS
+                                           for e in errors):
+        raise AmazonError(f"{op}: unresolved catalog errors")
+    if errors and not raw:
+        raise AmazonError(f"{op}: empty partial response cannot establish absence")
+    seen: set[str] = set()
+    items: list[Item] = []
+    wanted = set(requested or [])
+    for row in raw:
+        asin = row.get("asin") if isinstance(row, dict) else None
+        if not isinstance(asin, str) or not _ASIN.fullmatch(asin) or asin in seen or (requested is not None and asin not in wanted):
+            raise AmazonError(f"{op}: invalid, duplicate or unrequested ASIN in response")
+        try:
+            items.append(parse_item(row))
+        except (AttributeError, TypeError, ValueError, OverflowError) as exc:
+            raise AmazonError(f"{op}: malformed product resource") from exc
+        seen.add(asin)
+    if errors and requested is not None:
+        # Do not silently interpret an unrelated validation error as a missing product.
+        identified = set()
+        for e in errors:
+            identified.update(re.findall(r"(?<![A-Z0-9])[A-Z0-9]{10}(?![A-Z0-9])", str(e.get("message", ""))))
+        if not wanted - seen <= identified:
+            raise AmazonError(f"{op}: partial response leaves requested products unresolved")
+    return items
 
 
 @dataclass
@@ -209,25 +261,17 @@ def retry_after_seconds(value, now: float) -> float | None:
 
 
 def _locked_json(path: Path, update):
-    """Read-modify-write a small JSON file under an exclusive lock (fcntl where available)."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "a+", encoding="utf-8") as fh:
+    """Cross-platform, crash-safe quota/cooldown update; corrupt state must not reset a budget."""
+    with file_lock(path):
         try:
-            import fcntl
-            fcntl.flock(fh, fcntl.LOCK_EX)
-        except (ImportError, OSError):
-            pass
-        fh.seek(0)
-        raw = fh.read()
-        try:
-            data = json.loads(raw) if raw.strip() else {}
-        except ValueError:
-            data = {}
+            data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+            if not isinstance(data, dict):
+                raise ValueError("state is not an object")
+        except (ValueError, OSError) as exc:
+            raise AmazonError("Creators API state is unreadable; refusing to reset quota/cooldown") from exc
         result, new = update(data)
         if new is not None:
-            fh.seek(0)
-            fh.truncate()
-            fh.write(json.dumps(new, sort_keys=True))
+            write_text(path, json.dumps(new, sort_keys=True))
         return result
 
 
@@ -274,17 +318,24 @@ class Creators:
                 r = self.http.post(self.token_url, json={"grant_type": "client_credentials", "client_id": self.credential_id,
                                                          "client_secret": self.credential_secret, "scope": "creatorsapi::default"}, timeout=30)
             except requests.RequestException as exc:
-                last_err = str(exc)
+                last_err = type(exc).__name__  # avoid exception text containing credential data
                 if attempt < 2:
                     self.sleep(2 ** attempt)
                     continue
                 raise AmazonError(f"token request failed: {last_err}") from exc
             if r.status_code == 200:
-                body = r.json()
-                self._token = body["access_token"]
-                self._token_until = self.clock() + int(body.get("expires_in", 3600)) - 120
+                try:
+                    body = r.json()
+                    token = body["access_token"]
+                    expires = int(body.get("expires_in", 3600))
+                    if not isinstance(token, str) or not token.strip() or expires <= 0:
+                        raise ValueError("invalid token or lifetime")
+                except (KeyError, AttributeError, TypeError, ValueError, OverflowError) as exc:
+                    raise AmazonError("token request failed: invalid success response") from exc
+                self._token = token
+                self._token_until = self.clock() + max(0, expires - 120)
                 return self._token
-            last_err = f"HTTP {r.status_code} {r.text[:200]}"
+            last_err = f"HTTP {r.status_code}"  # never echo credential/token endpoint bodies
             if r.status_code in (429, 500, 502, 503, 504) and attempt < 2:
                 self.sleep(2 ** attempt)
                 continue
@@ -296,6 +347,8 @@ class Creators:
             raise AmazonError(f"{op}: skipped, the Creators API failed repeatedly in this run")
         try:
             result = self._post_once(op, body, attempts)
+            if op in ("getItems", "searchItems") and "partnerTag" in body:
+                catalog_items(result, op, body.get("itemIds") if op == "getItems" else None)
         except AmazonError as exc:
             if "ValidationException" not in str(exc):  # a rejected request is not an outage
                 self.failures += 1
@@ -324,7 +377,13 @@ class Creators:
                 self.sleep(2 ** attempt)
                 continue
             if r.status_code == 200:
-                return r.json()
+                try:
+                    result = r.json()
+                except ValueError as exc:
+                    raise AmazonError(f"{op}: non-JSON success response") from exc
+                if not isinstance(result, dict):
+                    raise AmazonError(f"{op}: invalid success response")
+                return result
             try:
                 err = r.json()
             except ValueError:
@@ -332,8 +391,11 @@ class Creators:
             if r.status_code == 401 and not refreshed:  # token expired early or was revoked
                 self._token, refreshed = "", True
                 continue
-            if r.status_code == 404:  # "No items found" is an answer, not a failure
-                return {}
+            if not isinstance(err, dict):
+                err = {}
+            if r.status_code == 404 and str(err.get("type") or err.get("__type") or "").split("#")[-1] == "ResourceNotFoundException":
+                # A documented no-results error, unlike a proxy/endpoint 404, is a valid negative.
+                return {"itemsResult" if op == "getItems" else "searchResult": {"items": []}}
             if r.status_code in (429, 500, 502, 503, 504):
                 asked = retry_after_seconds(err.get("retryAfterSeconds"), self.clock())
                 if asked is None:
@@ -366,8 +428,8 @@ class Creators:
         if f and f.exists():
             try:
                 until = max(until, float(json.loads(f.read_text() or "{}").get("until") or 0))
-            except (ValueError, OSError):
-                pass
+            except (ValueError, OSError, TypeError, AttributeError) as exc:
+                raise AmazonError(f"{op}: cooldown state unreadable; not called") from exc
         if until > self.clock():
             raise AmazonError(f"{op}: Creators API cooling down for {until - self.clock():.0f} s more "
                               "(Amazon asked to wait); not called")
@@ -392,7 +454,9 @@ class Creators:
     def _cache_path(self, kind: str, key: str) -> Path | None:
         if not self.cache_dir:
             return None
-        return self.cache_dir / kind / (hashlib.sha256(key.encode()).hexdigest()[:24] + ".json")
+        # Cached offers and product links are marketplace-specific. Keep tag in the caller's key.
+        scoped = f"{self.marketplace.lower()}:{key}"
+        return self.cache_dir / kind / (hashlib.sha256(scoped.encode()).hexdigest()[:24] + ".json")
 
     def _read(self, kind: str, key: str) -> dict | None:
         path = self._cache_path(kind, key)
@@ -403,13 +467,13 @@ class Creators:
                     raise ValueError("not an object")
                 return data
             except (ValueError, OSError):
-                path.unlink(missing_ok=True)  # a half-written file: ask Amazon again
+                pass  # ignore bad data; a successful fetch atomically replaces it
         return None
 
     def _cached(self, kind: str, key: str, ttl: float = SEARCH_TTL):
         data = self._read(kind, key)
         try:
-            if data is not None and self.clock() - float(data.get("at", 0)) < ttl:
+            if data is not None and 0 <= self.clock() - float(data["at"]) < ttl:
                 return data["value"]
         except (KeyError, TypeError, ValueError):
             pass
@@ -421,10 +485,7 @@ class Creators:
     def _write(self, kind: str, key: str, data: dict) -> None:
         path = self._cache_path(kind, key)
         if path:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            tmp = path.with_suffix(f".{os.getpid()}.tmp")
-            tmp.write_text(json.dumps(data))
-            tmp.replace(path)  # atomic: a reader never sees half a file
+            write_text(path, json.dumps(data))
 
     def _item_entry(self, key: str) -> dict | None:
         """A cached item as {"found": bool, "fields": {...}, "at": {part: epoch}}. Files written before
@@ -441,13 +502,14 @@ class Creators:
         except (KeyError, TypeError, ValueError):
             return None
 
-    def _store_item(self, key: str, item: Item | None, parts, old: dict | None = None) -> None:
+    def _store_item(self, key: str, item: Item | None, parts, old: dict | None = None) -> dict:
         """Remember what Amazon just said about one ASIN: the fields of `parts` (and detailPageURL, which
         comes with every answer) at the current time; other parts keep their earlier values and times."""
         now = self.clock()
         if item is None:
-            self._write("item", key, {"found": False, "fields": {}, "parts": {"missing": now}})
-            return
+            entry = {"found": False, "fields": {}, "at": {"missing": now}}
+            self._write("item", key, {"found": False, "fields": {}, "parts": entry["at"]})
+            return entry
         fields = dict(old["fields"]) if old and old.get("found") else {}
         at = dict(old["at"]) if old and old.get("found") else {}
         new = cache_fields(item)
@@ -457,6 +519,7 @@ class Creators:
             at[part] = now
         fields["asin"] = item.asin
         self._write("item", key, {"found": True, "fields": fields, "parts": at})
+        return {"found": True, "fields": fields, "at": at}
 
     def _stale_parts(self, entry: dict | None, max_age: float | None) -> set[str]:
         """The parts of a cached item that must be fetched again (all of them when nothing is cached)."""
@@ -465,11 +528,13 @@ class Creators:
             return set(PARTS)
         if not entry["found"]:
             limit = MISSING_TTL if max_age is None else min(MISSING_TTL, max_age)
-            return set(PARTS) if now - entry["at"].get("missing", 0) >= limit else set()
+            stamp = entry["at"].get("missing")
+            return set() if stamp is not None and 0 <= now - stamp < limit else set(PARTS)
         stale = set()
         for part, ttl in CACHE_TTL.items():
             limit = ttl if max_age is None else min(ttl, max_age)
-            if now - entry["at"].get(part, 0) >= limit:
+            stamp = entry["at"].get(part)
+            if stamp is None or not 0 <= now - stamp < limit:
                 stale.add(part)
         return stale
 
@@ -500,13 +565,12 @@ class Creators:
                 batch = group[i:i + 10]
                 data = self._post("getItems", {"partnerTag": tag, "marketplace": self.marketplace, "itemIds": batch,
                                                "itemIdType": "ASIN", "condition": "New", "resources": resources})
-                found = {it.asin: it for it in map(parse_item, ((data.get("itemsResult") or data.get("itemResults") or {}).get("items") or []))}
+                found = {it.asin: it for it in catalog_items(data, "getItems", batch)}
                 for asin in batch:
                     item = found.get(asin)
-                    self._store_item(f"{tag}:{asin}", item, parts, entries.get(asin))
+                    merged = self._store_item(f"{tag}:{asin}", item, parts, entries.get(asin))
                     if item:
-                        out[asin] = self._item(self._item_entry(f"{tag}:{asin}") or
-                                               {"fields": cache_fields(item), "at": {p: self.clock() for p in PARTS}})
+                        out[asin] = self._item(merged)
         return out
 
     def _item(self, entry: dict) -> Item:
@@ -518,15 +582,21 @@ class Creators:
     def search(self, keywords: str, tag: str, index: str = "All", count: int = 10) -> list[Item]:
         """Products for a search phrase, in Amazon's relevance order, in stock only."""
         key = f"{tag}:{index}:{count}:{keywords.lower().strip()}"
-        hit = self._cached("search", key, SEARCH_TTL)
-        if hit is not None:
-            at = float((self._read("search", key) or {}).get("at") or 0)
-            known = {f.name for f in Item.__dataclass_fields__.values()} - {"fetched_at"}
-            return [Item(**{k: v for k, v in h.items() if k in known}, fetched_at=at) for h in hit]
+        cached = self._read("search", key)
+        if cached is not None:
+            try:
+                at = float(cached["at"])
+                hit = cached["value"]
+                if 0 <= self.clock() - at < SEARCH_TTL and isinstance(hit, list):
+                    known = {f.name for f in Item.__dataclass_fields__.values()} - {"fetched_at"}
+                    if all(isinstance(h, dict) and isinstance(h.get("asin"), str) and _ASIN.fullmatch(h["asin"]) for h in hit):
+                        return [Item(**{k: v for k, v in h.items() if k in known}, fetched_at=at) for h in hit]
+            except (KeyError, TypeError, ValueError):
+                pass
         data = self._post("searchItems", {"partnerTag": tag, "marketplace": self.marketplace, "keywords": keywords,
                                           "searchIndex": index or "All", "itemCount": max(1, min(10, count)),
                                           "availability": "Available", "condition": "New", "resources": RESOURCES})
-        items = [parse_item(r) for r in ((data.get("searchResult") or {}).get("items") or [])]
+        items = catalog_items(data, "searchItems")
         self._store("search", key, [cache_fields(i) for i in items])
         now = self.clock()
         for item in items:  # a search answer is fresh product data too (every part)

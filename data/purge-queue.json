@@ -1,258 +1,6 @@
 {
  "entries": [
   {
-   "url": "https://efficientgptprompts.com/anxiety-and-stress-relief-journal-prompts/",
-   "expect": "data-asins=\"B0FDHV3Q5M\"",
-   "saved": "2026-12-08T04:53:29Z",
-   "run": "refresh-2026-12-08-47989560891"
-  },
-  {
-   "url": "https://efficientgptprompts.com/relationship-reflection-journal-prompts/",
-   "expect": "data-asins=\"B0FDHV3Q5M\"",
-   "saved": "2026-12-08T04:53:29Z",
-   "run": "refresh-2026-12-08-47989560891"
-  },
-  {
-   "url": "https://efficientgptprompts.com/self-discovery-journal-questions/",
-   "expect": "data-asins=\"1507217293\"",
-   "saved": "2026-12-08T04:53:29Z",
-   "run": "refresh-2026-12-08-47989560891"
-  },
-  {
-   "url": "https://gearuptofit.com/fitness-and-health-calculators/the-effectiveness-of-digital-blood-pressure-monitors/",
-   "expect": "data-asins=\"B01C5QS1T8,B0CHXY8WQW\"",
-   "saved": "2026-12-08T04:53:29Z",
-   "run": "refresh-2026-12-08-47989560891"
-  },
-  {
-   "url": "https://gearuptofit.com/nutrition/best-spirulina-supplements/",
-   "expect": "data-asins=\"B01DPW5FWW,B01DPW5DC4,B01DPW5JSW\"",
-   "saved": "2026-12-08T04:53:29Z",
-   "run": "refresh-2026-12-08-47989560891"
-  },
-  {
-   "url": "https://gearuptofit.com/review/best-manuka-honey/",
-   "expect": "data-asins=\"B07DZSMJYF,B07V1YNNQH,B017TRQYJM\"",
-   "saved": "2026-12-08T04:53:29Z",
-   "run": "refresh-2026-12-08-47989560891"
-  },
-  {
-   "url": "https://gearuptofit.com/review/best-massage-guns-for-muscle-recovery/",
-   "expect": "data-asins=\"B0DD1YS393,B09JB64T9Z,B08M8YSFC7\"",
-   "saved": "2026-12-08T04:53:29Z",
-   "run": "refresh-2026-12-08-47989560891"
-  },
-  {
-   "url": "https://gearuptofit.com/review/best-yoga-mats-for-beginners/",
-   "expect": "data-asins=\"B08373YJTB,B0DYCW3SFJ\"",
-   "saved": "2026-12-08T04:53:29Z",
-   "run": "refresh-2026-12-08-47989560891"
-  },
-  {
-   "url": "https://gearuptogrow.com/mental-wellness/journaling-benefits/",
-   "expect": "data-asins=\"B0C5P77729,B0744D6P4V\"",
-   "saved": "2026-12-08T04:53:29Z",
-   "run": "refresh-2026-12-08-47989560891"
-  },
-  {
-   "url": "https://gearuptogrow.com/personal-development/journaling-self-improvement/",
-   "expect": "data-asins=\"B0C5P77729,B0744D6P4V\"",
-   "saved": "2026-12-08T04:53:29Z",
-   "run": "refresh-2026-12-08-47989560891"
-  },
-  {
-   "url": "https://plantastichaven.com/hydrangeas-where-to-plant-them/",
-   "expect": "data-asins=\"B01HQXF0PS,B0C73TDZCQ\"",
-   "saved": "2026-12-08T04:53:29Z",
-   "run": "refresh-2026-12-08-47989560891"
-  },
-  {
-   "url": "https://gearuptofit.com/nutrition/nutrition-plan-for-an-athlete/",
-   "expect": "Nutrition for Athletes",
-   "saved": "2026-12-08T08:44:59Z",
-   "run": "seo-2026-12-08"
-  },
-  {
-   "url": "https://gearuptofit.com/weight-loss/how-to-lose-weight-in-2-weeks/",
-   "expect": "How to Lose Weight in 2 Weeks",
-   "saved": "2026-12-08T08:45:03Z",
-   "run": "seo-2026-12-08"
-  },
-  {
-   "url": "https://gearuptofit.com/fitness/fascia-release-methods/",
-   "expect": "How to Release Fascia",
-   "saved": "2026-12-08T08:45:10Z",
-   "run": "seo-2026-12-08"
-  },
-  {
-   "url": "https://plantastichaven.com/how-to-start-a-philodendron/",
-   "expect": "How to Grow Philodendron",
-   "saved": "2026-12-08T08:45:14Z",
-   "run": "seo-2026-12-08"
-  },
-  {
-   "url": "https://plantastichaven.com/how-cold-can-philodendron-tolerate/",
-   "expect": "Philodendron Cold Tolerance",
-   "saved": "2026-12-08T08:45:19Z",
-   "run": "seo-2026-12-08"
-  },
-  {
-   "url": "https://gearuptofit.com/fitness/sample-weekly-meal-plan-for-vegetarian-athletes/",
-   "expect": "Vegetarian Athlete Meal Plan",
-   "saved": "2026-12-08T08:48:07Z",
-   "run": "seo-2026-12-08b"
-  },
-  {
-   "url": "https://mysticaldigits.com/the-power-and-symbolism-of-number-seven-in-numerology/",
-   "expect": "Is 7 a Lucky Number",
-   "saved": "2026-12-08T21:10:43Z",
-   "run": "seo-2026-12-08"
-  },
-  {
-   "url": "https://plantastichaven.com/houseplants-for-mental-health/",
-   "expect": "Care Plants for Calmer Spaces",
-   "saved": "2026-12-08T21:10:49Z",
-   "run": "seo-2026-12-08"
-  },
-  {
-   "url": "https://gearuptofit.com/fitness/10-health-benefits-of-wearing-a-fitness-tracker/",
-   "expect": "10 Fitness Tracker Benefits",
-   "saved": "2026-12-08T21:10:54Z",
-   "run": "seo-2026-12-08"
-  },
-  {
-   "url": "https://gearuptofit.com/weight-loss/40-40-20-diet-meal-plans/",
-   "expect": "Macro Grams by Calories",
-   "saved": "2026-12-08T21:10:58Z",
-   "run": "seo-2026-12-08"
-  },
-  {
-   "url": "https://efficientgptprompts.com/art-and-inspiration-journal-prompts/",
-   "expect": "data-asins=\"B0FS61GHFV,B0BNDN87NX\"",
-   "saved": "2026-12-09T04:53:53Z",
-   "run": "refresh-2026-12-09-48231439784"
-  },
-  {
-   "url": "https://frenchyfab.com/addressing-french-bulldog-stubbornness/",
-   "expect": "data-asins=\"B08W74QDW5,B07F6FTTM7\"",
-   "saved": "2026-12-09T04:53:53Z",
-   "run": "refresh-2026-12-09-48231439784"
-  },
-  {
-   "url": "https://frenchyfab.com/agility-training-for-active-french-bulldogs/",
-   "expect": "data-asins=\"B0DGWN87HQ,B08W74QDW5\"",
-   "saved": "2026-12-09T04:53:53Z",
-   "run": "refresh-2026-12-09-48231439784"
-  },
-  {
-   "url": "https://frenchyfab.com/french-bulldog-diet-for-seniors/",
-   "expect": "data-asins=\"B01MTCOI2A,B01AMTU1ZM\"",
-   "saved": "2026-12-09T04:53:53Z",
-   "run": "refresh-2026-12-09-48231439784"
-  },
-  {
-   "url": "https://frenchyfab.com/french-bulldog-healthy-treats-guide/",
-   "expect": "data-asins=\"B08W74QDW5\"",
-   "saved": "2026-12-09T04:53:53Z",
-   "run": "refresh-2026-12-09-48231439784"
-  },
-  {
-   "url": "https://frenchyfab.com/french-bulldog-off-leash-training/",
-   "expect": "data-asins=\"B08629589S,B08W74QDW5\"",
-   "saved": "2026-12-09T04:53:53Z",
-   "run": "refresh-2026-12-09-48231439784"
-  },
-  {
-   "url": "https://frenchyfab.com/french-bulldog-socialization-guide/",
-   "expect": "data-asins=\"B08W74QDW5,B0CQQF67P1,B01M6YASY1\"",
-   "saved": "2026-12-09T04:53:53Z",
-   "run": "refresh-2026-12-09-48231439784"
-  },
-  {
-   "url": "https://frenchyfab.com/french-bulldog-training-essentials/",
-   "expect": "data-asins=\"B08W74QDW5,B07F6FTTM7,B0CQQF67P1\"",
-   "saved": "2026-12-09T04:53:53Z",
-   "run": "refresh-2026-12-09-48231439784"
-  },
-  {
-   "url": "https://frenchyfab.com/french-bulldog-training-tips/",
-   "expect": "data-asins=\"B08W74QDW5,B07F6FTTM7\"",
-   "saved": "2026-12-09T04:53:53Z",
-   "run": "refresh-2026-12-09-48231439784"
-  },
-  {
-   "url": "https://frenchyfab.com/french-bulldog-weight-guide/",
-   "expect": "data-asins=\"B0051ZCNIQ,B0787FVCBW\"",
-   "saved": "2026-12-09T04:53:53Z",
-   "run": "refresh-2026-12-09-48231439784"
-  },
-  {
-   "url": "https://frenchyfab.com/french-bulldog-weight-management-framework/",
-   "expect": "data-asins=\"B0051ZCNIQ,B0787FVCBW,B08W74QDW5\"",
-   "saved": "2026-12-09T04:53:53Z",
-   "run": "refresh-2026-12-09-48231439784"
-  },
-  {
-   "url": "https://frenchyfab.com/high-protein-diet-french-bulldogs-muscle-fat-energy/",
-   "expect": "data-asins=\"B086TXVC7C\"",
-   "saved": "2026-12-09T04:53:53Z",
-   "run": "refresh-2026-12-09-48231439784"
-  },
-  {
-   "url": "https://frenchyfab.com/positive-reinforcement-techniques-for-training-french-bulldogs/",
-   "expect": "data-asins=\"B08W74QDW5,B07F6FTTM7,B0CQQF67P1\"",
-   "saved": "2026-12-09T04:53:53Z",
-   "run": "refresh-2026-12-09-48231439784"
-  },
-  {
-   "url": "https://frenchyfab.com/recall-training-teaching-your-french-bulldog-to-come-when-called/",
-   "expect": "data-asins=\"B08629589S,B08W74QDW5\"",
-   "saved": "2026-12-09T04:53:53Z",
-   "run": "refresh-2026-12-09-48231439784"
-  },
-  {
-   "url": "https://frenchyfab.com/senior-french-bulldog-care-guide/",
-   "expect": "data-asins=\"B01MTCOI2A,B089QXMQXK\"",
-   "saved": "2026-12-09T04:53:53Z",
-   "run": "refresh-2026-12-09-48231439784"
-  },
-  {
-   "url": "https://gearuptofit.com/health/supplements/ranking-the-best-calcium-supplement-for-women/",
-   "expect": "data-asins=\"B01MZ6YI2A,B0716RWHX4,B09ZQ74495\"",
-   "saved": "2026-12-09T04:53:53Z",
-   "run": "refresh-2026-12-09-48231439784"
-  },
-  {
-   "url": "https://gearuptofit.com/nutrition/ranking-the-best-psyllium-husk/",
-   "expect": "data-asins=\"B000052Y5Q,B0013OW2KS,B0GHPKDZ9V\"",
-   "saved": "2026-12-09T04:53:53Z",
-   "run": "refresh-2026-12-09-48231439784"
-  },
-  {
-   "url": "https://gearuptofit.com/review/asics-gel-nimbus-28/",
-   "expect": "data-asins=\"B0FV7HQJ6K,B0DJVD9J6M\"",
-   "saved": "2026-12-09T04:53:53Z",
-   "run": "refresh-2026-12-09-48231439784"
-  },
-  {
-   "url": "https://gearuptofit.com/review/best-dumbbells-for-home-workouts/",
-   "expect": "data-asins=\"B0CQ9L2J1X,B00A21NRNO,B0G6Z84TQM\"",
-   "saved": "2026-12-09T04:53:53Z",
-   "run": "refresh-2026-12-09-48231439784"
-  },
-  {
-   "url": "https://gearuptofit.com/review/hoka-bondi-9/",
-   "expect": "data-asins=\"B0DN48ZL1X\"",
-   "saved": "2026-12-09T04:53:53Z",
-   "run": "refresh-2026-12-09-48231439784"
-  },
-  {
-   "url": "https://gearuptofit.com/review/puma-magmax-2/",
-   "expect": "data-asins=\"B0GD2LHJ1K\"",
-   "saved": "2026-12-09T04:53:53Z",
-   "run": "refresh-2026-12-09-48231439784"
-  },
-  {
    "url": "https://frenchyfab.com/french-bulldog-genetic-testing-complete-guide/",
    "expect": "!data-ace-box",
    "saved": "2026-12-09T08:50:49Z",
@@ -333,12 +81,6 @@
   {
    "url": "https://gearuptofit.com/review/garmin-fenix-8-pro/",
    "expect": "data-asins=\"B0FPMK7KYX,B0DD5DTVRJ\"",
-   "saved": "2026-12-10T04:53:03Z",
-   "run": "refresh-2026-12-10-48474930682"
-  },
-  {
-   "url": "https://gearuptofit.com/review/hoka-speedgoat-7/",
-   "expect": "data-asins=\"B0F9R4N598\"",
    "saved": "2026-12-10T04:53:03Z",
    "run": "refresh-2026-12-10-48474930682"
   },
@@ -431,6 +173,114 @@
    "expect": "data-asins=\"B09R9DBWH6,B0BC7WT66G,B0BR7SGFCJ\"",
    "saved": "2026-12-11T04:53:13Z",
    "run": "refresh-2026-12-11-48716170481"
+  },
+  {
+   "url": "https://gearuptofit.com/fitness/crossfit-workouts/",
+   "expect": "data-asins=\"B093R5F5PF,B0093CMYSM,B085ZXCRY5\"",
+   "saved": "2026-12-12T04:54:10Z",
+   "run": "refresh-2026-12-12-48932897593"
+  },
+  {
+   "url": "https://gearuptofit.com/review/adidas-adizero-dropset-pro/",
+   "expect": "data-asins=\"B0FWB9RRWZ\"",
+   "saved": "2026-12-12T04:54:10Z",
+   "run": "refresh-2026-12-12-48932897593"
+  },
+  {
+   "url": "https://gearuptofit.com/review/adidas-hyperboost-edge/",
+   "expect": "data-asins=\"B0FXJZGCL4\"",
+   "saved": "2026-12-12T04:54:10Z",
+   "run": "refresh-2026-12-12-48932897593"
+  },
+  {
+   "url": "https://gearuptofit.com/review/apple-watch-ultra-4/",
+   "expect": "data-asins=\"B0HJBCYKFN\"",
+   "saved": "2026-12-12T04:54:10Z",
+   "run": "refresh-2026-12-12-48932897593"
+  },
+  {
+   "url": "https://gearuptofit.com/review/best-running-shoes-for-overpronation/",
+   "expect": "data-asins=\"B0DK78TZD1\"",
+   "saved": "2026-12-12T04:54:10Z",
+   "run": "refresh-2026-12-12-48932897593"
+  },
+  {
+   "url": "https://gearuptofit.com/review/hoka-speedgoat-7/",
+   "expect": "data-asins=\"B0F9R4N598\"",
+   "saved": "2026-12-12T04:54:10Z",
+   "run": "refresh-2026-12-12-48932897593"
+  },
+  {
+   "url": "https://gearuptofit.com/review/nike-alphafly-4/",
+   "expect": "data-asins=\"B0HT5VFXZ6\"",
+   "saved": "2026-12-12T04:54:10Z",
+   "run": "refresh-2026-12-12-48932897593"
+  },
+  {
+   "url": "https://gearuptofit.com/review/nike-pegasus-turbo-review/",
+   "expect": "data-asins=\"B0B1QXYWTR\"",
+   "saved": "2026-12-12T04:54:10Z",
+   "run": "refresh-2026-12-12-48932897593"
+  },
+  {
+   "url": "https://mysticaldigits.com/planetary-transits-and-astrology/",
+   "expect": "data-asins=\"1592336833,1916625509\"",
+   "saved": "2026-12-12T04:54:10Z",
+   "run": "refresh-2026-12-12-48932897593"
+  },
+  {
+   "url": "https://plantastichaven.com/are-spider-plants-toxic-to-cats/",
+   "expect": "data-asins=\"B074SZ17C7,B0DFBYRXG5\"",
+   "saved": "2026-12-12T04:54:10Z",
+   "run": "refresh-2026-12-12-48932897593"
+  },
+  {
+   "url": "https://plantastichaven.com/bonnie-spider-plant/",
+   "expect": "data-asins=\"B0DFBYRXG5,B0BRTJB518,B0DNGB724S\"",
+   "saved": "2026-12-12T04:54:10Z",
+   "run": "refresh-2026-12-12-48932897593"
+  },
+  {
+   "url": "https://plantastichaven.com/houseplants-for-bathrooms/",
+   "expect": "data-asins=\"B09XWWKRQW,B0DFBYRXG5,B091DLFDL9\"",
+   "saved": "2026-12-12T04:54:10Z",
+   "run": "refresh-2026-12-12-48932897593"
+  },
+  {
+   "url": "https://plantastichaven.com/pet-friendly-houseplants/",
+   "expect": "data-asins=\"B0DG6QMXPG,B0DFBYRXG5,B09234GQXV\"",
+   "saved": "2026-12-12T04:54:10Z",
+   "run": "refresh-2026-12-12-48932897593"
+  },
+  {
+   "url": "https://plantastichaven.com/philodendron-micans-care/",
+   "expect": "data-asins=\"B0DFBYRXG5,B014MJ8J2U,B0CZPPGMWN\"",
+   "saved": "2026-12-12T04:54:10Z",
+   "run": "refresh-2026-12-12-48932897593"
+  },
+  {
+   "url": "https://plantastichaven.com/pink-spider-plant/",
+   "expect": "data-asins=\"B0BRTJB518,B0DFBYRXG5,B091DLFDL9\"",
+   "saved": "2026-12-12T04:54:10Z",
+   "run": "refresh-2026-12-12-48932897593"
+  },
+  {
+   "url": "https://plantastichaven.com/pothos-toxic-to-cats-and-dogs/",
+   "expect": "data-asins=\"B0DFBYRXG5,B074SZ17C7\"",
+   "saved": "2026-12-12T04:54:10Z",
+   "run": "refresh-2026-12-12-48932897593"
+  },
+  {
+   "url": "https://plantastichaven.com/purple-spider-plant/",
+   "expect": "data-asins=\"B0BRTJB518,B0DFBYRXG5,B01EWH83FU\"",
+   "saved": "2026-12-12T04:54:10Z",
+   "run": "refresh-2026-12-12-48932897593"
+  },
+  {
+   "url": "https://plantastichaven.com/solid-green-spider-plants/",
+   "expect": "data-asins=\"B0DFBYRXG5,B0BRTJB518,B014MJ8J2U\"",
+   "saved": "2026-12-12T04:54:10Z",
+   "run": "refresh-2026-12-12-48932897593"
   }
  ]
 }

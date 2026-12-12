@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-11T04:53:13+00:00",
+ "generated": "2026-12-12T04:54:10+00:00",
  "run": {
   "workflow": "Daily product box refresh",
   "event": "catch_up",
@@ -10,9 +10,9 @@
  "did_work": true,
  "breaker_tripped": false,
  "stale_sources": [],
- "creators_calls": 104,
+ "creators_calls": 105,
  "revenue": {
-  "as_of": "2026-12-11",
+  "as_of": "2026-12-12",
   "stale_days": 10,
   "sites": {
    "gearuptofit.com": "missing",
@@ -35,5 +35,15 @@
    "papalex-md-20": "missing",
    "papalex-20": "missing"
   }
+ },
+ "tracking_ids": {
+  "papalex-gutf-20": "unconfirmed",
+  "papalex-ph-20": "unconfirmed",
+  "papalex-mgg-20": "unconfirmed",
+  "papalex-gutg-20": "unconfirmed",
+  "papalex-amfs-20": "unconfirmed",
+  "papalex-ff-20": "unconfirmed",
+  "papalex-md-20": "unconfirmed",
+  "papalex-20": "unconfirmed"
  }
 }

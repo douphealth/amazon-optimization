@@ -1286,6 +1286,14 @@
     "sha": "623fb3133f586f84a82df43aca05a6cccca732f5497bcee0df230cd68b5debc1",
     "before": "ab68b0fc048d964f50f6123719c8bd7a142714615eb992fbb2c209f5d478bee7",
     "backup": "backups/gearuptofit.com/71101-2026-11-30.html"
+   },
+   {
+    "run": "refresh-2026-12-12",
+    "date": "2026-12-12",
+    "saved_at": "2026-12-12T04:52:00Z",
+    "sha": "88c30285b8bcca6f23484bd5ede54554cbdfedb228e2940a16e36b6c7c89bc15",
+    "before": "623fb3133f586f84a82df43aca05a6cccca732f5497bcee0df230cd68b5debc1",
+    "backup": "backups/gearuptofit.com/71101-refresh-2026-12-12.html"
    }
   ]
  },
@@ -1657,6 +1665,34 @@
    }
   ]
  },
+ "gearuptofit.com/review/adidas-adizero-dropset-pro": {
+  "site": "gearuptofit.com",
+  "post_id": 91825,
+  "saves": [
+   {
+    "run": "refresh-2026-12-12",
+    "date": "2026-12-12",
+    "saved_at": "2026-12-12T04:52:07Z",
+    "sha": "5ed9d2ed86fbc538ab3147b6680b22392bfb4365f6b5b2f91d07dbeceb2de409",
+    "before": "69e1058457a861e301f4c4ca89aa9a83ae1dec0dccefeab1451e5c1821f89d1c",
+    "backup": "backups/gearuptofit.com/91825-refresh-2026-12-12.html"
+   }
+  ]
+ },
+ "gearuptofit.com/review/adidas-hyperboost-edge": {
+  "site": "gearuptofit.com",
+  "post_id": 90537,
+  "saves": [
+   {
+    "run": "refresh-2026-12-12",
+    "date": "2026-12-12",
+    "saved_at": "2026-12-12T04:52:14Z",
+    "sha": "0fece6f0c61916c1383b590d977403c4443cd6b0366db103bf936524327afd34",
+    "before": "9a550e2138e7af69315bcc307a33ba82df029e8f0c5d617753266ff229b71eab",
+    "backup": "backups/gearuptofit.com/90537-refresh-2026-12-12.html"
+   }
+  ]
+ },
  "gearuptofit.com/review/adidas-takumi-sen-11": {
   "site": "gearuptofit.com",
   "post_id": 85489,
@@ -1819,6 +1855,20 @@
     "sha": "b0e42bc7be25c6458adbf0c96aa72b31106368e52386b1fc0d02ce8a1ba3d6d4",
     "before": "def2187254d0921d704c89e5e6591122329ebc9abcd7038a9bd3e52875f055d4",
     "backup": "backups/gearuptofit.com/83543-refresh-2026-12-01.html"
+   }
+  ]
+ },
+ "gearuptofit.com/review/apple-watch-ultra-4": {
+  "site": "gearuptofit.com",
+  "post_id": 103394,
+  "saves": [
+   {
+    "run": "refresh-2026-12-12",
+    "date": "2026-12-12",
+    "saved_at": "2026-12-12T04:52:21Z",
+    "sha": "f69800e40789271bccc03afb72cf07199538c7be21c279806a2f319420dfa5f1",
+    "before": "9fc0e01e963855b29c856dc74685e67f472f426b9577a1ec19f9c4e2bba5ded0",
+    "backup": "backups/gearuptofit.com/103394-refresh-2026-12-12.html"
    }
   ]
  },
@@ -2035,6 +2085,20 @@
     "sha": "6d8590c9268558dcfcd41c2970a2c0f2af4f4888fd1dbad5c5823bde5888b0a2",
     "before": "50695d25d25236e2311031a008aee99d57ab54db8cb8d8e1990de42c1f896998",
     "backup": "backups/gearuptofit.com/63711-2026-11-30.html"
+   }
+  ]
+ },
+ "gearuptofit.com/review/best-running-shoes-for-overpronation": {
+  "site": "gearuptofit.com",
+  "post_id": 63883,
+  "saves": [
+   {
+    "run": "refresh-2026-12-12",
+    "date": "2026-12-12",
+    "saved_at": "2026-12-12T04:52:29Z",
+    "sha": "c75be5493338ece5607bddbd24aac2c01ed4adb873528b0b075aa76bf14e04c2",
+    "before": "4ac25e5bdd25d0cafadf4132071e464dc7166b4ab574ab7343d9c837000a03ec",
+    "backup": "backups/gearuptofit.com/63883-refresh-2026-12-12.html"
    }
   ]
  },
@@ -2379,6 +2443,14 @@
     "sha": "0118eede473df08e2698fad5d80c9ee6050b438fa899ba11187c528224a5fa97",
     "before": "7d49dd198362f2feff47e72eb20c433339def2e598f9f9c6a30a3505bcac182c",
     "backup": "backups/gearuptofit.com/88020-refresh-2026-12-10.html"
+   },
+   {
+    "run": "refresh-2026-12-12",
+    "date": "2026-12-12",
+    "saved_at": "2026-12-12T04:52:37Z",
+    "sha": "5128fae12e3d5afada8ea80a1f0403e619f693f4d6c9cb4c7e09bc77561749da",
+    "before": "0118eede473df08e2698fad5d80c9ee6050b438fa899ba11187c528224a5fa97",
+    "backup": "backups/gearuptofit.com/88020-refresh-2026-12-12.html"
    }
   ]
  },
@@ -2433,6 +2505,28 @@
     "sha": "0d4666e79ef363021f457d44f9c3ec564866db343c67e5eaf9fd4b76dbd69eb5",
     "before": "ff7cc03f863de27afc44f9ead5d8a71ddd44835f2fc2acd8f6410ae29ffad06c",
     "backup": "backups/gearuptofit.com/104362-2026-12-07.html"
+   },
+   {
+    "run": "refresh-2026-12-12",
+    "date": "2026-12-12",
+    "saved_at": "2026-12-12T04:52:44Z",
+    "sha": "e6650034d4da77766c1917e9c5ac1d704d04aefc860f7a8d817d0ca7bf18df63",
+    "before": "0d4666e79ef363021f457d44f9c3ec564866db343c67e5eaf9fd4b76dbd69eb5",
+    "backup": "backups/gearuptofit.com/104362-refresh-2026-12-12.html"
+   }
+  ]
+ },
+ "gearuptofit.com/review/nike-pegasus-turbo-review": {
+  "site": "gearuptofit.com",
+  "post_id": 48682,
+  "saves": [
+   {
+    "run": "refresh-2026-12-12",
+    "date": "2026-12-12",
+    "saved_at": "2026-12-12T04:52:51Z",
+    "sha": "0e38e036d0bacfaaef4bfd2cbbfb73ccd4764991ca60a996b5f36e1fdd6f1e57",
+    "before": "5d101461018823850b42622ee35882978989774a61a94d8640c1696f09eef5c4",
+    "backup": "backups/gearuptofit.com/48682-refresh-2026-12-12.html"
    }
   ]
  },
@@ -5145,6 +5239,20 @@
    }
   ]
  },
+ "mysticaldigits.com/planetary-transits-and-astrology": {
+  "site": "mysticaldigits.com",
+  "post_id": 5994,
+  "saves": [
+   {
+    "run": "refresh-2026-12-12",
+    "date": "2026-12-12",
+    "saved_at": "2026-12-12T04:53:00Z",
+    "sha": "4fc6425e2d7244bb36356c6ad198149d9cc3d3ae4050030576fc658c66e8d6ad",
+    "before": "12451ed2a7f2c61572965183d731b0d79da8f2c6d4aa502396d610b7df66cdc5",
+    "backup": "backups/mysticaldigits.com/5994-refresh-2026-12-12.html"
+   }
+  ]
+ },
  "mysticaldigits.com/relationship-growth-and-numerology-life-cycles": {
   "site": "mysticaldigits.com",
   "post_id": 8460,
@@ -6374,6 +6482,34 @@
    }
   ]
  },
+ "plantastichaven.com/are-spider-plants-toxic-to-cats": {
+  "site": "plantastichaven.com",
+  "post_id": 11876,
+  "saves": [
+   {
+    "run": "refresh-2026-12-12",
+    "date": "2026-12-12",
+    "saved_at": "2026-12-12T04:53:18Z",
+    "sha": "8f73d660c4eb227aad02b34504e956843fdfd469f0208a91a65db0d6df1db1f5",
+    "before": "8f741868864451777cb92c7eff1cab1e24a7e7412e371fae91cb1135b9162e53",
+    "backup": "backups/plantastichaven.com/11876-refresh-2026-12-12.html"
+   }
+  ]
+ },
+ "plantastichaven.com/bonnie-spider-plant": {
+  "site": "plantastichaven.com",
+  "post_id": 3368,
+  "saves": [
+   {
+    "run": "refresh-2026-12-12",
+    "date": "2026-12-12",
+    "saved_at": "2026-12-12T04:53:27Z",
+    "sha": "38a89a07226621a4d3ddc240ed60a4c4923c64ecaa1b98b6fc6059fbc53e93bb",
+    "before": "f1e68e4b19c50a040c15b052e9e56163956c0816336971b7e32c54398fb43c77",
+    "backup": "backups/plantastichaven.com/3368-refresh-2026-12-12.html"
+   }
+  ]
+ },
  "plantastichaven.com/fuzzy-petiole-philodendron-care": {
   "site": "plantastichaven.com",
   "post_id": 3344,
@@ -6410,6 +6546,20 @@
     "sha": "564da039eb0d4dca2050228f1d135fe3285dbd698dac84268abaecd8f01f8b05",
     "before": "833ae907acb429d257f95d56be84cd77b7532ed5407b09e316284174f10067b0",
     "backup": "backups/plantastichaven.com/3450-refresh-2026-12-07.html"
+   }
+  ]
+ },
+ "plantastichaven.com/houseplants-for-bathrooms": {
+  "site": "plantastichaven.com",
+  "post_id": 3443,
+  "saves": [
+   {
+    "run": "refresh-2026-12-12",
+    "date": "2026-12-12",
+    "saved_at": "2026-12-12T04:53:34Z",
+    "sha": "ca52c822914210ea31cb63c3e3a344804d562616b4f3af2f67e568732912735b",
+    "before": "f08390d820f7fe0aaaf0bb1ebb574847d0acf972367005e38649a03793ae8da3",
+    "backup": "backups/plantastichaven.com/3443-refresh-2026-12-12.html"
    }
   ]
  },
@@ -6463,6 +6613,28 @@
     "sha": "477d929e9bcd0232a0479778df498163364f964e0a7200ca4cdf6fcaeec4e592",
     "before": "6ea981e19337fb00f42914d876165187250c0f30f8b033f5f097b5949db1090c",
     "backup": "backups/plantastichaven.com/3433-refresh-2026-12-07.html"
+   },
+   {
+    "run": "refresh-2026-12-12",
+    "date": "2026-12-12",
+    "saved_at": "2026-12-12T04:53:41Z",
+    "sha": "78843f40ef31d0058c67b7709de7f92c740ef8e5f2143522aa6ea5f3988db683",
+    "before": "477d929e9bcd0232a0479778df498163364f964e0a7200ca4cdf6fcaeec4e592",
+    "backup": "backups/plantastichaven.com/3433-refresh-2026-12-12.html"
+   }
+  ]
+ },
+ "plantastichaven.com/philodendron-micans-care": {
+  "site": "plantastichaven.com",
+  "post_id": 3404,
+  "saves": [
+   {
+    "run": "refresh-2026-12-12",
+    "date": "2026-12-12",
+    "saved_at": "2026-12-12T04:53:47Z",
+    "sha": "3183499b6b82a6e4d3cc4bdee60e7d4072edb01aa10448a29cfd65d32ae642e5",
+    "before": "fa5f97450e09dd6ea262ffcbd096cc22506b8bf372a437a6e03aa206177aaad5",
+    "backup": "backups/plantastichaven.com/3404-refresh-2026-12-12.html"
    }
   ]
  },
@@ -6486,6 +6658,20 @@
    }
   ]
  },
+ "plantastichaven.com/pink-spider-plant": {
+  "site": "plantastichaven.com",
+  "post_id": 3332,
+  "saves": [
+   {
+    "run": "refresh-2026-12-12",
+    "date": "2026-12-12",
+    "saved_at": "2026-12-12T04:53:52Z",
+    "sha": "c607fc76b1c8cbb510ea5b6b0a80865cb40bc2852fb6386ab76b123016070712",
+    "before": "92415c3fa064aecf96c9f3dbaaddaf00f0cd51eac74f6392f63a76e75e4db949",
+    "backup": "backups/plantastichaven.com/3332-refresh-2026-12-12.html"
+   }
+  ]
+ },
  "plantastichaven.com/plant-room-in-house": {
   "site": "plantastichaven.com",
   "post_id": 3339,
@@ -6499,6 +6685,20 @@
    }
   ]
  },
+ "plantastichaven.com/pothos-toxic-to-cats-and-dogs": {
+  "site": "plantastichaven.com",
+  "post_id": 9893,
+  "saves": [
+   {
+    "run": "refresh-2026-12-12",
+    "date": "2026-12-12",
+    "saved_at": "2026-12-12T04:53:58Z",
+    "sha": "838c2af76ffe4e277748aba29044927a108242bb2adbb266c9cbf42078db5fe9",
+    "before": "d7d861ad861875e3fbb0dd9746a27a8946b964d1b7109a20d3585210d9b810f2",
+    "backup": "backups/plantastichaven.com/9893-refresh-2026-12-12.html"
+   }
+  ]
+ },
  "plantastichaven.com/pothos-yellow-leaves": {
   "site": "plantastichaven.com",
   "post_id": 8452,
@@ -6509,6 +6709,34 @@
     "sha": "7b68a033791e4a21a0a0dcfcfe8a8190b49f701b50555cdd17d4dcff2cba3ae0",
     "before": "c2cb89361552ea2a515f051b2910bd8184a71509a2b33028b430ad85e3676051",
     "backup": "backups/plantastichaven.com/8452-refresh-2026-12-03.html"
+   }
+  ]
+ },
+ "plantastichaven.com/purple-spider-plant": {
+  "site": "plantastichaven.com",
+  "post_id": 3347,
+  "saves": [
+   {
+    "run": "refresh-2026-12-12",
+    "date": "2026-12-12",
+    "saved_at": "2026-12-12T04:54:03Z",
+    "sha": "16c6b4c99dbb8a824c20829b1019d6dab3207720ec1177facf1cb96df7f95eba",
+    "before": "aeb6bfac1522ecf498491f5bd2a73ed0197a97aa08491b8a74956a7b70107af8",
+    "backup": "backups/plantastichaven.com/3347-refresh-2026-12-12.html"
+   }
+  ]
+ },
+ "plantastichaven.com/solid-green-spider-plants": {
+  "site": "plantastichaven.com",
+  "post_id": 3453,
+  "saves": [
+   {
+    "run": "refresh-2026-12-12",
+    "date": "2026-12-12",
+    "saved_at": "2026-12-12T04:54:09Z",
+    "sha": "d83627641862b6e91b9a37296f7ba8775511bcc8a9f7b410d99df7586671ecc2",
+    "before": "c3affda1bd8bbc7cd7f207a154c46246ad8fa83b2b22f7215fc6bbef22e049b9",
+    "backup": "backups/plantastichaven.com/3453-refresh-2026-12-12.html"
    }
   ]
  },

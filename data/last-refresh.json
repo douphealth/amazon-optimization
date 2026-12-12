@@ -1,14 +1,14 @@
 {
- "run_number": 21,
- "url": "https://github.com/douphealth/amazon-optimization/actions/runs/48716170481",
+ "run_number": 23,
+ "url": "https://github.com/douphealth/amazon-optimization/actions/runs/48932897593",
  "event": "catch_up",
  "workflow": "Daily product box refresh",
- "finished": "2026-12-11T04:53:13+00:00",
+ "finished": "2026-12-12T04:54:10+00:00",
  "refresh": "success",
  "steps": {
   "refresh": "ran"
  },
  "did_work": true,
- "last_scheduled": "2026-12-11T04:53:13+00:00",
- "last_full": "2026-12-11T04:53:13+00:00"
+ "last_scheduled": "2026-12-12T04:54:10+00:00",
+ "last_full": "2026-12-12T04:54:10+00:00"
 }

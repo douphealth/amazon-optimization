@@ -1,0 +1,20 @@
+site,url,post_id,fixes,status,changes,still_failing_on_live_page
+gearuptofit.com,https://gearuptofit.com/fitness/crossfit-workouts/,71101,box,live_stale_cache,box_updated=1 | B093R5F5PF (page); B0093CMYSM (page); B085ZXCRY5 (page) | lock token 1,box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/review/adidas-adizero-dropset-pro/,91825,box,live_stale_cache,box_updated=1 | B0FWB9RRWZ (search) | lock token 1,box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/review/adidas-hyperboost-edge/,90537,box,live_stale_cache,box_updated=1 | B0FXJZGCL4 (search) | lock token 1,box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/review/apple-watch-ultra-4/,103394,box,live_stale_cache,box_updated=1 | B0HJBCYKFN (search) | lock token 1,box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/review/best-running-shoes-for-overpronation/,63883,box,live_stale_cache,box_updated=1 | B0DK78TZD1 (search) | lock token 1,box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/review/hoka-speedgoat-7/,88020,box,live_stale_cache,box_updated=1 | B0F9R4N598 (search) | lock token 1,box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/review/nike-alphafly-4/,104362,box,live_stale_cache,box_updated=1 | B0HT5VFXZ6 (search) | lock token 1,box_not_live old_box_still_live
+gearuptofit.com,https://gearuptofit.com/review/nike-pegasus-turbo-review/,48682,box,live_stale_cache,box_updated=1 | B0B1QXYWTR (search) | lock token 1,box_not_live old_box_still_live
+mysticaldigits.com,https://mysticaldigits.com/planetary-transits-and-astrology/,5994,box,saved_but_live_page_unchanged,box_updated=1 | 1592336833 (search); 1916625509 (search) | lock token 1,no_amazon_links box_not_live
+plantastichaven.com,https://plantastichaven.com/are-spider-plants-toxic-to-cats/,11876,box,fixed,box_updated=1 | B074SZ17C7 (search); B0DFBYRXG5 (search) | lock token 1,
+plantastichaven.com,https://plantastichaven.com/bonnie-spider-plant/,3368,box,fixed,box_updated=1 | B0DFBYRXG5 (search); B0BRTJB518 (search); B0DNGB724S (search) | lock token 1,
+plantastichaven.com,https://plantastichaven.com/houseplants-for-bathrooms/,3443,box,fixed,box_updated=1 | B09XWWKRQW (search); B0DFBYRXG5 (search); B091DLFDL9 (page) | lock token 1,
+plantastichaven.com,https://plantastichaven.com/pet-friendly-houseplants/,3433,box,fixed,box_updated=1 | B0DG6QMXPG (search); B0DFBYRXG5 (search); B09234GQXV (page) | lock token 1,
+plantastichaven.com,https://plantastichaven.com/philodendron-micans-care/,3404,box,fixed,box_updated=1 | B0DFBYRXG5 (search); B014MJ8J2U (page); B0CZPPGMWN (page) | lock token 1,
+plantastichaven.com,https://plantastichaven.com/pink-spider-plant/,3332,box,fixed,box_updated=1 | B0BRTJB518 (search); B0DFBYRXG5 (search); B091DLFDL9 (page) | lock token 1,
+plantastichaven.com,https://plantastichaven.com/pothos-toxic-to-cats-and-dogs/,9893,box,fixed,box_updated=1 | B0DFBYRXG5 (search); B074SZ17C7 (search) | lock token 1,
+plantastichaven.com,https://plantastichaven.com/purple-spider-plant/,3347,box,fixed,box_updated=1 | B0BRTJB518 (search); B0DFBYRXG5 (search); B01EWH83FU (page) | lock token 1,
+plantastichaven.com,https://plantastichaven.com/solid-green-spider-plants/,3453,box,fixed,box_updated=1 | B0DFBYRXG5 (search); B0BRTJB518 (search); B014MJ8J2U (page) | lock token 1,
+mysticaldigits.com,https://mysticaldigits.com/what-are-my-astrology-houses/,7491,box,nothing_to_change_in_post_body,box_removed_by_editor_left_out=1,

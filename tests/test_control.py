@@ -326,7 +326,9 @@ def test_control_workflow_takes_the_contract_inputs_and_matches_the_gateway():
     assert set(wf[True]) == {"workflow_dispatch"}
     assert inputs["action"]["type"] == "choice" and inputs["action"]["options"] == ACTIONS
     assert inputs["url"]["default"] == "" and inputs["requested_by"]["type"] == "string"
-    assert wf["run-name"] == "Control: ${{ inputs.action }} ${{ inputs.url }}"
+    # The optional opaque marker preserves direct/manual dispatches and correlates gateway jobs.
+    assert inputs["request_id"]["type"] == "string" and inputs["request_id"]["default"] == ""
+    assert wf["run-name"] == "Control: ${{ inputs.request_id && format('[job:{0}] ', inputs.request_id) || '' }}${{ inputs.action }} ${{ inputs.url }}"
     assert wf["permissions"] == {"contents": "write", "issues": "write", "actions": "write"}
     # contract changed (P9): a group per request, not wordpress-writes, where a third run cancelled a waiting one
     assert wf["concurrency"] == {"group": "control-${{ inputs.action }}-${{ inputs.url }}", "cancel-in-progress": False}

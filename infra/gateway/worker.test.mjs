@@ -163,7 +163,7 @@ outside = async (url, init = {}) => {
       if (github.runsStatus !== 200) return new Response(JSON.stringify({ message: "Bad credentials ghs_SECRET_token_value" }), { status: github.runsStatus });
       return new Response(JSON.stringify({ workflow_runs: [
         ...(github.extraRuns || []),   // newest first, as GitHub lists them
-        { path: ".github/workflows/control.yml", display_title: "Control: rebuild-box https://example.com/a/", name: "Control", status: "in_progress", conclusion: null, created_at: "2026-11-30T10:00:00Z", updated_at: "2026-11-30T10:01:00Z", html_url: "https://github.com/o/r/actions/runs/3" },
+        { path: ".github/workflows/control.yml@main", display_title: "Control: rebuild-box https://example.com/a/", name: "Control", status: "in_progress", conclusion: null, created_at: "2026-11-30T10:00:00Z", updated_at: "2026-11-30T10:01:00Z", html_url: "https://github.com/o/r/actions/runs/3" },
         { path: ".github/workflows/control.yml", display_title: "Control: run-weekly ", name: "Control", status: "queued", conclusion: null, created_at: "2026-11-30T09:59:00Z", updated_at: "2026-11-30T09:59:00Z", html_url: "https://github.com/o/r/actions/runs/2" },
         { path: ".github/workflows/weekly-audit.yml", display_title: "Weekly commission audit", name: "Weekly commission audit", status: "completed", conclusion: "success", created_at: "2026-11-30T05:17:00Z", updated_at: "2026-11-30T07:00:00Z", html_url: "https://github.com/o/r/actions/runs/1" },
         { path: ".github/workflows/someone-elses.yml", display_title: "Other", status: "completed", conclusion: "success", created_at: "x", updated_at: "x", html_url: "x" },

@@ -146,7 +146,8 @@ function githubProblem(status) {
 }
 
 function runOf(run) {
-  const file = String(run.path || "").split("/").pop();
+  // GitHub may append @main (or another ref) to the workflow path.
+  const file = String(run.path || "").split("@", 1)[0].split("/").pop();
   const workflow = WORKFLOWS[file];
   if (!workflow) return null;
   let action = null, target = null, job_id = null;

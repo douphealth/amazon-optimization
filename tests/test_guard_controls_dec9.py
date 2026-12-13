@@ -57,7 +57,7 @@ def test_cohort_regression_that_the_whole_site_shares_is_no_change_against_match
     assert "12 unedited control pages -30%, adjusted +0%" in c["detail"]
     # each edit is tested against its controls too: 40 -> 28 where 28 was expected
     e = result["edits"][0]["windows"]["7"]
-    assert (e["control_pages"], e["control_ratio"], e["adjusted_ratio"], e["status"], e["raw_status"]) == (12, 0.7, 1.0, "no_change", "no_change")
+    assert (e["control_pages"], e["control_ratio"], e["adjusted_ratio"], e["status"], e["raw_status"]) == (12, 0.7, 1.0, "inconclusive", "inconclusive")  # 40 -> 28: too few to show equivalence
 
 
 def test_cohort_without_enough_controls_keeps_the_raw_verdict_and_says_control_none(tmp_path):

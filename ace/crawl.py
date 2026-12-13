@@ -179,6 +179,9 @@ def loaded_share(pages_by_site: dict[str, list[Page]]) -> float:
 
 ANALYTICS_ONLY = "(not in a sitemap; seen in analytics)"
 FETCHED: dict[str, list[Page]] = {}   # domain -> pages fetched (not reused) by the last crawl: the blocked-crawl check
+# domain -> what the last crawl could not cover: {"sitemap_urls", "crawled", "skipped" (URLs past
+# max_urls), "failed_sitemaps"}. A page it did not reach is "not crawled", never "gone" (alerts.dropped_alerts).
+COVERAGE: dict[str, dict] = {}
 
 
 def fetch_adaptive(urls: list[str], site: Site, budget: Budget, log=print) -> dict[str, Page]:
@@ -218,6 +221,8 @@ def crawl(site: Site, log=print, extra_urls: tuple[str, ...] | list[str] = (), c
             sitemap_map[url] = [ANALYTICS_ONLY]
             known.add(norm_url(url))
     urls = list(sitemap_map)[: site.max_urls]
+    COVERAGE[site.domain] = {"sitemap_urls": len(sitemap_map), "crawled": len(urls),
+                             "skipped": list(sitemap_map)[site.max_urls:], "failed_sitemaps": list(failed_sitemaps)}
     budget = Budget()
     if cache is None:
         log(f"[{site.domain}] {len(sitemap_map)} URLs in sitemaps, crawling {len(urls)}")

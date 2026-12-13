@@ -329,7 +329,7 @@ def test_alerts_keep_their_since_date(tmp_path):
     (tmp_path / "data" / "pull-status.json").write_text(
         json.dumps({"pulled": "2026-11-27", "sources": {"gsc": "skipped: no credentials"}}))
     found, _ = alerts.compute(_cfg(), reports_root=tmp_path, data_root=tmp_path / "data", previous=previous, now=NOW, workflows=tmp_path)
-    assert [(a.key, a.since) for a in found] == [("stale-data", "2026-11-20")]
+    assert [(a.key, a.since) for a in found if a.key != "revenue-data"] == [("stale-data", "2026-11-20")]  # nothing imported: revenue-data stands too
 
 
 def test_alerts_public_safe_body_has_no_secrets_or_amazon_content():
@@ -475,7 +475,7 @@ def test_alerts_and_health_cli(tmp_path, monkeypatch, capsys):
     cli.main(["alerts", "--publish"])
     payload = json.loads((tmp_path / "data" / "alerts.json").read_text())
     assert set(payload) >= {"generated", "alerts"}
-    assert [a["key"] for a in payload["alerts"]] == ["run-idle:daily-product-box-refresh"]
+    assert [a["key"] for a in payload["alerts"] if a["key"] != "revenue-data"] == ["run-idle:daily-product-box-refresh"]
     assert "not published" in capsys.readouterr().out
 
 

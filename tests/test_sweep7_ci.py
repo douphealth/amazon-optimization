@@ -137,6 +137,6 @@ def test_cli_runs_open_their_own_alerts_but_not_carried_ones(project, monkeypatc
     cli.main(["alerts", "--publish", "--push-failed", "unpushed-work-9"])
     cli.main(["alerts", "--publish"])  # the daily run's own alerts step
     keys = [m.group(1) for i in _FakeGitHub.issues if (m := alerts.MARKER.search(i["body"]))]
-    assert keys == ["push-failed:daily-product-box-refresh:9"]
+    assert [k for k in keys if k != "revenue-data"] == ["push-failed:daily-product-box-refresh:9"]
     found = {a["key"] for a in json.loads((project / "data" / "alerts.json").read_text())["alerts"]}
     assert WEEKLY_FAILED.key in found  # still carried in the file, unchanged

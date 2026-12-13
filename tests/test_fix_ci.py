@@ -396,10 +396,10 @@ def test_a_failed_push_opens_a_critical_alert_naming_the_artifact(tmp_path, monk
     cli.main(["health", "--step", "audit=success:", "--step", "fix=success:", "--workflow", "Weekly commission audit",
               "--event", "schedule"])
     cli.main(["alerts", "--publish"])  # before the push: the run looks fine
-    assert not _FakeGitHub.issues
+    assert all("revenue-data" in i["body"] for i in _FakeGitHub.issues)  # only the standing revenue blocker
     committed = (tmp_path / "data" / "alerts.json").read_text()  # what the push would have carried
     cli.main(["alerts", "--publish", "--push-failed", "unpushed-work-4242"])
-    [issue] = _FakeGitHub.issues
+    [issue] = [i for i in _FakeGitHub.issues if "push-failed" in i["body"]]
     assert "push-failed:weekly-commission-audit" in issue["body"] and "**Critical**" in issue["body"]
     assert "`unpushed-work-4242`" in issue["body"] and f"{alerts.ARTIFACT_DAYS} days" in issue["body"]
     assert "https://github.com/o/r/actions/runs/4242" in issue["body"]

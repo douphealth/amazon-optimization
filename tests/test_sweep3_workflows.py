@@ -258,8 +258,9 @@ def test_a_later_run_puts_the_open_push_failed_alerts_into_alerts_json(project, 
         monkeypatch.setenv("GITHUB_RUN_ID", run)
         cli.main(["alerts", "--publish", "--push-failed", f"unpushed-work-{run}"])
         committed.write_text(before)
-    assert [i["state"] for i in _FakeGitHub.issues] == ["open", "open"]  # the second did not rewrite the first
-    assert "unpushed-work-11" in _FakeGitHub.issues[0]["body"] and "unpushed-work-12" in _FakeGitHub.issues[1]["body"]
+    pushed = [i for i in _FakeGitHub.issues if "push-failed" in i["body"]]  # (the revenue-data blocker is open too)
+    assert [i["state"] for i in pushed] == ["open", "open"]  # the second did not rewrite the first
+    assert "unpushed-work-11" in pushed[0]["body"] and "unpushed-work-12" in pushed[1]["body"]
     bodies = [i["body"] for i in _FakeGitHub.issues]
     monkeypatch.setenv("GITHUB_RUN_ID", "13")
     cli.main(["alerts", "--publish"])  # the next run, from the branch's alerts.json
@@ -269,11 +270,11 @@ def test_a_later_run_puts_the_open_push_failed_alerts_into_alerts_json(project, 
     assert "unpushed-work-11" in found["push-failed:daily-product-box-refresh:11"]["body"]
     assert [i["body"] for i in _FakeGitHub.issues] == bodies  # read back exactly: the issues are not rewritten
     # a person restored the first run's work and closed its issue: it leaves alerts.json
-    _FakeGitHub.issues[0]["state"] = "closed"
+    pushed[0]["state"] = "closed"
     cli.main(["alerts", "--publish"])
     keys = {a["key"] for a in json.loads(committed.read_text())["alerts"]}
     assert "push-failed:daily-product-box-refresh:11" not in keys and "push-failed:daily-product-box-refresh:12" in keys
-    assert _FakeGitHub.issues[1]["state"] == "open"
+    assert pushed[1]["state"] == "open"
 
 
 def test_without_a_token_push_failed_alerts_are_carried_over(project, monkeypatch):

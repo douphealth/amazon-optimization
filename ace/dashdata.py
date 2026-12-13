@@ -44,7 +44,7 @@ NOT_PLACED = {
 }
 
 SEVERITIES = ("critical", "warning", "info")
-LIFT_STATUSES = ("pending", "insufficient_data", "no_change", "improved", "regression")
+LIFT_STATUSES = ("pending", "insufficient_data", "inconclusive", "no_change", "improved", "regression")
 EDIT_FIELDS = ("date", "site", "url", "post_id", "change", "asins", "run", "detail")
 LIFT_INSUFFICIENT_MAX = 300  # keep newest zero-traffic rows for Activity; full totals live in lift.counts
 
@@ -68,7 +68,7 @@ OPTIONAL = {"previous": str, "repository": str, "auto_fix": list, "trend": dict,
             "box_plan": dict, "box_blocked": dict, "alerts": dict, "health": dict, "lift": dict, "edits": list,
             "edits_total": int, "today_summary": dict, "downloads": list, "guard": dict, "experiments": dict,
             "vault": dict, "held_fixes": list, "removed_boxes": dict, "action_packs": list, "last_refresh": dict,
-            "affiliates": dict, "intelligence": dict}
+            "affiliates": dict, "intelligence": dict, "revenue_summary": dict}
 
 
 class DataError(ValueError):

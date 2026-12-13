@@ -557,9 +557,9 @@ const { chromium } = require('playwright');
   const b = await chromium.launch(); const p = await b.newPage();
   await p.route('https://api.github.com/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"workflow_runs":[]}' }));
   const out = {};
-  for (const hash of ['', '#/overview', '#/activity']) {
+  for (const hash of ['', '#/today', '#/overview', '#/activity']) {
     await p.goto('about:blank'); await p.goto(process.argv[2] + '/' + hash); await p.waitForSelector('h1');
-    out[hash || 'today'] = { h1: await p.textContent('h1'), errors: await p.$$eval('.card.error', e => e.map(x => x.textContent)),
+    out[hash || 'home'] = { h1: await p.textContent('h1'), errors: await p.$$eval('.card.error', e => e.map(x => x.textContent)),
                                 cards: await p.$$eval('section.card, a.card', e => e.length) };
   }
   console.log(JSON.stringify(out)); await b.close();
@@ -581,8 +581,9 @@ def test_one_broken_card_does_not_blank_the_view(repo, tmp_path):
     result = _serve_and_run(out, script)
     assert result.returncode == 0, result.stderr
     seen = json.loads(result.stdout.strip().splitlines()[-1])
-    home, overview, activity = seen["today"], seen["#/overview"], seen["#/activity"]
-    assert home["h1"] == "Today" and home["cards"] > 4 and home["errors"] == [], home
+    home, today, overview, activity = seen["home"], seen["#/today"], seen["#/overview"], seen["#/activity"]
+    assert home["h1"] == "Command Center" and home["cards"] >= 3 and home["errors"] == [], home
+    assert today["h1"] == "Today" and today["cards"] > 4 and today["errors"] == [], today
     assert overview["h1"] == "Overview" and overview["cards"] > 8, overview
     assert sorted(e.split(":")[0].strip() for e in overview["errors"]) == ["After the edits", "Search clicks per day"], overview["errors"]
     assert activity["h1"] == "Activity" and activity["cards"] > 3, activity
@@ -624,8 +625,14 @@ def test_data_json_keeps_the_first_screen_and_names_its_parts(repo, tmp_path):
     out = site.build(tmp_path / "dist", **kw)
     first = _first(out)
     assert set(first["parts"]) == set(site.PARTS)  # every big section is a part when the build has it
-    assert not set(site.PARTS) & set(first) and "leaders" not in first["intelligence"]
-    assert first["sites"] and first["attention"] and first["alerts"] and first["intelligence"]["portfolio"]  # the first screen
+    assert not set(site.PARTS) & set(first) and "intelligence" not in first
+    assert first["sites"] and first["attention"] and first["alerts"] and first["today_summary"]  # the first screen
+    assert first["revenue_summary"]["tags"] is not None  # commission state for the Command Center, never a guessed figure
+    # each site's own detail (trends, history, GA sources, sitemaps...) is a part; its headline numbers stay
+    assert not any(set(site.SITE_DETAIL) & set(s) for s in first["sites"]) and all("google_clicks_28" in s for s in first["sites"])
+    files = {k: json.loads((out / name).read_text()) for k, name in first["parts"].items()}
+    assert "leaders" not in files["intelligence"] and files["intelligence"]["portfolio"]
+    assert set(files["site_detail"]) == {s["domain"] for s in first["sites"]}
     for key, name in first["parts"].items():
         assert re.fullmatch(r"data-[a-z-]+\.[0-9a-f]{8}\.json", name), name
         text = (out / name).read_text()
@@ -642,6 +649,28 @@ def test_the_repository_first_screen_is_a_small_part_of_its_data(monkeypatch):
     first, files = site.split_data(site.build_data(config.load("sites.yaml")))
     size = len(json.dumps(first, separators=(",", ":")).encode())
     assert size * 5 < size + sum(len(t.encode()) for t in files.values()), size
+    assert size < site.FIRST_LOAD_BUDGET, f"data.json is {size} bytes, over the {site.FIRST_LOAD_BUDGET} byte first-load budget"
+
+
+def test_split_data_round_trips_whatever_order_the_parts_come_in():
+    """intelligence, leaders and site_detail are put back together in any order (as app.js does)."""
+    data = {"generated": "2026-12-01", "sites": [{"domain": "a.com", "name": "A", "trend": {"dates": []}, "history": [], "google_clicks_28": 3},
+                                                 {"domain": "b.com", "name": "B", "google_clicks_28": None}],
+            "intelligence": {"portfolio": {"score": 1}, "leaders": {"ctr": []}}, "pages": [], "affiliates": None}
+    first, files = site.split_data(json.loads(json.dumps(data)))
+    assert first["sites"] == [{"domain": "a.com", "name": "A", "google_clicks_28": 3}, {"domain": "b.com", "name": "B", "google_clicks_28": None}]
+    assert "affiliates" in first and first["affiliates"] is None and "affiliates" not in first["parts"]  # empty stays inline
+    by_key = {k: json.loads(files[name]) for k, name in first["parts"].items()}
+    assert by_key["site_detail"] == {"a.com": {"trend": {"dates": []}, "history": []}, "b.com": {}}
+    assert by_key["intelligence"] == {"portfolio": {"score": 1}} and by_key["leaders"] == {"ctr": []}
+    # read_built: the same data back, leaders inside intelligence and the detail inside each site
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp)
+        (out / "data.json").write_text(json.dumps({**first, "parts": dict(reversed(list(first["parts"].items())))}))
+        for name, text in files.items():
+            (out / name).write_text(text)
+        assert site.read_built(out) == data
 
 
 def test_a_section_the_build_left_empty_stays_in_data_json(repo, tmp_path):
@@ -663,6 +692,49 @@ def test_app_js_knows_every_part_and_defaults_data_json(repo):
     block = re.search(r"const DEFAULTS = \{(.*?)\};", js, re.S).group(1)
     first, _ = site.split_data(site.build_data(**repo(optional=True)))
     assert set(first) <= set(re.findall(r"(\w+):", block))
+
+
+def test_four_workspaces_hold_every_view_and_keep_every_address():
+    """The primary navigation is four workspaces; each view (and so each old #/<view> address) is a
+    sub-tab of exactly one of them. The views themselves and their route names are unchanged."""
+    js = (site.ASSETS / "app.js").read_text()
+    views = re.search(r"^const VIEWS = \{ (.*?) \};$", js, re.M).group(1).split(", ")
+    assert {"today", "money", "overview", "site", "pages", "queue", "findings", "activity", "notes", "controls"} <= set(views)
+    block = re.search(r"^const WORKSPACES = \[\n(.*?)\n\];$", js, re.M | re.S).group(1)
+    spaces = re.findall(r'\["(\w+)", "([^"]+)", "\w+", \[(.*?)\]\]', block)
+    assert [(k, label) for k, label, _ in spaces] == [("command", "Command Center"), ("opportunities", "Opportunities"),
+                                                       ("autopilot", "Autopilot"), ("results", "Results")]
+    held = [v for _, _, inner in spaces for v in re.findall(r'"(\w+)"', inner)]
+    assert sorted(held) == sorted(v for v in views if v != "site") and len(held) == len(set(held))  # each view once; a site page sits in the Command Center
+    nav = dict(re.findall(r'\["(\w+)", "([^"]+)"\]', re.search(r"^const NAV = \[(.*)\];$", js, re.M).group(1)))
+    assert set(nav) == set(views) - {"site"}
+    assert 'location.hash.replace(/^#\\/?/, "") || "command"' in js  # the default address is the Command Center
+    # tabs: roles, aria-selected, a roving tab stop, and the arrow keys
+    assert 'role="tab"' in js and 'aria-selected="${selected}"' in js and 'tabindex="${focusable ? 0 : -1}"' in js
+    assert '"ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"' in js
+    page = (site.ASSETS / "index.html").read_text()
+    assert '<div id="subnav"></div><div id="view" role="tabpanel"' in page
+
+
+def test_command_center_never_shows_unmeasured_commission_as_a_number():
+    """Commission is a dollar figure only from current Associates exports; otherwise it says unknown."""
+    js = (site.ASSETS / "app.js").read_text()
+    body = re.search(r"^function commissionTile\(\) \{\n(.*?)\n\}$", js, re.M | re.S).group(1)
+    assert 'const CURRENT_REVENUE = ["measured", "measured_zero"];' in js
+    assert body.count('"Unknown"') >= 3 and "moneyUsd(amount)" in body and "CURRENT_REVENUE.includes(v.state)" in body
+    assert 'basis("measured", "Measured")' in body and "partial" in body
+
+
+def test_revenue_summary_keeps_states_and_never_invents_earnings():
+    from datetime import date
+    from ace import associates
+    summary = {"tags": {"a-20": {"sources": {"clicks": "r.csv", "earnings": "r.csv"}, "clicks": 10, "earnings": 4.5,
+                                 "period_end": "2026-12-10"}}}
+    states = associates.revenue_states(summary, {"a.com": ["a-20"], "b.com": ["b-20"]}, today=date(2026, 12, 13))
+    out = site._revenue_summary(states)
+    assert out["tags"]["a-20"]["state"] == "measured" and out["tags"]["a-20"]["earnings"] == 4.5
+    assert out["tags"]["b-20"]["state"] == "missing" and out["tags"]["b-20"]["earnings"] is None  # unknown, never $0
+    assert set(out) == {"as_of", "stale_days", "tags"}
 
 
 def test_assets_are_named_by_content_and_the_page_has_no_inline_script(repo, tmp_path):
@@ -775,7 +847,8 @@ def test_views_load_only_the_parts_they_need_and_recover_from_a_failed_load(repo
     assert seen["#/controls"]["json"] == ["data.json"] and seen["#/controls"]["h1"] == "Controls"
     assert seen["#/notes"]["json"] == ["data.json", parts["notes"]] and seen["#/notes"]["h1"] == "Notes"
     assert seen["#/findings"]["json"][0] == "data.json" and parts["notes"] not in seen["#/findings"]["json"]
-    assert seen["today"]["json"] == ["data.json"]  # Today renders from today_summary without eagerly fetching WORK parts
+    assert seen["today"]["json"] == ["data.json"]  # the Command Center renders from data.json alone (today_summary, revenue_summary)
+    assert seen["today"]["h1"] == "Command Center"
     assert all(v["errors"] == 0 for k, v in seen.items() if k.startswith("#/") or k == "today"), seen
     assert seen["failed"]["h1"] == "Pages" and "could not be loaded" in seen["failed"]["error"] and seen["failed"]["retry"], seen
     assert seen["retried"]["rows"] > 0 and seen["retried"]["errors"] == 0, seen

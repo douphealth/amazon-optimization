@@ -1,6 +1,8 @@
 // Loads a built dashboard in a real browser and fails on any script error, a page that never
 // leaves "Loading…", or a card that drew its inline error instead of its content. Covers every
-// view, a site page, the page drawer, the Ctrl+K palette and a work-queue tick, then the live
+// view, every old deep link (each still opens its view inside its workspace), the four workspaces
+// and their sub-tabs at desktop and phone widths (no sideways scroll), switching tabs with the
+// keyboard, a site page, the page drawer, the Ctrl+K palette and a work-queue tick, then the live
 // controls twice: read-only (no /api, as on the Pages address) and signed in (a mocked /api/status
 // and /api/action, as behind the gateway): confirm, cancel, post, progress, outcome and API errors.
 // Every response is served with the Content-Security-Policy from the build's _headers file (a local
@@ -26,7 +28,12 @@ const { chromium } = require('playwright');
   // The whole dashboard data: data.json with the parts it names (loaded lazily by the page).
   const fullData = () => p.evaluate(async () => {
     const d = await fetch('data.json').then(r => r.json());
-    for (const [k, f] of Object.entries(d.parts || {})) { const v = await fetch(f).then(r => r.json()); if (k === 'leaders') d.intelligence.leaders = v; else d[k] = v; }
+    const parts = {};
+    for (const [k, f] of Object.entries(d.parts || {})) parts[k] = await fetch(f).then(r => r.json());
+    const { leaders, site_detail: detail, ...rest } = parts;
+    Object.assign(d, rest);
+    if (leaders) (d.intelligence = d.intelligence || {}).leaders = leaders;
+    if (detail) for (const s of d.sites || []) Object.assign(s, detail[s.domain] || {});
     return d;
   });
   const label = hash => (hash || '#/today').replace(/^#\//, '');
@@ -44,11 +51,88 @@ const { chromium } = require('playwright');
   };
   const step = async (name, fn) => { try { await fn(); } catch (e) { fail(`${name}: ${e.message.split('\n')[0]}`); } };
 
-  if ((await visit('')) !== 'Today') fail('the home view is not Today');
-  for (const hash of ['#/overview', '#/money', '#/queue', '#/findings', '#/pages', '#/activity', '#/notes', '#/controls']) await visit(hash);
+  // ---------- workspaces: every view is a sub-tab of one of four, and every old address still opens it ----------
+  const WS = { 'ws-command': ['Command Center', 'Today', 'Overview'], 'ws-opportunities': ['Work queue', 'Monetization', 'Findings', 'Pages'],
+               'ws-autopilot': ['Controls', 'Activity'], 'ws-results': ['Results', 'Notes'] };
+  const HOME = { command: ['Command Center', 'ws-command'], today: ['Today', 'ws-command'], overview: ['Overview', 'ws-command'],
+                 queue: ['Work queue', 'ws-opportunities'], money: ['Monetization', 'ws-opportunities'], findings: ['Findings', 'ws-opportunities'], pages: ['Pages', 'ws-opportunities'],
+                 controls: ['Controls', 'ws-autopilot'], activity: ['Activity', 'ws-autopilot'], results: ['Results', 'ws-results'], notes: ['Notes', 'ws-results'] };
+  const tabsState = () => p.evaluate(() => ({
+    ws: [...document.querySelectorAll('#ws-tabs [role=tab]')].map(t => [t.id, t.getAttribute('aria-selected'), t.tabIndex]),
+    sub: [...document.querySelectorAll('#sub-tabs [role=tab]')].map(t => [t.querySelector('span').textContent, t.getAttribute('aria-selected'), t.tabIndex]),
+    panel: document.querySelector('#view').getAttribute('role'), labelled: !!document.getElementById(document.querySelector('#view').getAttribute('aria-labelledby') || '-'),
+    wide: document.documentElement.scrollWidth > innerWidth + 1,
+  }));
+  const inWorkspace = async (hash, h1, wsId, sub) => {
+    const got = await visit(hash);
+    if (got !== h1) fail(`${label(hash)}: heading "${got}", expected "${h1}"`);
+    const t = await tabsState();
+    const sel = t.ws.filter(w => w[1] === 'true');
+    if (t.ws.length !== 4 || sel.length !== 1 || sel[0][0] !== wsId) fail(`${label(hash)}: workspace tabs ${JSON.stringify(t.ws)}, expected ${wsId} selected`);
+    if (t.ws.filter(w => w[2] === 0).length !== 1) fail(`${label(hash)}: workspace tabs need exactly one in the Tab order`);
+    const subSel = t.sub.filter(x => x[1] === 'true');
+    if (subSel.length !== 1 || (sub && subSel[0][0] !== sub)) fail(`${label(hash)}: sub-tab ${JSON.stringify(subSel)}, expected "${sub}"`);
+    if (t.panel !== 'tabpanel' || !t.labelled) fail(`${label(hash)}: the view is not a tab panel labelled by its tab`);
+    if (t.wide) fail(`${label(hash)}: the page scrolls sideways at ${p.viewportSize().width}px`);
+    return t;
+  };
+  await visit('');
   const domains = await p.evaluate(() => fetch('data.json').then(r => r.json()).then(d => (d.sites || []).map(s => s.domain))).catch(() => []);
-  if (domains.length) await visit('#/site/' + domains[0]);
-  else fail('data.json lists no site');
+  if (!domains.length) fail('data.json lists no site');
+  for (const [w, h] of [[1280, 900], [375, 812]]) {
+    await p.setViewportSize({ width: w, height: h });
+    await inWorkspace('', 'Command Center', 'ws-command', 'Summary');  // the default view
+    // every address that worked before the workspaces, with and without the slash and with its query
+    for (const [name, [h1, ws]] of Object.entries(HOME)) await inWorkspace('#/' + name, h1, ws, name === 'command' ? 'Summary' : h1);
+    for (const [hash, name] of [['#today', 'today'], ['#money', 'money'], ['#queue', 'queue'], ['#pages', 'pages'], ['#/money?kind=ctr', 'money'],
+                                ['#/queue?show=all', 'queue'], ['#/pages?gidx=not', 'pages'], ['#/notes/full-report', 'notes'], ['#/nowhere', 'command']])
+      await inWorkspace(hash, HOME[name][0], HOME[name][1], name === 'command' ? 'Summary' : HOME[name][0]);
+    if (domains.length) {
+      const t = await inWorkspace('#/site/' + domains[0], await p.evaluate(d => fetch('data.json').then(r => r.json()).then(x => x.sites.find(s => s.domain === d).name), domains[0]), 'ws-command');
+      if (t.sub.length !== 4) fail('site page: no sub-tab for the site');
+    }
+    // each workspace tab opens its first view; each of its sub-tabs opens that view
+    for (const [id, views] of Object.entries(WS)) {
+      await step(`workspace ${id} at ${w}px`, async () => {
+        await visit('');
+        await p.click('#' + id);
+        await p.waitForFunction(v => document.querySelector('#view h1')?.textContent === v && !document.querySelector('#view').hasAttribute('aria-busy'), views[0], { timeout: 15000 });
+        for (const v of views) {
+          await p.click(`#sub-tabs [role=tab]:has-text("${v === 'Command Center' ? 'Summary' : v}")`);
+          await p.waitForFunction(v => document.querySelector('#view h1')?.textContent === v && !document.querySelector('#view').hasAttribute('aria-busy'), v, { timeout: 15000 })
+            .catch(() => fail(`${id}: sub-tab ${v} did not open its view`));
+          const broken = await p.$$eval('.card.error', els => els.map(e => e.textContent.trim().slice(0, 120)));
+          broken.forEach(x => fail(`error card on ${v} at ${w}px: ${x}`));
+          if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) fail(`${v}: the page scrolls sideways at ${w}px`);
+        }
+      });
+    }
+  }
+  await p.setViewportSize({ width: 1280, height: 720 });
+
+  await step('keyboard: arrow keys, Home and End switch tabs and keep focus on them', async () => {
+    await visit('');
+    await p.focus('#ws-command');
+    const at = () => p.evaluate(() => [document.activeElement.id, document.activeElement.getAttribute('aria-selected'), document.querySelector('#view h1')?.textContent]);
+    const settle = h1 => p.waitForFunction(v => document.querySelector('#view h1')?.textContent === v && !document.querySelector('#view').hasAttribute('aria-busy'), h1, { timeout: 15000 });
+    await p.keyboard.press('ArrowDown'); await settle('Work queue');
+    let a = await at();
+    if (a[0] !== 'ws-opportunities' || a[1] !== 'true') fail(`keyboard: ArrowDown left focus on ${a[0]} (selected ${a[1]})`);
+    await p.keyboard.press('End'); await settle('Results');
+    a = await at(); if (a[0] !== 'ws-results') fail(`keyboard: End left focus on ${a[0]}`);
+    await p.keyboard.press('ArrowRight'); await settle('Command Center');  // wraps round
+    a = await at(); if (a[0] !== 'ws-command') fail(`keyboard: ArrowRight from the last tab left focus on ${a[0]}`);
+    // the sub-tabs: Tab reaches only the selected one (the site links come between the two lists)
+    const order = await p.$$eval('#sub-tabs [role=tab]', t => t.map(x => [x.id, x.tabIndex]));
+    if (JSON.stringify(order.filter(x => x[1] === 0).map(x => x[0])) !== '["tab-command"]') fail(`keyboard: sub-tab Tab order ${JSON.stringify(order)}`);
+    await p.focus('#sub-tabs [aria-selected="true"]');
+    await p.keyboard.press('ArrowRight'); await settle('Today');
+    a = await at(); if (a[0] !== 'tab-today' || a[1] !== 'true') fail(`keyboard: ArrowRight on the sub-tabs left focus on ${a[0]}`);
+    await p.keyboard.press('Home'); await settle('Command Center');
+    a = await at(); if (a[0] !== 'tab-command') fail(`keyboard: Home on the sub-tabs left focus on ${a[0]}`);
+    const ring = await p.evaluate(() => getComputedStyle(document.activeElement).outlineStyle);
+    if (ring === 'none') fail('keyboard: the focused tab shows no focus ring');
+  });
 
   await step('drawer', async () => {
     await visit('#/pages');
@@ -212,5 +296,5 @@ const { chromium } = require('playwright');
 
   await b.close();
   if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
-  console.log('dashboard: every view, a site page, the drawer, the palette, a queue tick and the live controls (read-only and signed in) work without errors');
+  console.log('dashboard: every view and old deep link in its workspace (desktop and phone), keyboard tab switching, a site page, the drawer, the palette, a queue tick and the live controls (read-only and signed in) work without errors');
 })().catch(e => { console.error(e); process.exit(1); });

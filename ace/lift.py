@@ -102,6 +102,8 @@ COHORT_MIN_EVENTS = 175
 COHORT_MIN_IMPRESSIONS = 3000   # a cohort read on impressions (its sites have too few clicks)
 COHORT_CHANGE = 0.25
 POWER_Z = 2.8                # z(alpha/2 = .025) + z(power .80): the change a window could detect (mde)
+EQUIVALENCE = 0.25           # "no change" means: the 90% interval of the ratio lies inside 1 +/- this (TOST at .05)
+Z90, Z95 = 1.6449, 1.96
 CONTROL_MIN_PAGES = 10       # unedited pages at half to twice an edited page's level before their ratio stands in for a site-wide swing
 CONTROL_MIN_COVERAGE = 0.8   # share of a cohort's before count that must have such controls
 DISPERSION_MIN_PAIRS = 30    # unedited page-windows needed before a site's own dispersion is used
@@ -115,6 +117,8 @@ METRICS = [
 ]
 EVENT_METRICS = ("amazon_clicks", "search_clicks")
 DECIDED = ("regression", "improved", "no_change")
+# "inconclusive": the window had enough data but neither a significant move nor an equivalence (TOST)
+# result; it is not success and not "no change" (Dec 13). Insufficient data is not success either.
 REPORT_DIR = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
@@ -283,15 +287,36 @@ def _window(metric: str, status: str, before=None, after=None, ratio=None, p=Non
             "ratio": None if ratio is None else round(ratio, 3), "p": _sig(p), "status": status}
 
 
+def ratio_interval(before: float, after: float, exposure_after: float = 1.0, z: float = Z90) -> tuple[float, float] | None:
+    """Interval for after / (before x exposure_after) of two Poisson counts: log ratio, standard error
+    sqrt(1/a + 1/b) with 0.5 added to each count (finite at zero). None without a before count."""
+    if before <= 0 or exposure_after <= 0:
+        return None
+    a, b = after + 0.5, before + 0.5
+    centre, se = math.log(a / (b * exposure_after)), math.sqrt(1 / a + 1 / b)
+    return math.exp(centre - z * se), math.exp(centre + z * se)
+
+
+def equivalent(interval: tuple[float, float] | None, margin: float = EQUIVALENCE) -> bool:
+    """Two one-sided tests at .05: the 90% interval lies inside 1 +/- margin."""
+    return interval is not None and interval[0] >= 1 - margin and interval[1] <= 1 + margin
+
+
 def _verdict(before: float, after: float, exposure_after: float = 1.0) -> tuple[float, str]:
-    """(p, status) of the exact test: after against before x exposure_after."""
+    """(p, status) of the exact test: after against before x exposure_after. A significant move is a
+    regression or improvement; no significant move is `no_change` only when the 90% interval shows
+    equivalence (within EQUIVALENCE), otherwise `inconclusive`: nonsignificant is not "no change"."""
     fell, rose = rate_test(before, after, 1.0, exposure_after)
     expected = before * exposure_after
-    if after < expected:
-        return fell, "regression" if fell < ALPHA else "no_change"
-    if after > expected:
-        return rose, "improved" if rose < ALPHA else "no_change"
-    return min(fell, rose), "no_change"
+    p = fell if after < expected else rose if after > expected else min(fell, rose)
+    if p < ALPHA and after != expected:
+        return p, "regression" if after < expected else "improved"
+    return p, "no_change" if equivalent(ratio_interval(before, after, exposure_after)) else "inconclusive"
+
+
+def _interval_fields(before: float, after: float, exposure_after: float = 1.0) -> dict:
+    ci = ratio_interval(before, after, exposure_after, Z95)
+    return {"ci95_low": round(ci[0], 3), "ci95_high": round(ci[1], 3)} if ci else {}
 
 
 def _scaled(phi: float | None, *counts: float) -> list[float]:
@@ -322,6 +347,7 @@ def evaluate_window(series: dict[str, Series], key: str, edit: date, days: int, 
         raw_phi = phi(metric, days, False) if phi else None
         p, status = _verdict(*_scaled(raw_phi, before, after))
         window = _window(metric, status, before, after, after / before, p)
+        window.update(_interval_fields(*_scaled(raw_phi, before, after)))
         if raw_phi:
             window["dispersion"] = round(raw_phi, 2)
         if control:
@@ -329,7 +355,8 @@ def evaluate_window(series: dict[str, Series], key: str, edit: date, days: int, 
             adj_phi = phi(metric, days, True) if phi else None
             adjusted_p, adjusted = _verdict(*_scaled(adj_phi, before, after), ratio)
             window.update(p=_sig(adjusted_p), status=adjusted, raw_status=status, control_pages=pages,
-                          control_ratio=round(ratio, 3), adjusted_ratio=round(after / before / ratio, 3))
+                          control_ratio=round(ratio, 3), adjusted_ratio=round(after / before / ratio, 3),
+                          **_interval_fields(*_scaled(adj_phi, before, after), ratio))
             if adj_phi:
                 window["dispersion"] = round(adj_phi, 2)
         return window
@@ -349,7 +376,9 @@ def edit_status(windows: dict[str, dict], rules: list[str]) -> str:
     for days in sorted(windows, key=int, reverse=True):
         if windows[days]["status"] in DECIDED:
             return windows[days]["status"]
-    return "pending" if any(w["status"] == "pending" for w in windows.values()) else "insufficient_data"
+    if any(w["status"] == "pending" for w in windows.values()):
+        return "pending"
+    return "inconclusive" if any(w["status"] == "inconclusive" for w in windows.values()) else "insufficient_data"
 
 
 # ---------- hard rules ----------
@@ -647,15 +676,18 @@ def mde(before: float) -> float | None:
 def _rule(ratio: float | None, before: float, metric: str, p: float | None = None) -> str:
     """A cohort verdict: a move of COHORT_CHANGE or more that is also significant (p < ALPHA) is a
     regression or improvement; a smaller move is no_change only when the window could have detected a
-    COHORT_CHANGE move (mde); everything else is insufficient_data. Insufficient data is not success."""
+    COHORT_CHANGE move (mde) and the 90% interval shows equivalence. Under the cohort minimum it is
+    insufficient_data; with enough events but no verdict it is inconclusive. Neither is success."""
     if before < _cohort_min(metric) or ratio is None:
         return "insufficient_data"
     if ratio <= 1 - COHORT_CHANGE or ratio >= 1 + COHORT_CHANGE:
         if p is not None and p >= ALPHA:
-            return "insufficient_data"  # a large move the counts cannot tell from noise
+            return "inconclusive"  # a large move the counts cannot tell from noise
         return "regression" if ratio < 1 else "improved"
     m = mde(before)
-    return "no_change" if m is not None and m <= COHORT_CHANGE else "insufficient_data"
+    if m is None or m > COHORT_CHANGE:
+        return "inconclusive"  # the window could not have detected a COHORT_CHANGE move
+    return "no_change" if equivalent(ratio_interval(before, before * ratio)) else "inconclusive"
 
 
 def _cohort_windows(members: list[dict], series: dict, metric: str, controls: Controls | None = None) -> dict:
@@ -707,7 +739,7 @@ def _cohort_windows(members: list[dict], series: dict, metric: str, controls: Co
         status = _rule(ratio, before, metric, p_raw)
         w = {"metric": metric, "edits": counted, "before": _int(before), "after": _int(after),
              "ratio": round(ratio, 3) if ratio is not None else None,
-             "p": _sig(p_raw), "mde": mde(before), "status": status, "control": "none"}
+             "p": _sig(p_raw), "mde": mde(before), "status": status, "control": "none", **_interval_fields(before, after)}
         if matched and expected:
             control_ratio = expected / matched
             coverage = matched / before
@@ -715,6 +747,7 @@ def _cohort_windows(members: list[dict], series: dict, metric: str, controls: Co
                      control_ratio=round(control_ratio, 3), coverage=round(coverage, 3))
             if ratio is not None:
                 w["adjusted_ratio"] = round(ratio / control_ratio, 3)
+                w.update({"adjusted_" + k: v for k, v in _interval_fields(before, after, control_ratio).items()})
             if ratio is not None and coverage >= CONTROL_MIN_COVERAGE:
                 # significance against what the controls expected: before x control ratio vs after
                 expect = before * control_ratio
@@ -859,6 +892,7 @@ def build(cfg, edits: list[dict], today: date | None = None, data_root: Path = P
         for source, s in series.items():
             through_by_site.setdefault(site, {})[source] = s.end.isoformat()
             through[source] = max(through.get(source, ""), s.end.isoformat())
+    fdr(entries)
     counts: dict[str, int] = {}
     for e in entries:
         counts[e["status"]] = counts.get(e["status"], 0) + 1
@@ -868,6 +902,30 @@ def build(cfg, edits: list[dict], today: date | None = None, data_root: Path = P
             "contamination": {"checked": sorted(sib_edits), "unknown": dict((sibling or {}).get("unknown") or {})
                               if sibling is not None else {d: "not checked" for d in domains},
                               "confounded": sum(1 for e in entries if e.get("confounded"))}}
+
+
+def fdr(entries: list[dict], q_max: float = ALPHA) -> None:
+    """Benjamini-Hochberg over every edit's metric verdict: with thousands of edits tested, some p < .05
+    happen by chance. A regression or improvement whose q is q_max or more becomes inconclusive
+    (raw_status keeps the verdict). Hard rules (a lost index) are facts, not tests: never touched."""
+    tested = []  # every edit that was tested counts toward m, not only the significant ones
+    for e in entries:
+        if e["status"] not in ("regression", "improved", "no_change", "inconclusive") or e.get("hard_rules"):
+            continue
+        w = next((e["windows"][d] for d in sorted(e["windows"], key=int, reverse=True)
+                  if e["windows"][d]["status"] == e["status"] and e["windows"][d].get("p") is not None), None)
+        if w:
+            tested.append((float(w["p"]), e))
+    tested.sort(key=lambda t: t[0])
+    m, running = len(tested), 1.0
+    for rank in range(m, 0, -1):  # step-up: q_i = min over j >= i of p_j * m / j
+        p, e = tested[rank - 1]
+        running = min(running, p * m / rank)
+        if e["status"] not in ("regression", "improved"):
+            continue
+        e["fdr_q"] = round(running, 4)
+        if running >= q_max:
+            e["raw_status"], e["status"] = e["status"], "inconclusive"
 
 
 def write(result: dict, path: Path = LIFT) -> None:

@@ -58,12 +58,27 @@ kbd{font:600 11px system-ui;color:var(--ink-2);background:var(--surface);border:
 nav{display:flex;flex-direction:column;gap:1px;overflow-y:auto;min-height:0;scrollbar-width:thin}
 nav a{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:9px;color:var(--ink-2);font-weight:520;font-size:14px;position:relative}
 nav a:hover{background:var(--surface-2);color:var(--ink);text-decoration:none}
-nav a[aria-current]{background:var(--accent-soft);color:var(--accent);font-weight:600}
-nav a[aria-current]::before{content:"";position:absolute;left:-12px;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:var(--data-1)}
+nav a[aria-current],nav a[aria-selected="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+nav a[aria-current]::before,nav a[aria-selected="true"]::before{content:"";position:absolute;left:-12px;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:var(--data-1)}
 nav svg{width:17px;height:17px;flex:none}
 nav a>span:first-of-type{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 nav .count{margin-left:auto;font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums;background:var(--surface-2);color:var(--ink-2);padding:1px 7px;border-radius:99px}
-nav a[aria-current] .count{background:transparent;color:inherit}
+nav a[aria-current] .count,nav a[aria-selected="true"] .count{background:transparent;color:inherit}
+/* Workspaces (the side tab list) and each workspace's views (the sub-tabs above the view) */
+.ws{display:flex;flex-direction:column;gap:1px}
+#subnav{margin:0 0 20px}
+.sub-tabs{display:flex;flex-wrap:wrap;gap:2px 4px;border-bottom:1px solid var(--line)}
+.sub-tabs a{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;margin-bottom:-1px;border-bottom:2px solid transparent;border-radius:8px 8px 0 0;color:var(--ink-2);font-weight:560;font-size:14px;white-space:nowrap}
+.sub-tabs a:hover{color:var(--ink);background:var(--surface-2);text-decoration:none}
+.sub-tabs a[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--data-1);font-weight:650}
+.sub-tabs .count{font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums;background:var(--surface-2);color:var(--ink-2);padding:1px 7px;border-radius:99px}
+[role="tab"]:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#view:focus{outline:0}
+#view li b,#view li code{overflow-wrap:anywhere}  /* long secret names must not push a phone page sideways */
+/* Where a figure comes from: measured, estimated (modeled) or unknown. Never green: a source is not a verdict. */
+.basis{display:inline-block;font-size:11px;font-weight:650;letter-spacing:.02em;padding:1px 7px;border-radius:99px;border:1px solid var(--line-2);color:var(--ink-2);background:var(--surface-2);vertical-align:1px}
+.basis-estimated{border-style:dashed}
+.basis-unknown{color:var(--ink);border-color:var(--ink-3);background:transparent}
 .nav-h{font-size:11px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);padding:16px 10px 6px}
 .side-foot{margin-top:auto}
 .ghost{display:flex;align-items:center;gap:8px;width:100%;padding:8px 10px;border:1px solid var(--line);background:transparent;color:var(--ink-2);border-radius:9px;font:inherit;font-size:13.5px;cursor:pointer}
@@ -326,7 +341,12 @@ button.chip b{font-weight:650;font-variant-numeric:tabular-nums}
   nav{order:3;flex:1 0 100%;flex-direction:row;overflow-x:auto;gap:4px;padding-bottom:2px;scrollbar-width:none}
   nav::-webkit-scrollbar{display:none}
   nav a{white-space:nowrap;padding:7px 10px}
-  nav a[aria-current]::before{display:none}
+  nav a[aria-current]::before,nav a[aria-selected="true"]::before{display:none}
+  .ws{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));flex-direction:row;gap:4px;width:100%}
+  nav .ws a{flex-direction:column;justify-content:center;gap:2px;padding:6px 2px;font-size:12px;line-height:1.2;text-align:center;white-space:normal}
+  nav .ws a>span:first-of-type{white-space:normal;overflow:visible}
+  #subnav{margin:0 0 14px}
+  .sub-tabs a{min-height:44px;padding:8px 10px}
   nav .count,nav .nav-h,nav .nav-site{display:none}
   .topbar{padding:8px 12px}
   .topbar .grow,#run-pill,#run-btn{display:none}

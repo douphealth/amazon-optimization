@@ -70,6 +70,25 @@ def save_audit(out: Path, pages_by_site: dict[str, list[Page]], sitemaps: dict[s
     (out / "audit.json").write_text(json.dumps(payload))
 
 
+COVERAGE_FILE = "crawl-coverage.json"
+
+
+def save_coverage(out: Path, coverage: dict[str, dict]) -> None:
+    """<out>/crawl-coverage.json: per site, the sitemap URLs the crawl did not reach (past max_urls) and the
+    child sitemaps that failed to load. Committed with the report so alerts can tell "not crawled" from "gone"."""
+    out.mkdir(parents=True, exist_ok=True)
+    (out / COVERAGE_FILE).write_text(json.dumps(coverage, indent=1, sort_keys=True))
+
+
+def load_coverage(out: Path) -> dict[str, dict] | None:
+    """The report's crawl coverage, or None when it has none (a report from before it existed, or unreadable)."""
+    try:
+        doc = json.loads((Path(out) / COVERAGE_FILE).read_text())
+    except (OSError, ValueError):
+        return None
+    return doc if isinstance(doc, dict) else None
+
+
 def load_audit(out: Path) -> tuple[dict[str, list[Page]], dict[str, dict[str, list[str]]]]:
     payload = json.loads((out / "audit.json").read_text())
     pages_by_site = {}

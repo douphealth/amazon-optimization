@@ -35,10 +35,15 @@ from .report import INDEXATION, ISSUE_TEXT
 
 ASSETS = Path(__file__).parent / "dashboard"
 
-# Sections of the dashboard data that stay out of data.json, so the first screen loads fast on a phone.
-# Each goes to its own file, named in data.json's "parts", and the dashboard fetches it when a view
-# needs it. "leaders" is intelligence.leaders (only the Monetization view lists them).
-PARTS = ("pages", "edits", "fixes", "lift", "product_boxes", "box_plan", "notes", "leaders")  # keep in step with dashdata.validate's `lazy`
+# Sections of the dashboard data that stay out of data.json, so the first screen loads fast on a phone
+# (data.json stays under FIRST_LOAD_BUDGET bytes on the committed report). Each goes to its own file,
+# named in data.json's "parts", and the dashboard fetches it when a view needs it (app.js NEEDS/WORK).
+# "intelligence" is everything Monetization reads but its page lists; "leaders" is intelligence.leaders;
+# "site_detail" is {domain: the SITE_DETAIL fields of that site} (only the site view and Overview read them).
+PARTS = ("pages", "edits", "fixes", "lift", "product_boxes", "box_plan", "box_blocked", "affiliates", "notes",
+         "intelligence", "leaders", "site_detail")
+SITE_DETAIL = ("trend", "history", "ga_audit", "ga_sources", "sitemaps", "bing_crawl", "coverage")
+FIRST_LOAD_BUDGET = 100_000
 # Assets named by their content (app.<8 hex>.js): the host may let browsers keep these for a year.
 HASHED = ("app.js", "app.css", "theme.js")
 IMMUTABLE = "private, max-age=31536000, immutable"
@@ -1060,8 +1065,18 @@ def build_data(cfg=None, reports: Path = Path("reports"), docs: Path = Path("doc
         "guard": dashdata.load_guard(), "experiments": dashdata.load_experiments(), "vault": dashdata.load_vault(),
         "held_fixes": _held_fixes(dirs, refreshes, controls),
         "removed_boxes": removed_boxes, "action_packs": dashdata.action_packs(),
+        "revenue_summary": _revenue_summary(revenue),
         "affiliates": affiliates, "intelligence": intelligence.build(rows, sites, affiliates, **intelligence.inputs(conf, options, report.name)),
     }
+
+
+def _revenue_summary(revenue: dict) -> dict:
+    """What the Command Center needs to show commission honestly: per tracking ID, its revenue state and
+    the earnings the imported Associates exports state (net of returns when Amazon nets them). A missing
+    or stale ID has no current figure, so the dashboard shows commission as unknown, never $0."""
+    keep = ("state", "reason", "earnings", "earnings_recent", "newest_day", "age_days")
+    return {"as_of": revenue.get("as_of"), "stale_days": revenue.get("stale_days"),
+            "tags": {t: {k: v.get(k) for k in keep} for t, v in (revenue.get("tags") or {}).items() if isinstance(v, dict)}}
 
 
 def _short_hash(data: bytes) -> str:
@@ -1075,8 +1090,14 @@ def split_data(data: dict) -> tuple[dict, dict[str, str]]:
     sections = {k: data[k] for k in PARTS if data.get(k) is not None}
     intel = data.get("intelligence")
     if isinstance(intel, dict) and intel.get("leaders") is not None:
-        first["intelligence"] = {k: v for k, v in intel.items() if k != "leaders"}
+        sections["intelligence"] = {k: v for k, v in intel.items() if k != "leaders"}
         sections["leaders"] = intel["leaders"]
+    sites = data.get("sites")
+    if isinstance(sites, list) and all(isinstance(s, dict) and isinstance(s.get("domain"), str) for s in sites):
+        detail = {s["domain"]: {k: s[k] for k in SITE_DETAIL if k in s} for s in sites}
+        if any(detail.values()):
+            first["sites"] = [{k: v for k, v in s.items() if k not in SITE_DETAIL} for s in sites]
+            sections["site_detail"] = detail
     files, parts = {}, {}
     for key, value in sections.items():
         text = json.dumps(value, separators=(",", ":"))
@@ -1090,12 +1111,14 @@ def split_data(data: dict) -> tuple[dict, dict[str, str]]:
 def read_built(out: Path) -> dict:
     """A built dashboard's data as one object: data.json with its parts put back in place."""
     data = json.loads((out / "data.json").read_text(encoding="utf-8"))
-    for key, name in (data.pop("parts", None) or {}).items():
-        value = json.loads((out / name).read_text(encoding="utf-8"))
-        if key == "leaders":
-            data.setdefault("intelligence", {})["leaders"] = value
-        else:
-            data[key] = value
+    parts = {key: json.loads((out / name).read_text(encoding="utf-8")) for key, name in (data.pop("parts", None) or {}).items()}
+    leaders, detail = parts.pop("leaders", None), parts.pop("site_detail", None)
+    data.update(parts)
+    if leaders is not None:
+        data.setdefault("intelligence", {})["leaders"] = leaders
+    if detail:
+        for s in data.get("sites") or []:
+            s.update(detail.get(s.get("domain"), {}))
     return data
 
 
@@ -1121,6 +1144,9 @@ def build(out: Path, cfg=None, reports: Path = Path("reports"), docs: Path = Pat
         raise SystemExit("dashboard not built, data.json failed its checks:\n  " + "\n  ".join(exc.problems)) from None
     first, part_files = split_data(data)
     first_raw = json.dumps(first, separators=(",", ":"))
+    if len(first_raw.encode()) > FIRST_LOAD_BUDGET:
+        warnings.append(f"data.json (the first load) is {len(first_raw.encode()) / 1e3:.0f} KB, over its "
+                        f"{FIRST_LOAD_BUDGET / 1e3:.0f} KB budget: move a section only some views read into PARTS")
     for warning in warnings:  # the split sections load when a view needs them: name the first load too
         print(f"dashboard warning: {warning} (first load: data.json, {len(first_raw.encode()) / 1e3:.0f} KB)")
     report = report_dirs(reports)[-1]

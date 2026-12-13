@@ -77,11 +77,11 @@ def _scored(cfg, args):
     return _score(cfg, pages_by_site, _load_inputs(cfg))
 
 
-def _picker(cfg, need_client: bool = True):
+def _picker(cfg, need_client: bool = True, no_client: bool = False):
     """Real-product boxes need Creators API credentials; without them boxes reuse page links only.
     With need_client=False (taking a box down needs no Amazon call) a picker without a client is
     returned instead of None."""
-    client = amazon.Creators.from_env(marketplace=cfg.marketplace)
+    client = None if no_client else amazon.Creators.from_env(marketplace=cfg.marketplace)
     if client is None and need_client:
         print("Creators API credentials not set (AMAZON_CREATORS_CREDENTIAL_ID/SECRET): product boxes reuse the page's own links only")
         return None
@@ -414,6 +414,73 @@ def cmd_refresh_boxes(cfg, args) -> None:
         _fail_if_mostly_errors(actions, "refresh-boxes")
     if live_boxes and unknown > len(live_boxes) / 2 and client is not None:  # without credentials the workflow says so itself
         raise SystemExit(f"refresh-boxes: {unknown} of {len(live_boxes)} boxes could not be checked")
+
+
+def cmd_expire_boxes(cfg, args) -> None:
+    """Independent, API-free expiry sweep: degrade only previously registered product boxes."""
+    import time
+    from . import locks, transform, verification
+    from urllib.parse import urlsplit
+    picker = _picker(cfg, need_client=False, no_client=True)
+    registry = products.load_registry()
+    now = time.time()
+    health_path = Path("data/products/deadline-health.json")
+    previous = health_json(health_path) or {}
+    pending = dict(previous.get("unresolved") or {})
+    due = []
+    rows = []
+    fallback = {}
+    for url, rec in sorted(registry.items(), key=lambda item: products.confirmed_at(item[1])):
+        if args.site and rec.get("site") not in args.site:
+            continue
+        if not products.deadline_due(rec, now):
+            continue
+        due.append(url)
+        pending[url] = "deadline: live confirmation required"
+        try:
+            sc = cfg.site(rec["site"])
+            if norm_url(url).split("/", 1)[0] != norm_url("https://" + sc.domain).split("/", 1)[0]:
+                raise ValueError("registry/site mismatch")
+            tag = (sc.tags or [cfg.default_tag])[0]
+            if not tag or not rec.get("asins"):
+                raise ValueError("missing ASIN or tracking ID")
+            fallback[url] = products.render_fallback(rec["asins"], tag, sc.name, cfg.marketplace,
+                rec.get("roles") or (), from_page=all(s == "page" for s in rec.get("sources") or ["search"]))
+            rows.append(score.Row(site=sc, page=Page(url=url, status=200, has_box=True), gsc=None))
+        except (KeyError, ValueError, AttributeError) as exc:
+            pending[url] = str(exc)
+    print(f"Deadline sweep: {len(due)} due, {len(rows)} eligible; no Amazon API calls")
+    if not args.apply:
+        return
+    picker.fallback = fallback
+    picker.known -= set(fallback)
+    if rows:
+        try:
+            fixer.run(cfg, rows, args.out, apply=True, require_login=args.only_with_login,
+                      picker=picker, registry=products.REGISTRY, max_minutes=args.max_minutes,
+                      edits=ledger.EDITS, locker=locks.locker_from(), only=fixer.BOX_FIXES)
+        except Exception as exc:
+            print(f"::error::Deadline writer failed: {type(exc).__name__}")
+    # Recheck the public page, not merely a successful WordPress response. Retain uncertainty.
+    for url in list(pending):
+        rec = registry.get(url) or {}
+        if args.site and rec.get("site") not in args.site:
+            continue
+        try:
+            sc = cfg.site(rec.get("site") or urlsplit(url).hostname)
+            if norm_url(url).split("/", 1)[0] != norm_url("https://" + sc.domain).split("/", 1)[0]:
+                continue
+            page, html = verification.live_page(url, sc)
+            if page.status == 200 and html:
+                box = transform.find_box(html)
+                if products.is_fallback(box) or 'data-ace-box="' not in box:
+                    del pending[url]
+        except Exception:
+            pass
+    safeio.write_text(health_path, json.dumps({"checked": ledger.stamp(now), "due": len(due),
+        "unresolved": pending}, indent=2) + "\n")
+    if pending:
+        raise SystemExit(f"Deadline sweep: {len(pending)} pages still require live verification")
 
 
 def requester_label(who: str | None) -> str:
@@ -1205,6 +1272,7 @@ def main(argv=None) -> None:
         ("gsc-pull", cmd_gsc_pull, "download Search Console data only (needs a service account)"),
         ("fix", cmd_fix, "apply the safe fixes to WordPress (dry run unless --apply)"),
         ("refresh-boxes", cmd_refresh_boxes, "rebuild product boxes whose products went out of stock or changed (dry run unless --apply)"),
+        ("expire-boxes", cmd_expire_boxes, "independent API-free product expiry sweep (dry run unless --apply)"),
         ("submit", cmd_submit, "send new and changed pages to search engines via IndexNow (dry run unless --apply)"),
         ("site", cmd_site, "build the static dashboard from the latest report"),
         ("health", cmd_health, "record what this workflow run really did (data/health.json)"),

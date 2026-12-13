@@ -400,17 +400,17 @@ def transform_post(cfg: Config, action: Action, raw: str, picker=None, programs=
         html, counts["rel_added"] = transform.fix_rel(html, stats=counts)
     if "box" in action.fixes:
         curated = fixes.curated(action.row)
-        if curated:
+        if picker is not None and action.row.page.url in getattr(picker, "fallback", {}):
+            # Expiry work has priority over curated replacements; never add a box on this path.
+            if 'data-ace-box="' in transform.find_box(html):
+                html, counts["box_fallback"] = transform.replace_box(html, picker.fallback[action.row.page.url])
+            else:
+                counts["box_removed_by_editor_left_out"] = 1
+        elif curated:
             html, counts["box_added"] = transform.insert_box(html, curated)
             counts.update({} if counts["box_added"] else _not_placed(html))
         elif picker is not None and not (site_tag or cfg.default_tag):
             counts["no_tracking_id"] = 1  # never place an untagged box
-        elif picker is not None and action.row.page.url in getattr(picker, "fallback", {}) and \
-                'data-ace-box="' in transform.find_box(html):
-            # refresh-boxes could not confirm this box's products with Amazon in time: its names and image
-            # links go, the disclosure and tagged links to the same ASINs stay (products.render_fallback).
-            # Amazon is not asked: it is the thing that could not answer.
-            html, counts["box_fallback"] = transform.replace_box(html, picker.fallback[action.row.page.url])
         elif picker is not None:
             # The article's own products, not the ones the engine's box already shows (those are re-picked).
             url, title = action.row.page.url, action.row.page.h1 or action.row.page.title

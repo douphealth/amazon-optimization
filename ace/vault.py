@@ -39,7 +39,7 @@ from urllib.request import url2pathname
 
 MANIFEST = Path("data/vault/manifest.json")
 PRIVATE = ("backups/*", "data/gsc/*", "data/ga4/*", "data/bing/*", "data/evidence/*",
-           "data/lift.json", "data/edits.csv", "reports/*", "data/experiments/results.json")
+           "data/lift.json", "data/edits.csv", "reports/*", "data/experiments/results.json", "data/associates/summary.json")
 RETRIES = 3
 
 
@@ -75,6 +75,19 @@ class GCSStore:
     def __init__(self, bucket: str, prefix: str = "", session=None):
         self.bucket, self.prefix = bucket, prefix.strip("/")
         self.session = session or _gcs_session()
+        self._privacy_checked = False
+
+    def assert_private(self) -> None:
+        if self._privacy_checked:
+            return
+        response = self._call("GET", f"{self.API}/storage/v1/b/{self.bucket}",
+                              params={"fields": "iamConfiguration"})
+        if response.status_code != 200:
+            raise VaultError("Cannot verify vault bucket privacy; upload refused")
+        iam = response.json().get("iamConfiguration") or {}
+        if iam.get("publicAccessPrevention") != "enforced" or not (iam.get("uniformBucketLevelAccess") or {}).get("enabled"):
+            raise VaultError("Vault requires enforced public access prevention and uniform bucket-level access")
+        self._privacy_checked = True
 
     def _name(self, key: str) -> str:
         return f"{self.prefix}/{key}" if self.prefix else key
@@ -97,6 +110,7 @@ class GCSStore:
         return r
 
     def put(self, key: str, body: bytes) -> bool:
+        self.assert_private()
         r = self._call("POST", f"{self.API}/upload/storage/v1/b/{self.bucket}/o",
                        params={"uploadType": "media", "name": self._name(key), "ifGenerationMatch": "0"},
                        data=body, headers={"Content-Type": "application/octet-stream"})
@@ -215,7 +229,11 @@ def push(store, root: Path = Path("."), manifest: Path = MANIFEST, paths: list[s
     """Copy each private file to the store (skipping ones whose current hash is already stored)."""
     root, doc, rep = Path(root), load(manifest), Report()
     for rel in paths if paths is not None else collect(root):
-        body = (root / rel).read_bytes()
+        target = (root / rel).resolve()
+        if Path(rel).is_absolute() or ".." in Path(rel).parts or not target.is_relative_to(root.resolve()):
+            rep.failed.append("Unsafe vault source path")
+            continue
+        body = target.read_bytes()
         digest = sha256(body)
         entry = doc["files"].get(rel) or {}
         if entry.get("sha256") == digest and entry.get("uploaded"):
@@ -272,6 +290,9 @@ def verify(store, manifest: Path = MANIFEST, paths: list[str] | None = None,
 
 def restore(store, rel: str, root: Path = Path("."), manifest: Path = MANIFEST) -> Path | None:
     """Write `rel` back into the checkout from the store, only if its bytes match the manifest."""
+    root = Path(root)
+    if Path(rel).is_absolute() or ".." in Path(rel).parts or not (root / rel).resolve().is_relative_to(root.resolve()):
+        raise VaultError("Unsafe vault restore path")
     entry = load(manifest)["files"].get(rel)
     if not entry or store is None:
         return None

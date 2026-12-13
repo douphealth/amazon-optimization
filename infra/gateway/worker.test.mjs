@@ -183,8 +183,13 @@ outside = async (url, init = {}) => {
       github.wfDispatches.push({ workflow: wf[1], body: JSON.parse(init.body) });
       return new Response(null, { status: github.wfDispatchStatus });
     }
+    if (u.pathname === "/repos/o/r/actions/workflows/control.yml/runs") {
+      if ((github.controlRunsStatus || 200) !== 200) return new Response("{}", { status: github.controlRunsStatus });
+      return new Response(JSON.stringify({ workflow_runs: github.controlRuns || [] }));
+    }
     if (u.pathname === "/repos/o/r/actions/workflows/control.yml/dispatches" && init.method === "POST") {
       github.dispatches.push(JSON.parse(init.body));
+      if (github.dispatchThrow) throw new TypeError("network connection lost");
       return new Response(github.dispatchStatus === 204 ? null : JSON.stringify({ message: "nope ghs_SECRET_token_value" }), { status: github.dispatchStatus });
     }
     if (u.pathname === "/repos/o/r/contents/data/purge-queue.json") {
@@ -784,8 +789,9 @@ await waited;
     const reuse = await post({ action: "run-weekly" }, { e, email: "p9d2@example.com", headers: { "Idempotency-Key": "p9-key-reuse" } });
     eq([again.status, reuse.status], [202, 422], "P9 defect 1: an Idempotency-Key names one request");
     eq((await post({ action: "run-weekly" }, { e, email: "p9d2@example.com", headers: { "Idempotency-Key": "bad key!" } })).status, 400, "P9 defect 1: a malformed Idempotency-Key is refused");
-    // a refused dispatch is not remembered: the retry dispatches
-    github.dispatchStatus = 500;
+    // a refused dispatch (a definite 4xx answer) is not remembered: the retry dispatches. A 5xx or a timeout
+    // is not a refusal: it is reconciled first (the P10 block below)
+    github.dispatchStatus = 403;
     eq((await post({ action: "resubmit-page", url: "https://example.com/p9-retry/" }, { e, email: "p9e@example.com" })).status, 502, "P9 defect 1: a refused dispatch is a 502");
     github.dispatchStatus = 204;
     const n = github.dispatches.length;
@@ -907,6 +913,49 @@ await waited;
     eq((await (await api("/api/status", { headers: signed, e: eE })).json()).purge.expired, 2, "P9 defect 6: and shown by /api/status");
   }
   github.queue = { entries: [] };
+}
+
+// An unanswered dispatch is reconciled, never blindly retried (2026-12-13): a timeout or a 5xx may have
+// started the run, so the record is held as "unknown" and a repeat looks for the run on GitHub first.
+{
+  const kvR = fakeKV(), e = { ...apiEnv, ACE_KV: kvR };
+  const page = "https://example.com/p10-ambiguous/";
+  const again = () => post({ action: "rebuild-box", url: page }, { e, email: "p10@example.com" });
+  github.dispatches = []; github.controlRuns = []; github.dispatchThrow = true;
+  let r = await again(), b = await r.json();
+  eq([r.status, b.state, github.dispatches.length], [502, "unknown", 1], "P10: a dispatch with no answer is unknown, not failed");
+  ok(!/Nothing was started/.test(b.error), "P10: an unknown dispatch never claims nothing started");
+  github.dispatchThrow = false;
+  // the run exists on GitHub: the repeat returns it and dispatches nothing
+  github.controlRuns = [{ display_title: `Control: rebuild-box ${page}`, created_at: new Date().toISOString(), html_url: "https://github.com/o/r/actions/runs/77" }];
+  r = await again(); b = await r.json();
+  eq([r.status, b.duplicate, b.dispatch.state, b.dispatch.reconciled, b.dispatch.run_url, github.dispatches.length],
+     [202, true, "dispatched", true, "https://github.com/o/r/actions/runs/77", 1], "P10: the repeat finds the run and does not dispatch again");
+  // a second unknown: GitHub has no run yet and the grace period has not passed: wait, no dispatch
+  const page2 = "https://example.com/p10-ambiguous-2/";
+  const again2 = () => post({ action: "rebuild-box", url: page2 }, { e, email: "p10@example.com" });
+  github.controlRuns = []; github.dispatchStatus = 502;
+  r = await again2(); eq([r.status, (await r.json()).state], [502, "unknown"], "P10: a 5xx is unknown too");
+  github.dispatchStatus = 204;
+  r = await again2(); b = await r.json();
+  eq([r.status, b.state, github.dispatches.length], [409, "unknown", 2], "P10: no run listed yet within the grace period: wait, no dispatch");
+  // GitHub cannot be asked: no dispatch either
+  github.controlRunsStatus = 500;
+  r = await again2(); eq([r.status, github.dispatches.length], [503, 2], "P10: runs unreadable: nothing started again");
+  github.controlRunsStatus = 200;
+  // past the grace period with no run: GitHub never got it, so one new dispatch
+  const idemKey = [...kvR.store.keys()].find(k => k.startsWith("idem:") && JSON.parse(kvR.store.get(k)).target === page2);
+  const rec = JSON.parse(kvR.store.get(idemKey));
+  await kvR.put(idemKey, JSON.stringify({ ...rec, at: new Date(Date.now() - mod.RECONCILE_GRACE_MS - 1000).toISOString() }));
+  r = await again2(); b = await r.json();
+  eq([r.status, b.duplicate, b.dispatch.state, github.dispatches.length], [202, false, "dispatched", 3], "P10: no run after the grace period: dispatched once more");
+  r = await again2(); eq([(await r.json()).duplicate, github.dispatches.length], [true, 3], "P10: and that dispatch is not repeated");
+  // a definite refusal is still "failed" and says nothing started
+  github.dispatchStatus = 422;
+  r = await post({ action: "rebuild-box", url: "https://example.com/p10-refused/" }, { e, email: "p10@example.com" }); b = await r.json();
+  eq([r.status, b.state], [502, undefined], "P10: a 4xx refusal is not unknown");
+  ok(/Nothing was started/.test(b.error), "P10: a refusal says nothing started");
+  github.dispatchStatus = 204; github.controlRuns = [];
 }
 
 ok(mod.shows("<b data-ace-box>", "data-ace-box") && mod.shows("<b>", "!data-ace-box") && !mod.shows("<b data-ace-box>", "!data-ace-box"), "marker present / absent");

@@ -43,6 +43,12 @@ export const RATE_WINDOW_MS = 10 * 60 * 1000; // per 10 minutes
 // The same action on the same page within IDEM_WINDOW_MS (a double click, a retried request) is one
 // dispatch: the repeat gets the first one's answer. A client's own Idempotency-Key is kept a day.
 export const IDEM_WINDOW_MS = 2 * 60 * 1000;
+// A dispatch GitHub did not answer (a timeout, a dropped connection, a 5xx) may still have started a run.
+// Its record is held as "unknown" for RECONCILE_HOLD_MS; a repeat of the request looks for the run on
+// GitHub first (reconcile) and dispatches again only when GitHub has had RECONCILE_GRACE_MS to list it
+// and has no such run. Never a blind retry.
+export const RECONCILE_HOLD_MS = 10 * 60 * 1000;
+export const RECONCILE_GRACE_MS = 60 * 1000;
 export const IDEM_CLIENT_WINDOW_MS = 24 * 3600 * 1000;
 export const DISPATCHES_KEPT = 10;            // recent dispatches shown by /api/status
 export const MARKER = "data-ace-box";
@@ -391,11 +397,51 @@ function accepted(env, record, duplicate) {
 // that reads it answers with it instead of dispatching. KV is eventually consistent, so two isolates
 // reading at the same moment can both miss it (the residual cross-isolate window: at worst two runs of
 // the same control request, which their per-URL WordPress locks keep from clobbering each other).
+// The control run a dispatch started, found by its run-name ("Control: <action> <url>") among the
+// workflow_dispatch runs created since the dispatch (30 s of clock skew allowed). null: no such run;
+// undefined: GitHub could not be asked.
+async function findControlRun(env, record) {
+  let r;
+  try {
+    r = await github(env, `/repos/${env.GITHUB_REPO}/actions/workflows/control.yml/runs?event=workflow_dispatch&per_page=30`);
+  } catch { return undefined; }
+  if (r.status !== 200) { await drain(r); return undefined; }
+  let runs;
+  try { runs = (await r.json()).workflow_runs; } catch { return undefined; }
+  if (!Array.isArray(runs)) return undefined;
+  const title = `Control: ${record.action} ${record.target || ""}`.trim(), since = Date.parse(record.at) - 30000;
+  return runs.find(run => String(run.display_title || "").trim() === title && Date.parse(run.created_at) >= since) || null;
+}
+
+// A repeat of a dispatch whose outcome GitHub never confirmed: the run if GitHub lists it, a wait while
+// GitHub may still be creating it, or null (no run after the grace period: safe to dispatch again).
+async function reconcile(env, seen, idemKey, now) {
+  const run = await findControlRun(env, seen);
+  if (run) {
+    const done = { ...seen, state: "dispatched", reconciled: true, run_url: String(run.html_url || "") };
+    await kvPut(env, idemKey, done, RECONCILE_HOLD_MS / 1000);
+    return { status: 202, record: done, duplicate: true };
+  }
+  if (run === undefined) {
+    return { status: 503, body: { ok: false, state: "unknown", error: "GitHub did not confirm whether the earlier request started, and its runs could not be checked now. Nothing was started again; try again in a minute." } };
+  }
+  if (now - Date.parse(seen.at) < RECONCILE_GRACE_MS) {
+    return { status: 409, body: { ok: false, state: "unknown", error: "GitHub has not listed the earlier request's run yet. Nothing was started again; try again in a minute." } };
+  }
+  return null;
+}
+
 async function dispatchOnce(env, user, name, url, target, key, windowMs, now) {
   const idemKey = `idem:${key}`, ttl = windowMs / 1000;
   const seen = (await kvRead(env, idemKey)).value;   // unreadable: decided by this isolate alone
-  if (seen && seen.state !== "failed" && now - Date.parse(seen.at) < windowMs) {
-    if (seen.action !== name || normalTarget(seen.target) !== target) return { status: 422, body: { ok: false, error: "This Idempotency-Key was already used for another action or page." } };
+  if (seen && (seen.action !== name || normalTarget(seen.target) !== target) && seen.state !== "failed"
+      && now - Date.parse(seen.at) < Math.max(windowMs, seen.state === "unknown" ? RECONCILE_HOLD_MS : 0)) {
+    return { status: 422, body: { ok: false, error: "This Idempotency-Key was already used for another action or page." } };
+  }
+  if (seen && seen.state === "unknown" && now - Date.parse(seen.at) < RECONCILE_HOLD_MS) {
+    const settled = await reconcile(env, seen, idemKey, now);
+    if (settled) return settled;   // otherwise GitHub has no such run: dispatch below
+  } else if (seen && seen.state !== "failed" && seen.state !== "unknown" && now - Date.parse(seen.at) < windowMs) {
     return { status: 202, record: seen, duplicate: true };
   }
   if (!(await reserveRate(env, user, now))) {
@@ -404,13 +450,19 @@ async function dispatchOnce(env, user, name, url, target, key, windowMs, now) {
   const record = { action: name, target: url, key, at: new Date(now).toISOString(), state: "dispatching" };
   await kvPut(env, idemKey, record, ttl);
   const refused = async error => { await kvPut(env, idemKey, { ...record, state: "failed" }, 60); return { status: 502, body: { ok: false, error } }; };
+  // GitHub may have started the run without the answer reaching us: hold the record, never say "nothing started"
+  const unknown = async () => {
+    await kvPut(env, idemKey, { ...record, state: "unknown" }, RECONCILE_HOLD_MS / 1000);
+    return { status: 502, body: { ok: false, state: "unknown", error: "GitHub did not confirm whether the action started. Do not start it another way: pressing the same button again checks GitHub's runs first and starts it only if no run exists." } };
+  };
   let r;
   try {
     r = await github(env, `/repos/${env.GITHUB_REPO}/actions/workflows/control.yml/dispatches`, {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ref: env.GITHUB_BRANCH || "main", inputs: { action: name, url: url || "", requested_by: "dashboard" } }),   // never the email: Actions logs are public
     });
-  } catch { return refused("GitHub could not be reached. Nothing was started; try again in a minute."); }
+  } catch { return unknown(); }   // a timeout or a dropped connection: the request may have reached GitHub
+  if (r.status >= 500 || r.status === 408) { await drain(r); return unknown(); }
   if (r.status !== 204 && r.status !== 200) { await drain(r); return refused(githubProblem(r.status)); }
   await drain(r);
   const done = { ...record, state: "dispatched" };

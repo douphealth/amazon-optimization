@@ -22,9 +22,9 @@ is not met says so.
 
 | Measure | Before | After |
 |---|---|---|
-| Python tests | 1,790 passed | see PR (1,806 before the dashboard merge) |
+| Python tests | 1,790 passed | 1,810 passed, `data/` untouched |
 | Gateway Node checks | 22 + 605 | 22 + 615 |
-| Initial `data.json` | 178,426 B (29,786 gzip) | 75,896 B (14,159 gzip) |
+| Initial `data.json` | 178,426 B (29,786 gzip) | 75,896 B (14,149 gzip); first load still 5 requests; default view fetches no part |
 | Lift on real data: edits `no_change` | 24 | 0 (all 24 were underpowered 7-day windows; now pending on their longer windows) |
 | Lift: improved / regression / hard rules | 1 / 3 / 3 | 1 / 3 / 3 |
 | Puma Deviate Elite 4 verdict | open "regression" issue #12 from stale `lift.json` | `insufficient_data` on rebuild (no hard rule) |

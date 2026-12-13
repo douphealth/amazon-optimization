@@ -1,0 +1,5 @@
+site,url,post_id,fixes,status,changes,still_failing_on_live_page,run
+efficientgptprompts.com,https://efficientgptprompts.com/persuasive-writing-topics-for-teenagers/,1486,box,fixed,box_updated=1 | 020530902X (page) | lock token 1,,49068575262
+gearuptofit.com,https://gearuptofit.com/review/adidas-hyperboost-edge/,90537,box,live_stale_cache,box_updated=1 | B0GDVQRSSF (search) | lock token 2,box_not_live old_box_still_live,49068575262
+gearuptofit.com,https://gearuptofit.com/review/nike-vaporfly-4/,104456,box,live_stale_cache,box_updated=1 | B0GL9YXBHZ (search) | lock token 1,box_not_live old_box_still_live,49068575262
+gearuptofit.com,https://gearuptofit.com/review/coros-apex-4/,83952,box,nothing_to_change_in_post_body,amazon_unavailable_left_as_is=1,,49068575262

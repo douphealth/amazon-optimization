@@ -2388,3 +2388,6 @@ date,site,url,post_id,change,asins,run,detail
 2026-12-12,plantastichaven.com,https://plantastichaven.com/pothos-toxic-to-cats-and-dogs/,9893,box_updated,B0DFBYRXG5 B074SZ17C7,refresh-2026-12-12,fixed; box_updated=1
 2026-12-12,plantastichaven.com,https://plantastichaven.com/purple-spider-plant/,3347,box_updated,B0BRTJB518 B0DFBYRXG5 B01EWH83FU,refresh-2026-12-12,fixed; box_updated=1
 2026-12-12,plantastichaven.com,https://plantastichaven.com/solid-green-spider-plants/,3453,box_updated,B0DFBYRXG5 B0BRTJB518 B014MJ8J2U,refresh-2026-12-12,fixed; box_updated=1
+2026-12-13,efficientgptprompts.com,https://efficientgptprompts.com/persuasive-writing-topics-for-teenagers/,1486,box_updated,020530902X,refresh-2026-12-13,fixed; box_updated=1
+2026-12-13,gearuptofit.com,https://gearuptofit.com/review/adidas-hyperboost-edge/,90537,box_updated,B0GDVQRSSF,refresh-2026-12-13,live_stale_cache; box_updated=1; still failing: box_not_live old_box_still_live
+2026-12-13,gearuptofit.com,https://gearuptofit.com/review/nike-vaporfly-4/,104456,box_updated,B0GL9YXBHZ,refresh-2026-12-13,live_stale_cache; box_updated=1; still failing: box_not_live old_box_still_live

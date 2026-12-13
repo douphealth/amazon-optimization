@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-12T04:54:12+00:00",
+ "generated": "2026-12-13T04:52:43+00:00",
  "alerts": [
   {
    "key": "noindex:gearuptofit.com",
@@ -31,6 +31,127 @@
    "since": "2026-12-09"
   },
   {
+   "key": "dropped:affiliatemarketingforsuccess.com",
+   "severity": "warning",
+   "title": "affiliatemarketingforsuccess.com: 1 page(s) with Amazon links dropped out of the crawl",
+   "body": "These pages had Amazon links in the report of 2026-11-30 or earlier and are not in 2026-12-10 at all: the crawl follows the sitemap, so a page set to noindex (also by an X-Robots-Tag header), redirected or deleted leaves it without showing as noindex. Open each URL and check its status, redirect and X-Robots-Tag header. If they were pruned on purpose, add the paths to `noindex_ok` for the site in sites.yaml.",
+   "urls": [
+    "https://affiliatemarketingforsuccess.com/ai/copywriting-frameworks/"
+   ],
+   "since": "2026-12-13"
+  },
+  {
+   "key": "dropped:frenchyfab.com",
+   "severity": "warning",
+   "title": "frenchyfab.com: 2 page(s) with Amazon links dropped out of the crawl",
+   "body": "These pages had Amazon links in the report of 2026-11-30 or earlier and are not in 2026-12-10 at all: the crawl follows the sitemap, so a page set to noindex (also by an X-Robots-Tag header), redirected or deleted leaves it without showing as noindex. Open each URL and check its status, redirect and X-Robots-Tag header. If they were pruned on purpose, add the paths to `noindex_ok` for the site in sites.yaml.",
+   "urls": [
+    "https://frenchyfab.com/french-bulldog-skin-fold-yeast-infection/",
+    "https://frenchyfab.com/travel-essentials-for-french-bulldog-owners/"
+   ],
+   "since": "2026-12-13"
+  },
+  {
+   "key": "dropped:gearuptofit.com",
+   "severity": "warning",
+   "title": "gearuptofit.com: 34 page(s) with Amazon links dropped out of the crawl",
+   "body": "These pages had Amazon links in the report of 2026-11-30 or earlier and are not in 2026-12-10 at all: the crawl follows the sitemap, so a page set to noindex (also by an X-Robots-Tag header), redirected or deleted leaves it without showing as noindex. Open each URL and check its status, redirect and X-Robots-Tag header. If they were pruned on purpose, add the paths to `noindex_ok` for the site in sites.yaml.",
+   "urls": [
+    "https://gearuptofit.com/fitness/5-effective-ways-to-improve-your-yoga-workouts/",
+    "https://gearuptofit.com/fitness/alternatives-to-hiit/",
+    "https://gearuptofit.com/fitness/beginners-guide-to-pilates/",
+    "https://gearuptofit.com/fitness/benefits-of-stretching-before-bed/",
+    "https://gearuptofit.com/fitness/crossfit-for-endurance/",
+    "https://gearuptofit.com/fitness/crossfit-workouts-for-beginners/",
+    "https://gearuptofit.com/fitness/crossfit-workouts/",
+    "https://gearuptofit.com/fitness/does-calisthenics-burn-fat/",
+    "https://gearuptofit.com/fitness/essential-oils-in-sports-recovery/",
+    "https://gearuptofit.com/fitness/kettlebells-vs-dumbbells/",
+    "https://gearuptofit.com/fitness/maximizing-small-space-workouts/",
+    "https://gearuptofit.com/fitness/power-lifting-exercises/",
+    "https://gearuptofit.com/fitness/recovery-smoothies-post-running/",
+    "https://gearuptofit.com/fitness/video-workout/10-min-abs-workout-for-beginners/",
+    "https://gearuptofit.com/fitness/vo2-max-improving-running-performance/",
+    "https://gearuptofit.com/fitness/walking-on-an-incline-vs-running/",
+    "https://gearuptofit.com/fitness/what-are-resistance-bands-good-for/",
+    "https://gearuptofit.com/fitness/why-back-and-biceps-workouts-are-effective/",
+    "https://gearuptofit.com/health/supplements/ranking-the-best-fish-oil-supplements/",
+    "https://gearuptofit.com/health/supplements/ranking-the-best-protein-powder-for-weight-loss-female/",
+    "https://gearuptofit.com/nutrition/best-almonds/",
+    "https://gearuptofit.com/nutrition/healthy-weight-management-strategies/",
+    "https://gearuptofit.com/nutrition/low-carb-diet/",
+    "https://gearuptofit.com/nutrition/meal-planning-for-athletes/",
+    "https://gearuptofit.com/review/adidas-adizero-boston-13/"
+   ],
+   "since": "2026-12-13"
+  },
+  {
+   "key": "dropped:gearuptogrow.com",
+   "severity": "warning",
+   "title": "gearuptogrow.com: 12 page(s) with Amazon links dropped out of the crawl",
+   "body": "These pages had Amazon links in the report of 2026-11-30 or earlier and are not in 2026-12-10 at all: the crawl follows the sitemap, so a page set to noindex (also by an X-Robots-Tag header), redirected or deleted leaves it without showing as noindex. Open each URL and check its status, redirect and X-Robots-Tag header. If they were pruned on purpose, add the paths to `noindex_ok` for the site in sites.yaml.",
+   "urls": [
+    "https://gearuptogrow.com/health/brain-foods/",
+    "https://gearuptogrow.com/health/mental-health-sleep/",
+    "https://gearuptogrow.com/health/quick-workouts/",
+    "https://gearuptogrow.com/health/sleep-better/",
+    "https://gearuptogrow.com/health/sleep-productivity/",
+    "https://gearuptogrow.com/learning-development/assertiveness-training/",
+    "https://gearuptogrow.com/mental-wellness/gratitude-power/",
+    "https://gearuptogrow.com/mental-wellness/positive-affirmations/",
+    "https://gearuptogrow.com/personal-development/comfort-zone/",
+    "https://gearuptogrow.com/productivity/deep-work/",
+    "https://gearuptogrow.com/productivity/focus-at-work-when-interrupted/",
+    "https://gearuptogrow.com/productivity/how-to-recover-from-burnout-while-working/"
+   ],
+   "since": "2026-12-13"
+  },
+  {
+   "key": "dropped:micegoneguide.com",
+   "severity": "warning",
+   "title": "micegoneguide.com: 2 page(s) with Amazon links dropped out of the crawl",
+   "body": "These pages had Amazon links in the report of 2026-11-30 or earlier and are not in 2026-12-10 at all: the crawl follows the sitemap, so a page set to noindex (also by an X-Robots-Tag header), redirected or deleted leaves it without showing as noindex. Open each URL and check its status, redirect and X-Robots-Tag header. If they were pruned on purpose, add the paths to `noindex_ok` for the site in sites.yaml.",
+   "urls": [
+    "https://micegoneguide.com/mouse-noises-in-walls-at-night/",
+    "https://micegoneguide.com/verified-mouse-control-tools-safety-gear/"
+   ],
+   "since": "2026-12-13"
+  },
+  {
+   "key": "dropped:mysticaldigits.com",
+   "severity": "warning",
+   "title": "mysticaldigits.com: 80 page(s) with Amazon links dropped out of the crawl",
+   "body": "These pages had Amazon links in the report of 2026-12-01 or earlier and are not in 2026-12-10 at all: the crawl follows the sitemap, so a page set to noindex (also by an X-Robots-Tag header), redirected or deleted leaves it without showing as noindex. Open each URL and check its status, redirect and X-Robots-Tag header. If they were pruned on purpose, add the paths to `noindex_ok` for the site in sites.yaml.",
+   "urls": [
+    "https://mysticaldigits.com/angel-number-333-meaning-in-career-and-money/",
+    "https://mysticaldigits.com/astrology-and-chakras-alignment/",
+    "https://mysticaldigits.com/astrology-and-dream-interpretation/",
+    "https://mysticaldigits.com/astrology-and-life-purpose/",
+    "https://mysticaldigits.com/astrology-and-numerology-compatibility/",
+    "https://mysticaldigits.com/astrology-and-yoga-benefits/",
+    "https://mysticaldigits.com/astrology-who-will-i-marry/",
+    "https://mysticaldigits.com/attitude-number-insights/",
+    "https://mysticaldigits.com/bible-meaning-of-888-angel-number/",
+    "https://mysticaldigits.com/biblical-meaning-of-number-10-numerology/",
+    "https://mysticaldigits.com/calculate-your-karmic-number-with-our-calculator/",
+    "https://mysticaldigits.com/compatibility-between-life-path-5-and-8/",
+    "https://mysticaldigits.com/cracking-the-code-unveiling-insights-into-numerology-number-28/",
+    "https://mysticaldigits.com/decode-the-alphabet-with-numerological-numbers/",
+    "https://mysticaldigits.com/decode-the-secrets-of-24-number-numerology/",
+    "https://mysticaldigits.com/decode-your-personality-birth-number-7/",
+    "https://mysticaldigits.com/demystifying-natal-astrology-understanding-your-birth-chart/",
+    "https://mysticaldigits.com/demystifying-the-science-of-numerology/",
+    "https://mysticaldigits.com/dive-into-the-enigma-of-21-numerology/",
+    "https://mysticaldigits.com/electional-astrology-for-weddings-2025-guide/",
+    "https://mysticaldigits.com/explore-the-power-of-numerology-through-birth-date/",
+    "https://mysticaldigits.com/how-to-find-numerology-name-for-new-born-baby/",
+    "https://mysticaldigits.com/how-to-learn-numerology-free/",
+    "https://mysticaldigits.com/how-to-use-numerology-to-improve-your-relationships/",
+    "https://mysticaldigits.com/how-to-use-numerology-to-make-better-decisions/"
+   ],
+   "since": "2026-12-13"
+  },
+  {
    "key": "index-suppressed:affiliatemarketingforsuccess.com",
    "severity": "warning",
    "title": "Google indexes almost none of affiliatemarketingforsuccess.com",
@@ -60,6 +181,7 @@
  ],
  "checked": [
   "breaker:daily-product-box-refresh",
+  "dropped",
   "fallback",
   "ga4-organic",
   "index-suppressed",

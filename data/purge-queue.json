@@ -1,24 +1,6 @@
 {
  "entries": [
   {
-   "url": "https://frenchyfab.com/french-bulldog-genetic-testing-complete-guide/",
-   "expect": "!data-ace-box",
-   "saved": "2026-12-09T08:50:49Z",
-   "run": "heal-2026-12-09"
-  },
-  {
-   "url": "https://mysticaldigits.com/numerology-911-what-does-it-mean-and-how-to-interpret-it/",
-   "expect": "!data-ace-box",
-   "saved": "2026-12-09T08:50:49Z",
-   "run": "heal-2026-12-09"
-  },
-  {
-   "url": "https://plantastichaven.com/fuzzy-petiole-philodendron-care/",
-   "expect": "!data-ace-box",
-   "saved": "2026-12-09T08:50:49Z",
-   "run": "heal-2026-12-09"
-  },
-  {
    "url": "https://frenchyfab.com/crate-training-french-bulldog-guide/",
    "expect": "data-asins=\"B000OX64P8,B09SHZ791K,B07RHJWSGX\"",
    "saved": "2026-12-10T04:53:03Z",
@@ -187,12 +169,6 @@
    "run": "refresh-2026-12-12-48932897593"
   },
   {
-   "url": "https://gearuptofit.com/review/adidas-hyperboost-edge/",
-   "expect": "data-asins=\"B0FXJZGCL4\"",
-   "saved": "2026-12-12T04:54:10Z",
-   "run": "refresh-2026-12-12-48932897593"
-  },
-  {
    "url": "https://gearuptofit.com/review/apple-watch-ultra-4/",
    "expect": "data-asins=\"B0HJBCYKFN\"",
    "saved": "2026-12-12T04:54:10Z",
@@ -281,6 +257,24 @@
    "expect": "data-asins=\"B0DFBYRXG5,B0BRTJB518,B014MJ8J2U\"",
    "saved": "2026-12-12T04:54:10Z",
    "run": "refresh-2026-12-12-48932897593"
+  },
+  {
+   "url": "https://efficientgptprompts.com/persuasive-writing-topics-for-teenagers/",
+   "expect": "data-asins=\"020530902X\"",
+   "saved": "2026-12-13T04:52:41Z",
+   "run": "refresh-2026-12-13-49068575262"
+  },
+  {
+   "url": "https://gearuptofit.com/review/adidas-hyperboost-edge/",
+   "expect": "data-asins=\"B0GDVQRSSF\"",
+   "saved": "2026-12-13T04:52:41Z",
+   "run": "refresh-2026-12-13-49068575262"
+  },
+  {
+   "url": "https://gearuptofit.com/review/nike-vaporfly-4/",
+   "expect": "data-asins=\"B0GL9YXBHZ\"",
+   "saved": "2026-12-13T04:52:41Z",
+   "run": "refresh-2026-12-13-49068575262"
   }
  ]
 }

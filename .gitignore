@@ -41,6 +41,15 @@ reports/*/audit.json
 node_modules/
 # Associates per-item exports name products: only data/associates/summary.json is committed
 data/associates/raw/
+# Keep downloaded reports local even before the importer moves them into raw/.
+data/associates/*.csv
+data/associates/*.tsv
+data/associates/*.txt
+data/associates/*.xlsx
+data/associates/*.CSV
+data/associates/*.TSV
+data/associates/*.TXT
+data/associates/*.XLSX
 # Amazon product data: cached for a day at most, never published
 data/amazon/
 *.lock

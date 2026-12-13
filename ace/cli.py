@@ -27,8 +27,13 @@ def cmd_audit(cfg, args) -> None:
     caches = {s.domain: crawlcache.load(s.domain) for s in sites}
 
     def one(site):  # also crawl pages analytics shows visitors on, even if no sitemap lists them
-        return crawl.crawl(site, extra_urls=[v["url"] for v in data.load_ga4(site.domain).values()],
-                           cache=caches[site.domain], full=getattr(args, "full_crawl", False))
+        ga = data.load_ga4(site.domain)
+        search, _ = data.load_gsc(site.domain)
+        priority = {key: (ga.get(key, {}).get("amazon_clicks", 0), ga.get(key, {}).get("sessions", 0),
+                          getattr(search.get(key), "clicks", 0), getattr(search.get(key), "impressions", 0))
+                    for key in ga.keys() | search.keys()}
+        return crawl.crawl(site, extra_urls=[v["url"] for v in ga.values()],
+                           cache=caches[site.domain], full=getattr(args, "full_crawl", False), priority=priority)
 
     with ThreadPoolExecutor(max_workers=3) as pool:
         results = list(pool.map(one, sites))

@@ -955,9 +955,10 @@ async function askAction(action, url) {
       t.set(`<b>${esc(spec.label)}</b>${where}: dispatched to GitHub, which usually starts it within a minute (it can still wait, be cancelled or fail); this updates every 15 seconds.`, "busy");
       safe(paintApi);
       clearTimeout(pollTimer); pollTimer = setTimeout(loadApi, 15000);
-    } else t.set(`<b>${esc(spec.label)}</b> was not started. ${esc(plainError(r, j))}`, "bad");
+    } else if (j?.state === "unknown") t.set(`<b>${esc(spec.label)}</b>: execution is unconfirmed. ${esc(plainError(r, j))}`, "note");
+    else t.set(`<b>${esc(spec.label)}</b>: ${esc(plainError(r, j))}`, "bad");
   } catch {
-    t.set(`<b>${esc(spec.label)}</b> was not started: the request did not reach the engine. Check your connection and try again.`, "bad");
+    t.set(`<b>${esc(spec.label)}</b>: the request outcome is unknown. Check the engine's runs before retrying.`, "note");
   }
 }
 
@@ -1165,7 +1166,7 @@ function commissionTile() {
   const newest = current.map(([, v]) => v.newest_day).filter(Boolean).sort().at(-1);
   const partial = current.length < expected.length;
   return tile(partial ? "Net commission (partial)" : "Net commission", moneyUsd(amount),
-    basis("measured", "Measured") + `Associates exports for ${num(current.length)} of ${plural(expected.length, "tracking ID")}${newest ? `, through ${day(newest, 1)}` : ""}, as the reports state it (net of returns where Amazon nets them).${partial ? " The other IDs are unknown, so the real total is higher or equal." : ""}`);
+    basis("measured", "Measured") + `Associates exports for ${num(current.length)} of ${plural(expected.length, "tracking ID")}${newest ? `, through ${day(newest, 1)}` : ""}, as the reports state it (net of returns where Amazon nets them).${partial ? " Other IDs are unknown; refunds or earnings may move the final total in either direction." : ""}`);
 }
 function coverageTile() {
   const linked = D.sites.filter(s => s.with_links), covered = linked.filter(s => CURRENT_REVENUE.includes(s.revenue && s.revenue.state));

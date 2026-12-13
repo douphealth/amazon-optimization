@@ -26,6 +26,32 @@ import requests
 from .config import Site, norm_url
 from .page import Page, parse
 
+
+def select_urls(urls: list[str], limit: int, priority: dict | None = None, cache: dict | None = None, run: int = 0) -> list[str]:
+    """Spend half the budget on observed demand, the rest on least-recently checked URLs.
+
+    Never starve a quiet page merely because it was discovered late. With no cache, rotate
+    the exploratory slice deterministically; with a cache, prefer never/oldest fetched.
+    Priority tuples contain observed affiliate clicks, sessions, search clicks, impressions.
+    """
+    limit = max(0, limit)
+    if len(urls) <= limit:
+        return urls
+    if not limit:
+        return []
+    priority = priority or {}
+    entries = (cache or {}).get("pages", {})
+    if not priority and cache is None and not run:
+        return urls[:limit]
+    ranked = sorted(urls, key=lambda u: priority.get(norm_url(u), (0, 0, 0, 0)), reverse=True)
+    high = ranked[:limit // 2] if priority else []
+    picked = set(high)
+    rest = [u for u in urls if u not in picked]
+    offset = (run * max(1, limit - len(high))) % len(rest) if rest else 0
+    rest = rest[offset:] + rest[:offset]
+    rest.sort(key=lambda u: str(entries.get(u, {}).get("fetched", "")))
+    return high + rest[:limit - len(high)]
+
 _sessions_lock = threading.Lock()
 _sessions: dict[str, requests.Session] = {}
 
@@ -204,7 +230,7 @@ def fetch_adaptive(urls: list[str], site: Site, budget: Budget, log=print) -> di
 
 
 def crawl(site: Site, log=print, extra_urls: tuple[str, ...] | list[str] = (), cache: dict | None = None,
-          run: int | None = None, full: bool = False) -> tuple[list[Page], dict[str, list[str]]]:
+          run: int | None = None, full: bool = False, priority: dict | None = None) -> tuple[list[Page], dict[str, list[str]]]:
     """Crawl every sitemap URL, plus `extra_urls` (pages analytics shows visitors on). With `cache`
     (crawlcache.load), only pages that may have changed are fetched; the rest reuse the cached copy
     and `cache` is updated in place for crawlcache.save."""
@@ -220,9 +246,11 @@ def crawl(site: Site, log=print, extra_urls: tuple[str, ...] | list[str] = (), c
         if norm_url(url) not in known:
             sitemap_map[url] = [ANALYTICS_ONLY]
             known.add(norm_url(url))
-    urls = list(sitemap_map)[: site.max_urls]
+    urls = select_urls(list(sitemap_map), site.max_urls, priority, cache,
+                       int((cache or {}).get("runs") or 0) if run is None else run)
+    selected = set(urls)
     COVERAGE[site.domain] = {"sitemap_urls": len(sitemap_map), "crawled": len(urls),
-                             "skipped": list(sitemap_map)[site.max_urls:], "failed_sitemaps": list(failed_sitemaps)}
+                             "skipped": [u for u in sitemap_map if u not in selected], "failed_sitemaps": list(failed_sitemaps)}
     budget = Budget()
     if cache is None:
         log(f"[{site.domain}] {len(sitemap_map)} URLs in sitemaps, crawling {len(urls)}")
@@ -239,7 +267,7 @@ def crawl(site: Site, log=print, extra_urls: tuple[str, ...] | list[str] = (), c
     FETCHED[site.domain] = list(fetched.values())
     crawlcache.update(cache, fetched, lastmods)
     if not failed_sitemaps:  # never wipe cached pages when a child sitemap temporarily failed to load
-        crawlcache.forget(cache, urls)
+        crawlcache.forget(cache, list(sitemap_map))  # budget-skipped URLs are still known
     log(f"[{site.domain}] {len(sitemap_map)} URLs in sitemaps: fetched {len(fetched)}, reused {len(urls) - len(fetched)}"
         f" ({', '.join(f'{k} {v}' for k, v in plan.why.items() if v)}{', drift' if drift else ''})")
     return pages, sitemap_map

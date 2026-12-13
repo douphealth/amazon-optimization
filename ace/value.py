@@ -12,10 +12,10 @@ earnings are measured and never mixed into the ranking with clicks. Nothing here
   visits of weight), so a page with 3 visits and 1 click does not outrank one with 300 and 40.
 - telemetry: a site whose Analytics records no outbound clicks (data.amazon_click_telemetry) has no
   measured Amazon clicks; its pages get the portfolio rate of measured sites, never a measured zero.
-- uplift: conservative: the lower 95% bound of the measured cohort ratio for (site, change) from
-  data/lift.json when lift decided one (the point ratio where a window has no interval; a ratio of 0,
-  every click lost, included), else the prior in UPLIFT_PRIOR. An inconclusive cohort is not a
-  measurement: the prior stands. Several fixes on one
+- uplift: conservative: the lower 95% bound of an Amazon-click cohort for (site, change)
+  from data/lift.json. Visibility-only outcomes, missing metric/interval provenance and inconclusive
+  cohorts leave the prior in UPLIFT_PRIOR. Control-adjusted estimates require qualified coverage.
+  Raw observational lift is not causal evidence. Several fixes on one
   page compose multiplicatively, (1+u1)(1+u2)-1, as they act on the same clicks.
 - risk: regressions (hard rule or statistical) / decided edits of that change type in lift.json,
   smoothed toward RISK_PRIOR; several fixes combine as 1 - prod(1 - r). A regression costs the clicks
@@ -31,6 +31,7 @@ earnings are measured and never mixed into the ranking with clicks. Nothing here
 from __future__ import annotations
 
 from dataclasses import dataclass
+import math
 
 RATE_PRIOR = 50.0          # visits of weight pulling a page's Amazon click rate toward its site's
 EPC_PRIOR_CLICKS = 100.0   # clicks of weight pulling a site's EPC toward the portfolio's
@@ -120,12 +121,22 @@ def evidence(lift: dict | None) -> tuple[dict, dict]:
         if c.get("status") in ("improved", "no_change", "regression"):
             w = next((c["windows"][d] for d in sorted(c.get("windows") or {}, key=int, reverse=True)
                       if (c["windows"][d] or {}).get("status") == c["status"]), None) or {}
-            adjusted = w.get("adjusted_ratio") is not None
-            ratio = w.get("adjusted_ratio") if adjusted else w.get("ratio")
+            # Search clicks and impressions are useful visibility evidence, not Amazon-click lift.
+            metric = w.get("metric", c.get("metric"))
+            if metric != "amazon_clicks" or c.get("metric", metric) != metric:
+                continue
+            adjusted = w.get("control") == "matched"
+            if adjusted:
+                from .lift import CONTROL_MIN_COVERAGE
+                if not isinstance(w.get("coverage"), (int, float)) or not CONTROL_MIN_COVERAGE <= w["coverage"] <= 1:
+                    continue
+            # An adjusted ratio can be present even when the matched sample is too small.
+            # In that case the raw verdict and raw interval are the only applicable evidence.
+            ratio = w.get("adjusted_ratio" if adjusted else "ratio")
             low = w.get("adjusted_ci95_low" if adjusted else "ci95_low")
-            if ratio is not None:   # 0.0 is a measurement (every click lost), not a missing value
-                # rank by what the evidence supports at worst, not its point estimate
-                uplift[(c["site"], c["change"])] = min(float(ratio), float(low)) - 1 if low is not None else float(ratio) - 1
+            if not all(isinstance(v, (int, float)) and math.isfinite(v) and v >= 0 for v in (ratio, low)):
+                continue
+            uplift[(c["site"], c["change"])] = min(float(ratio), float(low)) - 1
     for e in (lift or {}).get("edits") or []:
         if e.get("status") in ("improved", "no_change", "regression") and not e.get("undone"):
             decided[e["change"]] = decided.get(e["change"], 0) + 1

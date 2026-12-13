@@ -280,6 +280,7 @@ const regressionStamp = p => {
   return e ? [e.date || "", e.change || ""].join("|") : "";
 };
 const manualDone = p => {
+  if (API.controlStore && (!API.taskReady || taskReport !== D.generated)) return false;
   const v = DONE[p.url], stamp = regressionStamp(p);
   return typeof v === "string" ? v === D.generated && !stamp :
     !!v && v.report === D.generated && v.regression === stamp;
@@ -338,11 +339,10 @@ function nav(route) {
   const count = { queue: work ? QUEUE.filter(p => !handled(p)).length : null, findings: Object.keys(D.issues).filter(c => issue(c).to_fix && total(c)).length, pages: work ? P.length : null, activity: work ? D.edits.length || D.fixes.length : null };
   const name = Object.hasOwn(VIEWS, route.name) ? route.name : "command";  // an unknown address shows the Command Center
   const ws = workspaceOf(name), inSite = name === "site";
-  const item = (href, label, n, current) =>
-    `<a class="nav-site" href="#/${href}"${current ? ' aria-current="page"' : ""}>${icon("site")}<span>${esc(label)}</span>${n != null ? `<span class="count">${num(n)}</span>` : ""}</a>`;
-  paintTabs($("#nav"), `<div class="ws" id="ws-tabs" role="tablist" aria-label="Workspaces" aria-orientation="vertical">${WORKSPACES.map(([k, l, ic, views]) =>
+  // One website picker replaces competing navigation links, including on mobile.
+  paintTabs($("#nav"), `<div class="ws" id="ws-tabs" role="tablist" aria-label="Workspaces" aria-orientation="horizontal">${WORKSPACES.map(([k, l, ic, views]) =>
       tabLink("ws-" + k, views[0], l, ic, k === "opportunities" ? count.queue : null, k === ws[0], k === ws[0])).join("")}</div>` +
-    `<div class="nav-h">Sites</div>` + D.sites.map(s => item("site/" + s.domain, s.name, s.to_fix || null, inSite && route.arg === s.domain)).join(""));
+    `<div class="site-picker"><label class="sr-only" for="site-select">Open website</label><select id="site-select"><option value="">All websites (${num(D.sites.length)})</option>${D.sites.map(s => `<option value="${esc(s.domain)}"${inSite && route.arg === s.domain ? " selected" : ""}>${esc(s.name)}</option>`).join("")}</select></div>`);
   // The workspace's views as sub-tabs; a site page shows as one more sub-tab of the Command Center.
   const site = inSite ? D.sites.find(s => s.domain === route.arg) : null;
   const subs = ws[3].map(k => [k, viewLabel(k), count[k]]).concat(site ? [["site/" + site.domain, site.name, null]] : []);
@@ -525,7 +525,7 @@ function drawChart(el) {
   {
     const tr = CHARTS[el.dataset.chart];
     if (!tr) return;
-    const W = Math.max(280, el.clientWidth), H = 230, L = 40, R = 64, T = 14, B = 26, iw = W - L - R, ih = H - T - B;
+    const W = Math.max(180, el.clientWidth), H = 230, L = 40, R = W < 420 ? 45 : 64, T = 14, B = 26, iw = W - L - R, ih = H - T - B;
     const has = ENGINES.filter(([k]) => tr[k].some(v => v != null));
     const max = niceMax(Math.max(1, ...has.flatMap(([k]) => tr[k].filter(v => v != null))));
     const n = tr.dates.length, x = i => L + (n < 2 ? 0 : i * iw / (n - 1)), y = v => T + ih - v / max * ih;
@@ -715,7 +715,8 @@ const packLink = (a, text, cls = "btn") => (gh("") ? ext(gh("/blob/main/" + a.pa
    and every action button is replaced by a note pointing at the signed-in address. Buttons are drawn
    as empty slots in the views and filled in by paintApi(), so a view never waits for the API. */
 const GATEWAY = "https://commission-engine.papalexios.workers.dev";
-const API = { state: "checking", user: "", canAct: false, runs: [], runsError: "", purge: null, catchUp: null, error: "", sig: "", checked: 0 };
+const API = { state: "checking", user: "", canAct: false, runs: [], runsError: "", purge: null, catchUp: null, error: "", sig: "", checked: 0, controlStore: false, taskReady: false };
+let taskRev = 0, taskReport = "";
 const apiStale = () => API.state === "off" && Date.now() - API.checked > 60000;  // an absent API is asked again at most once a minute
 const ACTIONS = {
   "run-weekly": { label: "Run engine now", ic: "play", go: "Run the engine", title: "Run the whole engine now?",
@@ -771,7 +772,8 @@ async function loadApi() {
     if (r.ok && j && j.ok === true) {
       // runs_error: the gateway answered but could not list the runs, so an empty list means "unknown", not "none"
       const runsError = typeof j.runs_error === "string" ? j.runs_error.trim() : "";
-      Object.assign(API, { state: "on", user: String(j.user || ""), canAct: j.can_act !== false, error: runsError, runsError,
+      Object.assign(API, { state: "on", user: String(j.user || ""), canAct: j.can_act !== false, error: [runsError, j.control_error].filter(Boolean).join(" · "), runsError,
+        controlStore: j.control_store === true,
         runs: (Array.isArray(j.runs) ? j.runs : []).filter(x => x && typeof x === "object").sort((a, b) => (Date.parse(b.created_at) || 0) - (Date.parse(a.created_at) || 0)),
         purge: j.purge && typeof j.purge === "object" ? j.purge : null,
         catchUp: j.catch_up && typeof j.catch_up === "object" ? j.catch_up : null });
@@ -781,6 +783,7 @@ async function loadApi() {
     if (API.state === "on") API.error = "The engine's status could not be read just now; it is checked again shortly.";
     else API.state = "off";
   }
+  if (API.controlStore) await syncTasks();
   safe(trackPending);
   const sig = API.state + "|" + API.runs.map(r => `${r.url}:${r.status}:${r.conclusion}`).join(",");
   if (sig !== API.sig || before !== API.state) {
@@ -795,6 +798,32 @@ async function loadApi() {
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && (API.state === "on" || apiStale())) loadApi(); });
 
+async function syncTasks() {
+  if (!D || !API.controlStore || API.state !== "on") return;
+  const rev = taskRev, report = D.generated;
+  try {
+    const { r, j } = await apiFetch("/api/tasks?report=" + encodeURIComponent(report));
+    if (rev !== taskRev || D.generated !== report) return;
+    if (!r.ok || j?.ok !== true || !j.tasks || typeof j.tasks !== "object" || Array.isArray(j.tasks)) throw new Error("task ledger");
+    const changed = !API.taskReady || JSON.stringify(DONE) !== JSON.stringify(j.tasks);
+    DONE = j.tasks; taskReport = report; API.taskReady = true;
+    if (changed && ["queue", "pages", "command", "today", "overview"].includes(parse().name)) render();
+  } catch {
+    if (rev === taskRev) { API.taskReady = false; if (["queue", "pages"].includes(parse().name)) render(); }
+  }
+}
+async function saveSharedTask(page, checked) {
+  if (!API.taskReady || taskReport !== D.generated) { toast("Shared tasks are not synchronized. Refresh before marking done."); return render(); }
+  const rev = ++taskRev, report = D.generated, regression = regressionStamp(page);
+  try {
+    const { r, j } = await apiFetch("/api/tasks", { method: "POST", headers: { "Content-Type": "application/json", "X-Ace-Action": "1" },
+      body: JSON.stringify({ url: page.url, report, regression, checked }) });
+    if (!r.ok || j?.ok !== true) throw new Error("task not confirmed");
+  } catch { toast("Task update not confirmed. Reading shared state again."); }
+  if (rev === taskRev) await syncTasks();
+  render();
+}
+
 /* Follows each action this browser started until its control run finishes. For run-weekly and
    refresh-boxes the control run only starts the real run (or skips it when one is already going),
    so those are followed on to the weekly or daily run itself. */
@@ -807,7 +836,9 @@ function trackPending() {
     const spec = ACTIONS[item.action], where = item.url ? ` on ${esc(shortUrl(item.url))}` : "", wf = FOLLOWS[item.action];
     const t = NOTES.get(item.id) || note("", { kind: "busy", sticky: true });
     NOTES.set(item.id, t);
-    let run = item.started ? null : API.runs.find(r => r.workflow === "control" && r.action === item.action && (r.target || "") === (item.url || "") && (Date.parse(r.created_at) || 0) >= item.at - 120000);
+    let run = item.started ? null : API.runs.find(r => r.workflow === "control" && (item.job_id
+      ? (r.job_id === item.job_id || (item.run_id != null && String(item.run_id) === String(r.id)))
+      : r.action === item.action && (r.target || "") === (item.url || "") && (Date.parse(r.created_at) || 0) >= item.at - 120000));
     if (wf && run && run.status === "completed" && run.conclusion === "success") {
       item.started = Date.parse(run.created_at) || item.at;
       item.finished = runAge(run) || item.started;
@@ -950,14 +981,16 @@ async function askAction(action, url) {
   try {
     const { r, j } = await apiFetch("/api/action", { method: "POST", headers: { "Content-Type": "application/json", "X-Ace-Action": "1" }, body: JSON.stringify(url ? { action, url } : { action }) });
     if (r.status === 202 && j && j.ok) {
-      const item = { id: `${action}|${url}|${Date.now()}`, action, url: url || "", at: Date.now(), runs_url: typeof j.runs_url === "string" ? j.runs_url : "" };
+      const item = { id: j.dispatch?.job_id || `${action}|${url}|${Date.now()}`, action, url: url || "", at: Date.now(),
+        job_id: j.dispatch?.job_id, run_id: j.dispatch?.run_id, runs_url: j.dispatch?.run_url || (typeof j.runs_url === "string" ? j.runs_url : "") };
       PENDING.push(item); savePending(); NOTES.set(item.id, t);
       t.set(`<b>${esc(spec.label)}</b>${where}: dispatched to GitHub, which usually starts it within a minute (it can still wait, be cancelled or fail); this updates every 15 seconds.`, "busy");
       safe(paintApi);
       clearTimeout(pollTimer); pollTimer = setTimeout(loadApi, 15000);
-    } else t.set(`<b>${esc(spec.label)}</b> was not started. ${esc(plainError(r, j))}`, "bad");
+    } else if (j?.state === "unknown") t.set(`<b>${esc(spec.label)}</b>: execution is unconfirmed. ${esc(plainError(r, j))}`, "note");
+    else t.set(`<b>${esc(spec.label)}</b>: ${esc(plainError(r, j))}`, "bad");
   } catch {
-    t.set(`<b>${esc(spec.label)}</b> was not started: the request did not reach the engine. Check your connection and try again.`, "bad");
+    t.set(`<b>${esc(spec.label)}</b>: the request outcome is unknown. Check the engine's runs before retrying.`, "note");
   }
 }
 
@@ -1009,7 +1042,7 @@ function statusCard() {
   </section>`;
 }
 
-function needsYou(title = "Needs you") {
+function needsYou(title = "Needs you", limit = 6) {
   const items = [];
   const siteOf = key => { const d = String(key || "").split(":").pop(); return D.sites.find(s => s.domain === d); };
   openAlerts().filter(a => a.severity !== "info").forEach(a => {
@@ -1025,10 +1058,10 @@ function needsYou(title = "Needs you") {
   D.attention.filter(a => a.severity === "critical" || a.severity === "serious").forEach(a =>
     items.push({ sev: a.severity, title: a.title, text: a.detail, act: a.issue ? `<a class="btn sm" href="#/pages?issue=${esc(a.issue)}">Show pages</a>` : `<a class="btn sm" href="#/findings">Details</a>` }));
   items.sort((a, b) => RANK[a.sev] - RANK[b.sev]);
-  const shown = items.slice(0, 6);
+  const shown = items.slice(0, limit);
   const body = shown.length ? `<ul class="todo">${shown.map(i => `<li class="sev-${esc(i.sev)}">${status(i.sev === "serious" ? "serious" : i.sev, SEV_LABEL[i.sev])}
       <div class="td-t"><b>${esc(i.title)}</b>${i.text ? `<span>${esc(i.text)}</span>` : ""}${i.more ? `<details><summary>More</summary><p>${esc(i.more)}</p></details>` : ""}</div>
-      <div class="td-a">${i.act}</div></li>`).join("")}</ul>${items.length > shown.length ? `<p class="small" style="margin-top:12px"><a href="#/findings">${plural(items.length - shown.length, "more item")} in Findings</a></p>` : ""}`
+      <div class="td-a">${i.act}</div></li>`).join("")}</ul>${items.length > shown.length ? `<p class="small" style="margin-top:12px"><a href="${limit < 6 ? "#/today" : "#/findings"}">${plural(items.length - shown.length, "more item")} to review</a></p>` : ""}`
     : `<div class="empty">${status("good", "Nothing needs you right now.")}<p class="muted small">The engine keeps working on its own. Check back after the next run.</p></div>`;
   return card(title, body, items.length ? plural(items.length, "item") : "All clear");
 }
@@ -1165,7 +1198,7 @@ function commissionTile() {
   const newest = current.map(([, v]) => v.newest_day).filter(Boolean).sort().at(-1);
   const partial = current.length < expected.length;
   return tile(partial ? "Net commission (partial)" : "Net commission", moneyUsd(amount),
-    basis("measured", "Measured") + `Associates exports for ${num(current.length)} of ${plural(expected.length, "tracking ID")}${newest ? `, through ${day(newest, 1)}` : ""}, as the reports state it (net of returns where Amazon nets them).${partial ? " The other IDs are unknown, so the real total is higher or equal." : ""}`);
+    basis("measured", "Measured") + `Associates exports for ${num(current.length)} of ${plural(expected.length, "tracking ID")}${newest ? `, through ${day(newest, 1)}` : ""}, as the reports state it (net of returns where Amazon nets them).${partial ? " Other IDs are unknown; refunds or earnings may move the final total in either direction." : ""}`);
 }
 function coverageTile() {
   const linked = D.sites.filter(s => s.with_links), covered = linked.filter(s => CURRENT_REVENUE.includes(s.revenue && s.revenue.state));
@@ -1197,23 +1230,35 @@ function blockersTile() {
   const st = engineStatus(), crit = st.issues.filter(i => i[0] === "critical").length + D.attention.filter(a => a.severity === "critical").length;
   return tile("Critical blockers", num(crit), crit ? `${esc((st.issues.find(i => i[0] === "critical") || [])[1] || (D.attention.find(a => a.severity === "critical") || {}).title || "")}` : "No critical alert or finding is recorded in this report.");
 }
+function commandTrend() {
+  const tr = D.trend;
+  const sources = ["google", "bing"];
+  if (!Array.isArray(tr?.dates) || !tr.dates.length || !sources.every(k => Array.isArray(tr[k]) && tr[k].length === tr.dates.length) || !sources.some(k => tr[k].some(v => Number.isFinite(v)))) {
+    return card("Organic search trend", `<p class="muted">No complete daily search series is available yet. No trend is inferred from missing data.</p>`, "", `<a class="btn sm" href="#/overview">Search overview</a>`);
+  }
+  return trendCard("command-search", tr, "Organic search trend", "Reported daily clicks · Google and Bing");
+}
 function command() {
   const date = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
   const fast = Boolean(D.today_summary);
   const cardFor = (title, fn) => (fast ? part(title, fn) : later(WORK, title, fn));
   return head("Command Center", `${esc(date)} · ${plural(D.sites.length, "site")} · data from ${day(D.generated)}`) +
-    `<div class="stack">
-      <div class="tiles n6">
+    `<div class="stack command-home">
+      <div class="tiles n6 command-kpis">
         ${part("Net commission", commissionTile)}
-        ${part("Revenue coverage", coverageTile)}
         ${part("Organic clicks", organicTile)}
-        ${part("Google index", indexationTile)}
         ${part("Affiliate clicks", affiliateTile)}
+        ${part("Revenue coverage", coverageTile)}
+        ${part("Google index", indexationTile)}
         ${part("Critical blockers", blockersTile)}
       </div>
-      ${part("Engine status", statusCard)}
-      <div class="grid today"><div class="stack">${part("Owner decisions", () => needsYou("Owner decisions"))}</div>
-        <div class="stack">${cardFor("Top 3 missions", () => opportunities(3, "Top 3 missions"))}</div></div>
+      <div class="command-bento">
+        <div class="command-status">${part("Engine status", statusCard)}</div>
+        <div class="command-trend">${part("Organic search trend", commandTrend)}</div>
+        <div class="command-decisions">${part("Owner decisions", () => needsYou("Owner decisions", 3))}</div>
+        <div class="command-missions">${cardFor("Top 3 missions", () => opportunities(3, "Top 3 missions"))}</div>
+      </div>
+      <div class="command-footer"><a href="#/today">Daily briefing and recorded changes</a><a href="#/results">Measured results and evidence</a></div>
     </div>`;
 }
 
@@ -1826,7 +1871,7 @@ function queue(route) {
   const body = table(shown, QUEUE_COLS, {});
   return head("Work queue", "Prioritize verified demand, resolve risks, and track the next action.", `<div class="seg-ctl" role="group" aria-label="Show">${tab("open","Open",QUEUE.length-done)}${tab("done","Done",done)}${tab("all","All",QUEUE.length)}</div>`) +
     `<div class="stack"><section class="card"><div class="bd flush">
-      <div id="queue-summary" style="display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;margin-bottom:10px"><b>${num(done)} of ${num(QUEUE.length)} handled</b><span class="muted small">${num(engine)} fixed by the engine · ${num(done-engine)} marked in this browser for this report${fell ? ` · ${plural(fell,"unresolved regression")}` : ""}</span></div>
+      <div id="queue-summary" style="display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;margin-bottom:10px"><b>${num(done)} of ${num(QUEUE.length)} handled</b><span class="muted small">${num(engine)} fixed by the engine · ${num(done-engine)} ${API.controlStore ? (API.taskReady ? "marked in the shared task log for this report" : "shared task state unavailable") : "marked in this browser for this report (local only)"}${fell ? ` · ${plural(fell,"unresolved regression")}` : ""}</span></div>
       <div class="progress" role="img" aria-label="${done} of ${QUEUE.length} pages handled"><i style="width:${QUEUE.length ? done/QUEUE.length*100 : 0}%"></i></div>
       <div class="queue-metrics"><div><span class="muted small">Matching opportunities</span><strong>${num(scope.length)}</strong></div><div><span class="muted small">Recorded search clicks · report window</span><strong>${search}</strong><span class="muted small">${num(measured.length)} of ${num(scope.length)} pages measured</span></div><div><span class="muted small">Post-edit regressions</span><strong>${num(scope.filter(p=>REGRESS.has(p.url)).length)}</strong></div></div>
       </div></section><section class="card"><div class="bd flush">
@@ -2152,6 +2197,7 @@ document.addEventListener("click", e => {
   if (done) {
     const page = BY.get(done.dataset.done);
     if (!page) return;
+    if (API.controlStore) { done.disabled = true; return saveSharedTask(page, done.checked); }
     done.checked ? (DONE[page.url] = { report: D.generated, regression: regressionStamp(page) }) : delete DONE[page.url];
     store.set("ace-queue-done", DONE);
     return render();
@@ -2183,9 +2229,14 @@ function toggleTheme() {
   const root = document.documentElement;
   const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
   root.dataset.theme = dark ? "light" : "dark";
+  $('meta[name="theme-color"]')?.setAttribute("content", dark ? "#f5f4fa" : "#09090c");
   try { localStorage.setItem("ace-theme", root.dataset.theme); } catch {}
 }
 $("#theme").addEventListener("click", toggleTheme);
+$("#nav").addEventListener("change", e => {
+  if (e.target.id !== "site-select") return;
+  location.hash = e.target.value ? "#/site/" + encodeURIComponent(e.target.value) : "#/overview";
+});
 
 /* ---------- start ---------- */
 fetch("data.json", { cache: "no-cache" })

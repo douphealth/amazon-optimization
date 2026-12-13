@@ -6,8 +6,8 @@ from ace import lift, value
 def _cohort(status, ratio, low, adjusted=None, adj_low=None):
     w = {"status": status, "ratio": ratio, "ci95_low": low}
     if adjusted is not None:
-        w.update(adjusted_ratio=adjusted, adjusted_ci95_low=adj_low)
-    return {"site": "ex.com", "change": "box_added", "status": status, "windows": {"28": w}}
+        w.update(adjusted_ratio=adjusted, adjusted_ci95_low=adj_low, control="matched", coverage=0.9)
+    return {"site": "ex.com", "change": "box_added", "metric": "amazon_clicks", "status": status, "windows": {"28": w}}
 
 
 def test_measured_uplift_is_the_lower_bound():
@@ -17,9 +17,9 @@ def test_measured_uplift_is_the_lower_bound():
     assert round(uplift[("ex.com", "box_added")], 3) == 0.05   # the control-adjusted bound when adjusted
 
 
-def test_a_window_without_an_interval_keeps_the_point_ratio_and_inconclusive_is_not_measured():
+def test_a_window_without_an_interval_and_inconclusive_are_not_measured():
     uplift, _ = value.evidence({"cohorts": [_cohort("regression", 0.0, None)]})
-    assert uplift[("ex.com", "box_added")] == -1.0
+    assert uplift == {}
     uplift, _ = value.evidence({"cohorts": [_cohort("inconclusive", 1.9, 0.6)]})
     assert uplift == {}
 

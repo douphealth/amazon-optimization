@@ -92,8 +92,20 @@ def state(domain: str, fetch=None, today: date | None = None, stale_days: int = 
     except ValueError:
         return Coordination(domain, "invalid", "aeo coordination file has no valid `updated` day")
     age = ((today or utc_today()) - updated).days
+    if age < 0:
+        return Coordination(domain, "invalid", f"aeo coordination file is future-dated ({updated})")
     if age > stale_days:
         return Coordination(domain, "stale", f"aeo coordination file last updated {updated} ({age} days ago)")
+    for claim in doc["claims"]:
+        if not isinstance(claim, dict):
+            return Coordination(domain, "invalid", "aeo coordination contains a malformed claim")
+        if claim.get("kind") == "edit":
+            try:
+                day = date.fromisoformat(str(claim.get("day", ""))[:10])
+                if day > (today or utc_today()) or not isinstance(claim.get("url"), str) or not claim["url"]:
+                    raise ValueError
+            except ValueError:
+                return Coordination(domain, "invalid", "aeo coordination contains an invalid or future-dated edit")
     return Coordination(domain, OK, "", doc)
 
 

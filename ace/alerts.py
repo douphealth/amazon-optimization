@@ -786,6 +786,18 @@ def compute(cfg, h: dict | None = None, reports_root: Path = Path("reports"), da
         alerts += found
         if read:
             checked.append(scope)
+    deadline = data_root / "products" / "deadline-health.json"
+    if deadline.exists():
+        try:
+            status = json.loads(deadline.read_text())
+            pending = status.get("unresolved") or {}
+            checked.append("product-deadline")
+            if pending:
+                alerts.append(Alert("product-deadline:unverified", "critical",
+                                    f"{len(pending)} product expiry changes are not live-confirmed",
+                                    "The independent expiry sweep could not prove that cached product content is gone. Check WordPress, cache purge and authentication.", urls=sorted(pending)))
+        except (OSError, ValueError, TypeError, AttributeError):
+            pass
     lift = _read_lift(data_root / "lift.json")
     if lift is not None:  # without lift.json nothing was checked, so no regression issue closes
         alerts += regression_alerts(lift)

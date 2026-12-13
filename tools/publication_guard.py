@@ -39,6 +39,8 @@ _SECRET_RE = {k: re.compile(v) for k, v in SECRETS.items()}
 
 
 def allowed(path: str) -> bool:
+    if path.lower().startswith("data/associates/") and path.lower().endswith((".csv", ".tsv", ".txt", ".xlsx", ".xls", ".zip")):
+        return False
     if any(fnmatch.fnmatch(path, d) or fnmatch.fnmatch(path.rsplit("/", 1)[-1], d) for d in DENY):
         return False
     return any(fnmatch.fnmatch(path, a) for a in ALLOW)

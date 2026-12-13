@@ -730,9 +730,15 @@ def fallback_due(rec: dict, now: float) -> bool:
     """A box this run could not confirm must lose its product content now: its content would pass
     Amazon's 24-hour limit before the next scheduled check could confirm it. With the daily schedule
     that is every unconfirmed box; a box already in fallback has nothing left to take down."""
-    if rec.get("fallback"):
+    return deadline_due(rec, now, BOX_CHECK_INTERVAL)
+
+
+def deadline_due(rec: dict, now: float, horizon: float = 8 * 3600) -> bool:
+    """Fail closed for unknown/future confirmation times and upcoming content deadlines."""
+    if any(rec.get(k) for k in ("fallback", "removed_by_editor", "withdrawn_by_plan")):
         return False
-    return confirmed_at(rec) + PRODUCT_CONTENT_MAX_AGE <= now + BOX_CHECK_INTERVAL
+    stamp = confirmed_at(rec)
+    return not 0 < stamp <= now or stamp + PRODUCT_CONTENT_MAX_AGE <= now + horizon
 
 
 def box_asins(box_html: str) -> list[str]:

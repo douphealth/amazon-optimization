@@ -18,7 +18,7 @@ def test_a_tiny_page_does_not_outrank_a_busy_one_on_luck():
 
 def test_measured_uplift_replaces_the_prior_and_risk_costs_clicks():
     lift = {"cohorts": [{"site": "a.com", "change": "box_added", "status": "regression",
-                         "windows": {"28": {"status": "regression", "ratio": 0.7}}}],
+                         "metric": "amazon_clicks", "windows": {"28": {"status": "regression", "ratio": 0.7, "ci95_low": 0.7}}}],
             "edits": [{"change": "box_added", "status": "regression", "hard_rules": ["lost_index"]}] * 5
                      + [{"change": "box_added", "status": "no_change"}] * 5}
     uplift, risk = value.evidence(lift)
@@ -73,7 +73,7 @@ def test_ranking_never_mixes_dollars_with_clicks():
 def test_a_measured_ratio_of_zero_is_not_lost():
     # Regression: `adjusted_ratio or ratio` dropped 0.0, so a cohort that lost every click kept the +20% prior.
     lift = {"cohorts": [{"site": "a.com", "change": "box_added", "status": "regression",
-                         "windows": {"28": {"status": "regression", "ratio": 0.0, "adjusted_ratio": 0.0}}}]}
+                         "metric": "amazon_clicks", "windows": {"28": {"status": "regression", "ratio": 0.0, "ci95_low": 0.0, "adjusted_ratio": 0.0, "adjusted_ci95_low": 0.0, "control": "matched", "coverage": 1.0}}}]}
     uplift, _ = value.evidence(lift)
     assert uplift[("a.com", "box_added")] == -1.0
 

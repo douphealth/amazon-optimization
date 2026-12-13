@@ -48,6 +48,8 @@ spec.loader.exec_module(sa)
 API = "https://api.cloudflare.com/client/v4"
 COMPATIBILITY_DATE = "2025-06-01"
 KV_TITLE = "ace-gateway"
+CONTROL_CLASS = "AceControl"
+CONTROL_TAG = "ace-control-v1"
 CRON = "*/10 * * * *"
 REPO = "douphealth/amazon-optimization"
 SECRETS_FROM_ENV = {"GITHUB_TOKEN": "GATEWAY_GITHUB_TOKEN", "CF_PURGE_TOKEN": "GATEWAY_CF_PURGE_TOKEN"}
@@ -88,6 +90,7 @@ def build_bindings(env: dict, team: str, aud: str, origin: str, password: str, k
         {"type": "plain_text", "name": "GITHUB_REPO", "text": env.get("GITHUB_REPO") or REPO},
         {"type": "plain_text", "name": "SITE_DOMAINS", "text": ",".join(domains)},
         {"type": "kv_namespace", "name": "ACE_KV", "namespace_id": kv_id},
+        {"type": "durable_object_namespace", "name": "ACE_CONTROL", "class_name": CONTROL_CLASS},
         {"type": "secret_text", "name": "DASHBOARD_PASSWORD", "text": password},
     ]
     for name, var in SECRETS_FROM_ENV.items():
@@ -101,11 +104,23 @@ def set_schedule(cf, name: str, cron: str = CRON) -> None:
     cf.call("PUT", f"/workers/scripts/{name}/schedules", json=[{"cron": cron}])
 
 
-def upload_worker(token: str, account: str, name: str, bindings: list[dict], put=None) -> None:
+def control_migration(cf, name: str) -> dict | None:
+    """Discover the existing class before adding it. Never replay a migration or delete a namespace."""
+    namespaces = sa.list_all(cf, "/workers/durable_objects/namespaces")
+    if any(n.get("script") == name and n.get("class") == CONTROL_CLASS for n in namespaces):
+        return None
+    if any(n.get("script") == name for n in namespaces):
+        raise sa.CloudflareError("Unexpected existing Durable Object classes: review migrations before deployment.")
+    return {"new_tag": CONTROL_TAG, "new_sqlite_classes": [CONTROL_CLASS]}
+
+
+def upload_worker(token: str, account: str, name: str, bindings: list[dict], put=None, migration=None) -> None:
     worker = (HERE / "gateway" / "worker.js").read_text()
     check = (HERE.parent / "functions" / "_middleware.js").read_text()
     metadata = {"main_module": "worker.mjs", "compatibility_date": COMPATIBILITY_DATE, "bindings": bindings,
                 "keep_bindings": ["secret_text"]}
+    if migration:
+        metadata["migrations"] = migration
     resp = (put or requests.put)(
         f"{API}/accounts/{account}/workers/scripts/{name}", headers={"Authorization": f"Bearer {token}"},
         files={"metadata": (None, json.dumps(metadata), "application/json"),
@@ -156,7 +171,8 @@ def main(argv: list[str]) -> int:
     sa.ensure_policy(cf, app["id"], emails)
     kv_id = ensure_kv(cf)
     bindings = build_bindings(os.environ, team, app["aud"], origin, password, kv_id, site_domains())
-    upload_worker(token, account, name, bindings)
+    migration = control_migration(cf, name)
+    upload_worker(token, account, name, bindings, migration=migration)
     secrets = [b["name"] for b in bindings if b["type"] == "secret_text"]
     kept = [n for n, v in SECRETS_FROM_ENV.items() if not os.environ.get(v)]
     print(f"Worker deployed: {name} (KV {KV_TITLE}, secrets set: {', '.join(secrets)}"

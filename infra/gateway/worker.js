@@ -149,11 +149,11 @@ function runOf(run) {
   const file = String(run.path || "").split("/").pop();
   const workflow = WORKFLOWS[file];
   if (!workflow) return null;
-  let action = null, target = null;
+  let action = null, target = null, job_id = null;
   const title = String(run.display_title || run.name || "");
-  if (workflow === "control") {  // run-name: "Control: <action> <url>"
-    const m = title.match(/^Control:\s+(\S+)(?:\s+(\S+))?/);
-    if (m && Object.hasOwn(ACTIONS, m[1])) { action = m[1]; target = m[2] || null; }
+  if (workflow === "control") {
+    const m = title.match(/^Control:\s+(?:\[job:([0-9a-f-]{36})\]\s+)?(\S+)(?:\s+(\S+))?/);
+    if (m && Object.hasOwn(ACTIONS, m[2])) { job_id = m[1] || null; action = m[2]; target = m[3] || null; }
   }
   // A weekly preview (fixes or submissions off) is not a full run: marked like a run whose work was skipped,
   // so the dashboard never reads it as the last full run (the same rule as coversSlot and schedule_guard).
@@ -162,6 +162,7 @@ function runOf(run) {
     workflow, name: title || workflow, status: run.status, conclusion: run.conclusion ?? null,
     created_at: run.created_at, updated_at: run.updated_at, url: run.html_url, action, target,
     ...(run.id != null ? { id: run.id } : {}), ...(run.event ? { event: run.event } : {}),
+    ...(job_id ? { job_id } : {}),
     ...(preview ? { preview: true, skipped_work: true } : {}),
   };
 }
@@ -315,7 +316,8 @@ const IDEM_KEY_RE = /^[A-Za-z0-9._:-]{8,128}$/;
 
 async function status(env, identity) {
   const canAct = Boolean(env.GITHUB_TOKEN && env.GITHUB_REPO);
-  const out = { ok: true, user: identity.email || "", can_act: canAct && Boolean(identity.email), runs: [], purge: { checked: null, purged: 0, fresh: 0, stale: [] } };
+  const durable = Boolean(env.ACE_CONTROL);
+  const out = { ok: true, user: identity.email || "", can_act: canAct && Boolean(identity.email) && (durable || legacyControl(env)), control_store: durable, runs: [], purge: { checked: null, purged: 0, fresh: 0, stale: [] } };
   const purge = await kvGet(env, "purge:last");
   const caught = await kvGet(env, "start:last");
   if (caught) out.catch_up = { workflow: caught.workflow, slot: caught.slot, started: caught.started };
@@ -334,6 +336,13 @@ async function status(env, identity) {
     return json(200, out);
   }
   try { out.runs = await markSkipped(env, await listRuns(env)); } catch (e) { out.runs_error = e.message || "GitHub did not answer; the runs could not be listed."; }
+  if (durable) {
+    try {
+      const ledger = await controlCall(env, "/snapshot", { runs: out.runs });
+      if (!ledger.ok) throw new Error("ledger");
+      out.dispatches = ledger.jobs;
+    } catch { out.can_act = false; out.control_error = "The durable execution ledger is unavailable; actions are held."; }
+  } else if (!legacyControl(env)) out.control_error = "The durable execution ledger is not configured; actions are held.";
   return json(200, out);
 }
 
@@ -367,6 +376,16 @@ async function action(request, env, identity, now) {
   // is the same request for IDEM_WINDOW_MS, whoever asks.
   const key = clientKey ? "c-" + (await sha256Hex(`${user}\n${clientKey}`)).slice(0, 40) : "a-" + (await sha256Hex(`${name}\n${target}`)).slice(0, 40);
   const windowMs = clientKey ? IDEM_CLIENT_WINDOW_MS : IDEM_WINDOW_MS;
+  if (env.ACE_CONTROL) {
+    const userHash = await sha256Hex(user);
+    const actionKey = await sha256Hex(name + "\n" + target);
+    try {
+      return await controlStub(env).fetch(new Request("https://ace-control.internal/dispatch", {
+        method: "POST", body: JSON.stringify({ userHash, actionKey, name, url, target, key, windowMs, now }),
+      }));
+    } catch { return json(503, { ok: false, state: "unknown", error: "The execution ledger could not confirm the request. Retry only through the same action so its record can be reconciled." }); }
+  }
+  if (!legacyControl(env)) return fail(503, "The durable execution ledger is not configured. Nothing was started.");
   // In this isolate: check and claim with no await in between, so concurrent duplicates wait for the
   // first one and get its answer instead of dispatching again.
   for (const [k, v] of memory.idem) if (v.until <= now) memory.idem.delete(k);
@@ -388,6 +407,8 @@ async function action(request, env, identity, now) {
 // The answer to a dispatched action (and to its duplicates, with duplicate: true). "dispatched" means
 // GitHub accepted the workflow_dispatch; it is not a promise that the run starts or succeeds (a run can
 // still wait, be cancelled or fail): runs_url and /api/status show what became of it.
+// Legacy behavior remains only for the existing offline regression harness, never enabled by deploy_gateway.py.
+function legacyControl(env) { return env.ACE_CONTROL_LEGACY_FOR_TESTS === "1"; }
 function accepted(env, record, duplicate) {
   return { ok: true, dispatched: record.action, url: record.target, duplicate: Boolean(duplicate), dispatch: record,
            runs_url: `https://github.com/${env.GITHUB_REPO}/actions/workflows/control.yml` };
@@ -473,7 +494,211 @@ async function dispatchOnce(env, user, name, url, target, key, windowMs, now) {
   return { status: 202, record: done, duplicate: false };
 }
 
+// ---------- authoritative execution and task ledger ----------
+// One strongly consistent object per repository. Transactions reserve both the client idempotency
+// key and the normalized action BEFORE any network I/O. A crash/timeout leaves an unresolved
+// reservation; it is reconciled by its unique job ID, never by assuming an absent run means failure.
+// Do not use a KV or memory fallback in production. Existing WordPress page locks remain mandatory.
+function controlStub(env) {
+  return env.ACE_CONTROL.get(env.ACE_CONTROL.idFromName("control-v1:" + env.GITHUB_REPO));
+}
+async function controlCall(env, path, body) {
+  const r = await controlStub(env).fetch(new Request("https://ace-control.internal" + path, { method: "POST", body: JSON.stringify(body) }));
+  if (!r.ok) throw new Error("execution ledger unavailable");
+  return r.json();
+}
+const CONTROL_JOB_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const REPORT_RE = /^\d{4}-\d{2}-\d{2}$/;
+const openJob = j => j && !["failed", "released"].includes(j.state) && j.run_status !== "completed";
+const unknownJob = j => j.state === "dispatching" || j.state === "unknown";
+const pendingJob = j => json(409, { ok: false, state: "unknown", job_id: j.job_id,
+  error: "Execution is unconfirmed (job " + j.job_id + "). No second run was started. Check the original job before releasing it." });
+const jobView = j => {
+  const { actionKey, owner, until, ...publicFields } = j;
+  return publicFields;
+};
+const exactRun = (j, r) => Boolean(r && (
+  (j.run_id != null && String(j.run_id) === String(r.id)) ||
+  r.job_id === j.job_id
+));
+export class AceControl {
+  constructor(ctx, env) { this.storage = ctx.storage; this.env = env; }
+  // All callbacks contain storage operations only, never HTTP requests.
+  tx(fn) { return this.storage.transaction(tx => fn(tx || this.storage)); }
+  async reserve(input) {
+    const { userHash, actionKey, name, url, target, key, windowMs, now } = input;
+    const jobId = crypto.randomUUID();
+    return this.tx(async db => {
+      const old = await db.get("key:" + key);
+      const oldJob = old && await db.get("job:" + old.id);
+      if (oldJob && (old.until > now || openJob(oldJob)) && oldJob.state !== "failed" && oldJob.state !== "released") {
+        if (oldJob.action !== name || normalTarget(oldJob.target) !== target) return { error: "This Idempotency-Key was already used for another action or page.", code: 422 };
+        return { job: oldJob, duplicate: true };
+      }
+      const activeId = await db.get("active:" + actionKey);
+      const active = activeId && await db.get("job:" + activeId);
+      if (openJob(active)) {
+        await db.put("key:" + key, { id: active.job_id, until: now + windowMs });
+        return { job: active, duplicate: true };
+      }
+      const rateKey = "rate:" + userHash;
+      const rate = ((await db.get(rateKey)) || []).filter(t => t > now - RATE_WINDOW_MS);
+      if (rate.length >= RATE_MAX) return { error: "Too many actions: at most " + RATE_MAX + " every " + RATE_WINDOW_MS / 60000 + " minutes.", code: 429 };
+      const job = { job_id: jobId, action: name, target: url, key, actionKey, owner: userHash, at: new Date(now).toISOString(),
+        until: now + windowMs, state: "dispatching", run_status: null };
+      const recent = (await db.get("recent")) || [];
+      await db.put(rateKey, [...rate, now]);
+      await db.put("job:" + jobId, job);
+      await db.put("key:" + key, { id: jobId, until: now + windowMs });
+      await db.put("active:" + actionKey, jobId);
+      await db.put("recent", [jobId, ...recent].slice(0, 40));
+      return { job, duplicate: false };
+    });
+  }
+  async patch(id, patch) {
+    return this.tx(async db => {
+      const job = await db.get("job:" + id);
+      if (!job) throw new Error("job missing");
+      // A late HTTP error must not undo the evidence of a matching run seen by another request.
+      if (job.state === "released" || (job.state === "dispatched" && ["unknown", "failed"].includes(patch.state)) ||
+          (job.run_status === "completed" && patch.run_status !== "completed")) return job;
+      const next = { ...job, ...patch };
+      await db.put("job:" + id, next);
+      return next;
+    });
+  }
+  async recordRun(job, r) {
+    if (!exactRun(job, r)) return job;
+    return this.patch(job.job_id, { state: "dispatched", run_id: r.id ?? job.run_id,
+      run_url: r.url || job.run_url, run_status: r.status || job.run_status,
+      conclusion: r.conclusion ?? job.conclusion ?? null });
+  }
+  async reconcile(job) {
+    if (!openJob(job)) return job;
+    let r;
+    try {
+      if (job.run_id != null) {
+        r = await github(this.env, "/repos/" + this.env.GITHUB_REPO + "/actions/runs/" + encodeURIComponent(String(job.run_id)));
+        if (!r.ok) { await drain(r); return job; }
+        const mapped = runOf(await r.json());
+        return mapped ? this.recordRun(job, mapped) : job;
+      }
+      const branch = encodeURIComponent(this.env.GITHUB_BRANCH || "main");
+      r = await github(this.env, "/repos/" + this.env.GITHUB_REPO + "/actions/workflows/control.yml/runs?event=workflow_dispatch&branch=" + branch + "&per_page=100");
+      if (!r.ok) { await drain(r); return job; }
+      const runs = (await r.json()).workflow_runs;
+      if (!Array.isArray(runs)) return job;
+      const match = runs.map(x => runOf({ ...x, path: ".github/workflows/control.yml" })).find(x => exactRun(job, x));
+      return match ? this.recordRun(job, match) : job;
+    } catch { return job; }
+  }
+  async dispatch(input) {
+    const reserved = await this.reserve(input);
+    if (reserved.error) return fail(reserved.code, reserved.error);
+    let { job } = reserved;
+    if (reserved.duplicate) {
+      job = await this.reconcile(job);
+      if (unknownJob(job)) return pendingJob(job);
+      return json(202, accepted(this.env, jobView(job), true));
+    }
+    const uncertain = async () => {
+      job = await this.patch(job.job_id, { state: "unknown" });
+      return unknownJob(job) ? pendingJob(job) : json(202, accepted(this.env, jobView(job), true));
+    };
+    let r;
+    try {
+      // The version returning a run ID is used only here; the older version remains for other endpoints.
+      r = await github(this.env, "/repos/" + this.env.GITHUB_REPO + "/actions/workflows/control.yml/dispatches", {
+        method: "POST", headers: { "Content-Type": "application/json", "X-GitHub-Api-Version": "2026-03-10" },
+        body: JSON.stringify({ ref: this.env.GITHUB_BRANCH || "main",
+          inputs: { action: job.action, url: job.target || "", requested_by: "dashboard", request_id: job.job_id } }),
+      });
+    } catch { return uncertain(); }
+    if (r.status >= 500 || r.status === 408 || ![200, 204, 400, 401, 403, 404, 422, 429].includes(r.status)) {
+      await drain(r); return uncertain();
+    }
+    if (r.status !== 200 && r.status !== 204) {
+      await drain(r);
+      job = await this.patch(job.job_id, { state: "failed" });
+      return job.state === "dispatched" ? json(202, accepted(this.env, jobView(job), true)) : fail(502, githubProblem(r.status));
+    }
+    let body = {};
+    if (r.status === 200) { try { body = await r.json(); } catch { return uncertain(); } }
+    else await drain(r);
+    const patch = { state: "dispatched" };
+    if (Number.isSafeInteger(body?.workflow_run_id) && body.workflow_run_id > 0) {
+      patch.run_id = body.workflow_run_id;
+      patch.run_url = "https://github.com/" + this.env.GITHUB_REPO + "/actions/runs/" + body.workflow_run_id;
+    }
+    job = await this.patch(job.job_id, patch);
+    return json(202, accepted(this.env, jobView(job), false));
+  }
+  async snapshot(runs) {
+    const ids = (await this.storage.get("recent")) || [];
+    const jobs = [];
+    for (const id of ids) {
+      let j = await this.storage.get("job:" + id);
+      if (!j) continue;
+      const match = runs.find(r => exactRun(j, r));
+      if (match && openJob(j)) j = await this.recordRun(j, match);
+      jobs.push(jobView(j));
+    }
+    return json(200, { ok: true, jobs });
+  }
+  async tasks(report) {
+    const prefix = "task:" + report + ":";
+    const tasks = {};
+    let startAfter;
+    do {
+      const page = await this.storage.list({ prefix, limit: 500, ...(startAfter ? { startAfter } : {}) });
+      for (const [k, v] of page) { tasks[v.url] = { report, regression: v.regression }; startAfter = k; }
+      if (page.size < 500) break;
+    } while (startAfter);
+    return json(200, { ok: true, tasks });
+  }
+  async task(input) {
+    const { report, url, checked, regression } = input;
+    const key = "task:" + report + ":" + await sha256Hex(url);
+    await this.tx(async db => {
+      if (checked) await db.put(key, { url, regression });
+      else await db.delete(key);
+    });
+    return json(200, { ok: true });
+  }
+  async fetch(request) {
+    const path = new URL(request.url).pathname;
+    try {
+      const input = await request.json();
+      if (path === "/dispatch") return await this.dispatch(input);
+      if (path === "/snapshot") return await this.snapshot(Array.isArray(input.runs) ? input.runs : []);
+      if (path === "/tasks" && REPORT_RE.test(input.report)) return await this.tasks(input.report);
+      if (path === "/task" && REPORT_RE.test(input.report)) return await this.task(input);
+      return fail(404, "Unknown ledger operation.");
+    } catch { return json(503, { ok: false, state: "unknown", error: "The durable ledger could not confirm the operation." }); }
+  }
+}
+async function taskApi(request, env, identity) {
+  if (!identity.email || !env.ACE_CONTROL) return fail(503, "The shared task ledger is not available.");
+  if (request.method === "GET") {
+    const report = new URL(request.url).searchParams.get("report") || "";
+    if (!REPORT_RE.test(report)) return fail(400, "A report date is required.");
+    try { return json(200, await controlCall(env, "/tasks", { report })); }
+    catch { return fail(503, "Shared tasks could not be read."); }
+  }
+  if (request.method !== "POST") return fail(405, "Use GET or POST.");
+  if (request.headers.get("Origin") !== new URL(request.url).origin || request.headers.get("X-Ace-Action") !== "1" ||
+      !(request.headers.get("Content-Type") || "").toLowerCase().startsWith("application/json")) return fail(403, "The task request did not come from the dashboard.");
+  let body;
+  try { const raw = await request.text(); if (raw.length > 4096) return fail(400, "Task request is too large."); body = JSON.parse(raw); }
+  catch { return fail(400, "Invalid task request."); }
+  if (!body || !REPORT_RE.test(body.report || "") || typeof body.checked !== "boolean" ||
+      typeof body.regression !== "string" || body.regression.length > 128 || checkPageUrl(body.url, env)) return fail(400, "Invalid task details.");
+  try { return json(200, await controlCall(env, "/task", { report: body.report, url: body.url, checked: body.checked, regression: body.regression })); }
+  catch { return fail(503, "Task completion was not confirmed. Refresh the shared task log."); }
+}
+
 async function api(request, env, identity, path) {
+  if (path === "/api/tasks") return taskApi(request, env, identity);
   if (path === "/api/status") {
     if (request.method !== "GET" && request.method !== "HEAD") return fail(405, "Use GET for the status.");
     return status(env, identity);
@@ -844,7 +1069,7 @@ export default {
       return isApi ? fail(403, "Sign in through the email code page first.") : text(403, "Sign in through the email code page to see the dashboard.");
     }
     if (isApi) {
-      try { return await api(request, env, identity, url.pathname); } catch { return fail(502, "Something went wrong on the gateway. Nothing was started."); }
+      try { return await api(request, env, identity, url.pathname); } catch { return json(502, { ok: false, state: "unknown", error: "The gateway could not confirm the operation." }); }
     }
     if (request.method !== "GET" && request.method !== "HEAD") return text(405, "This dashboard is read-only.");
 

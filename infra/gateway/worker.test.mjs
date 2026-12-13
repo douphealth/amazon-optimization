@@ -190,7 +190,7 @@ outside = async (url, init = {}) => {
     if (u.pathname === "/repos/o/r/actions/workflows/control.yml/dispatches" && init.method === "POST") {
       github.dispatches.push(JSON.parse(init.body));
       if (github.dispatchThrow) throw new TypeError("network connection lost");
-      return new Response(github.dispatchStatus === 204 ? null : JSON.stringify({ message: "nope ghs_SECRET_token_value" }), { status: github.dispatchStatus });
+      return new Response(github.dispatchStatus === 204 ? null : JSON.stringify(github.dispatchStatus === 200 ? { workflow_run_id: 987, html_url: "https://github.com/o/r/actions/runs/987" } : { message: "nope ghs_SECRET_token_value" }), { status: github.dispatchStatus });
     }
     if (u.pathname === "/repos/o/r/contents/data/purge-queue.json") {
       if (github.queueStatus !== 200) return new Response("{}", { status: github.queueStatus });
@@ -223,7 +223,7 @@ outside = async (url, init = {}) => {
 
 const kv = fakeKV();
 const apiEnv = { ...env, DASHBOARD_PASSWORD: "pw", GITHUB_TOKEN: "ghs_SECRET_token_value", CF_PURGE_TOKEN: "cf_SECRET_purge_value",
-                 GITHUB_REPO: "o/r", SITE_DOMAINS: "example.com, other.org", ACE_KV: kv };
+                 GITHUB_REPO: "o/r", SITE_DOMAINS: "example.com, other.org", ACE_KV: kv, ACE_CONTROL_LEGACY_FOR_TESTS: "1" };
 const signedAs = async email => ({ "Cf-Access-Jwt-Assertion": await token({ ...claims, email }) });
 const api = (p, { method = "GET", headers = {}, body, e = apiEnv } = {}) =>
   gateway.fetch(new Request(GATE + p, { method, headers, body }), e);
@@ -955,6 +955,84 @@ await waited;
   r = await post({ action: "rebuild-box", url: "https://example.com/p10-refused/" }, { e, email: "p10@example.com" }); b = await r.json();
   eq([r.status, b.state], [502, undefined], "P10: a 4xx refusal is not unknown");
   ok(/Nothing was started/.test(b.error), "P10: a refusal says nothing started");
+  github.dispatchStatus = 204; github.controlRuns = [];
+}
+
+// P11 durable control: simulate serializable storage transactions and separate Worker requests.
+// This does not claim to be a deployed Cloudflare integration test.
+function durableHarness() {
+  const map = new Map();
+  let tail = Promise.resolve();
+  const storage = {
+    async get(k) { return structuredClone(map.get(k)); },
+    async put(k, v) { map.set(k, structuredClone(v)); },
+    async delete(k) { return map.delete(k); },
+    async list({ prefix, startAfter, limit }) {
+      return new Map([...map].filter(([k]) => k.startsWith(prefix) && (!startAfter || k > startAfter)).sort(([a],[b]) => a.localeCompare(b)).slice(0,limit));
+    },
+    transaction(fn) {
+      const p = tail.then(async () => {
+        const old = new Map(map);
+        try { return await fn(storage); } catch(e) { map.clear(); for (const [k,v] of old) map.set(k,v); throw e; }
+      });
+      tail = p.catch(() => {});
+      return p;
+    },
+  };
+  return { storage, map };
+}
+{
+  const { storage, map } = durableHarness();
+  const e = { ...apiEnv, ACE_CONTROL_LEGACY_FOR_TESTS: "", ACE_KV: fakeKV() };
+  let object;
+  e.ACE_CONTROL = { idFromName: name => name, get: () => ({ fetch: req => object.fetch(req) }) };
+  object = new mod.AceControl({ storage }, e);
+  const opts = { e, email: "durable@example.com" };
+  const page = "https://example.com/p11-control/";
+  github.dispatches = []; github.controlRuns = []; github.dispatchStatus = 200;
+  const replies = await Promise.all(Array.from({ length: 10 }, (_, i) =>
+    post({ action: "rebuild-box", url: page }, { ...opts, ...idem("durable" + i) })));
+  eq(github.dispatches.length, 1, "P11: ten independent client keys for one active action dispatch once");
+  const jobs = await Promise.all(replies.map(r => r.json()));
+  const first = jobs.find(x => x.ok && !x.duplicate);
+  ok(Boolean(first?.dispatch?.job_id), "P11: unique job id");
+  eq(first.dispatch.run_id, 987, "P11: GitHub's returned run id is retained");
+  eq(github.dispatches[0].inputs.request_id, first.dispatch.job_id, "P11: run inputs carry only the opaque job id");
+  // Object eviction/restart does not lose reservations.
+  object = new mod.AceControl({ storage }, e);
+  const old = await post({ action: "rebuild-box", url: page }, { ...opts, ...idem("after-restart") });
+  eq((await old.json()).dispatch.job_id, first.dispatch.job_id, "P11: active job survives object restart");
+  eq(github.dispatches.length, 1, "P11: no second dispatch after restart");
+  // An unrelated action with the same title is NOT proof an ambiguous request was accepted.
+  github.dispatchThrow = true;
+  const unknownPage = "https://example.com/p11-unknown/";
+  let rr = await post({ action: "remove-box", url: unknownPage }, opts), bb = await rr.json();
+  eq([rr.status, bb.state], [409, "unknown"], "P11: ambiguous dispatch held");
+  const jobId = bb.job_id, count = github.dispatches.length;
+  github.dispatchThrow = false; github.dispatchStatus = 204;
+  github.controlRuns = [{ display_title: "Control: remove-box " + unknownPage, id: 8, created_at: new Date().toISOString(), status: "queued" }];
+  // Advance the persisted time far past the legacy grace period; no blind retry.
+  const key = "job:" + jobId;
+  map.set(key, { ...map.get(key), at: "2020-01-01T00:00:00Z", until: 0 });
+  rr = await post({ action: "remove-box", url: unknownPage }, opts);
+  eq([rr.status, github.dispatches.length], [409, count], "P11: absent exact run never authorizes another dispatch");
+  github.controlRuns = [{ display_title: "Control: [job:" + jobId + "] remove-box " + unknownPage, id: 9, created_at: new Date().toISOString(), status: "queued", html_url: "https://github.com/o/r/actions/runs/9" }];
+  rr = await post({ action: "remove-box", url: unknownPage }, opts); bb = await rr.json();
+  eq([rr.status, bb.dispatch.run_id, github.dispatches.length], [202, 9, count], "P11: unique marker reconciles exactly");
+  // Tasks are signed, same-origin, report-scoped and shared across sessions.
+  const task = { url: page, report: "2026-12-13", regression: "", checked: true };
+  const taskReq = (t, origin = GATE) => api("/api/tasks", { method: "POST", e, body: JSON.stringify(t), headers: { ...signed, Origin: origin, "Content-Type": "application/json", "X-Ace-Action": "1" } });
+  eq((await taskReq(task, "https://evil.example")).status, 403, "P11: task CSRF refused");
+  eq((await taskReq({ ...task, url: "https://evil.example/x" })).status, 400, "P11: unknown site task refused");
+  eq((await taskReq(task)).status, 200, "P11: shared task committed");
+  object = new mod.AceControl({ storage }, e);
+  const shared = await (await api("/api/tasks?report=2026-12-13", { e, headers: await signedAs("second@example.com") })).json();
+  eq(shared.tasks[page], { report: task.report, regression: "" }, "P11: another signed device sees the completion");
+  eq((await (await api("/api/tasks?report=2026-12-14", { e, headers: signed })).json()).tasks, {}, "P11: old report completion never leaks into a new report");
+  await taskReq({ ...task, checked: false });
+  eq((await (await api("/api/tasks?report=2026-12-13", { e, headers: signed })).json()).tasks, {}, "P11: shared completion can be undone");
+  const off = { ...e, ACE_CONTROL: undefined };
+  eq((await post({ action: "rebuild-box", url: page }, { e: off })).status, 503, "P11: no durable store means read-only");
   github.dispatchStatus = 204; github.controlRuns = [];
 }
 

@@ -1,83 +1,90 @@
 {
- "generated": "2026-11-30T12:56:58+00:00",
- "audit": "reports/2026-11-28",
+ "generated": "2026-12-13T12:51:43+00:00",
+ "audit": "reports/2026-12-13",
  "sites": [
   {
    "domain": "gearuptofit.com",
    "name": "GearUpToFit",
    "file": "gearuptofit.com.md",
    "wordpress": true,
-   "seo_plugin": "unknown",
+   "seo_plugin": "yoast",
    "pages_with_findings": 0,
    "findings": 0,
-   "seo_copy": 0,
-   "seo_copy_unreviewed": 0
+   "seo_copy": 4,
+   "seo_copy_unreviewed": 0,
+   "generated": "2026-12-13T12:51:43+00:00"
   },
   {
    "domain": "plantastichaven.com",
    "name": "Plantastic Haven",
    "file": "plantastichaven.com.md",
    "wordpress": true,
-   "seo_plugin": "unknown",
+   "seo_plugin": "yoast",
    "pages_with_findings": 0,
    "findings": 0,
-   "seo_copy": 0,
-   "seo_copy_unreviewed": 0
+   "seo_copy": 3,
+   "seo_copy_unreviewed": 0,
+   "generated": "2026-12-13T12:51:43+00:00"
   },
   {
    "domain": "micegoneguide.com",
    "name": "Mice Gone Guide",
    "file": "micegoneguide.com.md",
    "wordpress": true,
-   "seo_plugin": "unknown",
+   "seo_plugin": "squirrly",
    "pages_with_findings": 0,
    "findings": 0,
    "seo_copy": 0,
-   "seo_copy_unreviewed": 0
+   "seo_copy_unreviewed": 0,
+   "generated": "2026-12-13T12:51:43+00:00"
   },
   {
    "domain": "gearuptogrow.com",
    "name": "GearUpToGrow",
    "file": "gearuptogrow.com.md",
    "wordpress": true,
-   "seo_plugin": "unknown",
+   "seo_plugin": "yoast",
    "pages_with_findings": 0,
    "findings": 0,
    "seo_copy": 0,
-   "seo_copy_unreviewed": 0
+   "seo_copy_unreviewed": 0,
+   "generated": "2026-12-13T12:51:43+00:00"
   },
   {
    "domain": "affiliatemarketingforsuccess.com",
    "name": "Affiliate Marketing for Success",
    "file": "affiliatemarketingforsuccess.com.md",
    "wordpress": true,
-   "seo_plugin": "unknown",
+   "seo_plugin": "yoast",
    "pages_with_findings": 0,
    "findings": 0,
-   "seo_copy": 0,
-   "seo_copy_unreviewed": 0
+   "seo_copy": 1,
+   "seo_copy_unreviewed": 0,
+   "generated": "2026-12-13T12:51:43+00:00"
   },
   {
    "domain": "frenchyfab.com",
    "name": "FrenchyFab",
    "file": "frenchyfab.com.md",
    "wordpress": true,
-   "seo_plugin": "unknown",
+   "seo_plugin": "yoast",
    "pages_with_findings": 0,
    "findings": 0,
    "seo_copy": 0,
-   "seo_copy_unreviewed": 0
+   "seo_copy_unreviewed": 0,
+   "generated": "2026-12-13T12:51:43+00:00"
   },
   {
    "domain": "mysticaldigits.com",
    "name": "Mystical Digits",
    "file": "mysticaldigits.com.md",
    "wordpress": true,
-   "seo_plugin": "unknown",
+   "seo_plugin": "yoast",
    "pages_with_findings": 0,
    "findings": 0,
-   "seo_copy": 0,
-   "seo_copy_unreviewed": 0
+   "seo_copy": 1,
+   "seo_copy_unreviewed": 0,
+   "generated": "2026-12-13T12:51:43+00:00"
   },
   {
    "domain": "outdoormisting.com",
@@ -88,18 +95,20 @@
    "pages_with_findings": 21,
    "findings": 43,
    "seo_copy": 0,
-   "seo_copy_unreviewed": 0
+   "seo_copy_unreviewed": 0,
+   "generated": "2026-12-13T12:51:43+00:00"
   },
   {
    "domain": "efficientgptprompts.com",
    "name": "Efficient GPT Prompts",
    "file": "efficientgptprompts.com.md",
    "wordpress": true,
-   "seo_plugin": "unknown",
+   "seo_plugin": "yoast",
    "pages_with_findings": 0,
    "findings": 0,
    "seo_copy": 0,
-   "seo_copy_unreviewed": 0
+   "seo_copy_unreviewed": 0,
+   "generated": "2026-12-13T12:51:43+00:00"
   }
  ]
 }

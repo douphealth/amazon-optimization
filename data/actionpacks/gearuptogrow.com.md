@@ -1,8 +1,8 @@
 # Action pack: GearUpToGrow (gearuptogrow.com)
 
-Generated 2026-11-30 from the audit in `reports/2026-11-28`. Read-only: nothing here has been changed on the site.
+Generated 2026-12-13 from the audit in `reports/2026-12-13`. Read-only: nothing here has been changed on the site.
 
-SEO plugin: unknown (from the page HTML).
+SEO plugin: Yoast SEO (from the page HTML).
 
 Link, disclosure and product-box fixes on this site are made by the fixer (`ace fix`); this pack only carries SEO copy.
 

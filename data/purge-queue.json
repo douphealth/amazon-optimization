@@ -1,90 +1,6 @@
 {
  "entries": [
   {
-   "url": "https://frenchyfab.com/crate-training-french-bulldog-guide/",
-   "expect": "data-asins=\"B000OX64P8,B09SHZ791K,B07RHJWSGX\"",
-   "saved": "2026-12-10T04:53:03Z",
-   "run": "refresh-2026-12-10-48474930682"
-  },
-  {
-   "url": "https://frenchyfab.com/french-bulldog-puppy-care/",
-   "expect": "data-asins=\"B082GH1CHC,B000OX64P8,B09SHZ791K\"",
-   "saved": "2026-12-10T04:53:03Z",
-   "run": "refresh-2026-12-10-48474930682"
-  },
-  {
-   "url": "https://frenchyfab.com/owning-a-french-bulldog-guide/",
-   "expect": "data-asins=\"B01M6YASY1,B07NHL31CC,B0723HRWJW\"",
-   "saved": "2026-12-10T04:53:03Z",
-   "run": "refresh-2026-12-10-48474930682"
-  },
-  {
-   "url": "https://gearuptofit.com/health/supplements/ranking-the-best-creatine-for-men/",
-   "expect": "data-asins=\"B00GL2HMES,B0CXPWMSX6\"",
-   "saved": "2026-12-10T04:53:03Z",
-   "run": "refresh-2026-12-10-48474930682"
-  },
-  {
-   "url": "https://gearuptofit.com/health/supplements/ranking-the-best-iron-supplement-for-women/",
-   "expect": "data-asins=\"B0797GZDZL,B00014ECYU,B000WQDD2O\"",
-   "saved": "2026-12-10T04:53:03Z",
-   "run": "refresh-2026-12-10-48474930682"
-  },
-  {
-   "url": "https://gearuptofit.com/health/supplements/ranking-the-best-over-the-counter-weight-loss-pills/",
-   "expect": "data-asins=\"B000OWLNBY,B000MGWI02,B01DFQSVK6\"",
-   "saved": "2026-12-10T04:53:03Z",
-   "run": "refresh-2026-12-10-48474930682"
-  },
-  {
-   "url": "https://gearuptofit.com/review/amazfit-active-max/",
-   "expect": "data-asins=\"B0G4F6ZCSV,B0DT3YMDMZ\"",
-   "saved": "2026-12-10T04:53:03Z",
-   "run": "refresh-2026-12-10-48474930682"
-  },
-  {
-   "url": "https://gearuptofit.com/review/amazfit-t-rex-3-pro/",
-   "expect": "data-asins=\"B0FX39Y51N\"",
-   "saved": "2026-12-10T04:53:03Z",
-   "run": "refresh-2026-12-10-48474930682"
-  },
-  {
-   "url": "https://gearuptofit.com/review/best-budget-smartwatches-for-fitness-tracking/",
-   "expect": "data-asins=\"B0G4F6ZCSV,B092RCLKHN,B0CT3SGHXL\"",
-   "saved": "2026-12-10T04:53:03Z",
-   "run": "refresh-2026-12-10-48474930682"
-  },
-  {
-   "url": "https://gearuptofit.com/review/best-daily-running-shoes/",
-   "expect": "data-asins=\"B0CLB9KY5R,B0FP7PM7K3\"",
-   "saved": "2026-12-10T04:53:03Z",
-   "run": "refresh-2026-12-10-48474930682"
-  },
-  {
-   "url": "https://gearuptofit.com/review/garmin-fenix-8-pro/",
-   "expect": "data-asins=\"B0FPMK7KYX,B0DD5DTVRJ\"",
-   "saved": "2026-12-10T04:53:03Z",
-   "run": "refresh-2026-12-10-48474930682"
-  },
-  {
-   "url": "https://gearuptofit.com/review/nike-vomero-plus/",
-   "expect": "data-asins=\"B0F2W7XHYM\"",
-   "saved": "2026-12-10T04:53:03Z",
-   "run": "refresh-2026-12-10-48474930682"
-  },
-  {
-   "url": "https://gearuptofit.com/review/smartwatch/amazfit-gts-2-mini-review/",
-   "expect": "data-asins=\"B0DT3YMDMZ\"",
-   "saved": "2026-12-10T04:53:03Z",
-   "run": "refresh-2026-12-10-48474930682"
-  },
-  {
-   "url": "https://mysticaldigits.com/the-myths-and-legends-of-the-zodiac-signs/",
-   "expect": "data-asins=\"1839350962\"",
-   "saved": "2026-12-10T04:53:03Z",
-   "run": "refresh-2026-12-10-48474930682"
-  },
-  {
    "url": "https://frenchyfab.com/french-bulldog-heat-cycle-guide/",
    "expect": "data-asins=\"B073NYN74F\"",
    "saved": "2026-12-11T04:53:13Z",
@@ -275,6 +191,54 @@
    "expect": "data-asins=\"B0GL9YXBHZ\"",
    "saved": "2026-12-13T04:52:41Z",
    "run": "refresh-2026-12-13-49068575262"
+  },
+  {
+   "url": "https://plantastichaven.com/philodendron-birkin/",
+   "expect": "data-ace-box",
+   "saved": "2026-12-13T12:53:12Z",
+   "run": "2026-12-13-49111280955"
+  },
+  {
+   "url": "https://plantastichaven.com/houseplants-for-office-spaces/",
+   "expect": "data-ace-box",
+   "saved": "2026-12-13T12:53:12Z",
+   "run": "2026-12-13-49111280955"
+  },
+  {
+   "url": "https://plantastichaven.com/split-leaf-philodendron-care/",
+   "expect": "data-ace-box",
+   "saved": "2026-12-13T12:53:12Z",
+   "run": "2026-12-13-49111280955"
+  },
+  {
+   "url": "https://plantastichaven.com/rare-philodendron-varieties/",
+   "expect": "data-ace-box",
+   "saved": "2026-12-13T12:53:12Z",
+   "run": "2026-12-13-49111280955"
+  },
+  {
+   "url": "https://frenchyfab.com/french-bulldog-potty-training/",
+   "expect": "data-ace-box",
+   "saved": "2026-12-13T12:53:12Z",
+   "run": "2026-12-13-49111280955"
+  },
+  {
+   "url": "https://plantastichaven.com/houseplants-for-air-conditioning/",
+   "expect": "data-ace-box",
+   "saved": "2026-12-13T12:53:12Z",
+   "run": "2026-12-13-49111280955"
+  },
+  {
+   "url": "https://gearuptogrow.com/productivity/80-20-rule/",
+   "expect": "data-ace-box",
+   "saved": "2026-12-13T12:53:12Z",
+   "run": "2026-12-13-49111280955"
+  },
+  {
+   "url": "https://mysticaldigits.com/the-power-and-symbolism-of-number-seven-in-numerology/",
+   "expect": "Is 7 a Lucky Number",
+   "saved": "2026-12-13T12:53:26Z",
+   "run": "seo-2026-12-13-49111280955"
   }
  ]
 }

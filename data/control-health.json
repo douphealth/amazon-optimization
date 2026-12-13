@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-07T10:13:57+00:00",
+ "generated": "2026-12-13T12:46:15+00:00",
  "run": {
   "workflow": "Control",
   "event": "workflow_dispatch",
@@ -11,5 +11,40 @@
  "did_work": true,
  "breaker_tripped": false,
  "stale_sources": [],
- "creators_calls": 0
+ "creators_calls": 0,
+ "revenue": {
+  "as_of": "2026-12-13",
+  "stale_days": 10,
+  "sites": {
+   "gearuptofit.com": "missing",
+   "plantastichaven.com": "missing",
+   "micegoneguide.com": "missing",
+   "gearuptogrow.com": "missing",
+   "affiliatemarketingforsuccess.com": "missing",
+   "frenchyfab.com": "missing",
+   "mysticaldigits.com": "missing",
+   "outdoormisting.com": "missing",
+   "efficientgptprompts.com": "missing"
+  },
+  "tags": {
+   "papalex-gutf-20": "missing",
+   "papalex-ph-20": "missing",
+   "papalex-mgg-20": "missing",
+   "papalex-gutg-20": "missing",
+   "papalex-amfs-20": "missing",
+   "papalex-ff-20": "missing",
+   "papalex-md-20": "missing",
+   "papalex-20": "missing"
+  }
+ },
+ "tracking_ids": {
+  "papalex-gutf-20": "unconfirmed",
+  "papalex-ph-20": "unconfirmed",
+  "papalex-mgg-20": "unconfirmed",
+  "papalex-gutg-20": "unconfirmed",
+  "papalex-amfs-20": "unconfirmed",
+  "papalex-ff-20": "unconfirmed",
+  "papalex-md-20": "unconfirmed",
+  "papalex-20": "unconfirmed"
+ }
 }

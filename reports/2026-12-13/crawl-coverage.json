@@ -1,0 +1,56 @@
+{
+ "affiliatemarketingforsuccess.com": {
+  "crawled": 93,
+  "failed_sitemaps": [],
+  "sitemap_urls": 93,
+  "skipped": []
+ },
+ "efficientgptprompts.com": {
+  "crawled": 490,
+  "failed_sitemaps": [],
+  "sitemap_urls": 490,
+  "skipped": []
+ },
+ "frenchyfab.com": {
+  "crawled": 150,
+  "failed_sitemaps": [],
+  "sitemap_urls": 150,
+  "skipped": []
+ },
+ "gearuptofit.com": {
+  "crawled": 534,
+  "failed_sitemaps": [],
+  "sitemap_urls": 534,
+  "skipped": []
+ },
+ "gearuptogrow.com": {
+  "crawled": 80,
+  "failed_sitemaps": [],
+  "sitemap_urls": 80,
+  "skipped": []
+ },
+ "micegoneguide.com": {
+  "crawled": 46,
+  "failed_sitemaps": [],
+  "sitemap_urls": 46,
+  "skipped": []
+ },
+ "mysticaldigits.com": {
+  "crawled": 139,
+  "failed_sitemaps": [],
+  "sitemap_urls": 139,
+  "skipped": []
+ },
+ "outdoormisting.com": {
+  "crawled": 21,
+  "failed_sitemaps": [],
+  "sitemap_urls": 21,
+  "skipped": []
+ },
+ "plantastichaven.com": {
+  "crawled": 164,
+  "failed_sitemaps": [],
+  "sitemap_urls": 164,
+  "skipped": []
+ }
+}

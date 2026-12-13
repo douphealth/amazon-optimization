@@ -624,8 +624,14 @@ def test_data_json_keeps_the_first_screen_and_names_its_parts(repo, tmp_path):
     out = site.build(tmp_path / "dist", **kw)
     first = _first(out)
     assert set(first["parts"]) == set(site.PARTS)  # every big section is a part when the build has it
-    assert not set(site.PARTS) & set(first) and "leaders" not in first["intelligence"]
-    assert first["sites"] and first["attention"] and first["alerts"] and first["intelligence"]["portfolio"]  # the first screen
+    assert not set(site.PARTS) & set(first) and "intelligence" not in first
+    assert first["sites"] and first["attention"] and first["alerts"] and first["today_summary"]  # the first screen
+    assert first["revenue_summary"]["tags"] is not None  # commission state for the Command Center, never a guessed figure
+    # each site's own detail (trends, history, GA sources, sitemaps...) is a part; its headline numbers stay
+    assert not any(set(site.SITE_DETAIL) & set(s) for s in first["sites"]) and all("google_clicks_28" in s for s in first["sites"])
+    files = {k: json.loads((out / name).read_text()) for k, name in first["parts"].items()}
+    assert "leaders" not in files["intelligence"] and files["intelligence"]["portfolio"]
+    assert set(files["site_detail"]) == {s["domain"] for s in first["sites"]}
     for key, name in first["parts"].items():
         assert re.fullmatch(r"data-[a-z-]+\.[0-9a-f]{8}\.json", name), name
         text = (out / name).read_text()
@@ -642,6 +648,28 @@ def test_the_repository_first_screen_is_a_small_part_of_its_data(monkeypatch):
     first, files = site.split_data(site.build_data(config.load("sites.yaml")))
     size = len(json.dumps(first, separators=(",", ":")).encode())
     assert size * 5 < size + sum(len(t.encode()) for t in files.values()), size
+    assert size < site.FIRST_LOAD_BUDGET, f"data.json is {size} bytes, over the {site.FIRST_LOAD_BUDGET} byte first-load budget"
+
+
+def test_split_data_round_trips_whatever_order_the_parts_come_in():
+    """intelligence, leaders and site_detail are put back together in any order (as app.js does)."""
+    data = {"generated": "2026-12-01", "sites": [{"domain": "a.com", "name": "A", "trend": {"dates": []}, "history": [], "google_clicks_28": 3},
+                                                 {"domain": "b.com", "name": "B", "google_clicks_28": None}],
+            "intelligence": {"portfolio": {"score": 1}, "leaders": {"ctr": []}}, "pages": [], "affiliates": None}
+    first, files = site.split_data(json.loads(json.dumps(data)))
+    assert first["sites"] == [{"domain": "a.com", "name": "A", "google_clicks_28": 3}, {"domain": "b.com", "name": "B", "google_clicks_28": None}]
+    assert "affiliates" in first and first["affiliates"] is None and "affiliates" not in first["parts"]  # empty stays inline
+    by_key = {k: json.loads(files[name]) for k, name in first["parts"].items()}
+    assert by_key["site_detail"] == {"a.com": {"trend": {"dates": []}, "history": []}, "b.com": {}}
+    assert by_key["intelligence"] == {"portfolio": {"score": 1}} and by_key["leaders"] == {"ctr": []}
+    # read_built: the same data back, leaders inside intelligence and the detail inside each site
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp)
+        (out / "data.json").write_text(json.dumps({**first, "parts": dict(reversed(list(first["parts"].items())))}))
+        for name, text in files.items():
+            (out / name).write_text(text)
+        assert site.read_built(out) == data
 
 
 def test_a_section_the_build_left_empty_stays_in_data_json(repo, tmp_path):

@@ -26,7 +26,12 @@ const { chromium } = require('playwright');
   // The whole dashboard data: data.json with the parts it names (loaded lazily by the page).
   const fullData = () => p.evaluate(async () => {
     const d = await fetch('data.json').then(r => r.json());
-    for (const [k, f] of Object.entries(d.parts || {})) { const v = await fetch(f).then(r => r.json()); if (k === 'leaders') d.intelligence.leaders = v; else d[k] = v; }
+    const parts = {};
+    for (const [k, f] of Object.entries(d.parts || {})) parts[k] = await fetch(f).then(r => r.json());
+    const { leaders, site_detail: detail, ...rest } = parts;
+    Object.assign(d, rest);
+    if (leaders) (d.intelligence = d.intelligence || {}).leaders = leaders;
+    if (detail) for (const s of d.sites || []) Object.assign(s, detail[s.domain] || {});
     return d;
   });
   const label = hash => (hash || '#/today').replace(/^#\//, '');

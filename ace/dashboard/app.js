@@ -118,7 +118,7 @@ const DEFAULTS = {
   product_boxes: {}, box_plan: {}, box_blocked: {}, sites: [], cols: [], pages: [], issues: {}, attention: [], fixes: [], submissions: [], notes: [],
   alerts: null, health: null, lift: null, edits: [], edits_total: 0, today_summary: null, downloads: [],
   guard: null, experiments: null, vault: null, held_fixes: [],
-  removed_boxes: {}, action_packs: [], last_refresh: null, affiliates: null, intelligence: null,
+  removed_boxes: {}, action_packs: [], last_refresh: null, affiliates: null, intelligence: null, revenue_summary: null,
   parts: {},
 };
 const SITE_DEFAULTS = {
@@ -146,8 +146,8 @@ const part = (title, fn) => safe(fn, e => errorCard(title, e));
    data.json holds what the first screen needs. The big sections are separate files named in D.parts
    ({section: file}); a view that needs one fetches it the first time it opens, as the page drawer does
    with links.json and queries.json. A data.json without "parts" (an older build) holds everything. */
-const WORK = ["pages", "edits", "fixes", "lift", "product_boxes", "box_plan"];
-const NEEDS = { overview: WORK, site: WORK, pages: WORK, queue: WORK, activity: WORK, money: [...WORK, "leaders"], notes: ["notes"] };
+const WORK = ["pages", "edits", "fixes", "lift", "product_boxes", "box_plan", "box_blocked", "affiliates"];
+const NEEDS = { overview: [...WORK, "site_detail"], site: [...WORK, "site_detail"], pages: WORK, queue: WORK, activity: WORK, money: [...WORK, "intelligence", "leaders"], notes: ["notes"] };
 const missing = names => (D && D.parts ? names.filter(n => Object.hasOwn(D.parts, n)) : []);
 const LOADING = new Map(), FAILED = new Map();
 /* A promise for every named part being in D. Each file is fetched once; a failed one may be tried again. */
@@ -162,8 +162,11 @@ function need(names) {
           return r.json();
         })
         .then(value => {
-          if (n !== "leaders") D[n] = value;
-          else if (D.intelligence && typeof D.intelligence === "object") D.intelligence.leaders = value;
+          // intelligence and its leaders arrive in either order; site_detail fills in each site's own fields
+          if (n === "leaders") { if (!D.intelligence || typeof D.intelligence !== "object") D.intelligence = {}; D.intelligence.leaders = value; }
+          else if (n === "intelligence") { const leaders = D.intelligence?.leaders; D.intelligence = value; if (leaders && value && typeof value === "object") value.leaders = leaders; }
+          else if (n === "site_detail") { for (const s of D.sites) if (value && value[s.domain]) Object.assign(s, value[s.domain]); }
+          else D[n] = value;
           delete D.parts[n];
           FAILED.delete(n);
           need.fresh = true;

@@ -82,6 +82,8 @@ const LINE = {
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
   down: '<path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/>',
   theme: '<path d="M12 3a9 9 0 1 0 9 9A7 7 0 0 1 12 3z"/>',
+  command: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/>',
+  results: '<path d="M4 20V11m6 9V5m6 15v-6m5 6H3"/>',
   today: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
   refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
@@ -147,7 +149,7 @@ const part = (title, fn) => safe(fn, e => errorCard(title, e));
    ({section: file}); a view that needs one fetches it the first time it opens, as the page drawer does
    with links.json and queries.json. A data.json without "parts" (an older build) holds everything. */
 const WORK = ["pages", "edits", "fixes", "lift", "product_boxes", "box_plan", "box_blocked", "affiliates"];
-const NEEDS = { overview: [...WORK, "site_detail"], site: [...WORK, "site_detail"], pages: WORK, queue: WORK, activity: WORK, money: [...WORK, "intelligence", "leaders"], notes: ["notes"] };
+const NEEDS = { overview: [...WORK, "site_detail"], site: [...WORK, "site_detail"], pages: WORK, queue: WORK, activity: WORK, money: [...WORK, "intelligence", "leaders"], notes: ["notes"], results: ["lift", "edits"] };
 const missing = names => (D && D.parts ? names.filter(n => Object.hasOwn(D.parts, n)) : []);
 const LOADING = new Map(), FAILED = new Map();
 /* A promise for every named part being in D. Each file is fetched once; a failed one may be tried again. */
@@ -299,30 +301,63 @@ const handleChip = h => (h ? `<span class="chip ${h.cls}" ${tipAttr(esc(h.why))}
 
 /* ---------- routing ---------- */
 function parse() {
-  const raw = location.hash.replace(/^#\/?/, "") || "today";
+  const raw = location.hash.replace(/^#\/?/, "") || "command";
   const [path, query = ""] = raw.split("?");
   const [name, ...rest] = path.split("/");
   let arg = "";
   try { arg = decodeURIComponent(rest.join("/")); } catch { /* malformed URL: show the default view */ }
   return { name, arg, q: Object.fromEntries(new URLSearchParams(query)) };
 }
-const VIEWS = { today, money, overview, site, pages, queue, findings, activity, notes, controls };
-const NAV = [["today", "Today"], ["money", "Monetization"], ["overview", "Overview"], ["queue", "Work queue"], ["findings", "Findings"], ["pages", "Pages"], ["activity", "Activity"], ["notes", "Notes"], ["controls", "Controls"]];
+const VIEWS = { command, today, money, overview, site, pages, queue, findings, activity, notes, controls, results };
+const NAV = [["command", "Command Center"], ["today", "Today"], ["money", "Monetization"], ["overview", "Overview"], ["queue", "Work queue"], ["findings", "Findings"], ["pages", "Pages"], ["activity", "Activity"], ["notes", "Notes"], ["controls", "Controls"], ["results", "Results"]];
+/* Four workspaces hold every view as a sub-tab: [key, label, icon, views]. A view's own address (#/today,
+   #/queue, #/site/<domain>...) is unchanged; the workspace is only how the views are grouped. */
+const WORKSPACES = [
+  ["command", "Command Center", "command", ["command", "today", "overview"]],
+  ["opportunities", "Opportunities", "queue", ["queue", "money", "findings", "pages"]],
+  ["autopilot", "Autopilot", "bolt", ["controls", "activity"]],
+  ["results", "Results", "results", ["results", "notes"]],
+];
+const SUB_LABEL = { command: "Summary" };
+const workspaceOf = name => WORKSPACES.find(w => w[3].includes(name)) || WORKSPACES[0];
+const viewLabel = name => SUB_LABEL[name] || (NAV.find(n => n[0] === name) || [, name])[1];
+/* Replace a tab list only when it changed, and keep keyboard focus on the tab that had it. */
+function paintTabs(el, html) {
+  if (el._html === html) return;
+  const had = el.contains(document.activeElement) ? document.activeElement.id : "";
+  el.innerHTML = html;
+  el._html = html;
+  if (had) (document.getElementById(had) || $('[aria-selected="true"]', el))?.focus();
+}
+/* [role=tab] links: the selected one is in the Tab order, the others are reached with the arrow keys. */
+const tabLink = (id, href, label, ic, n, selected, focusable) =>
+  `<a role="tab" id="${id}" href="#/${esc(href)}" aria-controls="view" aria-selected="${selected}" tabindex="${focusable ? 0 : -1}">${ic ? icon(ic) : ""}<span>${esc(label)}</span>${n != null ? `<span class="count">${num(n)}</span>` : ""}</a>`;
 
 function nav(route) {
   const work = !missing(WORK).length;  // until the pages and the change history are in, their counts are unknown
   const count = { queue: work ? QUEUE.filter(p => !handled(p)).length : null, findings: Object.keys(D.issues).filter(c => issue(c).to_fix && total(c)).length, pages: work ? P.length : null, activity: work ? D.edits.length || D.fixes.length : null };
-  const item = (href, key, label, n, current, cls = "") =>
-    `<a${cls ? ` class="${cls}"` : ""} href="#/${href}"${current ? ' aria-current="page"' : ""}>${icon(key)}<span>${esc(label)}</span>${n != null ? `<span class="count">${num(n)}</span>` : ""}</a>`;
-  $("#nav").innerHTML = NAV.map(([k, l]) => item(k, k, l, count[k], route.name === k)).join("") + `<div class="nav-h">Sites</div>` +
-    D.sites.map(s => item("site/" + s.domain, "site", s.name, s.to_fix || null, route.name === "site" && route.arg === s.domain, "nav-site")).join("");
+  const name = Object.hasOwn(VIEWS, route.name) ? route.name : "command";  // an unknown address shows the Command Center
+  const ws = workspaceOf(name), inSite = name === "site";
+  const item = (href, label, n, current) =>
+    `<a class="nav-site" href="#/${href}"${current ? ' aria-current="page"' : ""}>${icon("site")}<span>${esc(label)}</span>${n != null ? `<span class="count">${num(n)}</span>` : ""}</a>`;
+  paintTabs($("#nav"), `<div class="ws" id="ws-tabs" role="tablist" aria-label="Workspaces" aria-orientation="vertical">${WORKSPACES.map(([k, l, ic, views]) =>
+      tabLink("ws-" + k, views[0], l, ic, k === "opportunities" ? count.queue : null, k === ws[0], k === ws[0])).join("")}</div>` +
+    `<div class="nav-h">Sites</div>` + D.sites.map(s => item("site/" + s.domain, s.name, s.to_fix || null, inSite && route.arg === s.domain)).join(""));
+  // The workspace's views as sub-tabs; a site page shows as one more sub-tab of the Command Center.
+  const site = inSite ? D.sites.find(s => s.domain === route.arg) : null;
+  const subs = ws[3].map(k => [k, viewLabel(k), count[k]]).concat(site ? [["site/" + site.domain, site.name, null]] : []);
+  const current = site ? "site/" + site.domain : name;
+  const any = subs.some(([k]) => k === current);
+  paintTabs($("#subnav"), `<div class="sub-tabs" id="sub-tabs" role="tablist" aria-label="${esc(ws[1])} views">${subs.map(([k, l, n], i) =>
+    tabLink("tab-" + k.replace(/[^\w-]/g, "_"), k, l, null, n, k === current, any ? k === current : i === 0)).join("")}</div>`);
+  view.setAttribute("aria-labelledby", any ? "tab-" + current.replace(/[^\w-]/g, "_") : "ws-" + ws[0]);
 }
 
 function render() {
   const route = parse(), key = route.name + "/" + route.arg;
   render.busy = false;
   safe(() => nav(route));
-  const fn = Object.hasOwn(VIEWS, route.name) ? VIEWS[route.name] : today, title = (NAV.find(n => n[0] === route.name) || [, "Today"])[1];
+  const fn = Object.hasOwn(VIEWS, route.name) ? VIEWS[route.name] : command, title = (NAV.find(n => n[0] === route.name) || [, "Command Center"])[1];
   const needs = Object.hasOwn(NEEDS, route.name) ? NEEDS[route.name] : [], wait = missing(needs).length > 0;
   if (wait) {  // this view's data is still to come: its heading and a loading (or retry) card until it is in
     const name = route.name === "site" ? (D.sites.find(s => s.domain === route.arg) || {}).name || "Site" : title;
@@ -333,7 +368,7 @@ function render() {
   if (render.busy) view.setAttribute("aria-busy", "true"); else view.removeAttribute("aria-busy");
   safe(drawCharts);
   if (render.last !== key) { window.scrollTo(0, 0); view.classList.remove("fade"); void view.offsetWidth; view.classList.add("fade"); render.last = key; }
-  document.title = ($("h1", view)?.textContent || "Today") + " · Commission Engine";
+  document.title = ($("h1", view)?.textContent || "Command Center") + " · Commission Engine";
   safe(paintRuns);
   safe(paintApi);
 }
@@ -974,7 +1009,7 @@ function statusCard() {
   </section>`;
 }
 
-function needsYou() {
+function needsYou(title = "Needs you") {
   const items = [];
   const siteOf = key => { const d = String(key || "").split(":").pop(); return D.sites.find(s => s.domain === d); };
   openAlerts().filter(a => a.severity !== "info").forEach(a => {
@@ -995,7 +1030,7 @@ function needsYou() {
       <div class="td-t"><b>${esc(i.title)}</b>${i.text ? `<span>${esc(i.text)}</span>` : ""}${i.more ? `<details><summary>More</summary><p>${esc(i.more)}</p></details>` : ""}</div>
       <div class="td-a">${i.act}</div></li>`).join("")}</ul>${items.length > shown.length ? `<p class="small" style="margin-top:12px"><a href="#/findings">${plural(items.length - shown.length, "more item")} in Findings</a></p>` : ""}`
     : `<div class="empty">${status("good", "Nothing needs you right now.")}<p class="muted small">The engine keeps working on its own. Check back after the next run.</p></div>`;
-  return card("Needs you", body, items.length ? plural(items.length, "item") : "All clear");
+  return card(title, body, items.length ? plural(items.length, "item") : "All clear");
 }
 
 function didCard() {
@@ -1039,10 +1074,10 @@ function didCard() {
 
 const GAP_TEXT = { no_amazon_links: "No Amazon links yet", first_link_very_late: "First Amazon link is far down the page", first_link_late: "First Amazon link is halfway down",
   demand_page_not_in_google: "Visitors want it, but Google has not indexed it" };
-function opportunities() {
+function opportunities(limit = 5, title = "Biggest opportunities") {
   if (D && D.parts && Object.hasOwn(D.parts, "pages") && Array.isArray(D.today_summary?.opportunities)) {
-    const open = D.today_summary.opportunities;
-    if (!open.length) return card("Biggest opportunities", `<div class="empty">${status("good", "The work queue is clear.")}<p class="muted small">Every page with search demand has what it needs.</p></div>`);
+    const open = D.today_summary.opportunities.slice(0, limit);
+    if (!open.length) return card(title, `<div class="empty">${status("good", "The work queue is clear.")}<p class="muted small">Every page with search demand has what it needs.</p></div>`);
     const rows = open.map((pg, i) => {
       const codes = pg.codes || [], code = codes.find(c => GAP_TEXT[c]) || codes.find(c => issue(c).to_fix);
       const why = pg.regression ? "Search clicks fell after the last change" : code ? GAP_TEXT[code] || issue(code).short || issue(code).label : "Room to earn more";
@@ -1053,10 +1088,10 @@ function opportunities() {
         <span class="sub">${plural(pg.search || 0, "search click")} · ${plural(pg.aclicks || 0, "Amazon click")} in 4 weeks</span></div>
         <div class="td-a">${act}<a class="btn sm" href="#" data-open="${esc(pg.url)}">Details</a></div></li>`;
     }).join("");
-    return card("Biggest opportunities", `<ul class="did opp">${rows}</ul>`, "Most search demand, most room to grow", `<a class="btn sm" href="#/queue">Work queue</a>`);
+    return card(title, `<ul class="did opp">${rows}</ul>`, "Most search demand, most room to grow", `<a class="btn sm" href="#/queue">Work queue</a>`);
   }
-  const open = QUEUE.filter(pg => !handled(pg)).slice(0, 5);
-  if (!open.length) return card("Biggest opportunities", `<div class="empty">${status("good", "The work queue is clear.")}<p class="muted small">Every page with search demand has what it needs.</p></div>`);
+  const open = QUEUE.filter(pg => !handled(pg)).slice(0, Math.min(5, limit));
+  if (!open.length) return card(title, `<div class="empty">${status("good", "The work queue is clear.")}<p class="muted small">Every page with search demand has what it needs.</p></div>`);
   const rows = open.map((pg, i) => {
     const fell = REGRESS.has(pg.url), code = pg.codes.find(c => GAP_TEXT[c]) || pg.codes.find(c => issue(c).to_fix);
     const why = fell ? "Search clicks fell after the last change" : code ? GAP_TEXT[code] || issue(code).short || issue(code).label : "Room to earn more";
@@ -1067,7 +1102,7 @@ function opportunities() {
       <span class="sub">${plural(pg.search || 0, "search click")} · ${plural(pg.aclicks || 0, "Amazon click")} in 4 weeks</span></div>
       <div class="td-a">${act}<a class="btn sm" href="#" data-open="${esc(pg.url)}">Details</a></div></li>`;
   }).join("");
-  return card("Biggest opportunities", `<ul class="did opp">${rows}</ul>`, "Most search demand, most room to grow", `<a class="btn sm" href="#/queue">Work queue</a>`);
+  return card(title, `<ul class="did opp">${rows}</ul>`, "Most search demand, most room to grow", `<a class="btn sm" href="#/queue">Work queue</a>`);
 }
 
 function progressCard() {
@@ -1108,6 +1143,77 @@ function today() {
       ${part("Engine status", statusCard)}
       <div class="grid today"><div class="stack">${part("Needs you", needsYou)}${cardFor("What the engine did", didCard)}</div>
         <div class="stack">${cardFor("Progress", progressCard)}${cardFor("Biggest opportunities", opportunities)}</div></div>
+    </div>`;
+}
+
+/* ---------- Command Center ----------
+   The first screen: commission, measurement coverage, search, index and affiliate clicks, blockers,
+   the top missions and the owner's decisions, all from data.json (no part is fetched for it). Every
+   figure says where it comes from; one without a current measurement says unknown, never 0 or OK. */
+const CURRENT_REVENUE = ["measured", "measured_zero"];
+const basis = (kind, text) => `<span class="basis basis-${kind}">${esc(text)}</span> `;
+function commissionTile() {
+  const R = D.revenue_summary, expected = [...new Set(D.sites.flatMap(s => s.revenue_tags || []))];
+  const states = expected.map(t => [t, (R && R.tags && R.tags[t]) || { state: "missing" }]);
+  const current = states.filter(([, v]) => CURRENT_REVENUE.includes(v.state)), stale = states.filter(([, v]) => v.state === "stale");
+  if (!R) return tile("Net commission", "Unknown", basis("unknown", "Unknown") + "This build has no commission state. Rebuild the dashboard to see it.");
+  if (!expected.length) return tile("Net commission", "Unknown", basis("unknown", "Unknown") + "No site has a tracking ID set (sites.yaml tags or default_tag).");
+  if (!current.length) return tile("Net commission", "Unknown", basis("unknown", "Revenue unknown") + (stale.length
+    ? `Associates data is stale for ${plural(stale.length, "tracking ID")} of ${num(expected.length)} (older than ${plural(R.stale_days, "day")}). Import a newer export (ace associates).`
+    : `No Associates export covers any of the ${plural(expected.length, "tracking ID")}. Import one (ace associates); until then commission is unknown, not $0.`));
+  const amount = sum(current, ([, v]) => Number.isFinite(v.earnings_recent) ? v.earnings_recent : v.earnings);
+  const newest = current.map(([, v]) => v.newest_day).filter(Boolean).sort().at(-1);
+  const partial = current.length < expected.length;
+  return tile(partial ? "Net commission (partial)" : "Net commission", moneyUsd(amount),
+    basis("measured", "Measured") + `Associates exports for ${num(current.length)} of ${plural(expected.length, "tracking ID")}${newest ? `, through ${day(newest, 1)}` : ""}, as the reports state it (net of returns where Amazon nets them).${partial ? " The other IDs are unknown, so the real total is higher or equal." : ""}`);
+}
+function coverageTile() {
+  const linked = D.sites.filter(s => s.with_links), covered = linked.filter(s => CURRENT_REVENUE.includes(s.revenue && s.revenue.state));
+  if (!linked.length) return tile("Revenue coverage", "–", basis("unknown", "Unknown") + "No site has Amazon links in this report.");
+  const counts = {};
+  linked.forEach(s => { const k = (s.revenue && s.revenue.state) || "missing"; counts[k] = (counts[k] || 0) + 1; });
+  const parts = Object.entries(counts).map(([k, n]) => `${num(n)} ${esc(((REVENUE_STATE[k] || REVENUE_STATE.missing)[1]).toLowerCase())}`).join(" · ");
+  return tile("Revenue coverage", `${num(covered.length)}<span class="of"> of ${plural(linked.length, "site")}</span>`, basis(covered.length ? "measured" : "unknown", covered.length ? "Measured" : "Unknown") + `Sites with Amazon links whose earnings are imported and current: ${parts}.`);
+}
+function organicTile() {
+  const S = D.sites, have = S.filter(s => g28(s) != null || b28(s) != null);
+  if (!have.length) return tile("Organic clicks · 4 weeks", "–", basis("unknown", "Unknown") + "No Search Console or Bing data yet.");
+  const g = sum(S, g28), b = sum(S, b28), tr = D.trend, ok = k => Boolean(tr && Array.isArray(tr.dates) && tr.dates.length && Array.isArray(tr[k]));
+  const both = ok("google") && ok("bing"), gw = both ? weekly(tr, "google") : [], bw = both ? weekly(tr, "bing") : [];
+  const pts = gw.slice(-12).map(w => ({ d: w.d, v: w.v + (bw.find(x => x.d === w.d)?.v || 0) }));
+  return tile("Organic clicks · 4 weeks", num(g + b), basis("measured", "Measured") + `Google ${num(g)} · Bing ${num(b)}${have.length < S.length ? ` · no search data for ${plural(S.length - have.length, "site")}` : ""}`, pts.length > 2 ? spark(pts, "Search clicks per week", "weeks") : "");
+}
+function indexationTile() {
+  const S = D.sites, ins = sum(S, s => s.google_inspected), idx = sum(S, s => s.google_indexed);
+  if (!ins) return tile("In Google's index", "–", basis("unknown", "Unknown") + "No page has been through Google's URL Inspection yet.");
+  return tile("In Google's index", `${num(idx)}<span class="of"> of ${num(ins)}</span>`, basis("measured", "Measured") + `${pct(idx / ins)} of the pages URL Inspection checked. <a href="#/pages?gidx=not">See the rest</a>`);
+}
+function affiliateTile() {
+  const S = D.sites, withGa = S.filter(s => s.has_ga), warn = S.filter(s => s.ga_health).length;
+  if (!withGa.length) return tile("Affiliate clicks", "–", basis("unknown", "Not measured") + "No Analytics data yet, so affiliate clicks are not measured.");
+  return tile("Affiliate clicks", num(sum(withGa, s => s.ga_clicks)), basis("measured", "Measured") + `Amazon click events recorded by GA4 on ${num(withGa.length)} of ${plural(S.length, "site")}${withGa.length < S.length ? "; the rest are not measured" : ""}${warn ? ` · ${plural(warn, "site")} with a tracking warning` : ""}.`);
+}
+function blockersTile() {
+  const st = engineStatus(), crit = st.issues.filter(i => i[0] === "critical").length + D.attention.filter(a => a.severity === "critical").length;
+  return tile("Critical blockers", num(crit), crit ? `${esc((st.issues.find(i => i[0] === "critical") || [])[1] || (D.attention.find(a => a.severity === "critical") || {}).title || "")}` : "No critical alert or finding is recorded in this report.");
+}
+function command() {
+  const date = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+  const fast = Boolean(D.today_summary);
+  const cardFor = (title, fn) => (fast ? part(title, fn) : later(WORK, title, fn));
+  return head("Command Center", `${esc(date)} · ${plural(D.sites.length, "site")} · data from ${day(D.generated)}`) +
+    `<div class="stack">
+      <div class="tiles n6">
+        ${part("Net commission", commissionTile)}
+        ${part("Revenue coverage", coverageTile)}
+        ${part("Organic clicks", organicTile)}
+        ${part("Google index", indexationTile)}
+        ${part("Affiliate clicks", affiliateTile)}
+        ${part("Critical blockers", blockersTile)}
+      </div>
+      ${part("Engine status", statusCard)}
+      <div class="grid today"><div class="stack">${part("Owner decisions", () => needsYou("Owner decisions"))}</div>
+        <div class="stack">${cardFor("Top 3 missions", () => opportunities(3, "Top 3 missions"))}</div></div>
     </div>`;
 }
 
@@ -1831,6 +1937,51 @@ function activity() {
     </div>`;
 }
 
+/* ---------- Results ----------
+   What the engine's edits did: measured lift (search data before and after each edit, against matched
+   control pages where the lift engine found them), the holdout experiments, and the modeled upside kept
+   apart from it. Waiting or thin data is shown as unknown. */
+const liftConfidence = c => (c.status === "pending" || c.status === "insufficient_data") ? ["unknown", "Unknown"]
+  : c.control && c.control !== "none" ? ["measured", `Higher: against ${c.control} control pages`] : ["estimated", "Lower: before/after only, no control"];
+function results() {
+  const L = D.lift, exp = D.experiments && Array.isArray(D.experiments.experiments) ? D.experiments.experiments : [];
+  const counts = L ? Object.keys(LIFT_STATE).map(k => [k, L.counts && typeof L.counts === "object" ? (L.counts[k] || 0) : L.edits.filter(e => e && e.status === k).length]) : [];
+  const n = k => (counts.find(c => c[0] === k) || [, 0])[1];
+  const through = L ? Object.entries(L.data_through || {}).filter(([, v]) => v).map(([k, v]) => `${esc(k.toUpperCase())} ${day(v, 1)}`).join(", ") : "";
+  const tiles = L ? `<div class="tiles">
+      ${tile("Improved after an edit", num(n("improved")), basis("measured", "Measured") + "Search clicks or impressions rose beyond the noise")}
+      ${tile("Fell after an edit", num(n("regression")), basis("measured", "Measured") + "Search clicks or impressions fell; the ones not yet undone are listed below")}
+      ${tile("No clear change", num(n("no_change")), basis("measured", "Measured") + "Within the noise of the before window")}
+      ${tile("Not measurable yet", num(n("pending") + n("insufficient_data")), basis("unknown", "Unknown") + "Too recent, or too little search data")}
+    </div>` : "";
+  const cohorts = () => {
+    const rows = (L.cohorts || []).filter(Boolean).sort((a, b) => RANK[(LIFT_STATE[a.status] || LIFT_STATE.pending)[0]] - RANK[(LIFT_STATE[b.status] || LIFT_STATE.pending)[0]] || (b.n || 0) - (a.n || 0));
+    if (!rows.length) return card("Lift by change type", `<p class="muted">No edit is old enough to measure yet.</p>`);
+    return card("Lift by change type", `<div class="scroll"><table><thead><tr><th>Site</th><th>Change</th><th class="n">Pages</th><th>Outcome</th><th>Confidence</th></tr></thead><tbody>${rows.map(c => {
+      const [sev, text] = LIFT_STATE[c.status] || LIFT_STATE.pending, [kind, conf] = liftConfidence(c);
+      return `<tr><td><a href="#/site/${encodeURIComponent(c.site)}">${esc(siteName(c.site))}</a></td><td>${esc(String(c.change || "").replace(/_/g, " "))}<span class="sub">${esc(String(c.metric || "").replace(/_/g, " "))}</span></td><td class="n">${num(c.n)}</td><td>${status(sev, text)}${c.detail ? `<span class="sub">${esc(c.detail)}</span>` : ""}</td><td>${basis(kind, conf)}</td></tr>`;
+    }).join("")}</tbody></table></div><p class="muted small" style="margin-top:8px">Confidence follows the method: a matched control group separates the edit from a site-wide swing; before/after alone cannot.</p>`, through ? `Search data through ${through}` : "");
+  };
+  const experiments = () => card("Holdout experiments", exp.length
+    ? `<div class="scroll"><table><thead><tr><th>Experiment</th><th>Outcome</th><th>Detail</th></tr></thead><tbody>${exp.map(e => `<tr><td><b>${esc(e.id)}</b><span class="sub">${esc(siteName(e.site))} · ${esc(e.fix)} (${pct(e.share)} holdout)</span></td><td>${e.status === "regression" ? status("critical", "Fell") : e.status === "improved" ? status("good", "Improved") : basis("unknown", String(e.status || "pending").replace(/_/g, " "))}</td><td class="small muted">${e.treated || e.holdout ? `${num(e.treated)} treated / ${num(e.holdout)} holdout` : ""}${e.detail ? ` · ${esc(e.detail)}` : ""}</td></tr>`).join("")}</tbody></table></div>`
+    : `<p>${basis("unknown", "None running")}No holdout experiment is recorded, so no fix has a randomized comparison yet.</p>`);
+  const estimated = () => {
+    const i = D.intelligence, pf = i && i.portfolio;
+    if (!pf) return card("Estimated upside", `<p class="muted">Not computed in this build.</p>`);
+    const cov = (pf.coverage || {}).ctr;
+    return card("Estimated upside", `<p>${basis("estimated", "Estimated")}<b>${moneyValue(pf.ctr_clicks)}</b> extra search clicks in 28 days if pages reached the portfolio's own calibrated click-through rate. ${moneyCoverage(cov)}.</p>
+      <p class="small muted" style="margin-top:8px">A model, not a result: it is not added to any measured figure above. Revenue: ${moneyRevenue(null, i.revenue && i.revenue.reason)}.</p>`, "Modeled", `<a class="btn sm" href="#/money?kind=ctr">Monetization</a>`);
+  };
+  return head("Results", "What the engine's edits changed. Measured: seen in search data before and after each edit. Estimated: modeled. Unknown: not measurable yet.") +
+    `<div class="stack">
+      ${L ? tiles : card("Measured lift", `<p>${basis("unknown", "Unknown")}No lift record yet: the engine measures each edit once enough search data exists after it.</p>`)}
+      ${L ? part("Lift by change type", cohorts) : ""}
+      ${L ? part("After the edits", regressionsCard) : ""}
+      ${part("Holdout experiments", experiments)}
+      ${later(["intelligence"], "Estimated upside", estimated)}
+    </div>`;
+}
+
 /* ---------- Notes ---------- */
 function notes(route) {
   const packs = D.action_packs.length ? `<div class="nav-h">Action packs</div>${D.action_packs.map(a => (gh("") ? `<a href="${esc(gh("/blob/main/" + a.path))}" target="_blank" rel="noopener">${esc(siteName(a.domain))}${icon("ext", "ico")}</a>` : `<span class="muted small" style="padding:7px 10px">${esc(a.path)}</span>`)).join("")}` : "";
@@ -1972,6 +2123,16 @@ document.addEventListener("keydown", e => {
   if ((e.key === "k" && (e.metaKey || e.ctrlKey)) || (e.key === "/" && !typing)) { e.preventDefault(); palette.hidden ? openPalette() : closePalette(); return; }
   if (!confirmEl.hidden) { if (e.key === "Escape") { e.preventDefault(); confirmDone?.(false); } return; }
   if (e.key === "Escape") { if (!palette.hidden) { closePalette(); if (drawer.hidden) lastFocus?.focus?.(); } else closeDrawer(); return; }
+  const tab = e.target.closest?.('[role="tab"]');
+  if (tab && ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(e.key)) {
+    const tabs = $$('[role="tab"]', tab.closest('[role="tablist"]')), i = tabs.indexOf(tab);
+    const to = tabs[e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : (i + (/Right|Down/.test(e.key) ? 1 : -1) + tabs.length) % tabs.length];
+    e.preventDefault();
+    to.focus();  // the redraw keeps focus on this tab (paintTabs)
+    if (to.getAttribute("href") !== location.hash) location.hash = to.getAttribute("href");
+    return;
+  }
+  if (e.key === " " && tab) { e.preventDefault(); tab.click(); return; }
   if ((e.key === "Enter" || e.key === " ") && e.target.matches?.("tr.row")) { e.preventDefault(); e.target.click(); }
 });
 scrim.addEventListener("click", () => { closePalette(); closeDrawer(); });

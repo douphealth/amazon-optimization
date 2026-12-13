@@ -148,7 +148,7 @@ const handled = () => false; let REGRESS = new Map(); let D;
 
 def test_no_add_box_button_for_a_page_whose_box_an_editor_removed(tmp_path):
     fns = "\n".join([grab(r"^const liveBoxes = .*?$"), grab(r"^const GAP_TEXT = \{.*?\};$"),
-                     grab(r"^function opportunities\(\) \{.*?^\}$")])
+                     grab(r"^function opportunities\(.*?\) \{.*?^\}$")])
     drawer = grab(r'\$\{!s\.wordpress \? "" : liveBoxes\(\)\[p\.url\].*?: ""\}')
     pages = [{"url": u, "path": u, "codes": [], "s": {"name": "X", "wordpress": True}} for u in ("a", "b")]
     out = run(tmp_path, STUBS + fns + f"""

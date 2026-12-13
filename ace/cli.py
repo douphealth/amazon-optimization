@@ -39,6 +39,7 @@ def cmd_audit(cfg, args) -> None:
     if share < 0.5:  # blocked crawl (e.g. a firewall challenge): never overwrite a good report with it
         raise SystemExit(f"Only {share:.0%} of pages loaded. The crawl looks blocked; nothing was saved.")
     report.save_audit(args.out, pages_by_site, sitemaps)
+    report.save_coverage(args.out, {d: crawl.COVERAGE[d] for d in pages_by_site if d in crawl.COVERAGE})
     for domain, cache in caches.items():
         crawlcache.save(domain, cache)
     print(f"audit saved to {args.out}/audit.json")

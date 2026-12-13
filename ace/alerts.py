@@ -270,19 +270,33 @@ DROPPED_LOOKBACK = 7   # reports back in which a page counts as earning for the 
 
 
 def dropped_alerts(history: list[tuple[str, dict[str, dict]]], cur: dict[str, dict], cur_name: str,
-                   allow: dict[str, str]) -> list[Alert]:
+                   allow: dict[str, str], coverage: dict[str, dict] | None = None,
+                   unjudged: set[str] | None = None) -> list[Alert]:
     """dropped:<site>: pages with Amazon links (or recorded Amazon clicks) in any of the last
     DROPPED_LOOKBACK reports that the latest crawl no longer has at all. The crawl follows the
     sitemap, so a page that turns noindex by an X-Robots-Tag header or leaves the sitemap disappears
     instead of showing as noindex (affiliatemarketingforsuccess.com, 27 pages, 2026-12-07..09). A site
-    the latest crawl has no page of is not judged (a failed crawl is not a lost page). The alert stays
-    while the page is missing and closes when it is crawled again or listed in noindex_ok."""
+    the latest crawl has no page of is not judged (a failed crawl is not a lost page). `coverage`
+    (report.load_coverage): a URL the crawl skipped (past max_urls) is not crawled, not gone, and a site
+    whose child sitemap failed to load is not judged at all; its domain goes into `unjudged` so the
+    caller keeps its alert as it was. The alert stays while the page is missing and closes when it is
+    crawled again or listed in noindex_ok."""
     crawled = {str(r.get("site") or "") for r in cur.values()}
+    skipped: set[str] = set()
+    for site, cov in (coverage or {}).items():
+        if not isinstance(cov, dict):
+            continue
+        skipped |= {norm_url(u) for u in cov.get("skipped") or []}
+        if cov.get("failed_sitemaps"):
+            crawled.discard(site)
+            if unjudged is not None:
+                unjudged.add(site)
     first_seen: dict[str, tuple[str, str]] = {}
     for name, pages in history:
         for url, p in pages.items():
             earning = _int(p.get("amazon_links")) > 0 or data._num(p.get("ga_amazon_clicks", "")) > 0
-            if earning and url not in cur and url not in first_seen and str(p.get("status")) == "200":
+            if earning and url not in cur and url not in first_seen and str(p.get("status")) == "200" \
+                    and norm_url(url) not in skipped:
                 first_seen[url] = (str(p.get("site") or ""), name)
     by_site: dict[str, list[tuple[str, str]]] = {}
     for url, (site, name) in first_seen.items():
@@ -300,6 +314,31 @@ def dropped_alerts(history: list[tuple[str, dict[str, dict]]], cur: dict[str, di
                          "redirected or deleted leaves it without showing as noindex. Open each URL and check its "
                          "status, redirect and X-Robots-Tag header. If they were pruned on purpose, add the paths to "
                          "`noindex_ok` for the site in sites.yaml.", urls[:25]))
+    return out
+
+
+def coverage_alerts(coverage: dict[str, dict] | None, cur_name: str) -> list[Alert]:
+    """crawl-coverage:<site>: the latest crawl did not reach every sitemap URL (past the site's max_urls)
+    or a child sitemap failed to load. Those pages were not checked at all this run, so no loss on them
+    can be seen; the alert says so instead of leaving them silently out."""
+    out = []
+    for site, cov in sorted((coverage or {}).items()):
+        if not isinstance(cov, dict):
+            continue
+        skipped, failed = list(cov.get("skipped") or []), list(cov.get("failed_sitemaps") or [])
+        if not skipped and not failed:
+            continue
+        lines = []
+        if skipped:
+            lines.append(f"{len(skipped)} of {cov.get('sitemap_urls', '?')} sitemap URLs were past the crawl limit "
+                         f"(max_urls in sites.yaml) and were not checked on {cur_name}. Raise max_urls for the site "
+                         "if they matter; they are not counted as dropped.")
+        if failed:
+            lines.append(f"{len(failed)} child sitemap(s) failed to load, so the pages they list were not crawled and "
+                         "dropped pages are not judged for this site until a crawl loads them:")
+            lines += [f"- {u}" for u in failed[:10]]
+        out.append(Alert(f"crawl-coverage:{site}", "warning",
+                         f"{site}: the crawl did not cover every sitemap URL", "\n".join(lines), skipped[:25]))
     return out
 
 
@@ -730,8 +769,12 @@ def compute(cfg, h: dict | None = None, reports_root: Path = Path("reports"), da
                              {"alerts": old}, reports, prev, cur, allow, removed)
         checked += ["link-loss", "noindex"]
         history = [(r.name, read_pages(r)) for r in reports[-1 - DROPPED_LOOKBACK:-1]]
-        alerts += dropped_alerts(history, cur, reports[-1].name, allow)
-        checked.append("dropped")
+        from .report import load_coverage
+        coverage, unjudged = load_coverage(reports[-1]), set()
+        alerts += dropped_alerts(history, cur, reports[-1].name, allow, coverage, unjudged)
+        alerts += coverage_alerts(coverage, reports[-1].name)
+        checked += ["dropped", "crawl-coverage"]
+        keep |= {f"dropped:{d}" for d in unjudged}
     unread: list[str] = []
     alerts += ga4_alerts([s.domain for s in cfg.sites], data_root, unread)
     checked.append("ga4-organic")

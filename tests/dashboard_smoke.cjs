@@ -110,6 +110,28 @@ const { chromium } = require('playwright');
   }
   await p.setViewportSize({ width: 1280, height: 720 });
 
+  await step('Studio theme, direct site selection and data-backed home', async () => {
+    await p.setViewportSize({ width: 375, height: 812 });
+    await visit('');
+    if (await p.$eval('html', e => e.dataset.theme) !== 'dark') fail('Studio: default theme is not dark');
+    if (await p.locator('.command-kpis .tile').count() !== 6) fail('Studio: missing KPI tiles');
+    if (await p.locator('.command-bento > div').count() !== 4) fail('Studio: missing dashboard panels');
+    if (!(await p.locator('#site-select').isVisible())) fail('Studio: website selector missing on mobile');
+    if (domains.length) {
+      await p.selectOption('#site-select', domains[0]);
+      await p.waitForFunction(d => location.hash === '#/site/' + d && document.querySelector('#view h1') && !document.querySelector('#view').hasAttribute('aria-busy') && document.querySelector('#site-select').value === d, domains[0]);
+      await p.selectOption('#site-select', '');
+      await p.waitForFunction(() => location.hash === '#/overview' && document.querySelector('#view h1')?.textContent === 'Overview' && !document.querySelector('#view').hasAttribute('aria-busy'));
+    }
+    await p.click('#theme');
+    if (await p.$eval('html', e => e.dataset.theme) !== 'light') fail('Studio: light theme does not work');
+    await visit('');
+    if (await p.$eval('html', e => e.dataset.theme) !== 'light') fail('Studio: theme preference is not persistent');
+    await p.click('#theme');
+    if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) fail('Studio: horizontal scrolling on phone');
+  });
+  await p.setViewportSize({ width: 1280, height: 720 });
+
   await step('keyboard: arrow keys, Home and End switch tabs and keep focus on them', async () => {
     await visit('');
     await p.focus('#ws-command');

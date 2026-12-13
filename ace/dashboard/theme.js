@@ -1,3 +1,6 @@
-/* The saved light or dark theme, applied before the page paints. A file rather than an inline script, so the
-   Content-Security-Policy can refuse every inline script. */
-try { var t = localStorage.getItem("ace-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+/* Dark-first dashboard, with explicit persistent light/dark choice before first paint. */
+var t = "dark";
+try { var saved = localStorage.getItem("ace-theme"); if (saved === "light" || saved === "dark") t = saved; } catch (e) {}
+document.documentElement.dataset.theme = t;
+var themeMeta = document.querySelector('meta[name="theme-color"]');
+if (themeMeta) themeMeta.setAttribute("content", t === "dark" ? "#09090c" : "#f5f4fa");

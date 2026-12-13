@@ -339,11 +339,10 @@ function nav(route) {
   const count = { queue: work ? QUEUE.filter(p => !handled(p)).length : null, findings: Object.keys(D.issues).filter(c => issue(c).to_fix && total(c)).length, pages: work ? P.length : null, activity: work ? D.edits.length || D.fixes.length : null };
   const name = Object.hasOwn(VIEWS, route.name) ? route.name : "command";  // an unknown address shows the Command Center
   const ws = workspaceOf(name), inSite = name === "site";
-  const item = (href, label, n, current) =>
-    `<a class="nav-site" href="#/${href}"${current ? ' aria-current="page"' : ""}>${icon("site")}<span>${esc(label)}</span>${n != null ? `<span class="count">${num(n)}</span>` : ""}</a>`;
-  paintTabs($("#nav"), `<div class="ws" id="ws-tabs" role="tablist" aria-label="Workspaces" aria-orientation="vertical">${WORKSPACES.map(([k, l, ic, views]) =>
+  // One website picker replaces competing navigation links, including on mobile.
+  paintTabs($("#nav"), `<div class="ws" id="ws-tabs" role="tablist" aria-label="Workspaces" aria-orientation="horizontal">${WORKSPACES.map(([k, l, ic, views]) =>
       tabLink("ws-" + k, views[0], l, ic, k === "opportunities" ? count.queue : null, k === ws[0], k === ws[0])).join("")}</div>` +
-    `<div class="nav-h">Sites</div>` + D.sites.map(s => item("site/" + s.domain, s.name, s.to_fix || null, inSite && route.arg === s.domain)).join(""));
+    `<div class="site-picker"><label class="sr-only" for="site-select">Open website</label><select id="site-select"><option value="">All websites (${num(D.sites.length)})</option>${D.sites.map(s => `<option value="${esc(s.domain)}"${inSite && route.arg === s.domain ? " selected" : ""}>${esc(s.name)}</option>`).join("")}</select></div>`);
   // The workspace's views as sub-tabs; a site page shows as one more sub-tab of the Command Center.
   const site = inSite ? D.sites.find(s => s.domain === route.arg) : null;
   const subs = ws[3].map(k => [k, viewLabel(k), count[k]]).concat(site ? [["site/" + site.domain, site.name, null]] : []);
@@ -526,7 +525,7 @@ function drawChart(el) {
   {
     const tr = CHARTS[el.dataset.chart];
     if (!tr) return;
-    const W = Math.max(280, el.clientWidth), H = 230, L = 40, R = 64, T = 14, B = 26, iw = W - L - R, ih = H - T - B;
+    const W = Math.max(180, el.clientWidth), H = 230, L = 40, R = W < 420 ? 45 : 64, T = 14, B = 26, iw = W - L - R, ih = H - T - B;
     const has = ENGINES.filter(([k]) => tr[k].some(v => v != null));
     const max = niceMax(Math.max(1, ...has.flatMap(([k]) => tr[k].filter(v => v != null))));
     const n = tr.dates.length, x = i => L + (n < 2 ? 0 : i * iw / (n - 1)), y = v => T + ih - v / max * ih;
@@ -1043,7 +1042,7 @@ function statusCard() {
   </section>`;
 }
 
-function needsYou(title = "Needs you") {
+function needsYou(title = "Needs you", limit = 6) {
   const items = [];
   const siteOf = key => { const d = String(key || "").split(":").pop(); return D.sites.find(s => s.domain === d); };
   openAlerts().filter(a => a.severity !== "info").forEach(a => {
@@ -1059,10 +1058,10 @@ function needsYou(title = "Needs you") {
   D.attention.filter(a => a.severity === "critical" || a.severity === "serious").forEach(a =>
     items.push({ sev: a.severity, title: a.title, text: a.detail, act: a.issue ? `<a class="btn sm" href="#/pages?issue=${esc(a.issue)}">Show pages</a>` : `<a class="btn sm" href="#/findings">Details</a>` }));
   items.sort((a, b) => RANK[a.sev] - RANK[b.sev]);
-  const shown = items.slice(0, 6);
+  const shown = items.slice(0, limit);
   const body = shown.length ? `<ul class="todo">${shown.map(i => `<li class="sev-${esc(i.sev)}">${status(i.sev === "serious" ? "serious" : i.sev, SEV_LABEL[i.sev])}
       <div class="td-t"><b>${esc(i.title)}</b>${i.text ? `<span>${esc(i.text)}</span>` : ""}${i.more ? `<details><summary>More</summary><p>${esc(i.more)}</p></details>` : ""}</div>
-      <div class="td-a">${i.act}</div></li>`).join("")}</ul>${items.length > shown.length ? `<p class="small" style="margin-top:12px"><a href="#/findings">${plural(items.length - shown.length, "more item")} in Findings</a></p>` : ""}`
+      <div class="td-a">${i.act}</div></li>`).join("")}</ul>${items.length > shown.length ? `<p class="small" style="margin-top:12px"><a href="${limit < 6 ? "#/today" : "#/findings"}">${plural(items.length - shown.length, "more item")} to review</a></p>` : ""}`
     : `<div class="empty">${status("good", "Nothing needs you right now.")}<p class="muted small">The engine keeps working on its own. Check back after the next run.</p></div>`;
   return card(title, body, items.length ? plural(items.length, "item") : "All clear");
 }
@@ -1231,23 +1230,35 @@ function blockersTile() {
   const st = engineStatus(), crit = st.issues.filter(i => i[0] === "critical").length + D.attention.filter(a => a.severity === "critical").length;
   return tile("Critical blockers", num(crit), crit ? `${esc((st.issues.find(i => i[0] === "critical") || [])[1] || (D.attention.find(a => a.severity === "critical") || {}).title || "")}` : "No critical alert or finding is recorded in this report.");
 }
+function commandTrend() {
+  const tr = D.trend;
+  const sources = ["google", "bing"];
+  if (!Array.isArray(tr?.dates) || !tr.dates.length || !sources.every(k => Array.isArray(tr[k]) && tr[k].length === tr.dates.length) || !sources.some(k => tr[k].some(v => Number.isFinite(v)))) {
+    return card("Organic search trend", `<p class="muted">No complete daily search series is available yet. No trend is inferred from missing data.</p>`, "", `<a class="btn sm" href="#/overview">Search overview</a>`);
+  }
+  return trendCard("command-search", tr, "Organic search trend", "Reported daily clicks · Google and Bing");
+}
 function command() {
   const date = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
   const fast = Boolean(D.today_summary);
   const cardFor = (title, fn) => (fast ? part(title, fn) : later(WORK, title, fn));
   return head("Command Center", `${esc(date)} · ${plural(D.sites.length, "site")} · data from ${day(D.generated)}`) +
-    `<div class="stack">
-      <div class="tiles n6">
+    `<div class="stack command-home">
+      <div class="tiles n6 command-kpis">
         ${part("Net commission", commissionTile)}
-        ${part("Revenue coverage", coverageTile)}
         ${part("Organic clicks", organicTile)}
-        ${part("Google index", indexationTile)}
         ${part("Affiliate clicks", affiliateTile)}
+        ${part("Revenue coverage", coverageTile)}
+        ${part("Google index", indexationTile)}
         ${part("Critical blockers", blockersTile)}
       </div>
-      ${part("Engine status", statusCard)}
-      <div class="grid today"><div class="stack">${part("Owner decisions", () => needsYou("Owner decisions"))}</div>
-        <div class="stack">${cardFor("Top 3 missions", () => opportunities(3, "Top 3 missions"))}</div></div>
+      <div class="command-bento">
+        <div class="command-status">${part("Engine status", statusCard)}</div>
+        <div class="command-trend">${part("Organic search trend", commandTrend)}</div>
+        <div class="command-decisions">${part("Owner decisions", () => needsYou("Owner decisions", 3))}</div>
+        <div class="command-missions">${cardFor("Top 3 missions", () => opportunities(3, "Top 3 missions"))}</div>
+      </div>
+      <div class="command-footer"><a href="#/today">Daily briefing and recorded changes</a><a href="#/results">Measured results and evidence</a></div>
     </div>`;
 }
 
@@ -2218,9 +2229,14 @@ function toggleTheme() {
   const root = document.documentElement;
   const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
   root.dataset.theme = dark ? "light" : "dark";
+  $('meta[name="theme-color"]')?.setAttribute("content", dark ? "#f5f4fa" : "#09090c");
   try { localStorage.setItem("ace-theme", root.dataset.theme); } catch {}
 }
 $("#theme").addEventListener("click", toggleTheme);
+$("#nav").addEventListener("change", e => {
+  if (e.target.id !== "site-select") return;
+  location.hash = e.target.value ? "#/site/" + encodeURIComponent(e.target.value) : "#/overview";
+});
 
 /* ---------- start ---------- */
 fetch("data.json", { cache: "no-cache" })

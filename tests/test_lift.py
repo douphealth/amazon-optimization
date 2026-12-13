@@ -322,8 +322,8 @@ def test_lift_falls_back_to_search_clicks_then_impressions(data_root):
     b, c, d = result["edits"]
     # /b/ has 3 Amazon clicks a week (< 8 in 7 days) but Google + Bing clicks: 6 + 4 before, 7 + 9 after
     assert (b["windows"]["7"]["metric"], b["windows"]["7"]["before"], b["windows"]["7"]["after"]) == ("search_clicks", 10, 16)
-    assert b["windows"]["7"]["status"] == "no_change" and b["windows"]["28"]["metric"] == "amazon_clicks"  # 12 Amazon clicks in 28 days
-    assert c["windows"]["7"]["metric"] == "impressions" and c["windows"]["7"]["status"] == "no_change"  # 0 clicks, 40 impressions
+    assert b["windows"]["7"]["status"] == "inconclusive" and b["windows"]["28"]["metric"] == "amazon_clicks"  # small counts: not "no change"  # 12 Amazon clicks in 28 days
+    assert c["windows"]["7"]["metric"] == "impressions" and c["windows"]["7"]["status"] == "inconclusive"  # 0 clicks, 40 impressions: too few for equivalence
     assert d["status"] == "insufficient_data" and d["windows"]["7"]["status"] == "insufficient_data"
 
 
@@ -414,7 +414,7 @@ def test_lift_cohort_25_percent_rule_needs_175_events(tmp_path):
     assert rel["metric"] == "impressions" and rel["windows"]["7"]["before"] == 5000
     assert rel["windows"]["7"]["status"] == "no_change"
     # each page on its own: 20 -> 14 is no significant change
-    assert all(e["windows"]["7"]["status"] == "no_change" for e in result["edits"] if "/p" in e["url"])
+    assert all(e["windows"]["7"]["status"] == "inconclusive" for e in result["edits"] if "/p" in e["url"])  # per page too few
 
 
 # ---------- lift: output ----------

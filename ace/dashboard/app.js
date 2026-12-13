@@ -564,7 +564,7 @@ function healthCard() {
     (steps.length ? `<div class="scroll"><table><thead><tr><th>Step</th><th>Result</th><th>Why</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="muted">The run recorded no steps.</p>`),
     h.generated ? `Recorded ${esc(ago(h.generated))}` : "");
 }
-const LIFT_STATE = { pending: ["info", "Waiting for data"], insufficient_data: ["info", "Too little data"], no_change: ["info", "No clear change"], improved: ["good", "Improved"], regression: ["critical", "Fell after the edit"] };
+const LIFT_STATE = { pending: ["info", "Waiting for data"], insufficient_data: ["info", "Too little data"], inconclusive: ["warning", "Inconclusive"], no_change: ["info", "No change (equivalent)"], improved: ["good", "Improved"], regression: ["critical", "Fell after the edit"] };
 /* The lift record for an edit: same page and date when there is one, else the page's latest. */
 function liftFor(url, date) {
   const entry = prepare.liftByPage?.get(url);

@@ -44,7 +44,7 @@ NOT_PLACED = {
 }
 
 SEVERITIES = ("critical", "warning", "info")
-LIFT_STATUSES = ("pending", "insufficient_data", "no_change", "improved", "regression")
+LIFT_STATUSES = ("pending", "insufficient_data", "inconclusive", "no_change", "improved", "regression")
 EDIT_FIELDS = ("date", "site", "url", "post_id", "change", "asins", "run", "detail")
 LIFT_INSUFFICIENT_MAX = 300  # keep newest zero-traffic rows for Activity; full totals live in lift.counts
 

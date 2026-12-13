@@ -13,12 +13,13 @@ def test_mde_shrinks_with_volume():
 
 def test_a_small_move_on_too_few_events_is_not_no_change():
     # 200 events cannot detect a 25% move (mde 0.323): "no change" there would be a guess
-    assert lift._rule(1.05, 200, "search_clicks", p=0.6) == "insufficient_data"
+    assert lift._rule(1.05, 200, "search_clicks", p=0.6) == "inconclusive"
+    assert lift._rule(1.05, 100, "search_clicks", p=0.6) == "insufficient_data"  # under the cohort minimum
     assert lift._rule(1.05, 400, "search_clicks", p=0.6) == "no_change"
 
 
 def test_a_large_move_that_is_not_significant_is_not_a_verdict():
-    assert lift._rule(0.70, 200, "search_clicks", p=0.2) == "insufficient_data"
+    assert lift._rule(0.70, 200, "search_clicks", p=0.2) == "inconclusive"
     assert lift._rule(0.70, 200, "search_clicks", p=0.001) == "regression"
     assert lift._rule(1.40, 200, "search_clicks", p=0.001) == "improved"
 
@@ -30,7 +31,7 @@ def test_an_underpowered_cohort_window_reports_its_mde(tmp_path):
     [c] = _build(tmp_path, root, [edit(p, domain=SITE) for p in treated])["cohorts"]
     w = c["windows"]["7"]
     assert w["before"] == 200 and w["mde"] == lift.mde(200)
-    assert w["status"] == "insufficient_data" and c["status"] != "no_change"
+    assert w["status"] == "inconclusive" and c["status"] != "no_change"
 
 
 def test_an_edit_the_other_editor_also_saved_is_confounded_not_credited(tmp_path):

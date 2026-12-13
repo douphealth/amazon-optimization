@@ -34,7 +34,8 @@ Evaluation (intention to treat: a treated page the cap or guard held back stays 
                    Associates report gives one; otherwise unvalued. Never stated as earned.
 Status: `no_telemetry` when the site's GA4 does not measure Amazon clicks, `pending` while too few units
 have a complete after window, `insufficient_data` under MIN_UNITS per arm, else `improved`,
-`regression` or `no_change` at ALPHA.
+`regression` at ALPHA; otherwise `no_change` only when the 90% interval of the effect lies within
+EQUIVALENCE of the pages' baseline clicks (two one-sided tests), else `inconclusive`.
 """
 from __future__ import annotations
 
@@ -232,6 +233,19 @@ def contamination(exp: dict, unit: dict, lo: date, hi: date, edits: list[dict] |
     return ""
 
 
+EQUIVALENCE = 0.25
+
+
+def effect_interval(t: list[float], h: list[float], z: float) -> tuple[float, float]:
+    """Normal interval for mean(t) - mean(h) with unequal variances (Welch)."""
+    def var(x):
+        m = sum(x) / len(x)
+        return sum((v - m) ** 2 for v in x) / (len(x) - 1) if len(x) > 1 else 0.0
+    d = sum(t) / len(t) - sum(h) / len(h)
+    se = (var(t) / len(t) + var(h) / len(h)) ** 0.5
+    return d - z * se, d + z * se
+
+
 def evaluate(exp: dict, units: dict[str, dict], series, telemetry: str, edits: list[dict], history: dict,
              sibling: dict, epc: float | None, today: date) -> dict:
     out = {"id": exp["id"], "site": exp["site"], "fix": exp["fix"], "share": exp["share"], "start": exp["start"],
@@ -245,6 +259,7 @@ def evaluate(exp: dict, units: dict[str, dict], series, telemetry: str, edits: l
         if e.get("url"):
             edits_by_url.setdefault(norm_url(e["url"]), []).append(e)
     outcomes: dict[str, list[float]] = {"treat": [], "holdout": []}
+    baselines: list[float] = []
     dirty = {"treat": 0, "holdout": 0}
     for u in units.values():
         first = date.fromisoformat(u["date"])
@@ -261,7 +276,9 @@ def evaluate(exp: dict, units: dict[str, dict], series, telemetry: str, edits: l
             out["pending"] += 1
             continue
         key = norm_url(u["url"])
-        outcomes[u["arm"]].append(series.total(key, "amazon_clicks", a0, a1) - series.total(key, "amazon_clicks", b0, b1))
+        before = series.total(key, "amazon_clicks", b0, b1)
+        baselines.append(before)
+        outcomes[u["arm"]].append(series.total(key, "amazon_clicks", a0, a1) - before)
     rates = {a: dirty[a] / out["units"][a] for a in dirty if out["units"][a]}
     out["contamination"] = {a: round(r, 3) for a, r in rates.items()}
     t, h = outcomes["treat"], outcomes["holdout"]
@@ -273,10 +290,21 @@ def evaluate(exp: dict, units: dict[str, dict], series, telemetry: str, edits: l
                 "detail": f"{len(t)} treated and {len(h)} held-out pages with complete windows; {MIN_UNITS} per arm needed"}
     effect = sum(t) / len(t) - sum(h) / len(h)
     p = permutation_p(list(t), list(h), exp["id"])
-    status = "no_change" if p >= ALPHA else ("improved" if effect > 0 else "regression")
+    lo90, hi90 = effect_interval(t, h, 1.6449)
+    lo95, hi95 = effect_interval(t, h, 1.96)
+    baseline = sum(baselines) / len(baselines) if baselines else 0.0
+    margin = EQUIVALENCE * baseline  # "no change" = within 25% of a page's usual clicks, shown by TOST
+    if p < ALPHA:
+        status = "improved" if effect > 0 else "regression"
+    elif baseline > 0 and -margin <= lo90 and hi90 <= margin:
+        status = "no_change"
+    else:
+        status = "inconclusive"  # nonsignificant is not "no change", and never a win
     clicks = effect * len(t)
     return {**out, "status": status, "metric": "amazon_clicks", "window_days": WINDOW_DAYS,
             "effect_per_page": round(effect, 3), "p": round(p, 4),
+            "ci95_low_per_page": round(lo95, 3), "ci95_high_per_page": round(hi95, 3),
+            "equivalence_margin_per_page": round(margin, 3),
             "est_incremental_clicks": round(clicks, 1),
             "est_commission": None if epc is None else round(clicks * epc, 2),
             "commission_basis": "unvalued: no current Associates report for the site" if epc is None

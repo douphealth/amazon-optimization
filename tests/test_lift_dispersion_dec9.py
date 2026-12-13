@@ -43,7 +43,7 @@ def test_an_ordinary_swing_on_a_noisy_site_is_no_longer_a_regression():
     key, phi = norm_url("https://a.com/edited/"), _phi(series, ["https://a.com/edited/"])
     plain = lift.evaluate_window(series, key, EDIT, 7)
     calibrated = lift.evaluate_window(series, key, EDIT, 7, phi=phi)
-    assert plain["status"] == "regression" and calibrated["status"] == "no_change" and calibrated["dispersion"] > 20
+    assert plain["status"] == "regression" and calibrated["status"] == "inconclusive" and calibrated["dispersion"] > 20
 
 
 def test_a_real_drop_on_steady_data_is_still_a_regression():
@@ -58,7 +58,7 @@ def test_a_fall_to_zero_on_a_noisy_site_is_left_to_the_hard_rules():
     # window: a zero alone is not evidence. A page Google dropped is caught by the lost_index rule.
     gone = _series(noisy=True, edited_after=0.0)
     key = norm_url("https://a.com/edited/")
-    assert lift.evaluate_window(gone, key, EDIT, 28, phi=_phi(gone, [key]))["status"] == "no_change"
+    assert lift.evaluate_window(gone, key, EDIT, 28, phi=_phi(gone, [key]))["status"] == "inconclusive"
 
 
 def test_too_little_history_falls_back_to_the_plain_test():

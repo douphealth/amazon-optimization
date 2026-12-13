@@ -587,8 +587,11 @@ def regression_alerts(lift: dict) -> list[Alert]:
             lines += ["", "Pages:", ""] + [f"- {u}" for u in urls[:25]]
             if len(urls) > 25:
                 lines.append(f"- and {len(urls) - 25} more")
-        lines += ["", "Each page's before/after numbers are in data/lift.json and on the dashboard; `python -m ace rollback --url <page>` "
-                      "undoes an engine save."]
+        lines += ["", "Each page's before/after numbers are in data/lift.json and on the dashboard. Before undoing "
+                      "anything, open the page and confirm the loss is live (a crawl that read the page as empty is not "
+                      "a lost box). `python -m ace rollback --url <page>` is a dry run that names the backup it would "
+                      "restore; restoring a backup from before the box takes the box's Amazon links down with it. "
+                      "Add --apply only after that check."]
         out.append(Alert(f"regression:{site}", "critical" if hard else "warning",
                          f"{site}: {len(urls)} page(s) did worse after an edit" if urls else f"{site}: a group of edits did worse",
                          "\n".join(lines), urls=urls[:25]))

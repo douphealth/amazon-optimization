@@ -140,6 +140,14 @@ jobs:
           S_REFRESH: "${{ steps.refresh.outcome }}:${{ steps.refresh.outputs.skip }}"
         run: python -m ace health --record data/last-refresh.json --step "refresh=$S_REFRESH" --event "${{ inputs.catch_up && 'catch_up' || github.event_name }}"
 
+      # Re-judge every edit with today's engine and reports before the alerts read data/lift.json:
+      # without it a verdict the engine has since corrected (an empty crawl read as "lost all Amazon
+      # links") stays open until the Monday audit. Reads only files in the repo; never fails the run.
+      - name: Re-judge edits
+        if: ${{ always() }}
+        continue-on-error: true
+        run: python -m ace lift
+
       # One GitHub issue per open condition (label ace-alert). This daily pass also notices a weekly
       # audit that missed its schedule. Never fails the run.
       - name: Publish alerts
@@ -166,7 +174,7 @@ jobs:
           git config merge.ace-fingerprints.name "saved-fingerprints merge by URL"
           git config merge.ace-fingerprints.driver "python -m ace.saves merge %O %A %B"
           tools/push.sh "Product box refresh $RUN_DAY" data/products data/health.json data/alerts.json \
-            data/last-refresh.json data/amazon-breaker.json data/amazon-cooldown.json data/amazon-usage.json data/write-journal.jsonl data/edits.csv data/purge-queue.json data/vault/manifest.json reports backups
+            data/last-refresh.json data/amazon-breaker.json data/amazon-cooldown.json data/amazon-usage.json data/write-journal.jsonl data/edits.csv data/purge-queue.json data/vault/manifest.json data/lift.json data/guard.json reports backups
 
       # The run's commit itself, so a person replays it onto main with tools/push.sh (its merge drivers
       # keep what later runs pushed); the data files below are whole-file snapshots, not for copying back.

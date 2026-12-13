@@ -1941,7 +1941,7 @@ function activity() {
    What the engine's edits did: measured lift (search data before and after each edit, against matched
    control pages where the lift engine found them), the holdout experiments, and the modeled upside kept
    apart from it. Waiting or thin data is shown as unknown. */
-const liftConfidence = c => (c.status === "pending" || c.status === "insufficient_data") ? ["unknown", "Unknown"]
+const liftConfidence = c => ["pending", "insufficient_data", "inconclusive"].includes(c.status) ? ["unknown", "Unknown"]
   : c.control && c.control !== "none" ? ["measured", `Higher: against ${c.control} control pages`] : ["estimated", "Lower: before/after only, no control"];
 function results() {
   const L = D.lift, exp = D.experiments && Array.isArray(D.experiments.experiments) ? D.experiments.experiments : [];
@@ -1951,8 +1951,8 @@ function results() {
   const tiles = L ? `<div class="tiles">
       ${tile("Improved after an edit", num(n("improved")), basis("measured", "Measured") + "Search clicks or impressions rose beyond the noise")}
       ${tile("Fell after an edit", num(n("regression")), basis("measured", "Measured") + "Search clicks or impressions fell; the ones not yet undone are listed below")}
-      ${tile("No clear change", num(n("no_change")), basis("measured", "Measured") + "Within the noise of the before window")}
-      ${tile("Not measurable yet", num(n("pending") + n("insufficient_data")), basis("unknown", "Unknown") + "Too recent, or too little search data")}
+      ${tile("No change (equivalent)", num(n("no_change")), basis("measured", "Measured") + "Shown to be within a small margin of the before window")}
+      ${tile("Not decided yet", num(n("pending") + n("insufficient_data") + n("inconclusive")), basis("unknown", "Unknown") + `Too recent or too little data (${num(n("pending") + n("insufficient_data"))}), or measured but inconclusive (${num(n("inconclusive"))})`)}
     </div>` : "";
   const cohorts = () => {
     const rows = (L.cohorts || []).filter(Boolean).sort((a, b) => RANK[(LIFT_STATE[a.status] || LIFT_STATE.pending)[0]] - RANK[(LIFT_STATE[b.status] || LIFT_STATE.pending)[0]] || (b.n || 0) - (a.n || 0));

@@ -436,14 +436,27 @@ def revenue_alerts(cfg, data_root: Path = Path("data"), today: date | None = Non
     """One `revenue-data` alert while some site's Associates earnings are missing or stale (see
     associates.revenue_states). The body names states, tracking IDs and dates only: no amounts."""
     from . import associates
+    path = data_root / "associates" / "summary.json"
+    unreadable = ""
     try:
-        summary = json.loads((data_root / "associates" / "summary.json").read_text())
-    except (OSError, ValueError):
+        summary = json.loads(path.read_text())
+    except FileNotFoundError:
         summary = None
+    except (OSError, ValueError) as exc:
+        summary, unreadable = None, type(exc).__name__
     if not isinstance(summary, dict) or not summary.get("tags"):
-        # Nothing imported yet: health.json and the dashboard show every site as `missing`; an issue
-        # opens once imports start and some site's earnings are missing or go stale.
-        return []
+        # Nothing imported (or the summary cannot be read): revenue is unmeasured on every site. That is
+        # the engine's biggest blind spot, so it is a standing blocker, never silence.
+        sites = sorted(associates.expected_tags(cfg))
+        why = (f"`{path}` cannot be read ({unreadable}): re-run `ace associates` on the exports." if unreadable
+               else "No Associates export has been imported, so no site's commission is measured.")
+        return [Alert("revenue-data", "warning", f"Revenue not measured: no Associates reports imported ({len(sites)} sites)",
+                      why + " Every site's revenue shows as `missing` (never $0), rankings stay neutral on earnings, "
+                      "and no edit can be judged on commission.\n\n"
+                      + "\n".join(f"- {d}: **missing**" for d in sites)
+                      + "\n\nFix: in Associates Central > Reports, download the Tracking ID Summary and the Earnings "
+                      "report for the last 30 days as CSV (US store, every tracking ID), put the files in "
+                      "`data/associates/` and run `ace associates` (see the README, \"Associates exports\").")]
     states = associates.revenue_states(summary, associates.expected_tags(cfg), today)
     bad = {d: s for d, s in states["sites"].items() if s["state"] in ("missing", "stale")}
     if not bad:

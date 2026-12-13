@@ -183,7 +183,13 @@ def test_alerts_and_health_carry_states_without_amounts(imported):
     assert a.key == "revenue-data" and a.severity == "warning"  # frenchyfab is stale
     assert "frenchyfab.com: **stale**" in a.body and "gearuptogrow.com: **missing**" in a.body
     assert "gearuptofit.com" not in a.body and "$" not in a.body.replace("$0", "")  # no amounts
-    assert alerts.revenue_alerts(CFG, tmp / "nothing", TODAY) == []  # nothing imported yet: no issue
+    # nothing imported: a standing blocker, never silence (Dec 13: it used to return nothing)
+    [none] = alerts.revenue_alerts(CFG, tmp / "nothing", TODAY)
+    assert none.key == "revenue-data" and none.severity == "warning" and "no Associates reports imported" in none.title
+    (tmp / "broken" / "associates").mkdir(parents=True)
+    (tmp / "broken" / "associates" / "summary.json").write_text("{not json")
+    [broken] = alerts.revenue_alerts(CFG, tmp / "broken", TODAY)
+    assert "cannot be read" in broken.body
     states = associates.revenue_states(summary, associates.expected_tags(CFG), TODAY)
     h = health.build({"pull": "success"}, "Weekly", "schedule", data_root=tmp / "data", revenue=states)
     assert h["revenue"]["sites"]["frenchyfab.com"] == "stale" and h["revenue"]["tags"]["papalex-amfs-20"] == "missing"

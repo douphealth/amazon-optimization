@@ -739,7 +739,7 @@ def _cohort_windows(members: list[dict], series: dict, metric: str, controls: Co
         status = _rule(ratio, before, metric, p_raw)
         w = {"metric": metric, "edits": counted, "before": _int(before), "after": _int(after),
              "ratio": round(ratio, 3) if ratio is not None else None,
-             "p": _sig(p_raw), "mde": mde(before), "status": status, "control": "none"}
+             "p": _sig(p_raw), "mde": mde(before), "status": status, "control": "none", **_interval_fields(before, after)}
         if matched and expected:
             control_ratio = expected / matched
             coverage = matched / before
@@ -747,6 +747,7 @@ def _cohort_windows(members: list[dict], series: dict, metric: str, controls: Co
                      control_ratio=round(control_ratio, 3), coverage=round(coverage, 3))
             if ratio is not None:
                 w["adjusted_ratio"] = round(ratio / control_ratio, 3)
+                w.update({"adjusted_" + k: v for k, v in _interval_fields(before, after, control_ratio).items()})
             if ratio is not None and coverage >= CONTROL_MIN_COVERAGE:
                 # significance against what the controls expected: before x control ratio vs after
                 expect = before * control_ratio

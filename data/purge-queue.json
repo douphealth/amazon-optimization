@@ -191,6 +191,54 @@
    "expect": "data-asins=\"B0GL9YXBHZ\"",
    "saved": "2026-12-13T04:52:41Z",
    "run": "refresh-2026-12-13-49068575262"
+  },
+  {
+   "url": "https://plantastichaven.com/philodendron-birkin/",
+   "expect": "data-ace-box",
+   "saved": "2026-12-13T12:53:12Z",
+   "run": "2026-12-13-49111280955"
+  },
+  {
+   "url": "https://plantastichaven.com/houseplants-for-office-spaces/",
+   "expect": "data-ace-box",
+   "saved": "2026-12-13T12:53:12Z",
+   "run": "2026-12-13-49111280955"
+  },
+  {
+   "url": "https://plantastichaven.com/split-leaf-philodendron-care/",
+   "expect": "data-ace-box",
+   "saved": "2026-12-13T12:53:12Z",
+   "run": "2026-12-13-49111280955"
+  },
+  {
+   "url": "https://plantastichaven.com/rare-philodendron-varieties/",
+   "expect": "data-ace-box",
+   "saved": "2026-12-13T12:53:12Z",
+   "run": "2026-12-13-49111280955"
+  },
+  {
+   "url": "https://frenchyfab.com/french-bulldog-potty-training/",
+   "expect": "data-ace-box",
+   "saved": "2026-12-13T12:53:12Z",
+   "run": "2026-12-13-49111280955"
+  },
+  {
+   "url": "https://plantastichaven.com/houseplants-for-air-conditioning/",
+   "expect": "data-ace-box",
+   "saved": "2026-12-13T12:53:12Z",
+   "run": "2026-12-13-49111280955"
+  },
+  {
+   "url": "https://gearuptogrow.com/productivity/80-20-rule/",
+   "expect": "data-ace-box",
+   "saved": "2026-12-13T12:53:12Z",
+   "run": "2026-12-13-49111280955"
+  },
+  {
+   "url": "https://mysticaldigits.com/the-power-and-symbolism-of-number-seven-in-numerology/",
+   "expect": "Is 7 a Lucky Number",
+   "saved": "2026-12-13T12:53:26Z",
+   "run": "seo-2026-12-13-49111280955"
   }
  ]
 }

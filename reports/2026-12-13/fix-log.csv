@@ -1,0 +1,44 @@
+site,url,post_id,fixes,status,changes,still_failing_on_live_page,run
+plantastichaven.com,https://plantastichaven.com/philodendron-birkin/,3375,box,fixed,box_added=1 | B0C36WZBWC (search); B014MJ8J2U (search); B0FH5HMNCR (search) | lock token 1,,49111280955
+plantastichaven.com,https://plantastichaven.com/houseplants-for-office-spaces/,3440,box,fixed,box_added=1 | B0D8RC536Q (search); B091DLFDL9 (page); B005A0ETXY (page) | lock token 1,,49111280955
+plantastichaven.com,https://plantastichaven.com/split-leaf-philodendron-care/,3336,box,live_stale_cache,box_added=1 | B0CZPPGMWN (page); B014MJ8J2U (page); B0BRTJB518 (search) | lock token 1,box_not_live,49111280955
+plantastichaven.com,https://plantastichaven.com/rare-philodendron-varieties/,3397,box,fixed,box_added=1 | B0GKJ634WP (page); B0CZPPGMWN (page); B014MJ8J2U (page) | lock token 1,,49111280955
+frenchyfab.com,https://frenchyfab.com/french-bulldog-potty-training/,4172,box,live_stale_cache,box_added=1 | B00MW8G3YU (search); B00CKFL93K (search) | lock token 1,no_amazon_links box_not_live,49111280955
+plantastichaven.com,https://plantastichaven.com/houseplants-for-air-conditioning/,3442,box,fixed,box_added=1 | B0C2C9NHZW (page); B01H1R0K68 (page); B08F7D684W (page) | lock token 1,,49111280955
+gearuptogrow.com,https://gearuptogrow.com/productivity/80-20-rule/,1056,box,live_stale_cache,box_added=1 | 0385491743 (search); B0GT5HQ7SR (page); B09XF68KDQ (page) | lock token 1,first_link_very_late box_not_live,49111280955
+gearuptofit.com,https://gearuptofit.com/health/supplements/best-supplements-for-increasing-muscle-mass-after-60/,,,held_edits_paused,edits paused in sites.yaml: growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here,,49111280955
+gearuptofit.com,https://gearuptofit.com/fitness/low-impact-workout/,,,held_edits_paused,edits paused in sites.yaml: growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here,,49111280955
+gearuptofit.com,https://gearuptofit.com/running/cool-down-stretches-outdoor-running/,,,held_edits_paused,edits paused in sites.yaml: growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here,,49111280955
+gearuptofit.com,https://gearuptofit.com/fitness/10-health-benefits-of-wearing-a-fitness-tracker/,,,held_edits_paused,edits paused in sites.yaml: growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here,,49111280955
+gearuptofit.com,https://gearuptofit.com/review/adidas-dropset-pro-hybrid/,,,held_edits_paused,edits paused in sites.yaml: growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here,,49111280955
+plantastichaven.com,https://plantastichaven.com/blue-house-plants/,8390,box,box_not_placed_hand_box_present,hand_box_present=1,,49111280955
+gearuptofit.com,https://gearuptofit.com/review/amazfit-falcon/,,,held_edits_paused,edits paused in sites.yaml: growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here,,49111280955
+gearuptofit.com,https://gearuptofit.com/fitness/beginners-guide-to-strength-training-for-women-over-50/,,,held_edits_paused,edits paused in sites.yaml: growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here,,49111280955
+plantastichaven.com,https://plantastichaven.com/houseplant-propagation-station/,,,routed_to_index_engine,noindex: see data/evidence/index-opportunities.csv,,49111280955
+mysticaldigits.com,https://mysticaldigits.com/calculate-destiny-number-by-name/,,,held_site_guard_open,,,49111280955
+gearuptofit.com,https://gearuptofit.com/review/smartwatch-awards/,,,held_edits_paused,edits paused in sites.yaml: growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here,,49111280955
+gearuptofit.com,https://gearuptofit.com/review/garmin-instinct-3/,,,held_edits_paused,edits paused in sites.yaml: growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here,,49111280955
+gearuptofit.com,https://gearuptofit.com/review/apple-watch-ultra-2/,,,held_edits_paused,edits paused in sites.yaml: growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here,,49111280955
+plantastichaven.com,https://plantastichaven.com/troubleshooting-philodendron-plants/,3423,box,box_not_placed_hand_box_present,hand_box_present=1,,49111280955
+gearuptofit.com,https://gearuptofit.com/review/suunto-5-peak-review/,,,held_edits_paused,edits paused in sites.yaml: growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here,,49111280955
+gearuptofit.com,https://gearuptofit.com/review/huawei-watch-gt-runner-2/,,,held_edits_paused,edits paused in sites.yaml: growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here,,49111280955
+plantastichaven.com,https://plantastichaven.com/plant-care-checklist/,7040,box,nothing_to_change_in_post_body,old_box_kept_no_product=1,,49111280955
+mysticaldigits.com,https://mysticaldigits.com/how-to-read-numerology-chart/,,,held_site_guard_open,,,49111280955
+affiliatemarketingforsuccess.com,https://affiliatemarketingforsuccess.com/ai/claude-ai-for-affiliate-marketers/,,,held_edits_paused,edits paused in sites.yaml: growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here,,49111280955
+affiliatemarketingforsuccess.com,https://affiliatemarketingforsuccess.com/recommended-tools-for-affiliate-site-builders/,,,held_edits_paused,edits paused in sites.yaml: growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here,,49111280955
+mysticaldigits.com,https://mysticaldigits.com/best-numerology-calculator/,,,held_site_guard_open,,,49111280955
+mysticaldigits.com,https://mysticaldigits.com/chaldean-numerology-calculator/,,,held_site_guard_open,,,49111280955
+efficientgptprompts.com,https://efficientgptprompts.com/sci-fi-horror-crossover-prompts/,1728,box,nothing_to_change_in_post_body,old_box_kept_no_product=1,,49111280955
+efficientgptprompts.com,https://efficientgptprompts.com/space-opera-drama-prompts/,1544,box,nothing_to_change_in_post_body,old_box_kept_no_product=1,,49111280955
+efficientgptprompts.com,https://efficientgptprompts.com/interstellar-exploration-prompts/,1537,box,nothing_to_change_in_post_body,old_box_kept_no_product=1,,49111280955
+efficientgptprompts.com,https://efficientgptprompts.com/nonfiction-crafting-informative-and-captivating-narratives/,3726,box,nothing_to_change_in_post_body,old_box_kept_no_product=1,,49111280955
+efficientgptprompts.com,https://efficientgptprompts.com/character-development-story-prompts/,1505,box,nothing_to_change_in_post_body,old_box_kept_no_product=1,,49111280955
+efficientgptprompts.com,https://efficientgptprompts.com/mythos-and-lore-creation-for-fantasy-worlds/,1553,box,nothing_to_change_in_post_body,old_box_kept_no_product=1,,49111280955
+efficientgptprompts.com,https://efficientgptprompts.com/fairy-tale-rewriting-ideas/,1785,box,nothing_to_change_in_post_body,old_box_kept_no_product=1,,49111280955
+micegoneguide.com,https://micegoneguide.com/mouse-elimination-plan/,3153,box,box_not_placed_no_safe_place,box_no_safe_place=1,,49111280955
+plantastichaven.com,https://plantastichaven.com/can-spider-plants-live-outside/,3363,box,box_not_placed_hand_box_present,hand_box_present=1,,49111280955
+efficientgptprompts.com,https://efficientgptprompts.com/pirate-adventure-writing-prompts/,1782,box,nothing_to_change_in_post_body,old_box_kept_no_product=1,,49111280955
+plantastichaven.com,https://plantastichaven.com/spider-plant-vs-dracaena/,6645,box,box_not_placed_no_safe_place,box_no_safe_place=1,,49111280955
+plantastichaven.com,https://plantastichaven.com/how-cold-can-philodendron-tolerate/,3390,box,box_not_placed_hand_box_present,hand_box_present=1,,49111280955
+plantastichaven.com,https://plantastichaven.com/dripping-water-in-philodendron-plants/,3398,box,box_not_placed_hand_box_present,hand_box_present=1,,49111280955
+plantastichaven.com,https://plantastichaven.com/plants-that-look-like-spider-plants/,3357,box,box_not_placed_hand_box_present,hand_box_present=1,,49111280955

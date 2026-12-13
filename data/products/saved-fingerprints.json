@@ -702,6 +702,20 @@
    }
   ]
  },
+ "frenchyfab.com/french-bulldog-potty-training": {
+  "site": "frenchyfab.com",
+  "post_id": 4172,
+  "saves": [
+   {
+    "run": "2026-12-13",
+    "date": "2026-12-13",
+    "saved_at": "2026-12-13T12:52:42Z",
+    "sha": "68f6e379cafb3fa5e568b02c31a6cde9094b910b8c11850482da8e922e75c1c5",
+    "before": "85b63bbb65f8a5551f2eb90ce98e0800a2d7342a130f114f3e58cf03055d77a8",
+    "backup": "backups/frenchyfab.com/4172-2026-12-13.html"
+   }
+  ]
+ },
  "frenchyfab.com/french-bulldog-puppy-care": {
   "site": "frenchyfab.com",
   "post_id": 3982,
@@ -3002,6 +3016,20 @@
     "sha": "dd9bb3e643a403188fc866a187bfdfc0aa376978ac1d43fcf7b0b651c688415a",
     "before": "aac05e1b335d35cf8625c488d5f34e6906fc66b873ca67c95da22eda2cc56a1e",
     "backup": "backups/gearuptogrow.com/1160-refresh-2026-12-08.html"
+   }
+  ]
+ },
+ "gearuptogrow.com/productivity/80-20-rule": {
+  "site": "gearuptogrow.com",
+  "post_id": 1056,
+  "saves": [
+   {
+    "run": "2026-12-13",
+    "date": "2026-12-13",
+    "saved_at": "2026-12-13T12:53:01Z",
+    "sha": "6c81d9378ce21feeec6a6ce8171fb018bd7670e7c4592e2ee047ca4e6bd147a1",
+    "before": "641e9c39928d80332fe89f16866800116d86ff6acbf19f39c4b0ee0e8c8d39a5",
+    "backup": "backups/gearuptogrow.com/1056-2026-12-13.html"
    }
   ]
  },
@@ -6573,6 +6601,20 @@
    }
   ]
  },
+ "plantastichaven.com/houseplants-for-air-conditioning": {
+  "site": "plantastichaven.com",
+  "post_id": 3442,
+  "saves": [
+   {
+    "run": "2026-12-13",
+    "date": "2026-12-13",
+    "saved_at": "2026-12-13T12:52:51Z",
+    "sha": "e300e029dea91c1dd37bea265459075785801b923b25f8a29caedb9c2e639c32",
+    "before": "7ee4d9fa904d668184d84ac3edca4bd4d21797eb1232c730e37e2e88b184db83",
+    "backup": "backups/plantastichaven.com/3442-2026-12-13.html"
+   }
+  ]
+ },
  "plantastichaven.com/houseplants-for-bathrooms": {
   "site": "plantastichaven.com",
   "post_id": 3443,
@@ -6584,6 +6626,20 @@
     "sha": "ca52c822914210ea31cb63c3e3a344804d562616b4f3af2f67e568732912735b",
     "before": "f08390d820f7fe0aaaf0bb1ebb574847d0acf972367005e38649a03793ae8da3",
     "backup": "backups/plantastichaven.com/3443-refresh-2026-12-12.html"
+   }
+  ]
+ },
+ "plantastichaven.com/houseplants-for-office-spaces": {
+  "site": "plantastichaven.com",
+  "post_id": 3440,
+  "saves": [
+   {
+    "run": "2026-12-13",
+    "date": "2026-12-13",
+    "saved_at": "2026-12-13T12:52:07Z",
+    "sha": "f7ba8c017c989a6ef4f7375124d5bcaac571bbadedc9b37405bbafa417b191d4",
+    "before": "f14a648744f8156cb3fe5a1acbca8689a094336adb52cc5fb69dbc3a98ad45d8",
+    "backup": "backups/plantastichaven.com/3440-2026-12-13.html"
    }
   ]
  },
@@ -6645,6 +6701,20 @@
     "sha": "78843f40ef31d0058c67b7709de7f92c740ef8e5f2143522aa6ea5f3988db683",
     "before": "477d929e9bcd0232a0479778df498163364f964e0a7200ca4cdf6fcaeec4e592",
     "backup": "backups/plantastichaven.com/3433-refresh-2026-12-12.html"
+   }
+  ]
+ },
+ "plantastichaven.com/philodendron-birkin": {
+  "site": "plantastichaven.com",
+  "post_id": 3375,
+  "saves": [
+   {
+    "run": "2026-12-13",
+    "date": "2026-12-13",
+    "saved_at": "2026-12-13T12:51:59Z",
+    "sha": "40c83cc88cf6db6006c162b7bdc1a0190fc304104ecdded70b93cddc5f2efee4",
+    "before": "82e57e2eb9096a4dd5adfb2b4687185e20b4624f95dd4c1315e7b288e48ba2e1",
+    "backup": "backups/plantastichaven.com/3375-2026-12-13.html"
    }
   ]
  },
@@ -6750,6 +6820,20 @@
    }
   ]
  },
+ "plantastichaven.com/rare-philodendron-varieties": {
+  "site": "plantastichaven.com",
+  "post_id": 3397,
+  "saves": [
+   {
+    "run": "2026-12-13",
+    "date": "2026-12-13",
+    "saved_at": "2026-12-13T12:52:23Z",
+    "sha": "906e22b9c3b637a68ea09927c42518ed5b6f93e9b576c0de527f6fef98b14298",
+    "before": "651fcd694a824cfef3fa6d7e6d2ed90b6056b2b912b77fa0e82c92c56573741e",
+    "backup": "backups/plantastichaven.com/3397-2026-12-13.html"
+   }
+  ]
+ },
  "plantastichaven.com/solid-green-spider-plants": {
   "site": "plantastichaven.com",
   "post_id": 3453,
@@ -6761,6 +6845,20 @@
     "sha": "d83627641862b6e91b9a37296f7ba8775511bcc8a9f7b410d99df7586671ecc2",
     "before": "c3affda1bd8bbc7cd7f207a154c46246ad8fa83b2b22f7215fc6bbef22e049b9",
     "backup": "backups/plantastichaven.com/3453-refresh-2026-12-12.html"
+   }
+  ]
+ },
+ "plantastichaven.com/split-leaf-philodendron-care": {
+  "site": "plantastichaven.com",
+  "post_id": 3336,
+  "saves": [
+   {
+    "run": "2026-12-13",
+    "date": "2026-12-13",
+    "saved_at": "2026-12-13T12:52:16Z",
+    "sha": "4646c571b668c979f68314856a5d0004ff706cf9f8530cbf79d328e222994f01",
+    "before": "ce6967fc24fb40118bf84d4c0a24aea6ef1e9ab7eb05cba9ce20ae09b8206d0e",
+    "backup": "backups/plantastichaven.com/3336-2026-12-13.html"
    }
   ]
  },

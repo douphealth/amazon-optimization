@@ -2391,3 +2391,11 @@ date,site,url,post_id,change,asins,run,detail
 2026-12-13,efficientgptprompts.com,https://efficientgptprompts.com/persuasive-writing-topics-for-teenagers/,1486,box_updated,020530902X,refresh-2026-12-13,fixed; box_updated=1
 2026-12-13,gearuptofit.com,https://gearuptofit.com/review/adidas-hyperboost-edge/,90537,box_updated,B0GDVQRSSF,refresh-2026-12-13,live_stale_cache; box_updated=1; still failing: box_not_live old_box_still_live
 2026-12-13,gearuptofit.com,https://gearuptofit.com/review/nike-vaporfly-4/,104456,box_updated,B0GL9YXBHZ,refresh-2026-12-13,live_stale_cache; box_updated=1; still failing: box_not_live old_box_still_live
+2026-12-13,plantastichaven.com,https://plantastichaven.com/philodendron-birkin/,3375,box_added,B0C36WZBWC B014MJ8J2U B0FH5HMNCR,2026-12-13,fixed; box_added=1
+2026-12-13,plantastichaven.com,https://plantastichaven.com/houseplants-for-office-spaces/,3440,box_added,B0D8RC536Q B091DLFDL9 B005A0ETXY,2026-12-13,fixed; box_added=1
+2026-12-13,plantastichaven.com,https://plantastichaven.com/split-leaf-philodendron-care/,3336,box_added,B0CZPPGMWN B014MJ8J2U B0BRTJB518,2026-12-13,live_stale_cache; box_added=1; still failing: box_not_live
+2026-12-13,plantastichaven.com,https://plantastichaven.com/rare-philodendron-varieties/,3397,box_added,B0GKJ634WP B0CZPPGMWN B014MJ8J2U,2026-12-13,fixed; box_added=1
+2026-12-13,frenchyfab.com,https://frenchyfab.com/french-bulldog-potty-training/,4172,box_added,B00MW8G3YU B00CKFL93K,2026-12-13,live_stale_cache; box_added=1; still failing: no_amazon_links box_not_live
+2026-12-13,plantastichaven.com,https://plantastichaven.com/houseplants-for-air-conditioning/,3442,box_added,B0C2C9NHZW B01H1R0K68 B08F7D684W,2026-12-13,fixed; box_added=1
+2026-12-13,gearuptogrow.com,https://gearuptogrow.com/productivity/80-20-rule/,1056,box_added,0385491743 B0GT5HQ7SR B09XF68KDQ,2026-12-13,live_stale_cache; box_added=1; still failing: first_link_very_late box_not_live
+2026-12-13,mysticaldigits.com,https://mysticaldigits.com/the-power-and-symbolism-of-number-seven-in-numerology/,251,seo_copy,,2026-12-13-49111280955,saved_live_pending; title: 'Number 7 Meaning: Is 7 Lucky? Numerology & Symbolism' -> 'Number 7 Meaning: Is 7 a Lucky Number? Numerology & Symbolism'; reviewed by claude 2026-12-08 (GSC/Bing weekly queries)

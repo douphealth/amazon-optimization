@@ -25663,8 +25663,6 @@
  },
  "mysticaldigits.com/calculate-your-birthdays-hidden-secrets-with-numerology": {
   "url": "https://mysticaldigits.com/calculate-your-birthdays-hidden-secrets-with-numerology/",
-  "box": true,
-  "why": "Numerology topic; a numerology book directly serves readers",
   "topic": "birthday numerology",
   "picks": [
    {
@@ -25675,7 +25673,10 @@
     ],
     "role": "Beginner reference for core numbers and their meanings"
    }
-  ]
+  ],
+  "box": false,
+  "why": "removed by ace heal (page left Google's index after the edit)",
+  "withdrawn": true
  },
  "mysticaldigits.com/calculate-your-karmic-number-with-our-calculator": {
   "url": "https://mysticaldigits.com/calculate-your-karmic-number-with-our-calculator/",

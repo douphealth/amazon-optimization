@@ -152,35 +152,8 @@
    "reasons": [
     "verify: no Amazon search result passes the required words"
    ]
-  }
- },
- "gearuptofit.com/review/apple-watch-series-10": {
-  "url": "https://gearuptofit.com/review/apple-watch-series-10/",
-  "box": true,
-  "topic": "apple watch series 10",
-  "why": "auto: from title",
-  "picks": [
-   {
-    "keywords": "Apple Watch Series 10",
-    "index": "All",
-    "must": [
-     "apple",
-     "watch",
-     "series 10"
-    ],
-    "avoid": [
-     "compatible",
-     "replacement",
-     "protector"
-    ],
-    "role": ""
-   }
-  ],
-  "source": "auto",
-  "critic": {
-   "passed": true,
-   "reasons": []
-  }
+  },
+  "verified_at": "2026-12-13"
  },
  "gearuptofit.com/review/best-protein-for-crossfit": {
   "url": "https://gearuptofit.com/review/best-protein-for-crossfit/",
@@ -475,7 +448,8 @@
   "critic": {
    "passed": true,
    "reasons": []
-  }
+  },
+  "verified_at": "2026-12-13"
  },
  "plantastichaven.com/houseplant-vs-fish-tank": {
   "url": "https://plantastichaven.com/houseplant-vs-fish-tank/",

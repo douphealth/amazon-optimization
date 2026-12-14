@@ -944,6 +944,32 @@ def cmd_gaps(cfg, args) -> None:
     print(f"monetization gaps: {gaps.OUT}")
 
 
+def cmd_seo_drafts(cfg, args) -> None:
+    """Briefs for pages Google or Bing show but few click: data/seo/drafts.csv (ace/seodrafts.py). Read-only."""
+    import requests
+    from . import planner, seodrafts
+    report = planner.latest_report()
+    if report is None or not (report / "pages.csv").exists():
+        raise SystemExit("seo-drafts needs a report with pages.csv: run `python -m ace run` first")
+    agents = {s.domain: s.user_agent for s in cfg.sites}
+    http = requests.Session()
+
+    def fetch(url):
+        from urllib.parse import urlsplit
+        try:
+            r = http.get(url, headers={"User-Agent": agents.get(urlsplit(url).hostname or "", "Mozilla/5.0")}, timeout=30)
+        except requests.RequestException:
+            return None
+        return r.text if r.status_code == 200 else None
+
+    rows = seodrafts.merge(seodrafts.build(report, fetch, sites=set(args.site or []) or None, limit=args.limit or 40))
+    seodrafts.write(rows)
+    print(f"{len(rows)} brief(s), most impressions first: {seodrafts.OUT}")
+    for r in rows[:10]:
+        print(f"  {r['impressions']:>6} impr {r['clicks']:>4} clicks pos {r['position']:>5} {r['source']:<6} {r['url']}"
+              f" (title has top query: {r['title_covers_top_query'] or '?'})")
+
+
 def cmd_ga4_setup(cfg, args) -> None:
     """Register the event parameters the sites' affiliate_click events send as GA4 custom dimensions
     (ace/ga4setup.py). Dry run unless --apply; only ever creates dimensions."""
@@ -1338,6 +1364,7 @@ def main(argv=None) -> None:
         ("evidence", cmd_evidence, "write per-URL evidence for the other engines and ACE's edit leases (data/evidence/)"),
         ("search-health", cmd_search_health, "read-only site-level search health: trend, drop week, Google updates it coincides with, what is ruled out (data/search-health.json)"),
         ("gaps", cmd_gaps, "read-only: why each live commercial page has no Amazon link, and who acts (data/monetization-gaps.json)"),
+        ("seo-drafts", cmd_seo_drafts, "read-only: title/description briefs with real queries for pages shown but rarely clicked (data/seo/drafts.csv)"),
         ("ga4-setup", cmd_ga4_setup, "register the affiliate_click parameters as GA4 custom dimensions so Amazon clicks are attributable (dry run unless --apply)"),
         ("ga4-audit", cmd_ga4_audit, "read-only GA4 attribution audit per site: tags, streams, enhanced measurement, Amazon vs other clicks (data/ga4/audit.json)"),
         ("lift", cmd_lift,"measure clicks before and after each ledger edit at 7, 14 and 28 days (data/lift.json)"),

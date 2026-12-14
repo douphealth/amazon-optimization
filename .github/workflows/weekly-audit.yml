@@ -309,6 +309,14 @@ jobs:
         continue-on-error: true
         run: python -m ace gaps
 
+      # Title/description briefs for pages Google or Bing show but few click (the crawl's low CTR
+      # findings), with their real queries and live head: data/seo/drafts.csv. Reads the live pages
+      # only; a reviewed row moves to data/seo/copy.csv by hand. Never fails the run.
+      - name: Write title briefs for pages shown but rarely clicked
+        id: seo_drafts
+        continue-on-error: true
+        run: python -m ace seo-drafts
+
       # Tells Bing and the other IndexNow engines about pages that are new or changed since the
       # last run. Skipped until the INDEXNOW_KEY secret exists.
       - name: Submit new and changed pages to search engines

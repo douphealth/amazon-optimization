@@ -606,6 +606,11 @@ page's affiliate links in its detail panel.
     a box another editor or a site filter took down, a stored box the live page does not show, not
     WordPress, noindex, the owner's pause, an open breaker, no product, the plan's no-box decision, a
     failed critic, queued, not planned; with who acts on it (`data/monetization-gaps.json`, Today page).
+    `ace seo-drafts` (reads the live pages only): a brief per page the crawl flags `low_serp_ctr` or
+    `low_bing_ctr`, with its live title and description, its top queries per engine and whether the
+    title carries the top query; empty new_title / new_meta_description / reviewed_by for a reviewer
+    (`data/seo/drafts.csv`; a reviewer's columns survive the weekly refresh). Pages already in
+    `data/seo/copy.csv` or rolled back are left out.
     `ace submit --apply`: sends new and changed URLs to IndexNow.
 15. `ace health`: records what each step really did.
 16. `ace alerts --publish`: opens, updates and closes GitHub issues.

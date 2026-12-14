@@ -116,7 +116,9 @@ def annotate(actions, rows, lift_path=None, epc: dict | None = None, cfg=None) -
         from . import data
         try:
             from . import reconcile
-            epc = value.smoothed_epc(data.load_associates(), {d: sorted(t) for d, t in reconcile.site_tags_for(cfg).items()})
+            epc = value.smoothed_epc(data.load_associates(write=False),
+                                     {d: sorted(t) for d, t in reconcile.site_tags_for(cfg).items()},
+                                     require_complete=True)
         except Exception as exc:  # the ordering must never fail on an unreadable export: clicks are the unit then
             print(f"Associates EPC not used ({exc}): actions are ranked by expected clicks")
             epc = None

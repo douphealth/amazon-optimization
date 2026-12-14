@@ -91,10 +91,11 @@ def test_epc_requires_complete_exclusive_valid_click_evidence():
              "invalid": data.TagStats(clicks=100, earnings=float("nan"))}
     epc = value.smoothed_epc(stats, {
         "complete": ["own"], "partial": ["shared", "missing"],
-        "shared_other": ["shared"], "zero": ["no_clicks"], "invalid": ["invalid"]})
+        "shared_other": ["shared"], "zero": ["no_clicks"], "invalid": ["invalid"]}, require_complete=True)
     assert epc["complete"] is not None
     assert all(epc[key] is None for key in ("partial", "shared_other", "zero", "invalid"))
-    assert value.smoothed_epc(stats, {"partial": ["own", "missing"]})["partial"] is None
+    assert value.smoothed_epc(stats, {"partial": ["own", "missing"]}, require_complete=True)["partial"] is None
+    assert value.smoothed_epc(stats, {"partial": ["own", "missing"]})["partial"] is not None
 
 
 def test_tracking_verification_rejects_bad_dates_and_honors_real_owner_proof():

@@ -32,3 +32,38 @@ repository.
 Rollback: revert this release's source changes, preserving the existing guard, evidence and edit
 ledger. The prior release does not enforce the incident latch, so suspend optional expansion while
 a rollback is active. No database migration or destructive website change is included.
+
+## P12.2: attribution compatibility, private input and incident diagnostics
+
+The historical `value.smoothed_epc` contract remains available for diagnostics of the exclusive
+subset. Production ranking and experiment evaluation use `require_complete=True`; pooled,
+missing, stale, zero-click and partial coverage cannot produce a site-wide profit estimate.
+The dashboard preserves the original report-period provenance and recent earnings; partial and
+pooled observations stay diagnostic and cannot generate monetary opportunity predictions.
+
+Use an external, private directory for real Associates exports (not a checkout, not a public
+bucket, not an uploaded CI artifact):
+
+    export ACE_ASSOCIATES_DIR=/absolute/private/associates
+    python -m ace associates
+
+PowerShell: `$env:ACE_ASSOCIATES_DIR = 'C:\private\associates'`, then the same command.
+The same configuration is used by summary readers, ranking, health, dashboard builds and
+reconciliation. Invalid configured paths are rejected rather than silently falling back.
+Automation publication now denies all `data/associates/` paths, including aggregate earnings
+and reconciliation. This does not erase historical Git commits or stop deliberate manual
+publication. A build with no private input shows revenue unknown. Provision the private
+directory in the authorized runtime and confirm authentication of any dashboard carrying
+real amounts before production deployment. Existing private vault and shared lock transport
+are retained; no credentials, account settings or live deployments are changed by this PR.
+
+Read-only incident investigation, with explicit audit dates:
+
+    python -m ace incident-audit --site mysticaldigits.com --before 2026-12-10 --after 2026-12-14
+
+Optional `--json /private/path/incident.json` produces page-level evidence for review.
+The command separates positive losses, gains, missing pages, failed/empty reads and documented
+ACE changes. An edit in a date window is correlation, not causation. Missing rows or a
+different editor's changes cannot justify a blind rollback. Check the live raw post, rendered
+HTML, current redirects, cache, index directives and author/editor history before a surgical
+recovery. No website is changed by this command.

@@ -734,7 +734,7 @@ def cmd_health(cfg, args) -> None:
 def _revenue_states(cfg, root: Path = Path("data/associates")) -> dict:
     """Associates revenue state per site and tracking ID from summary.json (ace/associates.py)."""
     from . import associates
-    summary = health_json(root / associates.SUMMARY)
+    summary = associates.load_summary(root)
     return associates.revenue_states(summary if isinstance(summary, dict) else None, associates.expected_tags(cfg),
                                      verified=cfg.tracking_ids_verified)
 
@@ -912,6 +912,19 @@ def cmd_associates(cfg, args) -> None:
         print(f"not in sites.yaml (left out of earnings per click): {', '.join(other)}")
 
 
+def cmd_incident_audit(cfg, args) -> None:
+    """Compare dated crawl snapshots and the edit ledger without modifying a website."""
+    from . import incident_audit
+    from .safeio import write_text
+    sites = [s.domain for s in cfg.sites if not args.site or s.domain in args.site]
+    if not sites or (args.site and set(args.site) != set(sites)):
+        raise SystemExit("incident-audit: unknown site")
+    report = incident_audit.build(sites, before=args.before, after=args.after)
+    if args.json:
+        write_text(args.json, json.dumps(report, indent=1) + "\n")
+    print(incident_audit.summary(report))
+
+
 def cmd_ga4_audit(cfg, args) -> None:
     """Read-only GA4 attribution audit per site: data/ga4/audit.json (ace/ga4audit.py)."""
     from . import ga4audit
@@ -988,7 +1001,8 @@ def _experiment_report(cfg, quiet: bool = False) -> None:
             print("experiment: none running (start one with: ace experiment start --site D --fix box)")
         return
     from . import reconcile
-    epc = value.smoothed_epc(data.load_associates(), {d: sorted(t) for d, t in reconcile.site_tags_for(cfg).items()})
+    epc = value.smoothed_epc(data.load_associates(write=False),
+                             {d: sorted(t) for d, t in reconcile.site_tags_for(cfg).items()}, require_complete=True)
     result = experiment.build(ledger.load(ledger.EDITS), _date_today(), sibling_edits=coord.sibling_edits, epc=epc)
     experiment.write(result)
     print(experiment.summarize(result))
@@ -1283,6 +1297,7 @@ def main(argv=None) -> None:
         ("ledger", cmd_ledger, "show the edit ledger (data/edits.csv); --backfill adds edits from fix logs and backups"),
         ("associates", cmd_associates, "read Associates exports into data/associates/summary.json (aggregates only) and validate them"),
         ("evidence", cmd_evidence, "write per-URL evidence for the other engines and ACE's edit leases (data/evidence/)"),
+        ("incident-audit", cmd_incident_audit, "compare historical crawl and edit evidence without writes"),
         ("ga4-audit", cmd_ga4_audit, "read-only GA4 attribution audit per site: tags, streams, enhanced measurement, Amazon vs other clicks (data/ga4/audit.json)"),
         ("lift", cmd_lift,"measure clicks before and after each ledger edit at 7, 14 and 28 days (data/lift.json)"),
         ("resolve-short", cmd_resolve_short, "resolve amzn.to short links to their product and tracking ID (data/products/shortlinks.json)"),
@@ -1312,6 +1327,10 @@ def main(argv=None) -> None:
         p.add_argument("--max-minutes", type=float, help="fix/refresh-boxes: stop taking new pages after this long, so the run can still commit")
         p.add_argument("--rebuild-boxes", action="store_true", help="fix: also rebuild product boxes that are already live")
         p.add_argument("--sources", help="pull: comma-separated subset of gsc,bing,ga4,inspect (default: all)")
+    ia = sub.choices["incident-audit"]
+    ia.add_argument("--before", help="baseline audit date, YYYY-MM-DD")
+    ia.add_argument("--after", help="comparison audit date, YYYY-MM-DD (default latest)")
+    ia.add_argument("--json", type=Path, help="optional local JSON diagnostic output")
     _ci_alert_flags(sub.choices)
     for name in ("audit", "run"):
         sub.choices[name].add_argument("--full-crawl", action="store_true", help=f"{name}: fetch every page, not only the ones that may have changed")

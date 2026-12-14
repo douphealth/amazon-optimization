@@ -377,7 +377,7 @@ def associates_epc(associates, tags, today=None, shared=()):
     when = _date(today) or date.max
     earnings = clicks = 0.0
     found, stale, used, absent = False, [], [], []
-    for tag in tags or []:
+    for tag in dict.fromkeys(tags or []):
         entry = associates["tags"].get(tag)
         if not isinstance(entry, dict):
             absent.append(tag)
@@ -393,6 +393,9 @@ def associates_epc(associates, tags, today=None, shared=()):
             return None, "Associates clicks or earnings not readable for this site's tracking IDs"
         if today is not None and assoc.tag_state(entry, when)["state"] == "stale":
             stale.append(tag)
+            continue
+        if tag_clicks <= 0:
+            absent.append(tag)
             continue
         found = True
         used.append(tag)
@@ -410,9 +413,9 @@ def associates_epc(associates, tags, today=None, shared=()):
     if pooled:
         return round(earnings / clicks, 4), (f"Pooled EPC: {', '.join(pooled)} is shared with other sites, so this is "
                                              "not this site's own measured EPC")
-    if absent:
-        return round(earnings / clicks, 4), (f"Partial EPC: measured for {', '.join(used)}; no Associates data for "
-                                             f"{', '.join(absent)}")
+    if absent or stale:
+        return round(earnings / clicks, 4), (f"Partial EPC: measured for {', '.join(used)}; missing, stale or "
+                                             f"non-comparable click evidence for {', '.join(absent + stale)}")
     return round(earnings / clicks, 4), "Measured Associates earnings per click"
 
 
@@ -701,7 +704,11 @@ def build(rows, sites, affiliates=None, settings=None, pull_status=None, lift=No
         epc, epc_reason = associates_epc(associates, site_meta.get("revenue_tags") or site_meta.get("expected_tags"),
                                          fresh["as_of"], shared=shared_tags)
         site_state = states["sites"].get(domain) or {}
-        epc_by_site[domain] = {"epc": epc, "reason": epc_reason, "state": site_state.get("state", "missing"),
+        observed_epc = epc
+        if epc_reason != "Measured Associates earnings per click":
+            epc = None  # partial/pooled observations are useful diagnostics, not site-wide profit evidence
+        epc_by_site[domain] = {"epc": epc, "observed_epc": observed_epc, "reason": epc_reason,
+                               "state": site_state.get("state", "missing"),
                                "state_reason": site_state.get("reason", "")}
         site_ga = ga.get(domain) or {}
         windows = {}

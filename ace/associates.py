@@ -51,6 +51,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import os
 import re
 import shutil
 from dataclasses import dataclass
@@ -61,6 +62,30 @@ from . import safeio
 ROOT = Path("data/associates")
 SUMMARY = "summary.json"
 RAW = "raw"
+
+
+def root_for(root: Path = ROOT) -> Path:
+    """Optional private Associates directory; explicit test/import roots stay explicit.
+
+    Do not silently fall back to a public checkout if the configured private path is invalid.
+    Environment configuration is evaluated at call time (not at module import).
+    """
+    root = Path(root)
+    configured = os.environ.get("ACE_ASSOCIATES_DIR", "").strip()
+    if not configured or root.resolve() != ROOT.resolve():
+        return root
+    path = Path(configured).expanduser()
+    if not path.is_absolute():
+        raise ValueError("ACE_ASSOCIATES_DIR must be an absolute private directory")
+    path = path.resolve()
+    # Find the checkout even when invoked from a subdirectory.
+    cwd = Path.cwd().resolve()
+    checkout = next((p for p in (cwd, *cwd.parents) if (p / ".git").exists()), cwd)
+    if path == checkout or path.is_relative_to(checkout) or checkout.is_relative_to(path):
+        raise ValueError("ACE_ASSOCIATES_DIR must be outside the repository checkout")
+    return path
+
+
 EXTENSIONS = {".csv", ".tsv", ".txt", ".xlsx"}
 STALE_DAYS = 10
 RECENT_DAYS = 30     # the window a tag's current revenue state is judged on (see tag_totals)
@@ -757,7 +782,7 @@ def _move_to_raw(path: Path, root: Path) -> Path:
 def ingest(root: Path = ROOT, write: bool = True, now: datetime | None = None) -> dict:
     """Read every export in the folder (and raw/), merge with summary.json, and return the summary.
     With `write`, summary.json is rewritten and per-item exports are moved into raw/."""
-    root = Path(root)
+    root = root_for(root)
     now = now or datetime.now(timezone.utc).replace(microsecond=0)
     old = {}
     try:
@@ -832,7 +857,7 @@ def validation_report(summary: dict) -> str:
 def load_summary(root: Path = ROOT) -> dict | None:
     """data/associates/summary.json as written by ingest(), or None when absent or unreadable."""
     try:
-        data = json.loads((Path(root) / SUMMARY).read_text())
+        data = json.loads((root_for(root) / SUMMARY).read_text())
     except (OSError, ValueError):
         return None
     return data if isinstance(data, dict) else None

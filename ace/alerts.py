@@ -475,7 +475,7 @@ def revenue_alerts(cfg, data_root: Path = Path("data"), today: date | None = Non
     """One `revenue-data` alert while some site's Associates earnings are missing or stale (see
     associates.revenue_states). The body names states, tracking IDs and dates only: no amounts."""
     from . import associates
-    path = data_root / "associates" / "summary.json"
+    path = associates.root_for(data_root / "associates") / "summary.json"
     unreadable = ""
     try:
         summary = json.loads(path.read_text())
@@ -487,7 +487,7 @@ def revenue_alerts(cfg, data_root: Path = Path("data"), today: date | None = Non
         # Nothing imported (or the summary cannot be read): revenue is unmeasured on every site. That is
         # the engine's biggest blind spot, so it is a standing blocker, never silence.
         sites = sorted(associates.expected_tags(cfg))
-        why = (f"`{path}` cannot be read ({unreadable}): re-run `ace associates` on the exports." if unreadable
+        why = (f"The Associates summary cannot be read ({unreadable}): re-run `ace associates` on the exports." if unreadable
                else "No Associates export has been imported, so no site's commission is measured.")
         return [Alert("revenue-data", "warning", f"Revenue not measured: no Associates reports imported ({len(sites)} sites)",
                       why + " Every site's revenue shows as `missing` (never $0), rankings stay neutral on earnings, "
@@ -533,9 +533,9 @@ def guard_alerts(data_root: Path = Path("data")) -> tuple[list[Alert], bool]:
         reasons = "\n".join(f"- {r}" for r in s.get("reasons") or []) or "- (no reason recorded)"
         out.append(Alert(f"site-guard:{domain}", "warning", f"New boxes and affiliate links paused on {domain}",
                          f"The site's circuit breaker opened on {s.get('since', '')}:\n\n{reasons}\n\n"
-                         "Compliance fixes and box upkeep continue. The breaker closes by itself once the edits "
-                         "behind it are rolled back (`ace heal`) or measured as no worse; `guard: off` for the site "
-                         "in sites.yaml disables it."))
+                         "Compliance fixes and box upkeep continue. Hard-rule incidents require fresh positive "
+                         "crawl or inspection evidence; an aged-out or rolled-back ledger row is not recovery. "
+                         "Use `ace incident-audit` to investigate. Do not disable the guard to manufacture recovery."))
     return out, True
 
 

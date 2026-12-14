@@ -380,6 +380,7 @@ python -m ace lift                    # clicks before/after each edit at 7, 14, 
 python -m ace evidence                # per-URL evidence and edit leases for the other engines (data/evidence/)
 python -m ace associates              # read Associates exports into data/associates/summary.json
 python -m ace ga4-audit               # read-only GA4 attribution audit per site (data/ga4/audit.json)
+python -m ace ga4-setup [--apply]     # register affiliate_click parameters as GA4 custom dimensions (dry run unless --apply)
 python -m ace site                    # build the dashboard into dist/
 python -m ace alerts                  # what needs a person, into data/alerts.json (--publish: GitHub issues)
 python -m ace plan-new                # plan boxes for pages plan.json does not cover (data/products/plan-auto.json)
@@ -400,6 +401,7 @@ cap that matters and no third-party connector: each source is pulled in full eve
 | Per-page weekly series (for lift) | Search Console clicks/impressions/position per page and ISO week, Bing's weekly page rows (all of them, not only the last four), GA4 Amazon clicks and organic landing sessions per page and ISO week; complete weeks only, older weeks kept (up to two years) | `data/{gsc,bing,ga4}/<domain>/page_weekly.csv`, range in `meta.json` | same as each source |
 | Index history | Each change of Google's URL Inspection verdict for a page, dated | `data/gsc/<domain>/index_history.csv` | `GSC_SERVICE_ACCOUNT_JSON` |
 | Amazon Associates (optional) | Earnings per click by tracking ID, used to weight sites; revenue state per site and tracking ID | exports dropped in `data/associates/` (download by hand); aggregates kept in `summary.json` | none |
+| GA4 click attribution setup (`ace ga4-setup`, dry run unless `--apply`) | Per property: which parameters the site's own `affiliate_click` sends (`affiliate_host`, `affiliate_url`, `merchant`, `placement`) and which are not registered as event-scoped custom dimensions, so every value reads "(not set)" and Amazon clicks cannot be attributed; `--apply` only creates those dimensions (never deletes or renames, stops on a property it may not edit, respects GA4's 50-dimension limit). For sites with no affiliate event of their own, `infra/snippets/ace-affiliate-click.php` (staged, installed only with the owner's approval) sends one through the page's gtag, so Consent Mode applies | stdout; the dimensions in GA4 | `GSC_SERVICE_ACCOUNT_JSON` (Editor on the property for `--apply`) |
 | GA4 attribution audit (`ace ga4-audit`, read only) | Per site: property readable?, tags on the live home page vs the property's streams (duplicates), enhanced-measurement switches and whether `click`/`scroll` events arrive, Amazon vs other outbound clicks, custom affiliate events and whether they can be attributed to Amazon, possible double counting, the owner's fix per finding | `data/ga4/audit.json` (shown on each site's Analytics card) | `GSC_SERVICE_ACCOUNT_JSON` (or `_FILE`) |
 
 Setup, once:

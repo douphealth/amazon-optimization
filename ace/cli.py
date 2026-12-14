@@ -937,6 +937,27 @@ def cmd_gaps(cfg, args) -> None:
     print(f"monetization gaps: {gaps.OUT}")
 
 
+def cmd_ga4_setup(cfg, args) -> None:
+    """Register the event parameters the sites' affiliate_click events send as GA4 custom dimensions
+    (ace/ga4setup.py). Dry run unless --apply; only ever creates dimensions."""
+    from . import ga4setup
+    if not gcp.available():
+        raise SystemExit("ga4-setup needs the Google service account: set GSC_SERVICE_ACCOUNT_JSON or GSC_SERVICE_ACCOUNT_FILE (see ace/gcp.py).")
+    audit = ga4setup.load_audit()
+    if not audit.get("sites"):
+        raise SystemExit("ga4-setup reads data/ga4/audit.json: run `python -m ace ga4-audit` first")
+    domains = set(args.site or [])
+    rows = [r for r in ga4setup.plan(ga4setup.session(), audit) if not domains or r["site"] in domains]
+    for r in rows:
+        print(f"{r['site']} property {r['property'] or '-'} [{r['state']}] event {','.join(r['event'])} sends "
+              f"{','.join(r['sends']) or '-'}; missing {','.join(r['missing']) or 'none'}{'; ' + r['note'] if r['note'] else ''}")
+    if not args.apply:
+        print(f"dry run: {sum(len(r['missing']) for r in rows if r['state'] == 'missing')} dimension(s) would be created; add --apply")
+        return
+    done = ga4setup.apply(ga4setup.session(edit=True), rows)
+    print(f"created {sum(1 for d in done if d['result'] == 'created')}, denied {sum(1 for d in done if d['result'] == 'denied')}")
+
+
 def cmd_ga4_audit(cfg, args) -> None:
     """Read-only GA4 attribution audit per site: data/ga4/audit.json (ace/ga4audit.py)."""
     from . import ga4audit
@@ -1310,6 +1331,7 @@ def main(argv=None) -> None:
         ("evidence", cmd_evidence, "write per-URL evidence for the other engines and ACE's edit leases (data/evidence/)"),
         ("search-health", cmd_search_health, "read-only site-level search health: trend, drop week, Google updates it coincides with, what is ruled out (data/search-health.json)"),
         ("gaps", cmd_gaps, "read-only: why each live commercial page has no Amazon link, and who acts (data/monetization-gaps.json)"),
+        ("ga4-setup", cmd_ga4_setup, "register the affiliate_click parameters as GA4 custom dimensions so Amazon clicks are attributable (dry run unless --apply)"),
         ("ga4-audit", cmd_ga4_audit, "read-only GA4 attribution audit per site: tags, streams, enhanced measurement, Amazon vs other clicks (data/ga4/audit.json)"),
         ("lift", cmd_lift,"measure clicks before and after each ledger edit at 7, 14 and 28 days (data/lift.json)"),
         ("resolve-short", cmd_resolve_short, "resolve amzn.to short links to their product and tracking ID (data/products/shortlinks.json)"),

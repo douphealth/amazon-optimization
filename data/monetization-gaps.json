@@ -1,0 +1,875 @@
+{
+ "generated": "2026-12-14T17:05:05+00:00",
+ "report": "2026-12-14",
+ "total": 81,
+ "by_reason": {
+  "removed_by_other_editor": 1,
+  "box_not_rendered": 1,
+  "not_wordpress": 4,
+  "noindex": 2,
+  "edits_paused": 53,
+  "breaker_open": 2,
+  "no_product": 2,
+  "plan_no_box": 16
+ },
+ "owner_actions": 77,
+ "sites": {
+  "gearuptogrow.com": {
+   "plan_no_box": 4
+  },
+  "plantastichaven.com": {
+   "no_product": 2,
+   "plan_no_box": 4
+  },
+  "efficientgptprompts.com": {
+   "plan_no_box": 4
+  },
+  "gearuptofit.com": {
+   "edits_paused": 21,
+   "not_wordpress": 3,
+   "noindex": 1
+  },
+  "mysticaldigits.com": {
+   "breaker_open": 2,
+   "removed_by_other_editor": 1,
+   "box_not_rendered": 1
+  },
+  "outdoormisting.com": {
+   "not_wordpress": 1
+  },
+  "micegoneguide.com": {
+   "noindex": 1
+  },
+  "frenchyfab.com": {
+   "plan_no_box": 4
+  },
+  "affiliatemarketingforsuccess.com": {
+   "edits_paused": 32
+  }
+ },
+ "text": {
+  "removed_by_other_editor": "the box was taken down after the engine's save by another editor or a site filter",
+  "box_not_rendered": "a box is stored for this page but the live page shows no Amazon link",
+  "not_wordpress": "the engine does not edit this site or section: use the action pack",
+  "noindex": "the page is noindex: make it indexable before monetizing it",
+  "edits_paused": "the owner paused the engine's edits on this site",
+  "breaker_open": "the site's safety breaker is open after engine edits went wrong",
+  "no_product": "no Amazon product matched the page's topic",
+  "plan_no_box": "the plan decided this page gets no box",
+  "critic_failed": "the planned box failed the quality check",
+  "queued": "planned: the next weekly run places it (a capped number of new pages a run)",
+  "not_planned": "not planned yet: the next weekly run plans it"
+ },
+ "pages": [
+  {
+   "url": "https://gearuptogrow.com/productivity/best-todo-list-apps/",
+   "site": "gearuptogrow.com",
+   "reason": "plan_no_box",
+   "detail": "Compares software apps only",
+   "owner": "owner",
+   "in_google": true,
+   "impressions": 337,
+   "clicks": 1
+  },
+  {
+   "url": "https://plantastichaven.com/spider-plant-vs-dracaena/",
+   "site": "plantastichaven.com",
+   "reason": "no_product",
+   "detail": "box_no_safe_place",
+   "owner": "engine",
+   "in_google": true,
+   "impressions": 310,
+   "clicks": 3
+  },
+  {
+   "url": "https://gearuptogrow.com/productivity/best-habit-tracker-apps/",
+   "site": "gearuptogrow.com",
+   "reason": "plan_no_box",
+   "detail": "Compares software apps only",
+   "owner": "owner",
+   "in_google": true,
+   "impressions": 297,
+   "clicks": 0
+  },
+  {
+   "url": "https://plantastichaven.com/blue-house-plants/",
+   "site": "plantastichaven.com",
+   "reason": "no_product",
+   "detail": "hand_box_present",
+   "owner": "engine",
+   "in_google": true,
+   "impressions": 215,
+   "clicks": 0
+  },
+  {
+   "url": "https://plantastichaven.com/airplane-plant-vs-spider-plant/",
+   "site": "plantastichaven.com",
+   "reason": "plan_no_box",
+   "detail": "Naming/identification page; no product needed",
+   "owner": "owner",
+   "in_google": true,
+   "impressions": 103,
+   "clicks": 0
+  },
+  {
+   "url": "https://efficientgptprompts.com/claude-project-instructions-legal-contract-redlining/",
+   "site": "efficientgptprompts.com",
+   "reason": "plan_no_box",
+   "detail": "Prompt page with no physical or book product tied to its subject",
+   "owner": "owner",
+   "in_google": true,
+   "impressions": 43,
+   "clicks": 0
+  },
+  {
+   "url": "https://gearuptofit.com/",
+   "site": "gearuptofit.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": true,
+   "impressions": 29,
+   "clicks": 3
+  },
+  {
+   "url": "https://plantastichaven.com/houseplant-vs-fish-tank/",
+   "site": "plantastichaven.com",
+   "reason": "plan_no_box",
+   "detail": "auto: the title, links and searches name no product",
+   "owner": "owner",
+   "in_google": true,
+   "impressions": 21,
+   "clicks": 0
+  },
+  {
+   "url": "https://gearuptogrow.com/productivity/productivity-extensions/",
+   "site": "gearuptogrow.com",
+   "reason": "plan_no_box",
+   "detail": "About browser software only",
+   "owner": "owner",
+   "in_google": true,
+   "impressions": 20,
+   "clicks": 0
+  },
+  {
+   "url": "https://mysticaldigits.com/best-numerology-calculator/",
+   "site": "mysticaldigits.com",
+   "reason": "breaker_open",
+   "detail": "2 pages broke a hard rule (lost index, noindex or Amazon links gone) after an engine edit since 2026-11-16",
+   "owner": "engine",
+   "in_google": true,
+   "impressions": 16,
+   "clicks": 0
+  },
+  {
+   "url": "https://plantastichaven.com/california-house-plants/",
+   "site": "plantastichaven.com",
+   "reason": "plan_no_box",
+   "detail": "Regional plant list; no specific product fits",
+   "owner": "owner",
+   "in_google": true,
+   "impressions": 15,
+   "clicks": 0
+  },
+  {
+   "url": "https://efficientgptprompts.com/best-ai-prompts-for-founders-2026-guide/",
+   "site": "efficientgptprompts.com",
+   "reason": "plan_no_box",
+   "detail": "Prompt page with no physical or book product tied to its subject",
+   "owner": "owner",
+   "in_google": true,
+   "impressions": 12,
+   "clicks": 0
+  },
+  {
+   "url": "https://efficientgptprompts.com/best-ai-prompts-for-agencies-2026-guide/",
+   "site": "efficientgptprompts.com",
+   "reason": "plan_no_box",
+   "detail": "Prompt page with no physical or book product tied to its subject",
+   "owner": "owner",
+   "in_google": true,
+   "impressions": 11,
+   "clicks": 0
+  },
+  {
+   "url": "https://mysticaldigits.com/calculate-your-birthdays-hidden-secrets-with-numerology/",
+   "site": "mysticaldigits.com",
+   "reason": "removed_by_other_editor",
+   "detail": "no engine save: site filter, cache or unrecorded edit; links went between 2026-12-10 and 2026-12-13",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 8,
+   "clicks": 0
+  },
+  {
+   "url": "https://www.outdoormisting.com/user-reviews-outdoor-cooling-solutions/",
+   "site": "outdoormisting.com",
+   "reason": "not_wordpress",
+   "detail": "",
+   "owner": "owner",
+   "in_google": true,
+   "impressions": 6,
+   "clicks": 0
+  },
+  {
+   "url": "https://micegoneguide.com/review-methodology/",
+   "site": "micegoneguide.com",
+   "reason": "noindex",
+   "detail": "",
+   "owner": "owner",
+   "in_google": true,
+   "impressions": 2,
+   "clicks": 0
+  },
+  {
+   "url": "https://frenchyfab.com/review-methodology/",
+   "site": "frenchyfab.com",
+   "reason": "plan_no_box",
+   "detail": "Review methodology page",
+   "owner": "owner",
+   "in_google": true,
+   "impressions": 1,
+   "clicks": 0
+  },
+  {
+   "url": "https://mysticaldigits.com/career-best-suited-for-life-path-5/",
+   "site": "mysticaldigits.com",
+   "reason": "box_not_rendered",
+   "detail": "registry box is live; crawl saw 0 Amazon links",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://gearuptofit.com/compare/adidas-adios-pro-4-vs-asics-superblast-3/",
+   "site": "gearuptofit.com",
+   "reason": "not_wordpress",
+   "detail": "",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://gearuptofit.com/compare/adidas-boston-13-vs-adidas-adios-pro-4/",
+   "site": "gearuptofit.com",
+   "reason": "not_wordpress",
+   "detail": "",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://gearuptofit.com/compare/hoka-bondi-9-vs-asics-gel-nimbus-28/",
+   "site": "gearuptofit.com",
+   "reason": "not_wordpress",
+   "detail": "",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://gearuptofit.com/fitness/crossfit-vs-pilates/",
+   "site": "gearuptofit.com",
+   "reason": "noindex",
+   "detail": "",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://affiliatemarketingforsuccess.com/affiliate-marketing/affiliate-marketing-tools/",
+   "site": "affiliatemarketingforsuccess.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://affiliatemarketingforsuccess.com/affiliate-marketing/best-affiliate-marketing-niches-2025/",
+   "site": "affiliatemarketingforsuccess.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://affiliatemarketingforsuccess.com/affiliate-marketing/best-affiliate-programs-for-beginners-with-high-commission/",
+   "site": "affiliatemarketingforsuccess.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://affiliatemarketingforsuccess.com/affiliate-marketing/best-ai-writing-tools-affiliate-marketers/",
+   "site": "affiliatemarketingforsuccess.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://affiliatemarketingforsuccess.com/affiliate-marketing/best-email-marketing-tools-affiliate-marketers/",
+   "site": "affiliatemarketingforsuccess.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://affiliatemarketingforsuccess.com/affiliate-marketing/compliance/",
+   "site": "affiliatemarketingforsuccess.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://affiliatemarketingforsuccess.com/affiliate-marketing/discover-why-affiliate-marketing-is-the-best-business-model/",
+   "site": "affiliatemarketingforsuccess.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://affiliatemarketingforsuccess.com/affiliate-marketing/frase-vs-surfer/",
+   "site": "affiliatemarketingforsuccess.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://affiliatemarketingforsuccess.com/affiliate-marketing/join-the-best-affiliate-networks/",
+   "site": "affiliatemarketingforsuccess.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://affiliatemarketingforsuccess.com/ai/agility-writer-review/",
+   "site": "affiliatemarketingforsuccess.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://affiliatemarketingforsuccess.com/ai/originality-ai-review/",
+   "site": "affiliatemarketingforsuccess.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://affiliatemarketingforsuccess.com/ai/surfer-seo-alternatives/",
+   "site": "affiliatemarketingforsuccess.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://affiliatemarketingforsuccess.com/email-marketing/getresponse-review-2025/",
+   "site": "affiliatemarketingforsuccess.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://affiliatemarketingforsuccess.com/recommended-tools-for-affiliate-site-builders/",
+   "site": "affiliatemarketingforsuccess.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://affiliatemarketingforsuccess.com/review-methodology-affiliate-marketing-for-success/",
+   "site": "affiliatemarketingforsuccess.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://affiliatemarketingforsuccess.com/review/awin-formerly-shareasale-vs-impact/",
+   "site": "affiliatemarketingforsuccess.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://affiliatemarketingforsuccess.com/review/blogify-ai-review/",
+   "site": "affiliatemarketingforsuccess.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://affiliatemarketingforsuccess.com/review/bramework-review/",
+   "site": "affiliatemarketingforsuccess.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://affiliatemarketingforsuccess.com/review/clickfunnels/",
+   "site": "affiliatemarketingforsuccess.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://affiliatemarketingforsuccess.com/review/copy-ai-review/",
+   "site": "affiliatemarketingforsuccess.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://affiliatemarketingforsuccess.com/review/copy-ai-vs-katteb/",
+   "site": "affiliatemarketingforsuccess.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://affiliatemarketingforsuccess.com/review/getresponse-vs-mailchimp/",
+   "site": "affiliatemarketingforsuccess.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://affiliatemarketingforsuccess.com/review/lasso-vs-pretty-links-vs-thirstyaffiliates/",
+   "site": "affiliatemarketingforsuccess.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://affiliatemarketingforsuccess.com/review/marketmuse-review/",
+   "site": "affiliatemarketingforsuccess.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://affiliatemarketingforsuccess.com/review/namehero-hosting-review/",
+   "site": "affiliatemarketingforsuccess.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://affiliatemarketingforsuccess.com/review/neuronwriter-review/",
+   "site": "affiliatemarketingforsuccess.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://affiliatemarketingforsuccess.com/review/pictory-ai-review/",
+   "site": "affiliatemarketingforsuccess.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://affiliatemarketingforsuccess.com/review/quillbot-review/",
+   "site": "affiliatemarketingforsuccess.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://affiliatemarketingforsuccess.com/review/scalenut-review/",
+   "site": "affiliatemarketingforsuccess.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://affiliatemarketingforsuccess.com/review/spreadsimple-review/",
+   "site": "affiliatemarketingforsuccess.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://affiliatemarketingforsuccess.com/web-hosting/best-wordpress-hosting-affiliate-sites/",
+   "site": "affiliatemarketingforsuccess.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://affiliatemarketingforsuccess.com/web-hosting/web-hosting-comparison/",
+   "site": "affiliatemarketingforsuccess.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://gearuptofit.com/fitness/crossfit-vs-bodybuilding/",
+   "site": "gearuptofit.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://gearuptofit.com/fitness/crossfit-vs-gym/",
+   "site": "gearuptofit.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://gearuptofit.com/fitness/crossfit-vs-weightlifting/",
+   "site": "gearuptofit.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://gearuptofit.com/fitness/the-best-cardio-for-weight-loss/",
+   "site": "gearuptofit.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://gearuptofit.com/fitness/the-best-sports-to-play-for-a-good-workout/",
+   "site": "gearuptofit.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://gearuptofit.com/fitness/top-10-fitness-trends/",
+   "site": "gearuptofit.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://gearuptofit.com/health/supplements/ranking-the-best-supplements-to-improve-kidney-function/",
+   "site": "gearuptofit.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://gearuptofit.com/nutrition/best-foods-for-increasing-metabolism/",
+   "site": "gearuptofit.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://gearuptofit.com/nutrition/difference-between-dieting-and-healthy-eating/",
+   "site": "gearuptofit.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://gearuptofit.com/nutrition/good-vs-bad-calories/",
+   "site": "gearuptofit.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://gearuptofit.com/nutrition/top-10-fat-burners-of-2025/",
+   "site": "gearuptofit.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://gearuptofit.com/review-methodology/",
+   "site": "gearuptofit.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://gearuptofit.com/review-methodology/testing-log/",
+   "site": "gearuptofit.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://gearuptofit.com/review/amazfit-balance-2/",
+   "site": "gearuptofit.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://gearuptofit.com/reviews/",
+   "site": "gearuptofit.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://gearuptofit.com/running/best-running-routes/",
+   "site": "gearuptofit.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://gearuptofit.com/running/does-running-give-you-abs/",
+   "site": "gearuptofit.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://gearuptofit.com/running/running-before-or-after-a-workout/",
+   "site": "gearuptofit.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://gearuptofit.com/running/running-vs-walking-calories/",
+   "site": "gearuptofit.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://gearuptofit.com/weight-loss/a-long-walk-or-a-short-hiit-workout/",
+   "site": "gearuptofit.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://mysticaldigits.com/review-methodology/",
+   "site": "mysticaldigits.com",
+   "reason": "breaker_open",
+   "detail": "2 pages broke a hard rule (lost index, noindex or Amazon links gone) after an engine edit since 2026-11-16",
+   "owner": "engine",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://efficientgptprompts.com/review-methodology/",
+   "site": "efficientgptprompts.com",
+   "reason": "plan_no_box",
+   "detail": "Site policy/service/shop page, no product fit",
+   "owner": "owner",
+   "in_google": true,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://frenchyfab.com/best-pet-insurance-for-french-bulldogs/",
+   "site": "frenchyfab.com",
+   "reason": "plan_no_box",
+   "detail": "Pet insurance is a service, not an Amazon product",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://frenchyfab.com/french-bulldog-reverse-sneezing-vs-choking/",
+   "site": "frenchyfab.com",
+   "reason": "plan_no_box",
+   "detail": "Breathing emergency info page",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://frenchyfab.com/french-bulldog-vs-pug/",
+   "site": "frenchyfab.com",
+   "reason": "plan_no_box",
+   "detail": "Breed comparison page",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://gearuptogrow.com/productivity/interleaving-vs-blocked-practice/",
+   "site": "gearuptogrow.com",
+   "reason": "plan_no_box",
+   "detail": "Abstract self-help topic; no product directly fits",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://plantastichaven.com/review-methodology/",
+   "site": "plantastichaven.com",
+   "reason": "plan_no_box",
+   "detail": "Review methodology page",
+   "owner": "owner",
+   "in_google": true,
+   "impressions": 0,
+   "clicks": 0
+  }
+ ]
+}

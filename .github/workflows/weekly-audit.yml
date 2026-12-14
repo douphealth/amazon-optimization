@@ -136,6 +136,16 @@ jobs:
           BING_API_KEY: ${{ secrets.BING_API_KEY }}
         run: python -m ace pull
 
+      # Site-level search health (ace/searchhealth.py): weekly Google trend, the week a drop started,
+      # the confirmed Google updates it coincides with (data/google-updates.yaml) and what is ruled out.
+      # Read-only; the alerts step opens search-drop:<site>. Never fails the run.
+      - name: Check site-level search health
+        id: search_health
+        continue-on-error: true
+        env:
+          GSC_SERVICE_ACCOUNT_JSON: ${{ secrets.GSC_SERVICE_ACCOUNT_JSON }}
+        run: python -m ace search-health
+
       - name: Score pages and write the report
         id: rank
         run: python -m ace rank --out "$RUN_REPORT"
@@ -290,6 +300,22 @@ jobs:
         run: |
           python -m ace evidence --out "$RUN_REPORT"
           python -m ace lift
+
+      # Why each live commercial page still has no Amazon link (owner pause, plan, breaker, no product,
+      # a box another editor or a site filter took down), after this run's plan and edits:
+      # data/monetization-gaps.json for the dashboard. Read-only; never fails the run.
+      - name: Explain commercial pages without Amazon links
+        id: gaps
+        continue-on-error: true
+        run: python -m ace gaps
+
+      # Title/description briefs for pages Google or Bing show but few click (the crawl's low CTR
+      # findings), with their real queries and live head: data/seo/drafts.csv. Reads the live pages
+      # only; a reviewed row moves to data/seo/copy.csv by hand. Never fails the run.
+      - name: Write title briefs for pages shown but rarely clicked
+        id: seo_drafts
+        continue-on-error: true
+        run: python -m ace seo-drafts
 
       # Tells Bing and the other IndexNow engines about pages that are new or changed since the
       # last run. Skipped until the INDEXNOW_KEY secret exists.

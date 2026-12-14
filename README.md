@@ -379,7 +379,9 @@ python -m ace ledger --backfill       # add past edits to data/edits.csv from fi
 python -m ace lift                    # clicks before/after each edit at 7, 14, 28 days (data/lift.json)
 python -m ace evidence                # per-URL evidence and edit leases for the other engines (data/evidence/)
 python -m ace associates              # read Associates exports into data/associates/summary.json
+python -m ace associates --from ~/Downloads/report.zip   # stage downloaded exports (file, folder or .zip) first; raw rows stay git-ignored
 python -m ace ga4-audit               # read-only GA4 attribution audit per site (data/ga4/audit.json)
+python -m ace ga4-setup [--apply]     # register affiliate_click parameters as GA4 custom dimensions (dry run unless --apply)
 python -m ace site                    # build the dashboard into dist/
 python -m ace alerts                  # what needs a person, into data/alerts.json (--publish: GitHub issues)
 python -m ace plan-new                # plan boxes for pages plan.json does not cover (data/products/plan-auto.json)
@@ -400,6 +402,7 @@ cap that matters and no third-party connector: each source is pulled in full eve
 | Per-page weekly series (for lift) | Search Console clicks/impressions/position per page and ISO week, Bing's weekly page rows (all of them, not only the last four), GA4 Amazon clicks and organic landing sessions per page and ISO week; complete weeks only, older weeks kept (up to two years) | `data/{gsc,bing,ga4}/<domain>/page_weekly.csv`, range in `meta.json` | same as each source |
 | Index history | Each change of Google's URL Inspection verdict for a page, dated | `data/gsc/<domain>/index_history.csv` | `GSC_SERVICE_ACCOUNT_JSON` |
 | Amazon Associates (optional) | Earnings per click by tracking ID, used to weight sites; revenue state per site and tracking ID | exports dropped in `data/associates/` (download by hand); aggregates kept in `summary.json` | none |
+| GA4 click attribution setup (`ace ga4-setup`, dry run unless `--apply`) | Per property: which parameters the site's own `affiliate_click` sends (`affiliate_host`, `affiliate_url`, `merchant`, `placement`) and which are not registered as event-scoped custom dimensions, so every value reads "(not set)" and Amazon clicks cannot be attributed; `--apply` only creates those dimensions (never deletes or renames, stops on a property it may not edit, respects GA4's 50-dimension limit). For sites with no affiliate event of their own, `infra/snippets/ace-affiliate-click.php` (staged, installed only with the owner's approval) sends one through the page's gtag, so Consent Mode applies | stdout; the dimensions in GA4 | `GSC_SERVICE_ACCOUNT_JSON` (Editor on the property for `--apply`) |
 | GA4 attribution audit (`ace ga4-audit`, read only) | Per site: property readable?, tags on the live home page vs the property's streams (duplicates), enhanced-measurement switches and whether `click`/`scroll` events arrive, Amazon vs other outbound clicks, custom affiliate events and whether they can be attributed to Amazon, possible double counting, the owner's fix per finding | `data/ga4/audit.json` (shown on each site's Analytics card) | `GSC_SERVICE_ACCOUNT_JSON` (or `_FILE`) |
 
 Setup, once:
@@ -548,6 +551,9 @@ page's affiliate links in its detail panel.
    (`data/affiliates/inventory.json`) and open each program's link once; a link that no longer works
    turns the program `dead` in the inventory's `status` (see Other affiliate programs).
 4. `ace pull`: Search Console, Bing and Analytics (each source is skipped while its secret is missing).
+   Then `ace search-health`: each site's weekly Google trend over 16 months, the week a drop started, the
+   confirmed Google updates it coincides with (`data/google-updates.yaml`) and what is ruled out (robots,
+   home page inspection, sitemaps): `data/search-health.json`, alerts `search-drop:<site>` and `search-demand`.
    Bing (one call a second, throttled per account) runs beside the Google sources, and URL inspection
    checks four properties at once under a 480-a-minute cap per property. A full pull with every page
    of every site inspected took 7 min 20 s on 2026-12-04, against 26 min for the one-at-a-time version.
@@ -596,7 +602,16 @@ page's affiliate links in its detail panel.
 13. `ace seo-copy --apply`: saves the reviewed titles and meta descriptions in `data/seo/copy.csv` on
     Yoast sites (backup, ledger row `seo_copy`, purge entry); rows already live are left alone.
     After edits complete, `ace evidence` and `ace lift` refresh leases, lift, and site guards immediately.
-14. `ace submit --apply`: sends new and changed URLs to IndexNow.
+14. `ace gaps` (read-only): one reason per live commercial page with no Amazon link, first that holds:
+    a box another editor or a site filter took down, a stored box the live page does not show, not
+    WordPress, noindex, the owner's pause, an open breaker, no product, the plan's no-box decision, a
+    failed critic, queued, not planned; with who acts on it (`data/monetization-gaps.json`, Today page).
+    `ace seo-drafts` (reads the live pages only): a brief per page the crawl flags `low_serp_ctr` or
+    `low_bing_ctr`, with its live title and description, its top queries per engine and whether the
+    title carries the top query; empty new_title / new_meta_description / reviewed_by for a reviewer
+    (`data/seo/drafts.csv`; a reviewer's columns survive the weekly refresh). Pages already in
+    `data/seo/copy.csv` or rolled back are left out.
+    `ace submit --apply`: sends new and changed URLs to IndexNow.
 15. `ace health`: records what each step really did.
 16. `ace alerts --publish`: opens, updates and closes GitHub issues.
 17. `ace vault push` and `ace vault verify --new`: copy backups and private analytics to the access-controlled

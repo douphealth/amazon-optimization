@@ -47,7 +47,7 @@ EM_FLAGS = {"streamEnabled": "stream_enabled", "scrollsEnabled": "scrolls", "out
             "siteSearchEnabled": "site_search", "videoEngagementEnabled": "video", "fileDownloadsEnabled": "file_downloads",
             "pageChangesEnabled": "page_changes", "formInteractionsEnabled": "form_interactions"}
 # event parameters an affiliate-click script may send that would tell Amazon from other networks
-LINK_PARAMS = ("link_domain", "link_url", "affiliate_host", "affiliate_url", "merchant", "event_label", "outbound_url")
+LINK_PARAMS = ("link_domain", "link_url", "affiliate_host", "affiliate_url", "merchant", "event_label", "outbound_url", "placement")
 EVENT_NAME = re.compile(r"""(?:['"]event['"]\s*,\s*|\bevent\s*:\s*|\bsend\(\s*)['"]([a-z][a-z0-9_]{2,40})['"]""", re.I)
 LAZY = re.compile(r"(touchstart|mousemove|keydown)", re.I)
 SCRIPT = re.compile(r"<script\b([^>]*)>(.*?)</script>", re.I | re.S)

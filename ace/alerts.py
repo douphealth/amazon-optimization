@@ -471,6 +471,50 @@ def ga4_alerts(domains: list[str], data_root: Path = Path("data"), unchecked: li
     return out
 
 
+def search_alerts(doc: dict | None) -> list[Alert]:
+    """search-drop:<site> while a site's Google clicks hold under half their baseline
+    (data/search-health.json, ace/searchhealth.py), and one `search-demand` alert naming the sites with
+    no search demand to monetize. Counts and dates only."""
+    out: list[Alert] = []
+    if not isinstance(doc, dict):
+        return out
+    idle = []
+    for site, e in sorted((doc.get("sites") or {}).items()):
+        if not isinstance(e, dict):
+            continue
+        if e.get("state") == "dropping":
+            base, now = e.get("baseline_clicks_per_week") or 0, e.get("recent_clicks_per_week") or 0
+            lines = [f"Google clicks fell from {base:g} to {now:g} a week ({e.get('baseline_weeks')} vs {e.get('recent_weeks')}); "
+                     f"average position {e.get('baseline_position')} -> {e.get('recent_position')}."]
+            if e.get("drop_week"):
+                lines.append(f"The drop starts in the week of {e['drop_week']}.")
+            if e.get("coincides_with"):
+                lines.append("It coincides with: " + ", ".join(e["coincides_with"]) + ". Coinciding is not proof of cause; "
+                             "after a core update Google advises judging the week after the rollout ends against the week before it began, "
+                             "and improving the content of the pages that lost the most rather than making site-wide changes.")
+            if e.get("ruled_out"):
+                lines += ["", "Ruled out:"] + [f"- {r}" for r in e["ruled_out"]]
+            if (e.get("technical") or {}).get("sitemap_mismatch"):
+                lines.append(f"- not ruled out: {e['technical']['sitemap_mismatch']}")
+            out.append(Alert(f"search-drop:{site}", "critical" if base >= 20 else "warning",
+                             f"{site}: Google clicks down {round(100 * (1 - now / base)) if base else 100}% since {e.get('drop_week') or 'recently'}",
+                             "\n".join(lines)))
+        elif e.get("state") in ("never_ranked", "lost_earlier"):
+            idle.append(f"- {site}: {'never had' if e['state'] == 'never_ranked' else 'has had no'} search demand"
+                        + (f" since {e['last_week_with_demand']}" if e.get("last_week_with_demand") else "")
+                        + f" ({e.get('recent_clicks_per_week', 0):g} clicks, {e.get('recent_impressions_per_week', 0)} impressions a week)")
+    shared = doc.get("shared_drop_weeks") or {}
+    if shared:
+        idle.append("")
+        idle += [f"{len(s)} sites lost their demand in the same week, {w} ({', '.join(s)}): look for a change they share "
+                 "(hosting, theme, plugin, CDN, a migration) in that week before treating them separately." for w, s in shared.items()]
+    if idle:
+        out.append(Alert("search-demand", "warning", f"{len(idle)} site(s) have no Google search demand to monetize",
+                         "Product boxes and links on these sites reach almost no search visitors; their growth work is "
+                         "search visibility first (content quality, topical focus, links), monetization second:\n\n" + "\n".join(idle)))
+    return out
+
+
 def revenue_alerts(cfg, data_root: Path = Path("data"), today: date | None = None) -> list[Alert]:
     """One `revenue-data` alert while some site's Associates earnings are missing or stale (see
     associates.revenue_states). The body names states, tracking IDs and dates only: no amounts."""
@@ -637,6 +681,39 @@ def regression_alerts(lift: dict) -> list[Alert]:
     return out
 
 
+def sibling_removed_alerts(lift: dict) -> list[Alert]:
+    """One alert per site whose pages lost every Amazon link after the engine's save left them in place
+    (data/lift.json `removed_by`): an aeo save, or a site filter that strips the box at render. Not an
+    engine regression: no breaker, no heal, no automatic restore. The owner decides whether it stays."""
+    by_site: dict[str, dict[str, dict]] = {}
+    for e in lift.get("edits") or []:
+        r = e.get("removed_by") if isinstance(e, dict) else None
+        if isinstance(r, dict) and e.get("site") and e.get("url") and not e.get("undone"):
+            by_site.setdefault(e["site"], {}).setdefault(e["url"], r)
+    out = []
+    for site, pages in sorted(by_site.items()):
+        urls = sorted(pages, key=lambda u: ((pages[u].get("window") or ["", ""])[1], u), reverse=True)
+        aeo = sum(1 for u in urls if pages[u].get("editor") == "aeo")
+        lines = [f"{len(urls)} page(s) on {site} lost all their Amazon links after the engine's save had left them in "
+                 f"place, with no engine save in between: {aeo} in a window where the other editor (aeo) saved the "
+                 f"page, {len(urls) - aeo} with no recorded save at all (a site snippet or plugin that strips the box "
+                 "at render, a cache, or an unrecorded edit). Not an engine regression: no breaker opens and nothing "
+                 "is restored automatically.", "", "Pages (window in which the links went; aeo saves):", ""]
+        for u in urls[:25]:
+            r = pages[u]
+            w = "–".join(r.get("window") or [])
+            lines.append(f"- {u} ({w}{'; aeo ' + ', '.join(r['days']) if r.get('days') else ''})")
+        if len(urls) > 25:
+            lines.append(f"- and {len(urls) - 25} more")
+        lines += ["", "Check whether the box is still in the post: if the stored content has it and the live page does "
+                      "not, a render-time filter removes it (compare the post's raw and rendered content in the REST "
+                      "API). Deciding whether that stays is the owner's call; the engine does not fight another editor."]
+        out.append(Alert(f"sibling-removed:{site}", "warning",
+                         f"{site}: {len(urls)} page(s) lost Amazon links after the engine's save, not by it",
+                         "\n".join(lines), urls=urls[:25]))
+    return out
+
+
 def _parse_time(value) -> datetime | None:
     if not value:
         return None
@@ -781,6 +858,11 @@ def compute(cfg, h: dict | None = None, reports_root: Path = Path("reports"), da
     keep |= {f"ga4-organic:{d}" for d in unread}
     alerts += revenue_alerts(cfg, data_root, now.date())
     checked.append("revenue-data")
+    from . import searchhealth
+    health_doc = searchhealth.load(data_root / "search-health.json")
+    if health_doc is not None:   # never read: the scopes keep their alerts as they were
+        alerts += search_alerts(health_doc)
+        checked += ["search-drop", "search-demand"]
     for found, read, scope in ((*guard_alerts(data_root), "site-guard"), (*index_alerts(data_root), "index-suppressed"),
                                (*fallback_alerts(data_root), "fallback")):
         alerts += found
@@ -801,7 +883,8 @@ def compute(cfg, h: dict | None = None, reports_root: Path = Path("reports"), da
     lift = _read_lift(data_root / "lift.json")
     if lift is not None:  # without lift.json nothing was checked, so no regression issue closes
         alerts += regression_alerts(lift)
-        checked.append("regression")
+        alerts += sibling_removed_alerts(lift)
+        checked += ["regression", "sibling-removed"]
     found, scope = schedule_alerts(last_run, last_refresh, now, runs, cron_of(workflows / "weekly-audit.yml"),
                                    cron_of(workflows / "daily-boxes.yml"))
     if runs is None and not any(a.key == "schedule:weekly" for a in found):

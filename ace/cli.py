@@ -895,6 +895,13 @@ def cmd_associates(cfg, args) -> None:
     """Read the Associates exports in data/associates/ into summary.json and print the validation
     report. Per-item exports (product titles) are moved into data/associates/raw/ (not committed)."""
     from . import associates
+    if getattr(args, "from_paths", None):
+        try:
+            staged = associates.stage(args.from_paths, associates.ROOT)
+        except FileNotFoundError as exc:
+            raise SystemExit(f"associates --from: no such file or folder: {exc}")
+        print(f"staged {len(staged)} export(s) into {associates.ROOT} (git-ignored; only summary.json is committed): "
+              + (", ".join(staged) or "none of the given files is an export (.csv, .tsv, .txt, .xlsx)"))
     summary = associates.ingest(associates.ROOT)
     print(associates.validation_report(summary))
     states = associates.revenue_states(summary, associates.expected_tags(cfg), verified=cfg.tracking_ids_verified)
@@ -910,6 +917,78 @@ def cmd_associates(cfg, args) -> None:
     other = sorted(set(summary.get("tags") or {}) - known - {"(all)"})
     if other:
         print(f"not in sites.yaml (left out of earnings per click): {', '.join(other)}")
+
+
+def cmd_search_health(cfg, args) -> None:
+    """Site-level search health, read-only: data/search-health.json (ace/searchhealth.py)."""
+    from . import searchhealth
+    if not gcp.available():
+        raise SystemExit("search-health needs the Google service account: set GSC_SERVICE_ACCOUNT_JSON or GSC_SERVICE_ACCOUNT_FILE (see ace/gcp.py).")
+    doc = searchhealth.run(cfg)
+    searchhealth.write(doc)
+    if doc.get("updates_problems"):
+        print("google updates file: " + "; ".join(doc["updates_problems"]))
+    print(f"search health: {searchhealth.OUT}")
+
+
+def cmd_gaps(cfg, args) -> None:
+    """Why each live commercial page has no Amazon link: data/monetization-gaps.json (ace/gaps.py). Read-only."""
+    from . import gaps, planner
+    report = planner.latest_report()
+    if report is None or not (report / "pages.csv").exists():
+        raise SystemExit("gaps needs a report with pages.csv: run `python -m ace run` first")
+    doc = gaps.build(cfg, report)
+    gaps.write(doc)
+    print(f"{doc['total']} commercial page(s) without an Amazon link ({doc['owner_actions']} need the owner): "
+          + ", ".join(f"{k} {v}" for k, v in doc["by_reason"].items()))
+    print(f"monetization gaps: {gaps.OUT}")
+
+
+def cmd_seo_drafts(cfg, args) -> None:
+    """Briefs for pages Google or Bing show but few click: data/seo/drafts.csv (ace/seodrafts.py). Read-only."""
+    import requests
+    from . import planner, seodrafts
+    report = planner.latest_report()
+    if report is None or not (report / "pages.csv").exists():
+        raise SystemExit("seo-drafts needs a report with pages.csv: run `python -m ace run` first")
+    agents = {s.domain: s.user_agent for s in cfg.sites}
+    http = requests.Session()
+
+    def fetch(url):
+        from urllib.parse import urlsplit
+        try:
+            r = http.get(url, headers={"User-Agent": agents.get(urlsplit(url).hostname or "", "Mozilla/5.0")}, timeout=30)
+        except requests.RequestException:
+            return None
+        return r.text if r.status_code == 200 else None
+
+    rows = seodrafts.merge(seodrafts.build(report, fetch, sites=set(args.site or []) or None, limit=args.limit or 40))
+    seodrafts.write(rows)
+    print(f"{len(rows)} brief(s), most impressions first: {seodrafts.OUT}")
+    for r in rows[:10]:
+        print(f"  {r['impressions']:>6} impr {r['clicks']:>4} clicks pos {r['position']:>5} {r['source']:<6} {r['url']}"
+              f" (title has top query: {r['title_covers_top_query'] or '?'})")
+
+
+def cmd_ga4_setup(cfg, args) -> None:
+    """Register the event parameters the sites' affiliate_click events send as GA4 custom dimensions
+    (ace/ga4setup.py). Dry run unless --apply; only ever creates dimensions."""
+    from . import ga4setup
+    if not gcp.available():
+        raise SystemExit("ga4-setup needs the Google service account: set GSC_SERVICE_ACCOUNT_JSON or GSC_SERVICE_ACCOUNT_FILE (see ace/gcp.py).")
+    audit = ga4setup.load_audit()
+    if not audit.get("sites"):
+        raise SystemExit("ga4-setup reads data/ga4/audit.json: run `python -m ace ga4-audit` first")
+    domains = set(args.site or [])
+    rows = [r for r in ga4setup.plan(ga4setup.session(), audit) if not domains or r["site"] in domains]
+    for r in rows:
+        print(f"{r['site']} property {r['property'] or '-'} [{r['state']}] event {','.join(r['event'])} sends "
+              f"{','.join(r['sends']) or '-'}; missing {','.join(r['missing']) or 'none'}{'; ' + r['note'] if r['note'] else ''}")
+    if not args.apply:
+        print(f"dry run: {sum(len(r['missing']) for r in rows if r['state'] == 'missing')} dimension(s) would be created; add --apply")
+        return
+    done = ga4setup.apply(ga4setup.session(edit=True), rows)
+    print(f"created {sum(1 for d in done if d['result'] == 'created')}, denied {sum(1 for d in done if d['result'] == 'denied')}")
 
 
 def cmd_ga4_audit(cfg, args) -> None:
@@ -1283,6 +1362,10 @@ def main(argv=None) -> None:
         ("ledger", cmd_ledger, "show the edit ledger (data/edits.csv); --backfill adds edits from fix logs and backups"),
         ("associates", cmd_associates, "read Associates exports into data/associates/summary.json (aggregates only) and validate them"),
         ("evidence", cmd_evidence, "write per-URL evidence for the other engines and ACE's edit leases (data/evidence/)"),
+        ("search-health", cmd_search_health, "read-only site-level search health: trend, drop week, Google updates it coincides with, what is ruled out (data/search-health.json)"),
+        ("gaps", cmd_gaps, "read-only: why each live commercial page has no Amazon link, and who acts (data/monetization-gaps.json)"),
+        ("seo-drafts", cmd_seo_drafts, "read-only: title/description briefs with real queries for pages shown but rarely clicked (data/seo/drafts.csv)"),
+        ("ga4-setup", cmd_ga4_setup, "register the affiliate_click parameters as GA4 custom dimensions so Amazon clicks are attributable (dry run unless --apply)"),
         ("ga4-audit", cmd_ga4_audit, "read-only GA4 attribution audit per site: tags, streams, enhanced measurement, Amazon vs other clicks (data/ga4/audit.json)"),
         ("lift", cmd_lift,"measure clicks before and after each ledger edit at 7, 14 and 28 days (data/lift.json)"),
         ("resolve-short", cmd_resolve_short, "resolve amzn.to short links to their product and tracking ID (data/products/shortlinks.json)"),
@@ -1319,6 +1402,8 @@ def main(argv=None) -> None:
     rollback_parser.add_argument("--url", help="rollback: the post's public URL")
     rollback_parser.add_argument("--mutation", help="rollback: undo exactly this save (its mutation id, ace experiment ids)")
     rollback_parser.add_argument("--run", help="rollback: the run (report folder name) whose save to undo; default: the latest")
+    sub.choices["associates"].add_argument("--from", dest="from_paths", action="append", type=Path, default=[],
+                                           help="associates: an export file, a folder of them or a .zip from Associates Central to stage first (repeatable)")
     sub.choices["ledger"].add_argument("--backfill", action="store_true", help="add rows from reports/*/fix-log.csv and backups/")
     plan_new = sub.choices["plan-new"]
     plan_new.add_argument("--verify", action="store_true", help="plan-new: check with the Creators API (when credentials exist) that a product passes")

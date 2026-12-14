@@ -37,7 +37,11 @@ Hard rules, independent of statistics, make an edit a `regression` at once (exce
     someone else, e.g. a prune. It never makes the edit a regression, opens a site breaker or triggers
     `ace heal`; the separate noindex alert still reports it.)
     amazon_links_gone   the page had Amazon links in the report on or before the edit day and
-                        none in a later report. Not for edits that take links down on purpose
+                        none in a later report. When a report after the edit still showed them and no
+                        engine save falls in the window in which they went, the loss is someone else's
+                        (an aeo save, a site snippet stripping the box at render): it moves to
+                        `external` as amazon_links_removed_later with `removed_by`, and is never a
+                        regression, a breaker or a heal. Not for edits that take links down on purpose
                         (box_removed, rollback, restored, affiliate_link_removed), and only up to
                         the page's next edit that takes Amazon links down: a deliberate removal is
                         never another edit's regression.
@@ -460,6 +464,40 @@ def hard_rules(url: str, edit: str, reports, history: dict[str, list[dict]], noi
     return rules
 
 
+def loss_window(seen: list[tuple[str, dict]], edit: str) -> tuple[str, str] | None:
+    """(from, to) days bracketing the loss of a page's Amazon links after an edit: `from` the edit day
+    or the last later report that still showed links, `to` the first report after it that showed none.
+    None when no such pair exists. Empty reads (0 words) and non-200 reads are skipped: a page that did
+    not render says nothing about its links."""
+    last_with = None
+    for d, row in sorted(seen, key=lambda r: r[0]):
+        if str(row.get("status")) != "200":
+            continue
+        if row.get("words") not in (None, "") and _num(row["words"]) == 0:
+            continue
+        if _num(row.get("amazon_links")) > 0:
+            last_with = d
+        elif last_with and d > edit:
+            return max(last_with, edit), d
+    return None
+
+
+def later_removal(seen: list[tuple[str, dict]], edit: str, engine_saves: list[str],
+                  sibling_days: list[str]) -> dict | None:
+    """Who took the page's Amazon links down, when it was not this engine edit: a report after the edit
+    still showed them (so the edit left them in place) and no engine save of the page falls in the window
+    in which they went. {"editor": "aeo" | "not_engine", "window": [from, to], "days": [aeo saves in
+    it]}; None when the loss may be the engine's (no later report with links, or an engine save in the
+    window). A render-time filter on the site (a snippet stripping the box) is "not_engine" too."""
+    window = loss_window(seen, edit)
+    if not window or window[0] <= edit:
+        return None
+    if any(window[0] < d <= window[1] for d in engine_saves):
+        return None
+    days = sorted(d for d in sibling_days if window[0] <= d <= window[1])
+    return {"editor": "aeo" if days else "not_engine", "window": list(window), "days": days}
+
+
 def upkeep(e: dict) -> bool:
     """The daily box refresh's rebuild (a product's image or name changed at Amazon, or one went away),
     or its swap to and from the fallback box (products that could not be confirmed with Amazon in time)."""
@@ -820,8 +858,10 @@ def build(cfg, edits: list[dict], today: date | None = None, data_root: Path = P
     undone_by: dict[str, list[str]] = {}  # url -> days of its rollbacks and restores
     box_undone_by: dict[str, list[str]] = {}  # url -> days its engine box was taken down
     seo_undone_by: dict[str, list[str]] = {}  # url -> days its seo_copy edit was rolled back
+    saves: dict[str, list[str]] = {}  # url -> every day the engine saved it, upkeep included
     for e in edits:
         if e.get("url") and e.get("date"):
+            saves.setdefault(norm_url(e["url"]), []).append(e["date"].strip())
             if not upkeep(e):  # a daily refresh swaps a product in the same box: not a new edit to the page
                 by_url.setdefault(norm_url(e["url"]), []).append(e["date"])
             if e.get("change") in AMAZON_REMOVALS:  # an affiliate link removal leaves Amazon links alone
@@ -857,6 +897,13 @@ def build(cfg, edits: list[dict], today: date | None = None, data_root: Path = P
                            last_crawl=crawled.get(site) if site in crawled else gsc.load_last_crawl(site, Path(data_root) / "gsc"))
         external = [r for r in rules if r in EXTERNAL_RULES]
         rules = [r for r in rules if r not in EXTERNAL_RULES]
+        removed_by = None
+        if "amazon_links_gone" in rules:
+            removed_by = later_removal(reports_by_url.get(key, []), day, saves.get(key, []),
+                                       sib_edits.get(site, {}).get(key, []))
+            if removed_by:   # the links outlived the engine's save and went later: recorded, never its regression
+                rules = [r for r in rules if r != "amazon_links_gone"]
+                external.append("amazon_links_removed_later")
         entry = {"url": url, "site": site, "date": day, "change": e.get("change", ""),
                  "status": _deliberate(e.get("change", ""), edit_status(windows, rules)),
                  "windows": windows}
@@ -864,6 +911,8 @@ def build(cfg, edits: list[dict], today: date | None = None, data_root: Path = P
             entry["hard_rules"] = rules
         if external:
             entry["external"] = external
+        if removed_by:
+            entry["removed_by"] = removed_by
         if e.get("change") not in AMAZON_REMOVALS:  # undone later by `ace rollback` (or a restore): no longer the engine's
             undo_days = (undone_by.get(key, [])
                          + (box_undone_by.get(key, []) if e.get("change") in ("box_added", "box_updated") else [])

@@ -1260,6 +1260,11 @@ def affiliates_get(user_agent: str):
     return lambda url: session.get(url, timeout=25, allow_redirects=True)
 
 
+def cmd_index_diagnose(cfg, args) -> None:
+    from . import indexdiagnose
+    indexdiagnose.run(cfg, args)
+
+
 def main(argv=None) -> None:
     parser = argparse.ArgumentParser(prog="ace", description=__doc__)
     parser.add_argument("--config", default="sites.yaml")
@@ -1270,6 +1275,7 @@ def main(argv=None) -> None:
         ("run", cmd_run, "audit + rank"),
         ("pull", cmd_pull, "download Search Console, URL inspection, Bing and Analytics data (whatever has credentials)"),
         ("gsc-pull", cmd_gsc_pull, "download Search Console data only (needs a service account)"),
+        ("index-diagnose", cmd_index_diagnose, "read-only site-level Google discovery, sitemap, robots, canonical and WAF diagnosis"),
         ("fix", cmd_fix, "apply the safe fixes to WordPress (dry run unless --apply)"),
         ("refresh-boxes", cmd_refresh_boxes, "rebuild product boxes whose products went out of stock or changed (dry run unless --apply)"),
         ("expire-boxes", cmd_expire_boxes, "independent API-free product expiry sweep (dry run unless --apply)"),
@@ -1313,6 +1319,11 @@ def main(argv=None) -> None:
         p.add_argument("--rebuild-boxes", action="store_true", help="fix: also rebuild product boxes that are already live")
         p.add_argument("--sources", help="pull: comma-separated subset of gsc,bing,ga4,inspect (default: all)")
     _ci_alert_flags(sub.choices)
+    diag = sub.choices["index-diagnose"]
+    diag.add_argument("--offline", action="store_true", help="read only existing GSC snapshots; no network")
+    diag.add_argument("--sample", type=int, default=8, help="maximum live page probes per site (1..25)")
+    diag.add_argument("--gsc-sample", type=int, default=3, help="fresh URL Inspection calls per site (0..10)")
+    diag.add_argument("--cf-hours", type=int, default=24, help="Cloudflare event window in hours (1..168)")
     for name in ("audit", "run"):
         sub.choices[name].add_argument("--full-crawl", action="store_true", help=f"{name}: fetch every page, not only the ones that may have changed")
     rollback_parser = sub.choices["rollback"]

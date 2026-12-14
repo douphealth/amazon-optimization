@@ -156,7 +156,8 @@ def amazon_click_telemetry(domain: str, root: str | Path = "data/ga4", today: da
         pulled = date.fromisoformat(str(meta.get("pulled", ""))[:10])
     except ValueError:
         return "stale"
-    if ((today or date.today()) - pulled).days > TELEMETRY_STALE_DAYS:
+    age = ((today or date.today()) - pulled).days
+    if not 0 <= age <= TELEMETRY_STALE_DAYS:
         return "stale"
     if (meta.get("amazon_clicks") or 0) > 0:
         return "measured"

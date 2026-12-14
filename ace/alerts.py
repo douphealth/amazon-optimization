@@ -681,6 +681,39 @@ def regression_alerts(lift: dict) -> list[Alert]:
     return out
 
 
+def sibling_removed_alerts(lift: dict) -> list[Alert]:
+    """One alert per site whose pages lost every Amazon link after the engine's save left them in place
+    (data/lift.json `removed_by`): an aeo save, or a site filter that strips the box at render. Not an
+    engine regression: no breaker, no heal, no automatic restore. The owner decides whether it stays."""
+    by_site: dict[str, dict[str, dict]] = {}
+    for e in lift.get("edits") or []:
+        r = e.get("removed_by") if isinstance(e, dict) else None
+        if isinstance(r, dict) and e.get("site") and e.get("url") and not e.get("undone"):
+            by_site.setdefault(e["site"], {}).setdefault(e["url"], r)
+    out = []
+    for site, pages in sorted(by_site.items()):
+        urls = sorted(pages, key=lambda u: ((pages[u].get("window") or ["", ""])[1], u), reverse=True)
+        aeo = sum(1 for u in urls if pages[u].get("editor") == "aeo")
+        lines = [f"{len(urls)} page(s) on {site} lost all their Amazon links after the engine's save had left them in "
+                 f"place, with no engine save in between: {aeo} in a window where the other editor (aeo) saved the "
+                 f"page, {len(urls) - aeo} with no recorded save at all (a site snippet or plugin that strips the box "
+                 "at render, a cache, or an unrecorded edit). Not an engine regression: no breaker opens and nothing "
+                 "is restored automatically.", "", "Pages (window in which the links went; aeo saves):", ""]
+        for u in urls[:25]:
+            r = pages[u]
+            w = "–".join(r.get("window") or [])
+            lines.append(f"- {u} ({w}{'; aeo ' + ', '.join(r['days']) if r.get('days') else ''})")
+        if len(urls) > 25:
+            lines.append(f"- and {len(urls) - 25} more")
+        lines += ["", "Check whether the box is still in the post: if the stored content has it and the live page does "
+                      "not, a render-time filter removes it (compare the post's raw and rendered content in the REST "
+                      "API). Deciding whether that stays is the owner's call; the engine does not fight another editor."]
+        out.append(Alert(f"sibling-removed:{site}", "warning",
+                         f"{site}: {len(urls)} page(s) lost Amazon links after the engine's save, not by it",
+                         "\n".join(lines), urls=urls[:25]))
+    return out
+
+
 def _parse_time(value) -> datetime | None:
     if not value:
         return None
@@ -850,7 +883,8 @@ def compute(cfg, h: dict | None = None, reports_root: Path = Path("reports"), da
     lift = _read_lift(data_root / "lift.json")
     if lift is not None:  # without lift.json nothing was checked, so no regression issue closes
         alerts += regression_alerts(lift)
-        checked.append("regression")
+        alerts += sibling_removed_alerts(lift)
+        checked += ["regression", "sibling-removed"]
     found, scope = schedule_alerts(last_run, last_refresh, now, runs, cron_of(workflows / "weekly-audit.yml"),
                                    cron_of(workflows / "daily-boxes.yml"))
     if runs is None and not any(a.key == "schedule:weekly" for a in found):

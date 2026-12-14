@@ -119,7 +119,7 @@ const DEFAULTS = {
   history: [], trend: {}, coverage_advice: {}, last_run: null, pull_status: null, drafts: {}, boxes: {},
   product_boxes: {}, box_plan: {}, box_blocked: {}, sites: [], cols: [], pages: [], issues: {}, attention: [], fixes: [], submissions: [], notes: [],
   alerts: null, health: null, lift: null, edits: [], edits_total: 0, today_summary: null, downloads: [],
-  guard: null, experiments: null, vault: null, held_fixes: [],
+  guard: null, experiments: null, vault: null, held_fixes: [], monetization_gaps: null,
   removed_boxes: {}, action_packs: [], last_refresh: null, affiliates: null, intelligence: null, revenue_summary: null,
   parts: {},
 };
@@ -1174,9 +1174,9 @@ function gapsCard() {
   if (!G || !G.total) return "";
   const T = G.text || {}, reasons = Object.entries(G.by_reason || {}).sort((a, b) => b[1] - a[1]);
   const chips = reasons.map(([k, n]) => `<li><b>${num(n)}</b> <span>${esc(T[k] || k.replace(/_/g, " "))}</span></li>`).join("");
-  const rows = (G.pages || []).slice(0, 8).map(p => `<li><div class="dd-t"><a href="#" data-open="${esc(p.url)}"><b>${esc(p.url.replace(/^https?:\/\//, ""))}</b></a>
-      <span class="sub">${esc(T[p.reason] || p.reason)}${p.detail ? " · " + esc(p.detail) : ""}</span>
-      <span class="sub">${plural(p.impressions, "search impression")} · ${p.owner === "owner" ? "needs you" : "engine handles it"}</span></div></li>`).join("");
+  const rows = (G.pages || []).slice(0, 8).map(g => `<li><div class="dd-t"><a href="#" data-open="${esc(g.url)}"><b>${esc(g.url.replace(/^https?:\/\//, ""))}</b></a>
+      <span class="sub">${esc(T[g.reason] || g.reason)}${g.detail ? " · " + esc(g.detail) : ""}</span>
+      <span class="sub">${plural(g.impressions, "search impression")} · ${g.owner === "owner" ? "needs you" : "engine handles it"}</span></div></li>`).join("");
   return card("Commercial pages earning nothing", `<p class="small muted">${plural(G.total, "live commercial page")} carry no Amazon link; ${num(G.owner_actions)} wait on a decision of yours. Crawl of ${esc(day(G.report))}.</p>
     <ul class="did gaps-why">${chips}</ul><h4 class="small">Most search demand first</h4><ul class="did opp">${rows}</ul>`, "Why, page by page");
 }

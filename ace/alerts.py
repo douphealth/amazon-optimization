@@ -471,6 +471,50 @@ def ga4_alerts(domains: list[str], data_root: Path = Path("data"), unchecked: li
     return out
 
 
+def search_alerts(doc: dict | None) -> list[Alert]:
+    """search-drop:<site> while a site's Google clicks hold under half their baseline
+    (data/search-health.json, ace/searchhealth.py), and one `search-demand` alert naming the sites with
+    no search demand to monetize. Counts and dates only."""
+    out: list[Alert] = []
+    if not isinstance(doc, dict):
+        return out
+    idle = []
+    for site, e in sorted((doc.get("sites") or {}).items()):
+        if not isinstance(e, dict):
+            continue
+        if e.get("state") == "dropping":
+            base, now = e.get("baseline_clicks_per_week") or 0, e.get("recent_clicks_per_week") or 0
+            lines = [f"Google clicks fell from {base:g} to {now:g} a week ({e.get('baseline_weeks')} vs {e.get('recent_weeks')}); "
+                     f"average position {e.get('baseline_position')} -> {e.get('recent_position')}."]
+            if e.get("drop_week"):
+                lines.append(f"The drop starts in the week of {e['drop_week']}.")
+            if e.get("coincides_with"):
+                lines.append("It coincides with: " + ", ".join(e["coincides_with"]) + ". Coinciding is not proof of cause; "
+                             "after a core update Google advises judging the week after the rollout ends against the week before it began, "
+                             "and improving the content of the pages that lost the most rather than making site-wide changes.")
+            if e.get("ruled_out"):
+                lines += ["", "Ruled out:"] + [f"- {r}" for r in e["ruled_out"]]
+            if (e.get("technical") or {}).get("sitemap_mismatch"):
+                lines.append(f"- not ruled out: {e['technical']['sitemap_mismatch']}")
+            out.append(Alert(f"search-drop:{site}", "critical" if base >= 20 else "warning",
+                             f"{site}: Google clicks down {round(100 * (1 - now / base)) if base else 100}% since {e.get('drop_week') or 'recently'}",
+                             "\n".join(lines)))
+        elif e.get("state") in ("never_ranked", "lost_earlier"):
+            idle.append(f"- {site}: {'never had' if e['state'] == 'never_ranked' else 'has had no'} search demand"
+                        + (f" since {e['last_week_with_demand']}" if e.get("last_week_with_demand") else "")
+                        + f" ({e.get('recent_clicks_per_week', 0):g} clicks, {e.get('recent_impressions_per_week', 0)} impressions a week)")
+    shared = doc.get("shared_drop_weeks") or {}
+    if shared:
+        idle.append("")
+        idle += [f"{len(s)} sites lost their demand in the same week, {w} ({', '.join(s)}): look for a change they share "
+                 "(hosting, theme, plugin, CDN, a migration) in that week before treating them separately." for w, s in shared.items()]
+    if idle:
+        out.append(Alert("search-demand", "warning", f"{len(idle)} site(s) have no Google search demand to monetize",
+                         "Product boxes and links on these sites reach almost no search visitors; their growth work is "
+                         "search visibility first (content quality, topical focus, links), monetization second:\n\n" + "\n".join(idle)))
+    return out
+
+
 def revenue_alerts(cfg, data_root: Path = Path("data"), today: date | None = None) -> list[Alert]:
     """One `revenue-data` alert while some site's Associates earnings are missing or stale (see
     associates.revenue_states). The body names states, tracking IDs and dates only: no amounts."""
@@ -781,6 +825,11 @@ def compute(cfg, h: dict | None = None, reports_root: Path = Path("reports"), da
     keep |= {f"ga4-organic:{d}" for d in unread}
     alerts += revenue_alerts(cfg, data_root, now.date())
     checked.append("revenue-data")
+    from . import searchhealth
+    health_doc = searchhealth.load(data_root / "search-health.json")
+    if health_doc is not None:   # never read: the scopes keep their alerts as they were
+        alerts += search_alerts(health_doc)
+        checked += ["search-drop", "search-demand"]
     for found, read, scope in ((*guard_alerts(data_root), "site-guard"), (*index_alerts(data_root), "index-suppressed"),
                                (*fallback_alerts(data_root), "fallback")):
         alerts += found

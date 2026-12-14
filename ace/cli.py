@@ -912,6 +912,18 @@ def cmd_associates(cfg, args) -> None:
         print(f"not in sites.yaml (left out of earnings per click): {', '.join(other)}")
 
 
+def cmd_search_health(cfg, args) -> None:
+    """Site-level search health, read-only: data/search-health.json (ace/searchhealth.py)."""
+    from . import searchhealth
+    if not gcp.available():
+        raise SystemExit("search-health needs the Google service account: set GSC_SERVICE_ACCOUNT_JSON or GSC_SERVICE_ACCOUNT_FILE (see ace/gcp.py).")
+    doc = searchhealth.run(cfg)
+    searchhealth.write(doc)
+    if doc.get("updates_problems"):
+        print("google updates file: " + "; ".join(doc["updates_problems"]))
+    print(f"search health: {searchhealth.OUT}")
+
+
 def cmd_ga4_audit(cfg, args) -> None:
     """Read-only GA4 attribution audit per site: data/ga4/audit.json (ace/ga4audit.py)."""
     from . import ga4audit
@@ -1283,6 +1295,7 @@ def main(argv=None) -> None:
         ("ledger", cmd_ledger, "show the edit ledger (data/edits.csv); --backfill adds edits from fix logs and backups"),
         ("associates", cmd_associates, "read Associates exports into data/associates/summary.json (aggregates only) and validate them"),
         ("evidence", cmd_evidence, "write per-URL evidence for the other engines and ACE's edit leases (data/evidence/)"),
+        ("search-health", cmd_search_health, "read-only site-level search health: trend, drop week, Google updates it coincides with, what is ruled out (data/search-health.json)"),
         ("ga4-audit", cmd_ga4_audit, "read-only GA4 attribution audit per site: tags, streams, enhanced measurement, Amazon vs other clicks (data/ga4/audit.json)"),
         ("lift", cmd_lift,"measure clicks before and after each ledger edit at 7, 14 and 28 days (data/lift.json)"),
         ("resolve-short", cmd_resolve_short, "resolve amzn.to short links to their product and tracking ID (data/products/shortlinks.json)"),

@@ -1,0 +1,37 @@
+# Confirmed Google Search ranking updates, for ace/searchhealth.py: a site-wide drop that starts inside
+# one of these windows (or within a week after it) is reported as coinciding with it. Coinciding is not
+# proof of cause. Add an update when Google's Search Status Dashboard
+# (status.search.google.com, Ranking history) lists it; dates are YYYY-MM-DD, end = rollout complete.
+#
+# Seeded 2026-12-14 from secondary coverage (Search Engine Journal, Search Engine Land, SE Roundtable,
+# dated 2026 update timelines) because the dashboard host is not reachable from the engine's network;
+# confirm the dates on the dashboard. `checked` says which.
+updates:
+  - name: March 2026 core update
+    start: 2026-03-27
+    end: 2026-04-08
+    checked: secondary sources
+  - name: May 2026 core update
+    start: 2026-05-21
+    end: 2026-06-02
+    checked: secondary sources
+  - name: June 2026 spam update
+    start: 2026-06-24
+    end: 2026-06-26
+    checked: secondary sources
+  - name: August 2026 spam update
+    start: 2026-08-18
+    end: 2026-08-21
+    checked: secondary sources
+  - name: September 2026 spam update
+    start: 2026-09-24
+    end: 2026-10-08
+    checked: secondary sources
+  - name: November 2026 core update
+    start: 2026-11-10
+    end: 2026-11-24
+    checked: "secondary sources (Search Engine Journal, Search Engine Land): complete November 24"
+  - name: December 2026 spam update
+    start: 2026-12-08
+    end: 2026-12-09
+    checked: secondary sources

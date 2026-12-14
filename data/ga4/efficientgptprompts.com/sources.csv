@@ -1,9 +1,9 @@
 source,medium,channel,sessions,engaged_sessions
-(direct),(none),Direct,204,10
-bing,organic,Organic Search,13,9
+(direct),(none),Direct,223,12
+bing,organic,Organic Search,14,10
 aocr.org,referral,Referral,9,0
-google,organic,Organic Search,3,2
-ecosia.org,organic,Organic Search,2,2
+ecosia.org,organic,Organic Search,4,2
+google,organic,Organic Search,4,3
 chatgpt.com,ai-assistant,AI Assistant,1,1
 duckduckgo,organic,Organic Search,1,1
 l.facebook.com,referral,Organic Social,1,0

@@ -1,6 +1,6 @@
 # Action pack: Efficient GPT Prompts (efficientgptprompts.com)
 
-Generated 2026-12-13 from the audit in `reports/2026-12-13`. Read-only: nothing here has been changed on the site.
+Generated 2026-12-14 from the audit in `reports/2026-12-14`. Read-only: nothing here has been changed on the site.
 
 SEO plugin: Yoast SEO (from the page HTML).
 

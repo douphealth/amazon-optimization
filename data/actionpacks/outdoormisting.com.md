@@ -1,6 +1,6 @@
 # Action pack: Outdoor Misting (outdoormisting.com)
 
-Generated 2026-12-13 from the audit in `reports/2026-12-13`. Read-only: nothing here has been changed on the site.
+Generated 2026-12-14 from the audit in `reports/2026-12-14`. Read-only: nothing here has been changed on the site.
 
 SEO plugin: unknown (from the page HTML).
 
@@ -35,7 +35,7 @@ No tracking ID is approved for this site yet: create one in Associates Central a
 - **no Amazon link in the article** (`no_amazon_links`)
   If the page recommends products, link the products it names (or add a product box after the introduction). Otherwise leave it.
 
-### https://www.outdoormisting.com/cost-efficiency-outdoor-cooling-solutions/
+### https://www.outdoormisting.com/case-studies-outdoor-cooling-solutions/
 
 - **no Amazon link in the article** (`no_amazon_links`)
   If the page recommends products, link the products it names (or add a product box after the introduction). Otherwise leave it.
@@ -48,6 +48,18 @@ No tracking ID is approved for this site yet: create one in Associates Central a
   If the page recommends products, link the products it names (or add a product box after the introduction). Otherwise leave it.
 - **not in Google's index (URL Inspection)** (`not_in_google`)
   Request indexing in Search Console if the page matters.
+
+### https://www.outdoormisting.com/cost-efficiency-outdoor-cooling-solutions/
+
+- **no Amazon link in the article** (`no_amazon_links`)
+  If the page recommends products, link the products it names (or add a product box after the introduction). Otherwise leave it.
+- **not in Google's index (URL Inspection)** (`not_in_google`)
+  Request indexing in Search Console if the page matters.
+
+### https://www.outdoormisting.com/environmental-impact-outdoor-cooling/
+
+- **no Amazon link in the article** (`no_amazon_links`)
+  If the page recommends products, link the products it names (or add a product box after the introduction). Otherwise leave it.
 
 ### https://www.outdoormisting.com/benefits-outdoor-cooling-solutions/
 
@@ -70,12 +82,14 @@ No tracking ID is approved for this site yet: create one in Associates Central a
 - **not in Google's index (URL Inspection)** (`not_in_google`)
   Request indexing in Search Console if the page matters.
 
-### https://www.outdoormisting.com/upgrading-outdoor-cooling-system/
+### https://www.outdoormisting.com/types-outdoor-cooling-solutions/
 
 - **no Amazon link in the article** (`no_amazon_links`)
   If the page recommends products, link the products it names (or add a product box after the introduction). Otherwise leave it.
+- **not in Google's index (URL Inspection)** (`not_in_google`)
+  Request indexing in Search Console if the page matters.
 
-### https://www.outdoormisting.com/environmental-impact-outdoor-cooling/
+### https://www.outdoormisting.com/upgrading-outdoor-cooling-system/
 
 - **no Amazon link in the article** (`no_amazon_links`)
   If the page recommends products, link the products it names (or add a product box after the introduction). Otherwise leave it.
@@ -85,20 +99,6 @@ No tracking ID is approved for this site yet: create one in Associates Central a
 - **no Amazon link in the article** (`no_amazon_links`)
   If the page recommends products, link the products it names (or add a product box after the introduction). Otherwise leave it.
 - **claims first-hand testing ("we tested", "our testers"): keep it only where the testing happened** (`experience_claim`)
-- **not in Google's index (URL Inspection)** (`not_in_google`)
-  Request indexing in Search Console if the page matters.
-
-### https://www.outdoormisting.com/case-studies-outdoor-cooling-solutions/
-
-- **no Amazon link in the article** (`no_amazon_links`)
-  If the page recommends products, link the products it names (or add a product box after the introduction). Otherwise leave it.
-- **not in Google's index (URL Inspection)** (`not_in_google`)
-  Request indexing in Search Console if the page matters.
-
-### https://www.outdoormisting.com/types-outdoor-cooling-solutions/
-
-- **no Amazon link in the article** (`no_amazon_links`)
-  If the page recommends products, link the products it names (or add a product box after the introduction). Otherwise leave it.
 - **not in Google's index (URL Inspection)** (`not_in_google`)
   Request indexing in Search Console if the page matters.
 

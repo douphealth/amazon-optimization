@@ -23,6 +23,18 @@
    "reasons": []
   }
  },
+ "gearuptofit.com/compare/hoka-bondi-9-vs-asics-gel-nimbus-28": {
+  "url": "https://gearuptofit.com/compare/hoka-bondi-9-vs-asics-gel-nimbus-28/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
  "gearuptofit.com/fitness-and-health-calculators/weight-loss-calculation-tool": {
   "url": "https://gearuptofit.com/fitness-and-health-calculators/weight-loss-calculation-tool/",
   "box": false,
@@ -72,8 +84,8 @@
    "reasons": []
   }
  },
- "gearuptofit.com/fitness/why-your-gym-needs-stationary-recumbent-bikes": {
-  "url": "https://gearuptofit.com/fitness/why-your-gym-needs-stationary-recumbent-bikes/",
+ "gearuptofit.com/health/metabolic-health": {
+  "url": "https://gearuptofit.com/health/metabolic-health/",
   "box": false,
   "topic": "",
   "why": "auto: the title, links and searches name no product",
@@ -215,6 +227,47 @@
    "reasons": []
   }
  },
+ "gearuptofit.com/review/sports-watch/imoo-watch-phone-z6-kids-smart-watch": {
+  "url": "https://gearuptofit.com/review/sports-watch/imoo-watch-phone-z6-kids-smart-watch/",
+  "box": true,
+  "topic": "imoo z6 & x10",
+  "why": "auto: from title",
+  "picks": [
+   {
+    "keywords": "imoo Z6 & X10",
+    "index": "All",
+    "must": [
+     "imoo z6 x10"
+    ],
+    "avoid": [
+     "compatible",
+     "replacement",
+     "protector"
+    ],
+    "role": ""
+   }
+  ],
+  "source": "auto",
+  "critic": {
+   "passed": false,
+   "reasons": [
+    "verify: no Amazon search result passes the required words"
+   ]
+  },
+  "verified_at": "2026-12-14"
+ },
+ "gearuptofit.com/running/breathing-techniques-for-lowering-heart-rate-while-running": {
+  "url": "https://gearuptofit.com/running/breathing-techniques-for-lowering-heart-rate-while-running/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
  "gearuptofit.com/running/what-does-running-do-to-your-body": {
   "url": "https://gearuptofit.com/running/what-does-running-do-to-your-body/",
   "box": false,
@@ -241,18 +294,6 @@
  },
  "gearuptofit.com/watch-match/compare/amazfit-balance-2-vs-huawei-watch-gt-5-pro": {
   "url": "https://gearuptofit.com/watch-match/compare/amazfit-balance-2-vs-huawei-watch-gt-5-pro/",
-  "box": false,
-  "topic": "",
-  "why": "not WordPress: the engine does not edit this section",
-  "picks": [],
-  "source": "auto",
-  "critic": {
-   "passed": true,
-   "reasons": []
-  }
- },
- "gearuptofit.com/watch-match/compare/amazfit-t-rex-3-pro-vs-coros-apex-4-46mm": {
-  "url": "https://gearuptofit.com/watch-match/compare/amazfit-t-rex-3-pro-vs-coros-apex-4-46mm/",
   "box": false,
   "topic": "",
   "why": "not WordPress: the engine does not edit this section",
@@ -323,18 +364,6 @@
    "reasons": []
   }
  },
- "gearuptofit.com/watch-match/compare/garmin-lily-2-active-vs-garmin-venu-sq-2": {
-  "url": "https://gearuptofit.com/watch-match/compare/garmin-lily-2-active-vs-garmin-venu-sq-2/",
-  "box": false,
-  "topic": "",
-  "why": "not WordPress: the engine does not edit this section",
-  "picks": [],
-  "source": "auto",
-  "critic": {
-   "passed": true,
-   "reasons": []
-  }
- },
  "gearuptofit.com/watch-match/compare/garmin-lily-2-active-vs-garmin-vivoactive-5": {
   "url": "https://gearuptofit.com/watch-match/compare/garmin-lily-2-active-vs-garmin-vivoactive-5/",
   "box": false,
@@ -349,6 +378,18 @@
  },
  "gearuptofit.com/watch-match/compare/garmin-lily-2-active-vs-garmin-vivoactive-6": {
   "url": "https://gearuptofit.com/watch-match/compare/garmin-lily-2-active-vs-garmin-vivoactive-6/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/watch-match/compare/garmin-venu-sq-2-vs-garmin-vivoactive-5": {
+  "url": "https://gearuptofit.com/watch-match/compare/garmin-venu-sq-2-vs-garmin-vivoactive-5/",
   "box": false,
   "topic": "",
   "why": "not WordPress: the engine does not edit this section",

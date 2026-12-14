@@ -1,6 +1,6 @@
 {
- "generated": "2026-12-14T04:52:14+00:00",
- "lift_generated": "2026-12-14T04:52:13+00:00",
+ "generated": "2026-12-14T06:23:09+00:00",
+ "lift_generated": "2026-12-14T06:23:08+00:00",
  "window_days": 28,
  "hard_rule_limit": 2,
  "expansion_cap": 10,
@@ -50,7 +50,7 @@
    "expansion": {
     "box_added": {
      "allowed": false,
-     "reason": "pending"
+     "reason": "regression without matched controls"
     },
     "affiliate_link_added": {
      "allowed": false,
@@ -123,7 +123,7 @@
    "state": "open",
    "since": "2026-12-13",
    "reasons": [
-    "42 pages broke a hard rule (lost index, noindex or Amazon links gone) after an engine edit since 2026-11-16"
+    "44 pages broke a hard rule (lost index, noindex or Amazon links gone) after an engine edit since 2026-11-16"
    ],
    "expansion": {
     "box_added": {

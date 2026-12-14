@@ -1,5 +1,4 @@
 date,sessions,engaged_sessions,organic_sessions,amazon_clicks
-2026-09-13,617,103,67,3
 2026-09-14,567,114,93,0
 2026-09-15,515,99,78,1
 2026-09-16,569,124,96,2
@@ -89,3 +88,4 @@ date,sessions,engaged_sessions,organic_sessions,amazon_clicks
 2026-12-09,334,41,37,0
 2026-12-10,351,44,35,0
 2026-12-11,416,52,34,1
+2026-12-12,378,55,28,5

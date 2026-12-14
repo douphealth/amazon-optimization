@@ -1,17 +1,17 @@
 {
  "site_url": "https://micegoneguide.com/",
- "pulled": "2026-12-13",
+ "pulled": "2026-12-14",
  "weeks": 4,
  "start": "2026-11-13",
  "end": "2026-12-10",
- "daily_start": "2025-08-13",
- "daily_end": "2026-12-11",
+ "daily_start": "2025-08-14",
+ "daily_end": "2026-12-12",
  "site_clicks_in_window": 154,
- "page_clicks_in_window": 125,
- "page_share_of_clicks": 0.81,
+ "page_clicks_in_window": 143,
+ "page_share_of_clicks": 0.93,
  "note": "Bing Webmaster API. Pages and queries are weekly and omit low-volume rows; daily totals are complete.",
  "page_weekly": {
   "start": "2025-08-08",
-  "end": "2026-12-03"
+  "end": "2026-12-10"
  }
 }

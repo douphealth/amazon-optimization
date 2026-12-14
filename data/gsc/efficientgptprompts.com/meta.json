@@ -1,8 +1,8 @@
 {
  "property": "sc-domain:efficientgptprompts.com",
- "start": "2026-11-13",
- "end": "2026-12-10",
- "pulled": "2026-12-13",
+ "start": "2026-11-14",
+ "end": "2026-12-11",
+ "pulled": "2026-12-14",
  "note": "Search Console API, every page with impressions",
  "page_weekly": {
   "start": "2026-08-03",

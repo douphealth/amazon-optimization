@@ -1,6 +1,6 @@
 {
- "generated": "2026-12-13T12:51:43+00:00",
- "audit": "reports/2026-12-13",
+ "generated": "2026-12-14T06:22:45+00:00",
+ "audit": "reports/2026-12-14",
  "sites": [
   {
    "domain": "gearuptofit.com",
@@ -12,7 +12,7 @@
    "findings": 0,
    "seo_copy": 4,
    "seo_copy_unreviewed": 0,
-   "generated": "2026-12-13T12:51:43+00:00"
+   "generated": "2026-12-14T06:22:45+00:00"
   },
   {
    "domain": "plantastichaven.com",
@@ -24,7 +24,7 @@
    "findings": 0,
    "seo_copy": 3,
    "seo_copy_unreviewed": 0,
-   "generated": "2026-12-13T12:51:43+00:00"
+   "generated": "2026-12-14T06:22:45+00:00"
   },
   {
    "domain": "micegoneguide.com",
@@ -36,7 +36,7 @@
    "findings": 0,
    "seo_copy": 0,
    "seo_copy_unreviewed": 0,
-   "generated": "2026-12-13T12:51:43+00:00"
+   "generated": "2026-12-14T06:22:45+00:00"
   },
   {
    "domain": "gearuptogrow.com",
@@ -48,7 +48,7 @@
    "findings": 0,
    "seo_copy": 0,
    "seo_copy_unreviewed": 0,
-   "generated": "2026-12-13T12:51:43+00:00"
+   "generated": "2026-12-14T06:22:45+00:00"
   },
   {
    "domain": "affiliatemarketingforsuccess.com",
@@ -60,7 +60,7 @@
    "findings": 0,
    "seo_copy": 1,
    "seo_copy_unreviewed": 0,
-   "generated": "2026-12-13T12:51:43+00:00"
+   "generated": "2026-12-14T06:22:45+00:00"
   },
   {
    "domain": "frenchyfab.com",
@@ -72,7 +72,7 @@
    "findings": 0,
    "seo_copy": 0,
    "seo_copy_unreviewed": 0,
-   "generated": "2026-12-13T12:51:43+00:00"
+   "generated": "2026-12-14T06:22:45+00:00"
   },
   {
    "domain": "mysticaldigits.com",
@@ -84,7 +84,7 @@
    "findings": 0,
    "seo_copy": 1,
    "seo_copy_unreviewed": 0,
-   "generated": "2026-12-13T12:51:43+00:00"
+   "generated": "2026-12-14T06:22:45+00:00"
   },
   {
    "domain": "outdoormisting.com",
@@ -96,7 +96,7 @@
    "findings": 43,
    "seo_copy": 0,
    "seo_copy_unreviewed": 0,
-   "generated": "2026-12-13T12:51:43+00:00"
+   "generated": "2026-12-14T06:22:45+00:00"
   },
   {
    "domain": "efficientgptprompts.com",
@@ -108,7 +108,7 @@
    "findings": 0,
    "seo_copy": 0,
    "seo_copy_unreviewed": 0,
-   "generated": "2026-12-13T12:51:43+00:00"
+   "generated": "2026-12-14T06:22:45+00:00"
   }
  ]
 }

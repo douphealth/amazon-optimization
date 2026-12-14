@@ -1,11 +1,11 @@
 {
- "generated": "2026-12-14T04:52:16+00:00",
+ "generated": "2026-12-14T06:23:19+00:00",
  "alerts": [
   {
    "key": "link-loss:mysticaldigits.com",
    "severity": "critical",
-   "title": "mysticaldigits.com lost 89% of its Amazon links",
-   "body": "On the 139 pages both reports crawled, mysticaldigits.com had 280 Amazon links on 2026-12-10 and has 30 on 2026-12-13 (250 fewer).\n\nPages that lost the most:\n\n- https://mysticaldigits.com/life-path-number-6-traits-compatibility-and-more/: 6 -> 0\n- https://mysticaldigits.com/life-path-number-7/: 10 -> 4\n- https://mysticaldigits.com/life-path-number-9-meaning-compatibility/: 10 -> 4\n- https://mysticaldigits.com/numerology-dream-interpretation/: 8 -> 2\n- https://mysticaldigits.com/the-influence-of-master-numbers-in-love/: 8 -> 2\n- https://mysticaldigits.com/the-power-of-life-path-number-1-2/: 6 -> 0\n- https://mysticaldigits.com/the-secrets-of-life-path-number-11/: 10 -> 4\n- https://mysticaldigits.com/how-to-check-numerology-for-baby-names/: 4 -> 0\n- https://mysticaldigits.com/numerology-shadow-work/: 4 -> 0\n- https://mysticaldigits.com/the-numerology-of-crystals-how-can-crystals-connect-us-with-our-higher-self/: 3 -> 0\n\nPages whose box was removed on purpose (data/edits.csv) are left out. If the rest of the loss is intended too, close this issue: the next run takes the current links as the new baseline.",
+   "title": "mysticaldigits.com lost 90% of its Amazon links",
+   "body": "On the 134 pages both reports crawled, mysticaldigits.com had 267 Amazon links on 2026-12-10 and has 27 on 2026-12-14 (240 fewer).\n\nPages that lost the most:\n\n- https://mysticaldigits.com/life-path-number-6-traits-compatibility-and-more/: 6 -> 0\n- https://mysticaldigits.com/life-path-number-7/: 10 -> 4\n- https://mysticaldigits.com/life-path-number-9-meaning-compatibility/: 10 -> 4\n- https://mysticaldigits.com/numerology-dream-interpretation/: 8 -> 2\n- https://mysticaldigits.com/the-influence-of-master-numbers-in-love/: 8 -> 2\n- https://mysticaldigits.com/the-power-of-life-path-number-1-2/: 6 -> 0\n- https://mysticaldigits.com/the-secrets-of-life-path-number-11/: 10 -> 4\n- https://mysticaldigits.com/how-to-check-numerology-for-baby-names/: 4 -> 0\n- https://mysticaldigits.com/numerology-shadow-work/: 4 -> 0\n- https://mysticaldigits.com/the-numerology-of-crystals-how-can-crystals-connect-us-with-our-higher-self/: 3 -> 0\n\nPages whose box was removed on purpose (data/edits.csv) are left out. If the rest of the loss is intended too, close this issue: the next run takes the current links as the new baseline.",
    "urls": [
     "https://mysticaldigits.com/life-path-number-6-traits-compatibility-and-more/",
     "https://mysticaldigits.com/life-path-number-7/",
@@ -23,8 +23,8 @@
   {
    "key": "noindex:gearuptofit.com",
    "severity": "critical",
-   "title": "gearuptofit.com: 11 page(s) with Amazon links turned noindex",
-   "body": "These pages carry Amazon links (or recorded Amazon clicks) and were indexable on 2026-12-07; on 2026-12-13 they ask search engines not to index them, so they will lose their search traffic. If that is intended, add the paths to `noindex_ok` for the site in sites.yaml.\n\n- https://gearuptofit.com/nutrition/best-vitamin-e-supplements/\n- https://gearuptofit.com/fitness/benefits-of-squats-for-men/\n- https://gearuptofit.com/health/how-to-speed-up-metabolism-after-60/\n- https://gearuptofit.com/running/running-for-weight-loss/\n- https://gearuptofit.com/weight-loss/how-to-get-rid-of-a-pooch-stomach/\n- https://gearuptofit.com/weight-loss/24-hour-fast/\n- https://gearuptofit.com/health/ranking-the-best-vitamins-for-energy-and-tiredness/\n- https://gearuptofit.com/fitness/roller-skating-vs-running-which-is-better-for-your-health/\n- https://gearuptofit.com/fitness/hiit-for-endurance-athletes/\n- https://gearuptofit.com/fitness/does-calisthenics-burn-fat/\n- https://gearuptofit.com/review/calisthenics-bars/",
+   "title": "gearuptofit.com: 10 page(s) with Amazon links turned noindex",
+   "body": "These pages carry Amazon links (or recorded Amazon clicks) and were indexable on 2026-12-07; on 2026-12-14 they ask search engines not to index them, so they will lose their search traffic. If that is intended, add the paths to `noindex_ok` for the site in sites.yaml.\n\n- https://gearuptofit.com/nutrition/best-vitamin-e-supplements/\n- https://gearuptofit.com/fitness/benefits-of-squats-for-men/\n- https://gearuptofit.com/health/how-to-speed-up-metabolism-after-60/\n- https://gearuptofit.com/running/running-for-weight-loss/\n- https://gearuptofit.com/weight-loss/how-to-get-rid-of-a-pooch-stomach/\n- https://gearuptofit.com/weight-loss/24-hour-fast/\n- https://gearuptofit.com/health/ranking-the-best-vitamins-for-energy-and-tiredness/\n- https://gearuptofit.com/fitness/hiit-for-endurance-athletes/\n- https://gearuptofit.com/fitness/does-calisthenics-burn-fat/\n- https://gearuptofit.com/review/calisthenics-bars/",
    "urls": [
     "https://gearuptofit.com/nutrition/best-vitamin-e-supplements/",
     "https://gearuptofit.com/fitness/benefits-of-squats-for-men/",
@@ -33,7 +33,6 @@
     "https://gearuptofit.com/weight-loss/how-to-get-rid-of-a-pooch-stomach/",
     "https://gearuptofit.com/weight-loss/24-hour-fast/",
     "https://gearuptofit.com/health/ranking-the-best-vitamins-for-energy-and-tiredness/",
-    "https://gearuptofit.com/fitness/roller-skating-vs-running-which-is-better-for-your-health/",
     "https://gearuptofit.com/fitness/hiit-for-endurance-athletes/",
     "https://gearuptofit.com/fitness/does-calisthenics-burn-fat/",
     "https://gearuptofit.com/review/calisthenics-bars/"
@@ -43,11 +42,12 @@
   {
    "key": "noindex:mysticaldigits.com",
    "severity": "critical",
-   "title": "mysticaldigits.com: 3 page(s) with Amazon links turned noindex",
-   "body": "These pages carry Amazon links (or recorded Amazon clicks) and were indexable on 2026-12-10; on 2026-12-13 they ask search engines not to index them, so they will lose their search traffic. If that is intended, add the paths to `noindex_ok` for the site in sites.yaml.\n\n- https://mysticaldigits.com/the-role-of-prime-numbers-in-numerology/\n- https://mysticaldigits.com/the-zodiac-signs-and-their-planetary-rulers/\n- https://mysticaldigits.com/how-to-use-astrology-dice/",
+   "title": "mysticaldigits.com: 4 page(s) with Amazon links turned noindex",
+   "body": "These pages carry Amazon links (or recorded Amazon clicks) and were indexable on 2026-12-10; on 2026-12-14 they ask search engines not to index them, so they will lose their search traffic. If that is intended, add the paths to `noindex_ok` for the site in sites.yaml.\n\n- https://mysticaldigits.com/revealing-insights-into-your-journey-with-life-path-number-31/\n- https://mysticaldigits.com/the-role-of-prime-numbers-in-numerology/\n- https://mysticaldigits.com/numerological-analysis-of-historical-events/\n- https://mysticaldigits.com/how-to-use-astrology-dice/",
    "urls": [
+    "https://mysticaldigits.com/revealing-insights-into-your-journey-with-life-path-number-31/",
     "https://mysticaldigits.com/the-role-of-prime-numbers-in-numerology/",
-    "https://mysticaldigits.com/the-zodiac-signs-and-their-planetary-rulers/",
+    "https://mysticaldigits.com/numerological-analysis-of-historical-events/",
     "https://mysticaldigits.com/how-to-use-astrology-dice/"
    ],
    "since": "2026-12-13"
@@ -55,8 +55,8 @@
   {
    "key": "regression:mysticaldigits.com",
    "severity": "critical",
-   "title": "mysticaldigits.com: 42 page(s) did worse after an edit",
-   "body": "42 page(s) on mysticaldigits.com did worse after an engine edit (46 edit(s)); 42 by a rule that needs no statistics.\n\n- lost all Amazon links after the edit: 46\n- dropped out of Google's index after the edit: 1\n\nPages:\n\n- https://mysticaldigits.com/life-path-number-6-traits-compatibility-and-more/\n- https://mysticaldigits.com/the-numerology-of-crystals-how-can-crystals-connect-us-with-our-higher-self/\n- https://mysticaldigits.com/the-numerology-of-historical-events-what-do-the-numbers-reveal/\n- https://mysticaldigits.com/the-power-of-life-path-number-1-2/\n- https://mysticaldigits.com/numerology-name-correction-for-success/\n- https://mysticaldigits.com/calculate-your-birthdays-hidden-secrets-with-numerology/\n- https://mysticaldigits.com/dive-into-the-enigmatic-world-of-number-2-in-numerology/\n- https://mysticaldigits.com/free-personal-numerology-reading-calculator/\n- https://mysticaldigits.com/what-are-my-astrology-houses/\n- https://mysticaldigits.com/the-zodiac-signs-in-other-cultures/\n- https://mysticaldigits.com/numerology-business-name-calculator-boost-your-success/\n- https://mysticaldigits.com/love-compatibility-life-path-one-and-seven/\n- https://mysticaldigits.com/numerology-number-meanings-1-9/\n- https://mysticaldigits.com/discover-your-unique-personality-with-personality-number-22/\n- https://mysticaldigits.com/the-numerology-of-your-money-how-to-attract-abundance/\n- https://mysticaldigits.com/numerology-stress-management/\n- https://mysticaldigits.com/numerology-in-art-and-creative-expressions/\n- https://mysticaldigits.com/street-address-residence-number-compatibility-calculator/\n- https://mysticaldigits.com/decoding-the-mystery-of-31-numerology/\n- https://mysticaldigits.com/understanding-the-influence-of-number-4-in-numerology/\n- https://mysticaldigits.com/marriage-compatibility-life-path-number-seven/\n- https://mysticaldigits.com/the-mystical-meaning-of-number-9-in-numerology/\n- https://mysticaldigits.com/the-essence-of-life-path-number-eighteen/\n- https://mysticaldigits.com/advanced-techniques-in-business-numerology/\n- https://mysticaldigits.com/finding-the-perfect-marriage-date-with-numerology/\n- and 17 more\n\nEach page's before/after numbers are in data/lift.json and on the dashboard. Before undoing anything, open the page and confirm the loss is live (a crawl that read the page as empty is not a lost box). `python -m ace rollback --url <page>` is a dry run that names the backup it would restore; restoring a backup from before the box takes the box's Amazon links down with it. Add --apply only after that check.",
+   "title": "mysticaldigits.com: 44 page(s) did worse after an edit",
+   "body": "44 page(s) on mysticaldigits.com did worse after an engine edit (48 edit(s)); 44 by a rule that needs no statistics.\n\n- lost all Amazon links after the edit: 48\n- dropped out of Google's index after the edit: 1\n\nPages:\n\n- https://mysticaldigits.com/life-path-number-6-traits-compatibility-and-more/\n- https://mysticaldigits.com/the-numerology-of-crystals-how-can-crystals-connect-us-with-our-higher-self/\n- https://mysticaldigits.com/the-numerology-of-historical-events-what-do-the-numbers-reveal/\n- https://mysticaldigits.com/the-power-of-life-path-number-1-2/\n- https://mysticaldigits.com/numerology-name-correction-for-success/\n- https://mysticaldigits.com/calculate-your-birthdays-hidden-secrets-with-numerology/\n- https://mysticaldigits.com/dive-into-the-enigmatic-world-of-number-2-in-numerology/\n- https://mysticaldigits.com/free-personal-numerology-reading-calculator/\n- https://mysticaldigits.com/what-are-my-astrology-houses/\n- https://mysticaldigits.com/the-zodiac-signs-in-other-cultures/\n- https://mysticaldigits.com/numerology-business-name-calculator-boost-your-success/\n- https://mysticaldigits.com/love-compatibility-life-path-one-and-seven/\n- https://mysticaldigits.com/numerology-number-meanings-1-9/\n- https://mysticaldigits.com/discover-your-unique-personality-with-personality-number-22/\n- https://mysticaldigits.com/the-numerology-of-your-money-how-to-attract-abundance/\n- https://mysticaldigits.com/numerology-stress-management/\n- https://mysticaldigits.com/numerology-in-art-and-creative-expressions/\n- https://mysticaldigits.com/street-address-residence-number-compatibility-calculator/\n- https://mysticaldigits.com/decoding-the-mystery-of-31-numerology/\n- https://mysticaldigits.com/understanding-the-influence-of-number-4-in-numerology/\n- https://mysticaldigits.com/marriage-compatibility-life-path-number-seven/\n- https://mysticaldigits.com/the-mystical-meaning-of-number-9-in-numerology/\n- https://mysticaldigits.com/the-essence-of-life-path-number-eighteen/\n- https://mysticaldigits.com/advanced-techniques-in-business-numerology/\n- https://mysticaldigits.com/finding-the-perfect-marriage-date-with-numerology/\n- and 19 more\n\nEach page's before/after numbers are in data/lift.json and on the dashboard. Before undoing anything, open the page and confirm the loss is live (a crawl that read the page as empty is not a lost box). `python -m ace rollback --url <page>` is a dry run that names the backup it would restore; restoring a backup from before the box takes the box's Amazon links down with it. Add --apply only after that check.",
    "urls": [
     "https://mysticaldigits.com/life-path-number-6-traits-compatibility-and-more/",
     "https://mysticaldigits.com/the-numerology-of-crystals-how-can-crystals-connect-us-with-our-higher-self/",
@@ -90,7 +90,7 @@
    "key": "dropped:affiliatemarketingforsuccess.com",
    "severity": "warning",
    "title": "affiliatemarketingforsuccess.com: 1 page(s) with Amazon links dropped out of the crawl",
-   "body": "These pages had Amazon links in the report of 2026-12-01 or earlier and are not in 2026-12-13 at all: the crawl follows the sitemap, so a page set to noindex (also by an X-Robots-Tag header), redirected or deleted leaves it without showing as noindex. Open each URL and check its status, redirect and X-Robots-Tag header. If they were pruned on purpose, add the paths to `noindex_ok` for the site in sites.yaml.",
+   "body": "These pages had Amazon links in the report of 2026-12-02 or earlier and are not in 2026-12-14 at all: the crawl follows the sitemap, so a page set to noindex (also by an X-Robots-Tag header), redirected or deleted leaves it without showing as noindex. Open each URL and check its status, redirect and X-Robots-Tag header. If they were pruned on purpose, add the paths to `noindex_ok` for the site in sites.yaml.",
    "urls": [
     "https://affiliatemarketingforsuccess.com/ai/copywriting-frameworks/"
    ],
@@ -100,7 +100,7 @@
    "key": "dropped:frenchyfab.com",
    "severity": "warning",
    "title": "frenchyfab.com: 2 page(s) with Amazon links dropped out of the crawl",
-   "body": "These pages had Amazon links in the report of 2026-12-01 or earlier and are not in 2026-12-13 at all: the crawl follows the sitemap, so a page set to noindex (also by an X-Robots-Tag header), redirected or deleted leaves it without showing as noindex. Open each URL and check its status, redirect and X-Robots-Tag header. If they were pruned on purpose, add the paths to `noindex_ok` for the site in sites.yaml.",
+   "body": "These pages had Amazon links in the report of 2026-12-02 or earlier and are not in 2026-12-14 at all: the crawl follows the sitemap, so a page set to noindex (also by an X-Robots-Tag header), redirected or deleted leaves it without showing as noindex. Open each URL and check its status, redirect and X-Robots-Tag header. If they were pruned on purpose, add the paths to `noindex_ok` for the site in sites.yaml.",
    "urls": [
     "https://frenchyfab.com/french-bulldog-skin-fold-yeast-infection/",
     "https://frenchyfab.com/travel-essentials-for-french-bulldog-owners/"
@@ -111,7 +111,7 @@
    "key": "dropped:gearuptofit.com",
    "severity": "warning",
    "title": "gearuptofit.com: 34 page(s) with Amazon links dropped out of the crawl",
-   "body": "These pages had Amazon links in the report of 2026-12-01 or earlier and are not in 2026-12-13 at all: the crawl follows the sitemap, so a page set to noindex (also by an X-Robots-Tag header), redirected or deleted leaves it without showing as noindex. Open each URL and check its status, redirect and X-Robots-Tag header. If they were pruned on purpose, add the paths to `noindex_ok` for the site in sites.yaml.",
+   "body": "These pages had Amazon links in the report of 2026-12-02 or earlier and are not in 2026-12-14 at all: the crawl follows the sitemap, so a page set to noindex (also by an X-Robots-Tag header), redirected or deleted leaves it without showing as noindex. Open each URL and check its status, redirect and X-Robots-Tag header. If they were pruned on purpose, add the paths to `noindex_ok` for the site in sites.yaml.",
    "urls": [
     "https://gearuptofit.com/fitness/5-effective-ways-to-improve-your-yoga-workouts/",
     "https://gearuptofit.com/fitness/alternatives-to-hiit/",
@@ -125,6 +125,7 @@
     "https://gearuptofit.com/fitness/maximizing-small-space-workouts/",
     "https://gearuptofit.com/fitness/power-lifting-exercises/",
     "https://gearuptofit.com/fitness/recovery-smoothies-post-running/",
+    "https://gearuptofit.com/fitness/roller-skating-vs-running-which-is-better-for-your-health/",
     "https://gearuptofit.com/fitness/video-workout/10-min-abs-workout-for-beginners/",
     "https://gearuptofit.com/fitness/vo2-max-improving-running-performance/",
     "https://gearuptofit.com/fitness/walking-on-an-incline-vs-running/",
@@ -136,8 +137,7 @@
     "https://gearuptofit.com/nutrition/healthy-weight-management-strategies/",
     "https://gearuptofit.com/nutrition/low-carb-diet/",
     "https://gearuptofit.com/nutrition/meal-planning-for-athletes/",
-    "https://gearuptofit.com/review/adidas-adizero-boston-13/",
-    "https://gearuptofit.com/review/apple-watch-series-10/"
+    "https://gearuptofit.com/review/adidas-adizero-boston-13/"
    ],
    "since": "2026-12-13"
   },
@@ -145,7 +145,7 @@
    "key": "dropped:gearuptogrow.com",
    "severity": "warning",
    "title": "gearuptogrow.com: 12 page(s) with Amazon links dropped out of the crawl",
-   "body": "These pages had Amazon links in the report of 2026-12-01 or earlier and are not in 2026-12-13 at all: the crawl follows the sitemap, so a page set to noindex (also by an X-Robots-Tag header), redirected or deleted leaves it without showing as noindex. Open each URL and check its status, redirect and X-Robots-Tag header. If they were pruned on purpose, add the paths to `noindex_ok` for the site in sites.yaml.",
+   "body": "These pages had Amazon links in the report of 2026-12-02 or earlier and are not in 2026-12-14 at all: the crawl follows the sitemap, so a page set to noindex (also by an X-Robots-Tag header), redirected or deleted leaves it without showing as noindex. Open each URL and check its status, redirect and X-Robots-Tag header. If they were pruned on purpose, add the paths to `noindex_ok` for the site in sites.yaml.",
    "urls": [
     "https://gearuptogrow.com/health/brain-foods/",
     "https://gearuptogrow.com/health/mental-health-sleep/",
@@ -166,7 +166,7 @@
    "key": "dropped:micegoneguide.com",
    "severity": "warning",
    "title": "micegoneguide.com: 2 page(s) with Amazon links dropped out of the crawl",
-   "body": "These pages had Amazon links in the report of 2026-12-01 or earlier and are not in 2026-12-13 at all: the crawl follows the sitemap, so a page set to noindex (also by an X-Robots-Tag header), redirected or deleted leaves it without showing as noindex. Open each URL and check its status, redirect and X-Robots-Tag header. If they were pruned on purpose, add the paths to `noindex_ok` for the site in sites.yaml.",
+   "body": "These pages had Amazon links in the report of 2026-12-02 or earlier and are not in 2026-12-14 at all: the crawl follows the sitemap, so a page set to noindex (also by an X-Robots-Tag header), redirected or deleted leaves it without showing as noindex. Open each URL and check its status, redirect and X-Robots-Tag header. If they were pruned on purpose, add the paths to `noindex_ok` for the site in sites.yaml.",
    "urls": [
     "https://micegoneguide.com/mouse-noises-in-walls-at-night/",
     "https://micegoneguide.com/verified-mouse-control-tools-safety-gear/"
@@ -176,8 +176,8 @@
   {
    "key": "dropped:mysticaldigits.com",
    "severity": "warning",
-   "title": "mysticaldigits.com: 291 page(s) with Amazon links dropped out of the crawl",
-   "body": "These pages had Amazon links in the report of 2026-12-02 or earlier and are not in 2026-12-13 at all: the crawl follows the sitemap, so a page set to noindex (also by an X-Robots-Tag header), redirected or deleted leaves it without showing as noindex. Open each URL and check its status, redirect and X-Robots-Tag header. If they were pruned on purpose, add the paths to `noindex_ok` for the site in sites.yaml.",
+   "title": "mysticaldigits.com: 296 page(s) with Amazon links dropped out of the crawl",
+   "body": "These pages had Amazon links in the report of 2026-12-02 or earlier and are not in 2026-12-14 at all: the crawl follows the sitemap, so a page set to noindex (also by an X-Robots-Tag header), redirected or deleted leaves it without showing as noindex. Open each URL and check its status, redirect and X-Robots-Tag header. If they were pruned on purpose, add the paths to `noindex_ok` for the site in sites.yaml.",
    "urls": [
     "https://mysticaldigits.com/12-august-zodiac/",
     "https://mysticaldigits.com/2-22-numerology/",
@@ -219,20 +219,72 @@
    "key": "index-suppressed:gearuptofit.com",
    "severity": "warning",
    "title": "Google indexes almost none of gearuptofit.com",
-   "body": "1 of 513 inspected pages are indexed; 30 unindexed pages already send Amazon clicks. Google can fetch the pages (robots, status and canonical are checked weekly), so the cause is site-wide: check Search Console > Manual actions and Security issues, then the site's thin or duplicate pages. Per-URL submission will not fix it.\n\nUnindexed pages with Amazon clicks, most first:",
+   "body": "1 of 518 inspected pages are indexed; 29 unindexed pages already send Amazon clicks. Google can fetch the pages (robots, status and canonical are checked weekly), so the cause is site-wide: check Search Console > Manual actions and Security issues, then the site's thin or duplicate pages. Per-URL submission will not fix it.\n\nUnindexed pages with Amazon clicks, most first:",
    "urls": [
     "https://gearuptofit.com/review/best-running-shoes-for-supination-high-arches/",
     "https://gearuptofit.com/health/supplements/best-supplements-for-increasing-muscle-mass-after-60/",
     "https://gearuptofit.com/review/best-smartwatches-for-kids/",
+    "https://gearuptofit.com/health/supplements/ranking-the-best-over-the-counter-weight-loss-pills/",
     "https://gearuptofit.com/running/how-to-choose-the-right-running-shoes/",
     "https://gearuptofit.com/review/best-running-shoes-without-a-carbon-plate/",
-    "https://gearuptofit.com/review/best-dumbbells-for-home-workouts/",
     "https://gearuptofit.com/review/apple-watch-series-12/",
-    "https://gearuptofit.com/health/supplements/ranking-the-best-over-the-counter-weight-loss-pills/",
+    "https://gearuptofit.com/review/best-dumbbells-for-home-workouts/",
     "https://gearuptofit.com/shoe-finder/",
     "https://gearuptofit.com/review/garmin-fenix-8/"
    ],
    "since": "2026-12-09"
+  },
+  {
+   "key": "regression:efficientgptprompts.com",
+   "severity": "warning",
+   "title": "efficientgptprompts.com: 1 page(s) did worse after an edit",
+   "body": "1 page(s) on efficientgptprompts.com did worse after an engine edit (1 edit(s)); 0 by a rule that needs no statistics.\n\nPages:\n\n- https://efficientgptprompts.com/nature-and-environment-journal-prompts/\n\nEach page's before/after numbers are in data/lift.json and on the dashboard. Before undoing anything, open the page and confirm the loss is live (a crawl that read the page as empty is not a lost box). `python -m ace rollback --url <page>` is a dry run that names the backup it would restore; restoring a backup from before the box takes the box's Amazon links down with it. Add --apply only after that check.",
+   "urls": [
+    "https://efficientgptprompts.com/nature-and-environment-journal-prompts/"
+   ],
+   "since": "2026-12-14"
+  },
+  {
+   "key": "regression:frenchyfab.com",
+   "severity": "warning",
+   "title": "frenchyfab.com: 3 page(s) did worse after an edit",
+   "body": "3 page(s) on frenchyfab.com did worse after an engine edit (3 edit(s)); 0 by a rule that needs no statistics.\n\nPages:\n\n- https://frenchyfab.com/french-bulldog-behavior-issues-guide/\n- https://frenchyfab.com/french-bulldog-overheating-playbook/\n- https://frenchyfab.com/french-bulldog-tail-pocket-infections-guide/\n\nEach page's before/after numbers are in data/lift.json and on the dashboard. Before undoing anything, open the page and confirm the loss is live (a crawl that read the page as empty is not a lost box). `python -m ace rollback --url <page>` is a dry run that names the backup it would restore; restoring a backup from before the box takes the box's Amazon links down with it. Add --apply only after that check.",
+   "urls": [
+    "https://frenchyfab.com/french-bulldog-behavior-issues-guide/",
+    "https://frenchyfab.com/french-bulldog-overheating-playbook/",
+    "https://frenchyfab.com/french-bulldog-tail-pocket-infections-guide/"
+   ],
+   "since": "2026-12-14"
+  },
+  {
+   "key": "regression:gearuptofit.com",
+   "severity": "warning",
+   "title": "gearuptofit.com: 1 page(s) did worse after an edit",
+   "body": "1 page(s) on gearuptofit.com did worse after an engine edit (1 edit(s)); 0 by a rule that needs no statistics.\n\nPages:\n\n- https://gearuptofit.com/nutrition/nutrition-plan-for-an-athlete/\n\nEach page's before/after numbers are in data/lift.json and on the dashboard. Before undoing anything, open the page and confirm the loss is live (a crawl that read the page as empty is not a lost box). `python -m ace rollback --url <page>` is a dry run that names the backup it would restore; restoring a backup from before the box takes the box's Amazon links down with it. Add --apply only after that check.",
+   "urls": [
+    "https://gearuptofit.com/nutrition/nutrition-plan-for-an-athlete/"
+   ],
+   "since": "2026-12-14"
+  },
+  {
+   "key": "regression:micegoneguide.com",
+   "severity": "warning",
+   "title": "micegoneguide.com: 1 page(s) did worse after an edit",
+   "body": "1 page(s) on micegoneguide.com did worse after an engine edit (1 edit(s)); 0 by a rule that needs no statistics.\n\n1 group(s) of edits of one kind fell by 25% or more together (pages per group: 21).\n\nPages:\n\n- https://micegoneguide.com/how-to-remove-mice-droppings-safely/\n\nEach page's before/after numbers are in data/lift.json and on the dashboard. Before undoing anything, open the page and confirm the loss is live (a crawl that read the page as empty is not a lost box). `python -m ace rollback --url <page>` is a dry run that names the backup it would restore; restoring a backup from before the box takes the box's Amazon links down with it. Add --apply only after that check.",
+   "urls": [
+    "https://micegoneguide.com/how-to-remove-mice-droppings-safely/"
+   ],
+   "since": "2026-12-14"
+  },
+  {
+   "key": "regression:plantastichaven.com",
+   "severity": "warning",
+   "title": "plantastichaven.com: 1 page(s) did worse after an edit",
+   "body": "1 page(s) on plantastichaven.com did worse after an engine edit (1 edit(s)); 0 by a rule that needs no statistics.\n\nPages:\n\n- https://plantastichaven.com/how-to-start-a-philodendron/\n\nEach page's before/after numbers are in data/lift.json and on the dashboard. Before undoing anything, open the page and confirm the loss is live (a crawl that read the page as empty is not a lost box). `python -m ace rollback --url <page>` is a dry run that names the backup it would restore; restoring a backup from before the box takes the box's Amazon links down with it. Add --apply only after that check.",
+   "urls": [
+    "https://plantastichaven.com/how-to-start-a-philodendron/"
+   ],
+   "since": "2026-12-14"
   },
   {
    "key": "revenue-data",
@@ -246,13 +298,13 @@
    "key": "site-guard:mysticaldigits.com",
    "severity": "warning",
    "title": "New boxes and affiliate links paused on mysticaldigits.com",
-   "body": "The site's circuit breaker opened on 2026-12-13:\n\n- 42 pages broke a hard rule (lost index, noindex or Amazon links gone) after an engine edit since 2026-11-16\n\nCompliance fixes and box upkeep continue. The breaker closes by itself once the edits behind it are rolled back (`ace heal`) or measured as no worse; `guard: off` for the site in sites.yaml disables it.",
+   "body": "The site's circuit breaker opened on 2026-12-13:\n\n- 44 pages broke a hard rule (lost index, noindex or Amazon links gone) after an engine edit since 2026-11-16\n\nCompliance fixes and box upkeep continue. The breaker closes by itself once the edits behind it are rolled back (`ace heal`) or measured as no worse; `guard: off` for the site in sites.yaml disables it.",
    "urls": [],
    "since": "2026-12-13"
   }
  ],
  "checked": [
-  "breaker:daily-product-box-refresh",
+  "breaker:weekly-commission-audit",
   "crawl-coverage",
   "dropped",
   "fallback",
@@ -263,8 +315,8 @@
   "push-failed",
   "regression",
   "revenue-data",
-  "run-failed:daily-product-box-refresh",
-  "run-idle:daily-product-box-refresh",
+  "run-failed:weekly-commission-audit",
+  "run-idle:weekly-commission-audit",
   "schedule:daily",
   "schedule:weekly",
   "site-guard",

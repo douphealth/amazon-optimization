@@ -1,16 +1,29 @@
 {
- "generated": "2026-12-14T04:52:11+00:00",
+ "generated": "2026-12-14T06:23:17+00:00",
  "run": {
-  "workflow": "Daily product box refresh",
+  "workflow": "Weekly commission audit",
   "event": "catch_up",
   "steps": {
-   "refresh": "ran"
+   "audit": "ran",
+   "shortlinks": "ran",
+   "affiliates": "ran",
+   "pull": "ran",
+   "rank": "ran",
+   "actionpack": "ran",
+   "lift": "ran",
+   "evidence": "ran",
+   "plan": "ran",
+   "fix": "ran",
+   "queue": "ran",
+   "heal": "ran",
+   "seo": "ran",
+   "submit": "ran"
   }
  },
  "did_work": true,
  "breaker_tripped": false,
  "stale_sources": [],
- "creators_calls": 87,
+ "creators_calls": 1,
  "revenue": {
   "as_of": "2026-12-14",
   "stale_days": 10,
@@ -47,6 +60,6 @@
   "papalex-20": "unconfirmed"
  },
  "site_guard_open": {
-  "mysticaldigits.com": "since 2026-12-13: 42 pages broke a hard rule (lost index, noindex or Amazon links gone) after an engine edit since 2026-11-15"
+  "mysticaldigits.com": "since 2026-12-13: 44 pages broke a hard rule (lost index, noindex or Amazon links gone) after an engine edit since 2026-11-16"
  }
 }

@@ -1,0 +1,3 @@
+site,url,post_id,fixes,status,changes,still_failing_on_live_page,run
+gearuptofit.com,https://gearuptofit.com/review/puma-deviate-elite-4/,87065,box,saved_but_live_page_unchanged,box_updated=1 | B0GD2NDX4N (search); B0GD38G1TS (page) | lock token 1,first_link_late,49215036593
+gearuptofit.com,https://gearuptofit.com/review/coros-apex-4/,83952,box,nothing_to_change_in_post_body,amazon_unavailable_left_as_is=1,,49215036593

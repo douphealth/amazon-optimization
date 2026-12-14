@@ -2627,6 +2627,20 @@
    }
   ]
  },
+ "gearuptofit.com/review/puma-deviate-elite-4": {
+  "site": "gearuptofit.com",
+  "post_id": 87065,
+  "saves": [
+   {
+    "run": "refresh-2026-12-14",
+    "date": "2026-12-14",
+    "saved_at": "2026-12-14T04:52:09Z",
+    "sha": "d87a246d9f84b5a5e17f3e7fe1d0f37d638dcb317c6a2520a8ac0c706fdf74ec",
+    "before": "4e2b0c2fc39736a6d3a3a66d34f9a7c120fc415ee2fc9e9b9d92513b1bd1eb53",
+    "backup": "backups/gearuptofit.com/87065-refresh-2026-12-14.html"
+   }
+  ]
+ },
  "gearuptofit.com/review/puma-magmax-2": {
   "site": "gearuptofit.com",
   "post_id": 86778,

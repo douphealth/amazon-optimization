@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-13T12:53:41+00:00",
+ "generated": "2026-12-14T04:52:16+00:00",
  "alerts": [
   {
    "key": "link-loss:mysticaldigits.com",
@@ -246,13 +246,13 @@
    "key": "site-guard:mysticaldigits.com",
    "severity": "warning",
    "title": "New boxes and affiliate links paused on mysticaldigits.com",
-   "body": "The site's circuit breaker opened on 2026-12-13:\n\n- 42 pages broke a hard rule (lost index, noindex or Amazon links gone) after an engine edit since 2026-11-15\n\nCompliance fixes and box upkeep continue. The breaker closes by itself once the edits behind it are rolled back (`ace heal`) or measured as no worse; `guard: off` for the site in sites.yaml disables it.",
+   "body": "The site's circuit breaker opened on 2026-12-13:\n\n- 42 pages broke a hard rule (lost index, noindex or Amazon links gone) after an engine edit since 2026-11-16\n\nCompliance fixes and box upkeep continue. The breaker closes by itself once the edits behind it are rolled back (`ace heal`) or measured as no worse; `guard: off` for the site in sites.yaml disables it.",
    "urls": [],
    "since": "2026-12-13"
   }
  ],
  "checked": [
-  "breaker:weekly-commission-audit",
+  "breaker:daily-product-box-refresh",
   "crawl-coverage",
   "dropped",
   "fallback",
@@ -263,8 +263,8 @@
   "push-failed",
   "regression",
   "revenue-data",
-  "run-failed:weekly-commission-audit",
-  "run-idle:weekly-commission-audit",
+  "run-failed:daily-product-box-refresh",
+  "run-idle:daily-product-box-refresh",
   "schedule:daily",
   "schedule:weekly",
   "site-guard",

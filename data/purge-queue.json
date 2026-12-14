@@ -239,6 +239,12 @@
    "expect": "Is 7 a Lucky Number",
    "saved": "2026-12-13T12:53:26Z",
    "run": "seo-2026-12-13-49111280955"
+  },
+  {
+   "url": "https://gearuptofit.com/review/puma-deviate-elite-4/",
+   "expect": "data-asins=\"B0GD2NDX4N,B0GD38G1TS\"",
+   "saved": "2026-12-14T04:52:11Z",
+   "run": "refresh-2026-12-14-49215036593"
   }
  ]
 }

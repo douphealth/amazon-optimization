@@ -379,6 +379,7 @@ python -m ace ledger --backfill       # add past edits to data/edits.csv from fi
 python -m ace lift                    # clicks before/after each edit at 7, 14, 28 days (data/lift.json)
 python -m ace evidence                # per-URL evidence and edit leases for the other engines (data/evidence/)
 python -m ace associates              # read Associates exports into data/associates/summary.json
+python -m ace associates --from ~/Downloads/report.zip   # stage downloaded exports (file, folder or .zip) first; raw rows stay git-ignored
 python -m ace ga4-audit               # read-only GA4 attribution audit per site (data/ga4/audit.json)
 python -m ace ga4-setup [--apply]     # register affiliate_click parameters as GA4 custom dimensions (dry run unless --apply)
 python -m ace site                    # build the dashboard into dist/

@@ -748,6 +748,47 @@ def _move_to_raw(path: Path, root: Path) -> Path:
     return target
 
 
+def stage(paths, root: Path = ROOT) -> list[str]:
+    """Copy the owner's downloaded exports (files, folders of them, or .zip archives) into `root`, where
+    ingest() reads them; the folder is git-ignored except summary.json, so the raw rows never reach the
+    public repository. Returns the staged names. Only export types (EXTENSIONS) are taken; a zip member
+    keeps its base name only, so no archive path can write outside `root`."""
+    import shutil
+    import zipfile
+    root = Path(root)
+    root.mkdir(parents=True, exist_ok=True)
+    staged: list[str] = []
+
+    def target(name: str) -> Path:
+        base, n = Path(Path(name).name), 0
+        out = root / base.name
+        while out.exists():
+            n += 1
+            out = root / f"{base.stem}-{n}{base.suffix}"
+        return out
+
+    for item in paths:
+        item = Path(item)
+        if item.is_dir():
+            staged += stage(sorted(p for p in item.iterdir() if p.is_file()), root)
+        elif item.suffix.lower() == ".zip" and zipfile.is_zipfile(item):
+            with zipfile.ZipFile(item) as z:
+                for info in z.infolist():
+                    if info.is_dir() or Path(info.filename).suffix.lower() not in EXTENSIONS or info.file_size > 200_000_000:
+                        continue
+                    out = target(info.filename)
+                    with z.open(info) as src, out.open("wb") as dst:
+                        shutil.copyfileobj(src, dst)
+                    staged.append(out.name)
+        elif item.is_file() and item.suffix.lower() in EXTENSIONS:
+            out = target(item.name)
+            shutil.copyfile(item, out)
+            staged.append(out.name)
+        elif not item.exists():
+            raise FileNotFoundError(str(item))
+    return staged
+
+
 def ingest(root: Path = ROOT, write: bool = True, now: datetime | None = None) -> dict:
     """Read every export in the folder (and raw/), merge with summary.json, and return the summary.
     With `write`, summary.json is rewritten and per-item exports are moved into raw/."""

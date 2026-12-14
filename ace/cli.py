@@ -895,6 +895,13 @@ def cmd_associates(cfg, args) -> None:
     """Read the Associates exports in data/associates/ into summary.json and print the validation
     report. Per-item exports (product titles) are moved into data/associates/raw/ (not committed)."""
     from . import associates
+    if getattr(args, "from_paths", None):
+        try:
+            staged = associates.stage(args.from_paths, associates.ROOT)
+        except FileNotFoundError as exc:
+            raise SystemExit(f"associates --from: no such file or folder: {exc}")
+        print(f"staged {len(staged)} export(s) into {associates.ROOT} (git-ignored; only summary.json is committed): "
+              + (", ".join(staged) or "none of the given files is an export (.csv, .tsv, .txt, .xlsx)"))
     summary = associates.ingest(associates.ROOT)
     print(associates.validation_report(summary))
     states = associates.revenue_states(summary, associates.expected_tags(cfg), verified=cfg.tracking_ids_verified)
@@ -1368,6 +1375,8 @@ def main(argv=None) -> None:
     rollback_parser.add_argument("--url", help="rollback: the post's public URL")
     rollback_parser.add_argument("--mutation", help="rollback: undo exactly this save (its mutation id, ace experiment ids)")
     rollback_parser.add_argument("--run", help="rollback: the run (report folder name) whose save to undo; default: the latest")
+    sub.choices["associates"].add_argument("--from", dest="from_paths", action="append", type=Path, default=[],
+                                           help="associates: an export file, a folder of them or a .zip from Associates Central to stage first (repeatable)")
     sub.choices["ledger"].add_argument("--backfill", action="store_true", help="add rows from reports/*/fix-log.csv and backups/")
     plan_new = sub.choices["plan-new"]
     plan_new.add_argument("--verify", action="store_true", help="plan-new: check with the Creators API (when credentials exist) that a product passes")

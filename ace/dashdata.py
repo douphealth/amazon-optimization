@@ -63,7 +63,7 @@ PRODUCT_KEYS = {"title", "name", "display_name", "product_title", "product_name"
 
 REQUIRED = {"generated": str, "sites": list, "cols": list, "pages": list, "issues": dict, "attention": list,
             "fixes": list, "submissions": list, "notes": list, "history": list}
-OPTIONAL = {"previous": str, "repository": str, "auto_fix": list, "trend": dict, "coverage_advice": dict,
+OPTIONAL = {"monetization_gaps": dict, "previous": str, "repository": str, "auto_fix": list, "trend": dict, "coverage_advice": dict,
             "last_run": dict, "pull_status": dict, "drafts": dict, "boxes": dict, "product_boxes": dict,
             "box_plan": dict, "box_blocked": dict, "alerts": dict, "health": dict, "lift": dict, "edits": list,
             "edits_total": int, "today_summary": dict, "downloads": list, "guard": dict, "experiments": dict,
@@ -508,6 +508,22 @@ def load_ga4_audit(path: Path = Path("data/ga4/audit.json")) -> dict:
                     for f in site.get("findings") or [] if isinstance(f, dict) and f.get("code")]
         out[_str(domain)] = {"generated": _str(raw.get("generated")), "window": _str(raw.get("window")), "findings": findings[:20]}
     return out
+
+
+def load_gaps(path: Path = Path("data/monetization-gaps.json"), top: int = 15) -> dict | None:
+    """data/monetization-gaps.json for the Today page: counts by reason and site, the top pages by demand."""
+    raw = _json(path)
+    if not isinstance(raw, dict) or not isinstance(raw.get("pages"), list):
+        return None
+    ints = lambda d: {_str(k): int(v) for k, v in (d or {}).items() if isinstance(v, int)}
+    pages = [{"url": _str(p.get("url")), "site": _str(p.get("site")), "reason": _str(p.get("reason")),
+              "detail": _str(p.get("detail"))[:200], "owner": _str(p.get("owner")),
+              "impressions": int(p.get("impressions") or 0), "clicks": int(p.get("clicks") or 0)}
+             for p in raw["pages"][:top] if isinstance(p, dict)]
+    return {"generated": _str(raw.get("generated")), "report": _str(raw.get("report")), "total": int(raw.get("total") or 0),
+            "owner_actions": int(raw.get("owner_actions") or 0), "by_reason": ints(raw.get("by_reason")),
+            "sites": {_str(s): ints(r) for s, r in (raw.get("sites") or {}).items() if isinstance(r, dict)},
+            "text": {_str(k): _str(v) for k, v in (raw.get("text") or {}).items()}, "pages": pages}
 
 
 def removed_boxes(registry: Path = Path("data/products/boxes.json")) -> dict:

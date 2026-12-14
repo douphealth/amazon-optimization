@@ -39,7 +39,8 @@ from urllib.request import url2pathname
 
 MANIFEST = Path("data/vault/manifest.json")
 PRIVATE = ("backups/*", "data/gsc/*", "data/ga4/*", "data/bing/*", "data/evidence/*",
-           "data/lift.json", "data/edits.csv", "reports/*", "data/experiments/results.json", "data/associates/summary.json", "data/search-health.json")
+           "data/lift.json", "data/edits.csv", "reports/*", "data/experiments/results.json", "data/associates/summary.json", "data/search-health.json",
+           "data/monetization-gaps.json")
 RETRIES = 3
 
 

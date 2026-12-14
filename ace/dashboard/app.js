@@ -1167,6 +1167,20 @@ function progressCard() {
     </div>`, "", `<a class="btn sm" href="#/overview">Overview</a>`);
 }
 
+// Why commercial pages earn nothing (data/monetization-gaps.json via `ace gaps`): one reason per page,
+// the first that holds, and who acts on it. Counts come from the whole file; the list is the top by demand.
+function gapsCard() {
+  const G = D.monetization_gaps;
+  if (!G || !G.total) return "";
+  const T = G.text || {}, reasons = Object.entries(G.by_reason || {}).sort((a, b) => b[1] - a[1]);
+  const chips = reasons.map(([k, n]) => `<li><b>${num(n)}</b> <span>${esc(T[k] || k.replace(/_/g, " "))}</span></li>`).join("");
+  const rows = (G.pages || []).slice(0, 8).map(p => `<li><div class="dd-t"><a href="#" data-open="${esc(p.url)}"><b>${esc(p.url.replace(/^https?:\/\//, ""))}</b></a>
+      <span class="sub">${esc(T[p.reason] || p.reason)}${p.detail ? " · " + esc(p.detail) : ""}</span>
+      <span class="sub">${plural(p.impressions, "search impression")} · ${p.owner === "owner" ? "needs you" : "engine handles it"}</span></div></li>`).join("");
+  return card("Commercial pages earning nothing", `<p class="small muted">${plural(G.total, "live commercial page")} carry no Amazon link; ${num(G.owner_actions)} wait on a decision of yours. Crawl of ${esc(day(G.report))}.</p>
+    <ul class="did gaps-why">${chips}</ul><h4 class="small">Most search demand first</h4><ul class="did opp">${rows}</ul>`, "Why, page by page");
+}
+
 function today() {
   const date = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
   const fast = Boolean(D.today_summary);
@@ -1175,7 +1189,7 @@ function today() {
     `<div class="stack">
       ${part("Engine status", statusCard)}
       <div class="grid today"><div class="stack">${part("Needs you", needsYou)}${cardFor("What the engine did", didCard)}</div>
-        <div class="stack">${cardFor("Progress", progressCard)}${cardFor("Biggest opportunities", opportunities)}</div></div>
+        <div class="stack">${cardFor("Progress", progressCard)}${cardFor("Biggest opportunities", opportunities)}${part("Commercial pages earning nothing", gapsCard)}</div></div>
     </div>`;
 }
 

@@ -1062,6 +1062,7 @@ def build_data(cfg=None, reports: Path = Path("reports"), docs: Path = Path("doc
         "edits": _compact_edits(edits, lift), "edits_total": len(edits),
         "today_summary": _today_summary(rows, sites, report.name, product_boxes, box_plan, removed_boxes, edits, fixes, lift),
         "downloads": downloads,
+        "monetization_gaps": dashdata.load_gaps(),
         "guard": dashdata.load_guard(), "experiments": dashdata.load_experiments(), "vault": dashdata.load_vault(),
         "held_fixes": _held_fixes(dirs, refreshes, controls),
         "removed_boxes": removed_boxes, "action_packs": dashdata.action_packs(),

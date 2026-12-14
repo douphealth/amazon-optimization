@@ -924,6 +924,19 @@ def cmd_search_health(cfg, args) -> None:
     print(f"search health: {searchhealth.OUT}")
 
 
+def cmd_gaps(cfg, args) -> None:
+    """Why each live commercial page has no Amazon link: data/monetization-gaps.json (ace/gaps.py). Read-only."""
+    from . import gaps, planner
+    report = planner.latest_report()
+    if report is None or not (report / "pages.csv").exists():
+        raise SystemExit("gaps needs a report with pages.csv: run `python -m ace run` first")
+    doc = gaps.build(cfg, report)
+    gaps.write(doc)
+    print(f"{doc['total']} commercial page(s) without an Amazon link ({doc['owner_actions']} need the owner): "
+          + ", ".join(f"{k} {v}" for k, v in doc["by_reason"].items()))
+    print(f"monetization gaps: {gaps.OUT}")
+
+
 def cmd_ga4_audit(cfg, args) -> None:
     """Read-only GA4 attribution audit per site: data/ga4/audit.json (ace/ga4audit.py)."""
     from . import ga4audit
@@ -1296,6 +1309,7 @@ def main(argv=None) -> None:
         ("associates", cmd_associates, "read Associates exports into data/associates/summary.json (aggregates only) and validate them"),
         ("evidence", cmd_evidence, "write per-URL evidence for the other engines and ACE's edit leases (data/evidence/)"),
         ("search-health", cmd_search_health, "read-only site-level search health: trend, drop week, Google updates it coincides with, what is ruled out (data/search-health.json)"),
+        ("gaps", cmd_gaps, "read-only: why each live commercial page has no Amazon link, and who acts (data/monetization-gaps.json)"),
         ("ga4-audit", cmd_ga4_audit, "read-only GA4 attribution audit per site: tags, streams, enhanced measurement, Amazon vs other clicks (data/ga4/audit.json)"),
         ("lift", cmd_lift,"measure clicks before and after each ledger edit at 7, 14 and 28 days (data/lift.json)"),
         ("resolve-short", cmd_resolve_short, "resolve amzn.to short links to their product and tracking ID (data/products/shortlinks.json)"),

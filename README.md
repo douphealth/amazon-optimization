@@ -599,7 +599,11 @@ page's affiliate links in its detail panel.
 13. `ace seo-copy --apply`: saves the reviewed titles and meta descriptions in `data/seo/copy.csv` on
     Yoast sites (backup, ledger row `seo_copy`, purge entry); rows already live are left alone.
     After edits complete, `ace evidence` and `ace lift` refresh leases, lift, and site guards immediately.
-14. `ace submit --apply`: sends new and changed URLs to IndexNow.
+14. `ace gaps` (read-only): one reason per live commercial page with no Amazon link, first that holds:
+    a box another editor or a site filter took down, a stored box the live page does not show, not
+    WordPress, noindex, the owner's pause, an open breaker, no product, the plan's no-box decision, a
+    failed critic, queued, not planned; with who acts on it (`data/monetization-gaps.json`, Today page).
+    `ace submit --apply`: sends new and changed URLs to IndexNow.
 15. `ace health`: records what each step really did.
 16. `ace alerts --publish`: opens, updates and closes GitHub issues.
 17. `ace vault push` and `ace vault verify --new`: copy backups and private analytics to the access-controlled

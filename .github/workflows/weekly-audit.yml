@@ -301,6 +301,14 @@ jobs:
           python -m ace evidence --out "$RUN_REPORT"
           python -m ace lift
 
+      # Why each live commercial page still has no Amazon link (owner pause, plan, breaker, no product,
+      # a box another editor or a site filter took down), after this run's plan and edits:
+      # data/monetization-gaps.json for the dashboard. Read-only; never fails the run.
+      - name: Explain commercial pages without Amazon links
+        id: gaps
+        continue-on-error: true
+        run: python -m ace gaps
+
       # Tells Bing and the other IndexNow engines about pages that are new or changed since the
       # last run. Skipped until the INDEXNOW_KEY secret exists.
       - name: Submit new and changed pages to search engines

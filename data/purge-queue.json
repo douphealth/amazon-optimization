@@ -1,12 +1,6 @@
 {
  "entries": [
   {
-   "url": "https://gearuptofit.com/fitness/crossfit-workouts/",
-   "expect": "data-asins=\"B093R5F5PF,B0093CMYSM,B085ZXCRY5\"",
-   "saved": "2026-12-12T04:54:10Z",
-   "run": "refresh-2026-12-12-48932897593"
-  },
-  {
    "url": "https://gearuptofit.com/review/adidas-adizero-dropset-pro/",
    "expect": "data-asins=\"B0FWB9RRWZ\"",
    "saved": "2026-12-12T04:54:10Z",
@@ -173,6 +167,48 @@
    "expect": "data-asins=\"B0GD2NDX4N,B0GD38G1TS\"",
    "saved": "2026-12-14T04:52:11Z",
    "run": "refresh-2026-12-14-49215036593"
+  },
+  {
+   "url": "https://frenchyfab.com/french-bulldog-food-sensitivities-definitive-guide/",
+   "expect": "data-asins=\"B08746LRDJ\"",
+   "saved": "2026-12-15T04:53:21Z",
+   "run": "refresh-2026-12-15-49466146969"
+  },
+  {
+   "url": "https://gearuptofit.com/fitness/crossfit-workouts/",
+   "expect": "data-asins=\"B093R5F5PF,B0093CMYSM,B085ZXCRY5\"",
+   "saved": "2026-12-15T04:53:21Z",
+   "run": "refresh-2026-12-15-49466146969"
+  },
+  {
+   "url": "https://gearuptofit.com/nutrition/ranking-the-best-lecithin-supplements/",
+   "expect": "data-asins=\"B003BHZ71G,B07BKR77N6,B01FKJEOJ8\"",
+   "saved": "2026-12-15T04:53:21Z",
+   "run": "refresh-2026-12-15-49466146969"
+  },
+  {
+   "url": "https://gearuptofit.com/review/best-crossfit-skipping-rope/",
+   "expect": "data-asins=\"B0892XB8MD,B09CGW11LX,B0CLJVMSWG\"",
+   "saved": "2026-12-15T04:53:21Z",
+   "run": "refresh-2026-12-15-49466146969"
+  },
+  {
+   "url": "https://gearuptogrow.com/mental-wellness/journaling-benefits/",
+   "expect": "data-asins=\"B0C5P9PJL3,B0D8CNBDN5\"",
+   "saved": "2026-12-15T04:53:21Z",
+   "run": "refresh-2026-12-15-49466146969"
+  },
+  {
+   "url": "https://gearuptogrow.com/personal-development/journaling-self-improvement/",
+   "expect": "data-asins=\"B0C5P9PJL3,B0D8CNBDN5\"",
+   "saved": "2026-12-15T04:53:21Z",
+   "run": "refresh-2026-12-15-49466146969"
+  },
+  {
+   "url": "https://mysticaldigits.com/astrology-and-dream-interpretation/",
+   "expect": "data-asins=\"1402784171,B0D3WDNWPD\"",
+   "saved": "2026-12-15T04:53:21Z",
+   "run": "refresh-2026-12-15-49466146969"
   }
  ]
 }

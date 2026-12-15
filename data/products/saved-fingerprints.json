@@ -635,6 +635,20 @@
    }
   ]
  },
+ "frenchyfab.com/french-bulldog-food-sensitivities-definitive-guide": {
+  "site": "frenchyfab.com",
+  "post_id": 4211,
+  "saves": [
+   {
+    "run": "refresh-2026-12-15",
+    "date": "2026-12-15",
+    "saved_at": "2026-12-15T04:52:12Z",
+    "sha": "b5ae33b1ccfbc338af5584f91e5a2c74ce92a9e5d3319d446942052d8fb037f6",
+    "before": "5492d607f9eb0b8ab00d194a1ac8f7dfa9c209777c5739c0d75ee175397ffc88",
+    "backup": "backups/frenchyfab.com/4211-refresh-2026-12-15.html"
+   }
+  ]
+ },
  "frenchyfab.com/french-bulldog-genetic-testing-complete-guide": {
   "site": "frenchyfab.com",
   "post_id": 8842,
@@ -1316,6 +1330,14 @@
     "sha": "88c30285b8bcca6f23484bd5ede54554cbdfedb228e2940a16e36b6c7c89bc15",
     "before": "623fb3133f586f84a82df43aca05a6cccca732f5497bcee0df230cd68b5debc1",
     "backup": "backups/gearuptofit.com/71101-refresh-2026-12-12.html"
+   },
+   {
+    "run": "refresh-2026-12-15",
+    "date": "2026-12-15",
+    "saved_at": "2026-12-15T04:52:20Z",
+    "sha": "3bb4fd1643c08b928265ed6e5002619d6caf57b1b562920bf9c24987877bae76",
+    "before": "88c30285b8bcca6f23484bd5ede54554cbdfedb228e2940a16e36b6c7c89bc15",
+    "backup": "backups/gearuptofit.com/71101-refresh-2026-12-15.html"
    }
   ]
  },
@@ -1598,6 +1620,20 @@
     "sha": "aab55c3a8c3a4248fb8ef46ab7a6d20fe59ff86363ef81fc03afe2a3aeab26d7",
     "before": "e9c00ba4b5e3f780c8d4fccf011a836d792c596dc3e1c2dc13dc124207aab64e",
     "backup": "backups/gearuptofit.com/31648-refresh-2026-12-05.html"
+   }
+  ]
+ },
+ "gearuptofit.com/nutrition/ranking-the-best-lecithin-supplements": {
+  "site": "gearuptofit.com",
+  "post_id": 23722,
+  "saves": [
+   {
+    "run": "refresh-2026-12-15",
+    "date": "2026-12-15",
+    "saved_at": "2026-12-15T04:52:29Z",
+    "sha": "9e494e6dc9a663e7421d27d5ce9e299f90bdfbe815ee77c456dfaae47f4809c6",
+    "before": "49dec07f0561ffc7427e80f1689c10571f5a20a08a704cb9c425901c936aad37",
+    "backup": "backups/gearuptofit.com/23722-refresh-2026-12-15.html"
    }
   ]
  },
@@ -1971,6 +2007,20 @@
     "sha": "e172fd7e2a52ec463bb9571d1014d9377b76ce6f5501db743a50fd2a0ada8c40",
     "before": "177aa8414f68628985f04fe5991c74ec1e1a1e4711d3ef49f643a7c9cd5fef37",
     "backup": "backups/gearuptofit.com/90633-refresh-2026-12-02.html"
+   }
+  ]
+ },
+ "gearuptofit.com/review/best-crossfit-skipping-rope": {
+  "site": "gearuptofit.com",
+  "post_id": 70870,
+  "saves": [
+   {
+    "run": "refresh-2026-12-15",
+    "date": "2026-12-15",
+    "saved_at": "2026-12-15T04:52:37Z",
+    "sha": "bcc521290b04fad4bf40bef59ff45e087fe098132b16bf8332a962f80424d82e",
+    "before": "822ec3e1cfa2d8a93c97fcd529e6b5411792f8e7c1c34745bd5c95ecaab8675e",
+    "backup": "backups/gearuptofit.com/70870-refresh-2026-12-15.html"
    }
   ]
  },
@@ -3004,6 +3054,14 @@
     "sha": "a37b418b32ce6edde7a6667d6726ef0362966b9c1fcbc0f5e2b8a764bc33f9e0",
     "before": "da0e6b7d44e177031dda4d758c2e8a7bc5478c37b901695fb126f69a78967063",
     "backup": "backups/gearuptogrow.com/1059-refresh-2026-12-08.html"
+   },
+   {
+    "run": "refresh-2026-12-15",
+    "date": "2026-12-15",
+    "saved_at": "2026-12-15T04:52:50Z",
+    "sha": "13101670d61ac85a4104e9734b67adce9e2b9ec5ba4b3aa7466364b75b778ae4",
+    "before": "4ca2d3ab160f3b343961200966130a9388743aeea6ecc7347b0664d3e1660dcd",
+    "backup": "backups/gearuptogrow.com/1059-refresh-2026-12-15.html"
    }
   ]
  },
@@ -3030,6 +3088,14 @@
     "sha": "dd9bb3e643a403188fc866a187bfdfc0aa376978ac1d43fcf7b0b651c688415a",
     "before": "aac05e1b335d35cf8625c488d5f34e6906fc66b873ca67c95da22eda2cc56a1e",
     "backup": "backups/gearuptogrow.com/1160-refresh-2026-12-08.html"
+   },
+   {
+    "run": "refresh-2026-12-15",
+    "date": "2026-12-15",
+    "saved_at": "2026-12-15T04:53:00Z",
+    "sha": "193f56d82a552a45b4b59d9fb16700df3b762e53dc04961da0ba268f00cda594",
+    "before": "dd9bb3e643a403188fc866a187bfdfc0aa376978ac1d43fcf7b0b651c688415a",
+    "backup": "backups/gearuptogrow.com/1160-refresh-2026-12-15.html"
    }
   ]
  },
@@ -3436,6 +3502,14 @@
     "sha": "675e7c53256d1fb599be484f290d3f7c53489a79b0be25ce55ffee197f83af92",
     "before": "7a34a19812e26ef1226b5e2509d8dba3d54d3f0c1f3c7cedf514def9845e7387",
     "backup": "backups/mysticaldigits.com/5868-2026-11-28.html"
+   },
+   {
+    "run": "refresh-2026-12-15",
+    "date": "2026-12-15",
+    "saved_at": "2026-12-15T04:53:11Z",
+    "sha": "6d68771f2ad326e0dec8706f0e881d70beae325c3ff112775eeacaf636058f81",
+    "before": "675e7c53256d1fb599be484f290d3f7c53489a79b0be25ce55ffee197f83af92",
+    "backup": "backups/mysticaldigits.com/5868-refresh-2026-12-15.html"
    }
   ]
  },

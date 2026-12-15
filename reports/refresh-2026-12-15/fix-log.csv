@@ -1,0 +1,9 @@
+site,url,post_id,fixes,status,changes,still_failing_on_live_page,run
+frenchyfab.com,https://frenchyfab.com/french-bulldog-food-sensitivities-definitive-guide/,4211,box,fixed,box_updated=1 | B08746LRDJ (search) | lock token 1,,49466146969
+gearuptofit.com,https://gearuptofit.com/fitness/crossfit-workouts/,71101,box,live_stale_cache,box_updated=1 | B093R5F5PF (page); B0093CMYSM (page); B085ZXCRY5 (page) | lock token 2,box_not_live old_box_still_live,49466146969
+gearuptofit.com,https://gearuptofit.com/nutrition/ranking-the-best-lecithin-supplements/,23722,box,live_stale_cache,box_updated=1 | B003BHZ71G (page); B07BKR77N6 (page); B01FKJEOJ8 (page) | lock token 1,box_not_live old_box_still_live,49466146969
+gearuptofit.com,https://gearuptofit.com/review/best-crossfit-skipping-rope/,70870,box,live_stale_cache,box_updated=1 | B0892XB8MD (search); B09CGW11LX (search); B0CLJVMSWG (page) | lock token 1,box_not_live old_box_still_live,49466146969
+gearuptogrow.com,https://gearuptogrow.com/mental-wellness/journaling-benefits/,1059,box,fixed,box_updated=1 | B0C5P9PJL3 (search); B0D8CNBDN5 (search) | lock token 1,,49466146969
+gearuptogrow.com,https://gearuptogrow.com/personal-development/journaling-self-improvement/,1160,box,fixed,box_updated=1 | B0C5P9PJL3 (search); B0D8CNBDN5 (search) | lock token 1,,49466146969
+mysticaldigits.com,https://mysticaldigits.com/astrology-and-dream-interpretation/,5868,box,saved_but_live_page_unchanged,box_updated=1 | 1402784171 (search); B0D3WDNWPD (search) | lock token 1,first_link_very_late box_not_live,49466146969
+gearuptofit.com,https://gearuptofit.com/review/coros-apex-4/,83952,box,nothing_to_change_in_post_body,amazon_unavailable_left_as_is=1,,49466146969

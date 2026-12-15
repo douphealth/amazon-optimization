@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-14T14:06:43+00:00",
+ "generated": "2026-12-15T04:53:26+00:00",
  "alerts": [
   {
    "key": "link-loss:mysticaldigits.com",
@@ -55,36 +55,21 @@
   {
    "key": "regression:mysticaldigits.com",
    "severity": "critical",
-   "title": "mysticaldigits.com: 44 page(s) did worse after an edit",
-   "body": "44 page(s) on mysticaldigits.com did worse after an engine edit (48 edit(s)); 44 by a rule that needs no statistics.\n\n- lost all Amazon links after the edit: 48\n- dropped out of Google's index after the edit: 1\n\nPages:\n\n- https://mysticaldigits.com/life-path-number-6-traits-compatibility-and-more/\n- https://mysticaldigits.com/the-numerology-of-crystals-how-can-crystals-connect-us-with-our-higher-self/\n- https://mysticaldigits.com/the-numerology-of-historical-events-what-do-the-numbers-reveal/\n- https://mysticaldigits.com/the-power-of-life-path-number-1-2/\n- https://mysticaldigits.com/numerology-name-correction-for-success/\n- https://mysticaldigits.com/calculate-your-birthdays-hidden-secrets-with-numerology/\n- https://mysticaldigits.com/dive-into-the-enigmatic-world-of-number-2-in-numerology/\n- https://mysticaldigits.com/free-personal-numerology-reading-calculator/\n- https://mysticaldigits.com/what-are-my-astrology-houses/\n- https://mysticaldigits.com/the-zodiac-signs-in-other-cultures/\n- https://mysticaldigits.com/numerology-business-name-calculator-boost-your-success/\n- https://mysticaldigits.com/love-compatibility-life-path-one-and-seven/\n- https://mysticaldigits.com/numerology-number-meanings-1-9/\n- https://mysticaldigits.com/discover-your-unique-personality-with-personality-number-22/\n- https://mysticaldigits.com/the-numerology-of-your-money-how-to-attract-abundance/\n- https://mysticaldigits.com/numerology-stress-management/\n- https://mysticaldigits.com/numerology-in-art-and-creative-expressions/\n- https://mysticaldigits.com/street-address-residence-number-compatibility-calculator/\n- https://mysticaldigits.com/decoding-the-mystery-of-31-numerology/\n- https://mysticaldigits.com/understanding-the-influence-of-number-4-in-numerology/\n- https://mysticaldigits.com/marriage-compatibility-life-path-number-seven/\n- https://mysticaldigits.com/the-mystical-meaning-of-number-9-in-numerology/\n- https://mysticaldigits.com/the-essence-of-life-path-number-eighteen/\n- https://mysticaldigits.com/advanced-techniques-in-business-numerology/\n- https://mysticaldigits.com/finding-the-perfect-marriage-date-with-numerology/\n- and 19 more\n\nEach page's before/after numbers are in data/lift.json and on the dashboard. Before undoing anything, open the page and confirm the loss is live (a crawl that read the page as empty is not a lost box). `python -m ace rollback --url <page>` is a dry run that names the backup it would restore; restoring a backup from before the box takes the box's Amazon links down with it. Add --apply only after that check.",
+   "title": "mysticaldigits.com: 2 page(s) did worse after an edit",
+   "body": "2 page(s) on mysticaldigits.com did worse after an engine edit (2 edit(s)); 2 by a rule that needs no statistics.\n\n- lost all Amazon links after the edit: 1\n- dropped out of Google's index after the edit: 1\n\nPages:\n\n- https://mysticaldigits.com/calculate-your-birthdays-hidden-secrets-with-numerology/\n- https://mysticaldigits.com/the-power-and-symbolism-of-number-seven-in-numerology/\n\nEach page's before/after numbers are in data/lift.json and on the dashboard. Before undoing anything, open the page and confirm the loss is live (a crawl that read the page as empty is not a lost box). `python -m ace rollback --url <page>` is a dry run that names the backup it would restore; restoring a backup from before the box takes the box's Amazon links down with it. Add --apply only after that check.",
    "urls": [
-    "https://mysticaldigits.com/life-path-number-6-traits-compatibility-and-more/",
-    "https://mysticaldigits.com/the-numerology-of-crystals-how-can-crystals-connect-us-with-our-higher-self/",
-    "https://mysticaldigits.com/the-numerology-of-historical-events-what-do-the-numbers-reveal/",
-    "https://mysticaldigits.com/the-power-of-life-path-number-1-2/",
-    "https://mysticaldigits.com/numerology-name-correction-for-success/",
     "https://mysticaldigits.com/calculate-your-birthdays-hidden-secrets-with-numerology/",
-    "https://mysticaldigits.com/dive-into-the-enigmatic-world-of-number-2-in-numerology/",
-    "https://mysticaldigits.com/free-personal-numerology-reading-calculator/",
-    "https://mysticaldigits.com/what-are-my-astrology-houses/",
-    "https://mysticaldigits.com/the-zodiac-signs-in-other-cultures/",
-    "https://mysticaldigits.com/numerology-business-name-calculator-boost-your-success/",
-    "https://mysticaldigits.com/love-compatibility-life-path-one-and-seven/",
-    "https://mysticaldigits.com/numerology-number-meanings-1-9/",
-    "https://mysticaldigits.com/discover-your-unique-personality-with-personality-number-22/",
-    "https://mysticaldigits.com/the-numerology-of-your-money-how-to-attract-abundance/",
-    "https://mysticaldigits.com/numerology-stress-management/",
-    "https://mysticaldigits.com/numerology-in-art-and-creative-expressions/",
-    "https://mysticaldigits.com/street-address-residence-number-compatibility-calculator/",
-    "https://mysticaldigits.com/decoding-the-mystery-of-31-numerology/",
-    "https://mysticaldigits.com/understanding-the-influence-of-number-4-in-numerology/",
-    "https://mysticaldigits.com/marriage-compatibility-life-path-number-seven/",
-    "https://mysticaldigits.com/the-mystical-meaning-of-number-9-in-numerology/",
-    "https://mysticaldigits.com/the-essence-of-life-path-number-eighteen/",
-    "https://mysticaldigits.com/advanced-techniques-in-business-numerology/",
-    "https://mysticaldigits.com/finding-the-perfect-marriage-date-with-numerology/"
+    "https://mysticaldigits.com/the-power-and-symbolism-of-number-seven-in-numerology/"
    ],
    "since": "2026-12-13"
+  },
+  {
+   "key": "search-drop:plantastichaven.com",
+   "severity": "critical",
+   "title": "plantastichaven.com: Google clicks down 81% since 2026-11-16",
+   "body": "Google clicks fell from 73.5 to 13.7 a week (2026-09-14..2026-11-02 vs 2026-11-16..2026-11-30); average position 11.8 -> 31.9.\nThe drop starts in the week of 2026-11-16.\nIt coincides with: November 2026 core update. Coinciding is not proof of cause; after a core update Google advises judging the week after the rollout ends against the week before it began, and improving the content of the pages that lost the most rather than making site-wide changes.\n\nRuled out:\n- robots.txt does not block Google\n- the home page is indexed and fetched successfully\n- Google keeps the site's own canonical for the home page\n- no sitemap errors in Search Console",
+   "urls": [],
+   "since": "2026-12-15"
   },
   {
    "key": "dropped:affiliatemarketingforsuccess.com",
@@ -295,16 +280,58 @@
    "since": "2026-12-13"
   },
   {
+   "key": "search-demand",
+   "severity": "warning",
+   "title": "10 site(s) have no Google search demand to monetize",
+   "body": "Product boxes and links on these sites reach almost no search visitors; their growth work is search visibility first (content quality, topical focus, links), monetization second:\n\n- affiliatemarketingforsuccess.com: never had search demand (1 clicks, 5 impressions a week)\n- efficientgptprompts.com: has had no search demand since 2026-11-30 (3.7 clicks, 552 impressions a week)\n- frenchyfab.com: has had no search demand since 2026-04-20 (0 clicks, 11 impressions a week)\n- gearuptofit.com: has had no search demand since 2026-04-20 (0 clicks, 6 impressions a week)\n- gearuptogrow.com: has had no search demand since 2026-11-30 (0.7 clicks, 712 impressions a week)\n- micegoneguide.com: has had no search demand since 2026-11-30 (0.3 clicks, 560 impressions a week)\n- mysticaldigits.com: has had no search demand since 2026-04-20 (0.3 clicks, 167 impressions a week)\n- outdoormisting.com: has had no search demand since 2026-11-30 (3 clicks, 552 impressions a week)\n\n3 sites lost their demand in the same week, 2026-04-27 (frenchyfab.com, gearuptofit.com, mysticaldigits.com): look for a change they share (hosting, theme, plugin, CDN, a migration) in that week before treating them separately.",
+   "urls": [],
+   "since": "2026-12-15"
+  },
+  {
+   "key": "sibling-removed:mysticaldigits.com",
+   "severity": "warning",
+   "title": "mysticaldigits.com: 43 page(s) lost Amazon links after the engine's save, not by it",
+   "body": "43 page(s) on mysticaldigits.com lost all their Amazon links after the engine's save had left them in place, with no engine save in between: 10 in a window where the other editor (aeo) saved the page, 33 with no recorded save at all (a site snippet or plugin that strips the box at render, a cache, or an unrecorded edit). Not an engine regression: no breaker opens and nothing is restored automatically.\n\nPages (window in which the links went; aeo saves):\n\n- https://mysticaldigits.com/revealing-insights-into-your-journey-with-life-path-number-31/ (2026-12-10\u20132026-12-14; aeo 2026-12-13)\n- https://mysticaldigits.com/numerological-analysis-of-historical-events/ (2026-12-10\u20132026-12-14)\n- https://mysticaldigits.com/what-are-my-astrology-houses/ (2026-12-10\u20132026-12-13; aeo 2026-12-10)\n- https://mysticaldigits.com/unlocking-compatibility-between-life-paths-1-and-11/ (2026-12-10\u20132026-12-13)\n- https://mysticaldigits.com/understanding-the-influence-of-number-4-in-numerology/ (2026-12-10\u20132026-12-13)\n- https://mysticaldigits.com/the-zodiac-signs-in-other-cultures/ (2026-12-10\u20132026-12-13)\n- https://mysticaldigits.com/the-wisdom-of-chinese-numerology/ (2026-12-10\u20132026-12-13)\n- https://mysticaldigits.com/the-role-of-prime-numbers-in-numerology/ (2026-12-10\u20132026-12-13)\n- https://mysticaldigits.com/the-power-of-life-path-number-1-2/ (2026-12-10\u20132026-12-13)\n- https://mysticaldigits.com/the-numerology-of-your-money-how-to-attract-abundance/ (2026-12-10\u20132026-12-13)\n- https://mysticaldigits.com/the-numerology-of-historical-events-what-do-the-numbers-reveal/ (2026-12-10\u20132026-12-13)\n- https://mysticaldigits.com/the-numerology-of-crystals-how-can-crystals-connect-us-with-our-higher-self/ (2026-12-10\u20132026-12-13; aeo 2026-12-10)\n- https://mysticaldigits.com/the-mystical-meaning-of-number-9-in-numerology/ (2026-12-10\u20132026-12-13)\n- https://mysticaldigits.com/the-essence-of-life-path-number-eighteen/ (2026-12-10\u20132026-12-13)\n- https://mysticaldigits.com/street-address-residence-number-compatibility-calculator/ (2026-12-10\u20132026-12-13)\n- https://mysticaldigits.com/overcoming-relationship-challenges-with-numerology/ (2026-12-10\u20132026-12-13)\n- https://mysticaldigits.com/numerology-stress-management/ (2026-12-10\u20132026-12-13; aeo 2026-12-10)\n- https://mysticaldigits.com/numerology-number-meanings-1-9/ (2026-12-10\u20132026-12-13)\n- https://mysticaldigits.com/numerology-name-correction-for-success/ (2026-12-10\u20132026-12-13; aeo 2026-12-10)\n- https://mysticaldigits.com/numerology-in-art-and-creative-expressions/ (2026-12-10\u20132026-12-13)\n- https://mysticaldigits.com/numerology-business-name-calculator-boost-your-success/ (2026-12-10\u20132026-12-13)\n- https://mysticaldigits.com/marriage-compatibility-life-path-number-seven/ (2026-12-10\u20132026-12-13; aeo 2026-12-12)\n- https://mysticaldigits.com/love-compatibility-life-path-one-and-seven/ (2026-12-10\u20132026-12-13)\n- https://mysticaldigits.com/love-and-harmony-numerology-number-9-marriage/ (2026-12-10\u20132026-12-13)\n- https://mysticaldigits.com/life-path-number-6-traits-compatibility-and-more/ (2026-12-10\u20132026-12-13)\n- and 18 more\n\nCheck whether the box is still in the post: if the stored content has it and the live page does not, a render-time filter removes it (compare the post's raw and rendered content in the REST API). Deciding whether that stays is the owner's call; the engine does not fight another editor.",
+   "urls": [
+    "https://mysticaldigits.com/revealing-insights-into-your-journey-with-life-path-number-31/",
+    "https://mysticaldigits.com/numerological-analysis-of-historical-events/",
+    "https://mysticaldigits.com/what-are-my-astrology-houses/",
+    "https://mysticaldigits.com/unlocking-compatibility-between-life-paths-1-and-11/",
+    "https://mysticaldigits.com/understanding-the-influence-of-number-4-in-numerology/",
+    "https://mysticaldigits.com/the-zodiac-signs-in-other-cultures/",
+    "https://mysticaldigits.com/the-wisdom-of-chinese-numerology/",
+    "https://mysticaldigits.com/the-role-of-prime-numbers-in-numerology/",
+    "https://mysticaldigits.com/the-power-of-life-path-number-1-2/",
+    "https://mysticaldigits.com/the-numerology-of-your-money-how-to-attract-abundance/",
+    "https://mysticaldigits.com/the-numerology-of-historical-events-what-do-the-numbers-reveal/",
+    "https://mysticaldigits.com/the-numerology-of-crystals-how-can-crystals-connect-us-with-our-higher-self/",
+    "https://mysticaldigits.com/the-mystical-meaning-of-number-9-in-numerology/",
+    "https://mysticaldigits.com/the-essence-of-life-path-number-eighteen/",
+    "https://mysticaldigits.com/street-address-residence-number-compatibility-calculator/",
+    "https://mysticaldigits.com/overcoming-relationship-challenges-with-numerology/",
+    "https://mysticaldigits.com/numerology-stress-management/",
+    "https://mysticaldigits.com/numerology-number-meanings-1-9/",
+    "https://mysticaldigits.com/numerology-name-correction-for-success/",
+    "https://mysticaldigits.com/numerology-in-art-and-creative-expressions/",
+    "https://mysticaldigits.com/numerology-business-name-calculator-boost-your-success/",
+    "https://mysticaldigits.com/marriage-compatibility-life-path-number-seven/",
+    "https://mysticaldigits.com/love-compatibility-life-path-one-and-seven/",
+    "https://mysticaldigits.com/love-and-harmony-numerology-number-9-marriage/",
+    "https://mysticaldigits.com/life-path-number-6-traits-compatibility-and-more/"
+   ],
+   "since": "2026-12-15"
+  },
+  {
    "key": "site-guard:mysticaldigits.com",
    "severity": "warning",
    "title": "New boxes and affiliate links paused on mysticaldigits.com",
-   "body": "The site's circuit breaker opened on 2026-12-13:\n\n- 44 pages broke a hard rule (lost index, noindex or Amazon links gone) after an engine edit since 2026-11-16\n\nCompliance fixes and box upkeep continue. The breaker closes by itself once the edits behind it are rolled back (`ace heal`) or measured as no worse; `guard: off` for the site in sites.yaml disables it.",
+   "body": "The site's circuit breaker opened on 2026-12-13:\n\n- 2 pages broke a hard rule (lost index, noindex or Amazon links gone) after an engine edit since 2026-11-17\n\nCompliance fixes and box upkeep continue. The breaker closes by itself once the edits behind it are rolled back (`ace heal`) or measured as no worse; `guard: off` for the site in sites.yaml disables it.",
    "urls": [],
    "since": "2026-12-13"
   }
  ],
  "checked": [
-  "breaker:weekly-commission-audit",
+  "breaker:daily-product-box-refresh",
   "crawl-coverage",
   "dropped",
   "fallback",
@@ -316,10 +343,13 @@
   "push-failed",
   "regression",
   "revenue-data",
-  "run-failed:weekly-commission-audit",
-  "run-idle:weekly-commission-audit",
+  "run-failed:daily-product-box-refresh",
+  "run-idle:daily-product-box-refresh",
   "schedule:daily",
   "schedule:weekly",
+  "search-demand",
+  "search-drop",
+  "sibling-removed",
   "site-guard",
   "stale-data"
  ]

@@ -734,7 +734,7 @@ def cmd_health(cfg, args) -> None:
 def _revenue_states(cfg, root: Path = Path("data/associates")) -> dict:
     """Associates revenue state per site and tracking ID from summary.json (ace/associates.py)."""
     from . import associates
-    summary = health_json(root / associates.SUMMARY)
+    summary = associates.load_summary(root)
     return associates.revenue_states(summary if isinstance(summary, dict) else None, associates.expected_tags(cfg),
                                      verified=cfg.tracking_ids_verified)
 
@@ -991,6 +991,19 @@ def cmd_ga4_setup(cfg, args) -> None:
     print(f"created {sum(1 for d in done if d['result'] == 'created')}, denied {sum(1 for d in done if d['result'] == 'denied')}")
 
 
+def cmd_incident_audit(cfg, args) -> None:
+    """Compare dated crawl snapshots and the edit ledger without modifying a website."""
+    from . import incident_audit
+    from .safeio import write_text
+    sites = [s.domain for s in cfg.sites if not args.site or s.domain in args.site]
+    if not sites or (args.site and set(args.site) != set(sites)):
+        raise SystemExit("incident-audit: unknown site")
+    report = incident_audit.build(sites, before=args.before, after=args.after)
+    if args.json:
+        write_text(args.json, json.dumps(report, indent=1) + "\n")
+    print(incident_audit.summary(report))
+
+
 def cmd_ga4_audit(cfg, args) -> None:
     """Read-only GA4 attribution audit per site: data/ga4/audit.json (ace/ga4audit.py)."""
     from . import ga4audit
@@ -1067,7 +1080,8 @@ def _experiment_report(cfg, quiet: bool = False) -> None:
             print("experiment: none running (start one with: ace experiment start --site D --fix box)")
         return
     from . import reconcile
-    epc = value.smoothed_epc(data.load_associates(), {d: sorted(t) for d, t in reconcile.site_tags_for(cfg).items()})
+    epc = value.smoothed_epc(data.load_associates(write=False),
+                             {d: sorted(t) for d, t in reconcile.site_tags_for(cfg).items()}, require_complete=True)
     result = experiment.build(ledger.load(ledger.EDITS), _date_today(), sibling_edits=coord.sibling_edits, epc=epc)
     experiment.write(result)
     print(experiment.summarize(result))
@@ -1339,6 +1353,11 @@ def affiliates_get(user_agent: str):
     return lambda url: session.get(url, timeout=25, allow_redirects=True)
 
 
+def cmd_index_diagnose(cfg, args) -> None:
+    from . import indexdiagnose
+    indexdiagnose.run(cfg, args)
+
+
 def main(argv=None) -> None:
     parser = argparse.ArgumentParser(prog="ace", description=__doc__)
     parser.add_argument("--config", default="sites.yaml")
@@ -1349,6 +1368,7 @@ def main(argv=None) -> None:
         ("run", cmd_run, "audit + rank"),
         ("pull", cmd_pull, "download Search Console, URL inspection, Bing and Analytics data (whatever has credentials)"),
         ("gsc-pull", cmd_gsc_pull, "download Search Console data only (needs a service account)"),
+        ("index-diagnose", cmd_index_diagnose, "read-only site-level Google discovery, sitemap, robots, canonical and WAF diagnosis"),
         ("fix", cmd_fix, "apply the safe fixes to WordPress (dry run unless --apply)"),
         ("refresh-boxes", cmd_refresh_boxes, "rebuild product boxes whose products went out of stock or changed (dry run unless --apply)"),
         ("expire-boxes", cmd_expire_boxes, "independent API-free product expiry sweep (dry run unless --apply)"),
@@ -1366,6 +1386,7 @@ def main(argv=None) -> None:
         ("gaps", cmd_gaps, "read-only: why each live commercial page has no Amazon link, and who acts (data/monetization-gaps.json)"),
         ("seo-drafts", cmd_seo_drafts, "read-only: title/description briefs with real queries for pages shown but rarely clicked (data/seo/drafts.csv)"),
         ("ga4-setup", cmd_ga4_setup, "register the affiliate_click parameters as GA4 custom dimensions so Amazon clicks are attributable (dry run unless --apply)"),
+        ("incident-audit", cmd_incident_audit, "compare historical crawl and edit evidence without writes"),
         ("ga4-audit", cmd_ga4_audit, "read-only GA4 attribution audit per site: tags, streams, enhanced measurement, Amazon vs other clicks (data/ga4/audit.json)"),
         ("lift", cmd_lift,"measure clicks before and after each ledger edit at 7, 14 and 28 days (data/lift.json)"),
         ("resolve-short", cmd_resolve_short, "resolve amzn.to short links to their product and tracking ID (data/products/shortlinks.json)"),
@@ -1395,7 +1416,16 @@ def main(argv=None) -> None:
         p.add_argument("--max-minutes", type=float, help="fix/refresh-boxes: stop taking new pages after this long, so the run can still commit")
         p.add_argument("--rebuild-boxes", action="store_true", help="fix: also rebuild product boxes that are already live")
         p.add_argument("--sources", help="pull: comma-separated subset of gsc,bing,ga4,inspect (default: all)")
+    ia = sub.choices["incident-audit"]
+    ia.add_argument("--before", help="baseline audit date, YYYY-MM-DD")
+    ia.add_argument("--after", help="comparison audit date, YYYY-MM-DD (default latest)")
+    ia.add_argument("--json", type=Path, help="optional local JSON diagnostic output")
     _ci_alert_flags(sub.choices)
+    diag = sub.choices["index-diagnose"]
+    diag.add_argument("--offline", action="store_true", help="read only existing GSC snapshots; no network")
+    diag.add_argument("--sample", type=int, default=8, help="maximum live page probes per site (1..25)")
+    diag.add_argument("--gsc-sample", type=int, default=3, help="fresh URL Inspection calls per site (0..10)")
+    diag.add_argument("--cf-hours", type=int, default=24, help="Cloudflare event window in hours (1..168)")
     for name in ("audit", "run"):
         sub.choices[name].add_argument("--full-crawl", action="store_true", help=f"{name}: fetch every page, not only the ones that may have changed")
     rollback_parser = sub.choices["rollback"]

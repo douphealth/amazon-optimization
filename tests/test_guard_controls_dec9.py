@@ -180,8 +180,10 @@ def test_since_is_carried_over_while_the_state_holds(tmp_path):
     guard.write(first, tmp_path / "guard.json")
     again = guard.build(_cfg(), bad, guard.load(tmp_path / "guard.json"), today=TODAY)
     assert again["sites"][SITE]["since"] == "2026-12-02" and again["sites"][SITE]["state"] == "open"
-    closed = guard.build(_cfg(), _lift_doc(), again, today=TODAY)
-    assert closed["sites"][SITE] == {**closed["sites"][SITE], "state": "closed", "since": "2026-12-09", "reasons": []}
+    held = guard.build(_cfg(), _lift_doc(), again, today=TODAY, data_root=tmp_path / "data")
+    assert held["sites"][SITE]["state"] == "open"
+    assert held["sites"][SITE]["since"] == "2026-12-02"
+    assert len(held["sites"][SITE]["hard_incidents"]) == 2
     assert guard.load(tmp_path / "missing.json") == {"sites": {}}
     (tmp_path / "broken.json").write_text("{")
     assert guard.load(tmp_path / "broken.json") == {"sites": {}}

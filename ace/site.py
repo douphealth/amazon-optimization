@@ -968,10 +968,11 @@ def build_data(cfg=None, reports: Path = Path("reports"), docs: Path = Path("doc
     log = {r["site"]: r for r in _csv(report / "indexnow-log.csv")}
     # Revenue state per site (missing / stale / measured_zero / measured; ace/associates.py), and what
     # the GA4 attribution audit found (ace/ga4audit.py)
-    from . import associates
-    revenue_tags = associates.expected_tags(cfg) if cfg else {}
+    from . import associates, reconcile
+    revenue_tags = {d: sorted(t) for d, t in reconcile.site_tags_for(cfg, reports).items()} if cfg else {}
     revenue = associates.revenue_states(dashdata.load_associates_summary(Path(ga4).parent / "associates" / "summary.json"),
-                                        {d: revenue_tags.get(d, []) for d in domains})
+                                        {d: revenue_tags.get(d, []) for d in domains},
+                                        verified=getattr(cfg, "tracking_ids_verified", {}))
     ga_audit = dashdata.load_ga4_audit(Path(ga4) / "audit.json")
 
     sites = []

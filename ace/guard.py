@@ -8,8 +8,9 @@ Per site:
              (WINDOW_DAYS, by edit date), HARD_RULE_LIMIT (2) or more pages lost Google's index,
              turned noindex or lost their Amazon links after an engine edit (lift's hard rules),
              or when a cohort of the site's content edits (site x change type) is a `regression`
-             on its control-adjusted ratio (lift `control: "matched"`). It closes on the first
-             `ace lift` that finds neither.
+             on its control-adjusted ratio (lift `control: "matched"`). Hard-rule incidents stay
+             open until fresh affirmative recovery evidence exists (ace/incidents.py); missing or
+             aged-out rows are not recovery. Statistical cohort holds keep their existing behavior.
     closed   no such sign.
     off      the owner switched the guard off for the site (`guard: off` in sites.yaml): neither
              the breaker nor the expansion cap applies.
@@ -46,7 +47,7 @@ from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from . import lift, safeio
+from . import incidents, lift, safeio
 
 GUARD = Path("data/guard.json")
 WINDOW_DAYS = 28
@@ -70,7 +71,7 @@ def site_evidence(domain: str, data_root: Path = Path("data"), today: date | Non
     try:
         meta = json.loads((data_root / "gsc" / domain / "meta.json").read_text(encoding="utf-8"))
         age = (today - date.fromisoformat(str(meta.get("pulled", ""))[:10])).days
-        gsc = "fresh" if age <= EVIDENCE_STALE_DAYS else "stale"
+        gsc = "fresh" if 0 <= age <= EVIDENCE_STALE_DAYS else "stale"
     except (OSError, ValueError, TypeError, AttributeError):
         gsc = "missing"
     return {"gsc": gsc, "ga4": data.amazon_click_telemetry(domain, data_root / "ga4", today)}
@@ -90,6 +91,8 @@ def blocked(doc: dict | None, domain: str, now: datetime | None = None) -> str:
         made = made if made.tzinfo else made.replace(tzinfo=timezone.utc)
     except ValueError:
         return "guard.json has no valid generated time"
+    if made > now:
+        return "guard.json has a future generated time"
     if now - made > timedelta(days=MAX_AGE_DAYS):
         return f"guard.json is from {made.date()}, over {MAX_AGE_DAYS} days old"
     if not doc.get("lift_generated"):
@@ -130,17 +133,14 @@ def _experiments(data_root: Path) -> dict[tuple[str, str], dict]:
 
 def build(cfg, result: dict | None, previous: dict | None = None, today: date | None = None,
           now: datetime | None = None, data_root: Path = Path("data"),
-          experiments: dict | None = None) -> dict:
+          experiments: dict | None = None, reports_root: Path | None = None) -> dict:
     """The contents of data/guard.json from lift's result (None when there is none)."""
     today = today or date.today()
     now = now or datetime.now(timezone.utc).replace(microsecond=0)
     result = result or {}
-    since_day = (today - timedelta(days=WINDOW_DAYS)).isoformat()
-    hard: dict[str, set[str]] = {}
-    for e in result.get("edits") or []:
-        if (e.get("status") == "regression" and e.get("hard_rules") and e.get("change") not in UNDOING
-                and not e.get("undone") and str(e.get("date", "")) >= since_day):
-            hard.setdefault(e.get("site", ""), set()).add(e.get("url", ""))
+    since = today - timedelta(days=WINDOW_DAYS)
+    since_day = since.isoformat()
+    evidence = incidents.Evidence(data_root, reports_root or Path(data_root).parent / "reports", today)
     cohorts = {(c.get("site"), c.get("change")): c for c in result.get("cohorts") or []}
     exps = _experiments(Path(data_root)) if experiments is None else experiments
     before = (previous or {}).get("sites") or {}
@@ -149,9 +149,15 @@ def build(cfg, result: dict | None, previous: dict | None = None, today: date | 
         if not site.wordpress:
             continue
         reasons = []
-        if len(hard.get(site.domain, ())) >= HARD_RULE_LIMIT:
-            reasons.append(f"{len(hard[site.domain])} pages broke a hard rule (lost index, noindex or Amazon links gone) "
+        old = before.get(site.domain) or {}
+        active = incidents.active_for_site(result.get("edits") or [], site.domain, since, today, UNDOING)
+        affected = {key for key, _ in active}
+        held = incidents.reconcile(site.domain, active, old.get("hard_incidents"), evidence, today, HARD_RULE_LIMIT)
+        if len(affected) >= HARD_RULE_LIMIT:
+            reasons.append(f"{len(affected)} pages broke a hard rule (lost index, noindex or Amazon links gone) "
                            f"after an engine edit since {since_day}")
+        if held:
+            reasons.append(f"{len(held)} unresolved hard-rule incidents; fresh recovery evidence required")
         for (domain, change), c in sorted(cohorts.items()):
             if domain == site.domain and change not in UNDOING and c.get("status") == "regression" and c.get("control") == "matched":
                 reasons.append(f"cohort {change} regressed against matched controls: {c.get('detail', '')}")
@@ -165,6 +171,8 @@ def build(cfg, result: dict | None, previous: dict | None = None, today: date | 
             exp = exps.get((site.domain, change))
             if state == "off":
                 expansion[change] = {"allowed": True, "reason": "guard: off in sites.yaml"}
+            elif state == "open":
+                expansion[change] = {"allowed": False, "reason": "site incident or regression unresolved"}
             elif exp is not None and exp.get("status") in ("no_change", "improved"):
                 expansion[change] = {"allowed": True, "reason": f"experiment {exp.get('id', change)}: {exp['status']}"}
             elif c is None:
@@ -175,9 +183,9 @@ def build(cfg, result: dict | None, previous: dict | None = None, today: date | 
                 expansion[change] = {"allowed": False, "reason": f"{c['status']} without matched controls"}
             else:
                 expansion[change] = {"allowed": False, "reason": str(c.get("status") or "pending")}
-        old = before.get(site.domain) or {}
         sites[site.domain] = {"state": state, "since": old.get("since") if old.get("state") == state and old.get("since") else today.isoformat(),
                               "reasons": reasons, "expansion": expansion,
+                              "hard_incidents": held,
                               "evidence": site_evidence(site.domain, Path(data_root), today)}
     return {"generated": now.isoformat(), "lift_generated": result.get("generated", ""), "window_days": WINDOW_DAYS,
             "hard_rule_limit": HARD_RULE_LIMIT, "expansion_cap": EXPANSION_CAP, "sites": sites}

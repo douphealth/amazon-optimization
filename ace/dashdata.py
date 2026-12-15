@@ -201,6 +201,9 @@ def _str(v) -> str:
     return "" if v is None else str(v)
 
 
+ALERT_URLS = 6  # app.js alertList links this many pages per alert
+
+
 def load_alerts(root: Path = Path("data")) -> dict | None:
     raw = _json(root / "alerts.json")
     if not isinstance(raw, dict):
@@ -210,8 +213,11 @@ def load_alerts(root: Path = Path("data")) -> dict | None:
         if not isinstance(a, dict) or not a.get("title"):
             continue
         sev = a.get("severity") if a.get("severity") in SEVERITIES else "warning"
+        urls = [_str(u) for u in a.get("urls") or [] if u]
+        # The dashboard links the first ALERT_URLS pages and counts the rest ("and N more"), and alerts are on
+        # the first load (data.json), so only those pages travel with it; urls_total keeps the full count.
         alerts.append({"key": _str(a.get("key")), "severity": sev, "title": _str(a["title"]), "body": _str(a.get("body")),
-                       "urls": [_str(u) for u in a.get("urls") or [] if u][:50], "since": _str(a.get("since"))})
+                       "urls": urls[:ALERT_URLS], "urls_total": len(urls), "since": _str(a.get("since"))})
     alerts.sort(key=lambda a: SEVERITIES.index(a["severity"]))
     return {"generated": _str(raw.get("generated")), "alerts": alerts}
 

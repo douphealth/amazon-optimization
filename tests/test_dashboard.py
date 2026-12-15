@@ -853,3 +853,13 @@ def test_views_load_only_the_parts_they_need_and_recover_from_a_failed_load(repo
     assert seen["failed"]["h1"] == "Pages" and "could not be loaded" in seen["failed"]["error"] and seen["failed"]["retry"], seen
     assert seen["retried"]["rows"] > 0 and seen["retried"]["errors"] == 0, seen
     assert seen["drawer"] == "/a/" and seen["pageErrors"] == [], seen
+
+
+def test_alerts_carry_only_the_pages_the_dashboard_links(tmp_path):
+    """Alerts ride on the first load: keep the linked pages, count the rest."""
+    from ace import dashdata
+    urls = [f"https://a.com/{i}/" for i in range(30)]
+    (tmp_path / "alerts.json").write_text(json.dumps({"generated": "2026-12-15", "alerts": [
+        {"key": "dropped:a.com", "severity": "warning", "title": "t", "body": "b", "urls": urls}]}))
+    a = dashdata.load_alerts(tmp_path)["alerts"][0]
+    assert a["urls"] == urls[:dashdata.ALERT_URLS] and a["urls_total"] == 30

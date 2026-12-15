@@ -84,18 +84,27 @@ def smoothed_rate(row, site_rate: float, measured: bool = True) -> float:
     return (row.amazon_clicks + RATE_PRIOR * site_rate) / (row.visits + RATE_PRIOR)
 
 
-def smoothed_epc(tag_stats: dict, tags_by_site: dict[str, list[str]]) -> dict[str, float | None]:
+def smoothed_epc(tag_stats: dict, tags_by_site: dict[str, list[str]], *,
+                 require_complete: bool = False) -> dict[str, float | None]:
     """{domain: EPC} shrunk toward the portfolio EPC; None where no current report counts clicks for the
-    site (a missing or stale export is unknown, never $0: see associates.revenue_states). The portfolio
-    EPC counts each tracking ID once, however many sites share it."""
-    usable = {t: s for t, s in tag_stats.items() if getattr(s, "current", True)}
+    site. By default this estimates the exclusive, usable subset for diagnostic compatibility.
+    Set require_complete=True for money-based decisions: every expected/live ID must be exclusive,
+    current, comparable and have positive finite clicks. Partial or shared coverage is not a
+    site-wide EPC. The portfolio prior counts each usable ID once."""
+    usable = {t: s for t, s in tag_stats.items()
+              if getattr(s, "current", True) and math.isfinite(s.clicks)
+              and math.isfinite(s.earnings) and s.clicks > 0}
     owners: dict[str, int] = {}
     for tags in tags_by_site.values():
         for t in set(tags):
             owners[t] = owners.get(t, 0) + 1
     # A tracking ID on several sites says nothing about any one of them: its clicks and earnings are
     # never split or copied between sites (they still count, once, in the portfolio EPC).
-    stats = {d: [usable[t] for t in dict.fromkeys(tags) if t in usable and owners[t] == 1] for d, tags in tags_by_site.items()}
+    stats = {d: [usable[t] for t in dict.fromkeys(tags) if t in usable and owners[t] == 1]
+             for d, tags in tags_by_site.items()}
+    if require_complete:
+        stats = {d: values if len(values) == len(set(tags_by_site[d])) else []
+                 for d, values in stats.items()}
     unique = {t: usable[t] for tags in tags_by_site.values() for t in tags if t in usable}
     all_clicks = sum(s.clicks for s in unique.values())
     portfolio = sum(s.earnings for s in unique.values()) / all_clicks if all_clicks else None

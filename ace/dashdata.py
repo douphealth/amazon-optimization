@@ -201,6 +201,9 @@ def _str(v) -> str:
     return "" if v is None else str(v)
 
 
+ALERT_URLS = 6  # app.js alertList links this many pages per alert
+
+
 def load_alerts(root: Path = Path("data")) -> dict | None:
     raw = _json(root / "alerts.json")
     if not isinstance(raw, dict):
@@ -210,8 +213,11 @@ def load_alerts(root: Path = Path("data")) -> dict | None:
         if not isinstance(a, dict) or not a.get("title"):
             continue
         sev = a.get("severity") if a.get("severity") in SEVERITIES else "warning"
+        urls = [_str(u) for u in a.get("urls") or [] if u]
+        # The dashboard links the first ALERT_URLS pages and counts the rest ("and N more"), and alerts are on
+        # the first load (data.json), so only those pages travel with it; urls_total keeps the full count.
         alerts.append({"key": _str(a.get("key")), "severity": sev, "title": _str(a["title"]), "body": _str(a.get("body")),
-                       "urls": [_str(u) for u in a.get("urls") or [] if u][:50], "since": _str(a.get("since"))})
+                       "urls": urls[:ALERT_URLS], "urls_total": len(urls), "since": _str(a.get("since"))})
     alerts.sort(key=lambda a: SEVERITIES.index(a["severity"]))
     return {"generated": _str(raw.get("generated")), "alerts": alerts}
 
@@ -392,6 +398,8 @@ def load_affiliates(inventory: Path = Path("data/affiliates/inventory.json"),
 def load_associates_summary(path: Path = Path("data/associates/summary.json")) -> dict | None:
     """Per tracking ID totals from `ace associates` (clicks, earnings, which report each came from and
     the period), for measured EPC. Aggregates only, never product rows. None when nothing was imported."""
+    from . import associates
+    path = associates.root_for(Path(path).parent) / Path(path).name
     raw = _json(path)
     if not isinstance(raw, dict) or not isinstance(raw.get("tags"), dict):
         return None
@@ -402,15 +410,20 @@ def load_associates_summary(path: Path = Path("data/associates/summary.json")) -
         sources = t.get("sources") if isinstance(t.get("sources"), dict) else {}
         entry = {"sources": {_str(k): _str(v) for k, v in sources.items()},
                  "period_start": _str(t.get("period_start")), "period_end": _str(t.get("period_end"))}
-        for key in ("earnings_period_start", "earnings_period_end"):  # what the revenue state is dated by
+        for key in ("earnings_period_start", "earnings_period_end", "earnings_recent_start"):  # real report periods
             if t.get(key):
                 entry[key] = _str(t.get(key))
-        for metric in ("clicks", "earnings"):
-            try:
-                entry[metric] = float(t.get(metric) or 0)
-            except (TypeError, ValueError):
-                entry[metric] = 0.0
-                entry["sources"].pop(metric, None)  # an unreadable figure is not measured
+        # Preserve provenance: two different periods must never become a valid EPC on the dashboard.
+        for key in ("same_report", "named_only_by_file"):
+            if key in t:
+                entry[key] = t[key] is True
+        for metric in ("clicks", "earnings", "earnings_recent"):
+            if metric == "earnings_recent" and metric not in t:
+                continue
+            figure = associates._figure(t.get(metric))
+            entry[metric] = figure
+            if figure is None:
+                entry["sources"].pop(metric, None)  # missing/invalid is not measured
         # returns are shown only when an export had a Returns column (else unknown, never 0)
         if t.get("items_returned") not in (None, "") and "items_returned" in (t.get("sources") or {"items_returned": 1}):
             try:

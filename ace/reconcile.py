@@ -189,7 +189,8 @@ def run(cfg, summary: dict | None = None, reports: Path = Path("reports"), ga4_r
     summary = associates.load_summary() if summary is None else summary
     result = reconcile(summary, site_tags_for(cfg, reports), ga4_root)
     if out is not None and summary:   # nothing imported: nothing to write
-        safeio.write_text(Path(out), json.dumps(result, indent=1, sort_keys=True) + "\n")
+        target = associates.root_for(Path(out).parent) / Path(out).name
+        safeio.write_text(target, json.dumps(result, indent=1, sort_keys=True) + "\n")
     return result
 
 

@@ -11,7 +11,7 @@
 const { chromium } = require('playwright');
 (async () => {
   const base = process.argv[2];
-  const b = await chromium.launch();
+  const b = await chromium.launch(process.env.ACE_CHROMIUM_PATH ? { executablePath: process.env.ACE_CHROMIUM_PATH } : {});
   const p = await b.newPage();
   const errors = [];
   const fail = msg => errors.push(msg);
@@ -116,6 +116,7 @@ const { chromium } = require('playwright');
     if (await p.$eval('html', e => e.dataset.theme) !== 'dark') fail('Studio: default theme is not dark');
     if (await p.locator('.command-kpis .tile').count() !== 6) fail('Studio: missing KPI tiles');
     if (await p.locator('.command-bento > div').count() !== 4) fail('Studio: missing dashboard panels');
+    if (await p.evaluate(() => fetch('data.json').then(r => r.json()).then(d => !!d.editorial_review)) && !(await p.getByRole('heading', { name: 'Editorial review' }).isVisible())) fail('Studio: missing editorial review');
     if (!(await p.locator('#site-select').isVisible())) fail('Studio: website selector missing on mobile');
     if (domains.length) {
       await p.selectOption('#site-select', domains[0]);

@@ -119,7 +119,7 @@ const DEFAULTS = {
   history: [], trend: {}, coverage_advice: {}, last_run: null, pull_status: null, drafts: {}, boxes: {},
   product_boxes: {}, box_plan: {}, box_blocked: {}, sites: [], cols: [], pages: [], issues: {}, attention: [], fixes: [], submissions: [], notes: [],
   alerts: null, health: null, lift: null, edits: [], edits_total: 0, today_summary: null, downloads: [],
-  guard: null, experiments: null, vault: null, held_fixes: [], monetization_gaps: null,
+  editorial_review: null, guard: null, experiments: null, vault: null, held_fixes: [], monetization_gaps: null,
   removed_boxes: {}, action_packs: [], last_refresh: null, affiliates: null, intelligence: null, revenue_summary: null,
   parts: {},
 };
@@ -149,7 +149,7 @@ const part = (title, fn) => safe(fn, e => errorCard(title, e));
    ({section: file}); a view that needs one fetches it the first time it opens, as the page drawer does
    with links.json and queries.json. A data.json without "parts" (an older build) holds everything. */
 const WORK = ["pages", "edits", "fixes", "lift", "product_boxes", "box_plan", "box_blocked", "affiliates"];
-const NEEDS = { overview: [...WORK, "site_detail"], site: [...WORK, "site_detail"], pages: WORK, queue: WORK, activity: WORK, money: [...WORK, "intelligence", "leaders"], notes: ["notes"], results: ["lift", "edits"] };
+const NEEDS = { findings: ["site_detail"], overview: [...WORK, "site_detail"], site: [...WORK, "site_detail"], pages: WORK, queue: WORK, activity: WORK, money: [...WORK, "intelligence", "leaders"], notes: ["notes"], results: ["lift", "edits"] };
 const missing = names => (D && D.parts ? names.filter(n => Object.hasOwn(D.parts, n)) : []);
 const LOADING = new Map(), FAILED = new Map();
 /* A promise for every named part being in D. Each file is fetched once; a failed one may be tried again. */
@@ -1110,7 +1110,7 @@ const GAP_TEXT = { no_amazon_links: "No Amazon links yet", first_link_very_late:
 function opportunities(limit = 5, title = "Biggest opportunities") {
   if (D && D.parts && Object.hasOwn(D.parts, "pages") && Array.isArray(D.today_summary?.opportunities)) {
     const open = D.today_summary.opportunities.slice(0, limit);
-    if (!open.length) return card(title, `<div class="empty">${status("good", "The work queue is clear.")}<p class="muted small">Every page with search demand has what it needs.</p></div>`);
+    if (!open.length) return card(title, `<div class="empty">${status("good", "The work queue is clear.")}<p class="muted small">No matching opportunities were found in the available data.</p></div>`);
     const rows = open.map((pg, i) => {
       const codes = pg.codes || [], code = codes.find(c => GAP_TEXT[c]) || codes.find(c => issue(c).to_fix);
       const why = pg.regression ? "Search clicks fell after the last change" : code ? GAP_TEXT[code] || issue(code).short || issue(code).label : "Room to earn more";
@@ -1124,7 +1124,7 @@ function opportunities(limit = 5, title = "Biggest opportunities") {
     return card(title, `<ul class="did opp">${rows}</ul>`, "Most search demand, most room to grow", `<a class="btn sm" href="#/queue">Work queue</a>`);
   }
   const open = QUEUE.filter(pg => !handled(pg)).slice(0, Math.min(5, limit));
-  if (!open.length) return card(title, `<div class="empty">${status("good", "The work queue is clear.")}<p class="muted small">Every page with search demand has what it needs.</p></div>`);
+  if (!open.length) return card(title, `<div class="empty">${status("good", "The work queue is clear.")}<p class="muted small">No matching opportunities were found in the available data.</p></div>`);
   const rows = open.map((pg, i) => {
     const fell = REGRESS.has(pg.url), code = pg.codes.find(c => GAP_TEXT[c]) || pg.codes.find(c => issue(c).to_fix);
     const why = fell ? "Search clicks fell after the last change" : code ? GAP_TEXT[code] || issue(code).short || issue(code).label : "Room to earn more";
@@ -1177,7 +1177,7 @@ function gapsCard() {
   const rows = (G.pages || []).slice(0, 8).map(g => `<li><div class="dd-t"><a href="#" data-open="${esc(g.url)}"><b>${esc(g.url.replace(/^https?:\/\//, ""))}</b></a>
       <span class="sub">${esc(T[g.reason] || g.reason)}${g.detail ? " · " + esc(g.detail) : ""}</span>
       <span class="sub">${plural(g.impressions, "search impression")} · ${g.owner === "owner" ? "needs you" : "engine handles it"}</span></div></li>`).join("");
-  return card("Commercial pages earning nothing", `<p class="small muted">${plural(G.total, "live commercial page")} carry no Amazon link; ${num(G.owner_actions)} wait on a decision of yours. Crawl of ${esc(day(G.report))}.</p>
+  return card("Commercial pages without Amazon links", `<p class="small muted">${plural(G.total, "live commercial page")} carry no Amazon link; ${num(G.owner_actions)} wait on a decision of yours. Crawl of ${esc(day(G.report))}.</p>
     <ul class="did gaps-why">${chips}</ul><h4 class="small">Most search demand first</h4><ul class="did opp">${rows}</ul>`, "Why, page by page");
 }
 
@@ -1189,7 +1189,7 @@ function today() {
     `<div class="stack">
       ${part("Engine status", statusCard)}
       <div class="grid today"><div class="stack">${part("Needs you", needsYou)}${cardFor("What the engine did", didCard)}</div>
-        <div class="stack">${cardFor("Progress", progressCard)}${cardFor("Biggest opportunities", opportunities)}${part("Commercial pages earning nothing", gapsCard)}</div></div>
+        <div class="stack">${cardFor("Progress", progressCard)}${cardFor("Biggest opportunities", opportunities)}${part("Commercial pages without Amazon links", gapsCard)}</div></div>
     </div>`;
 }
 
@@ -1252,6 +1252,24 @@ function commandTrend() {
   }
   return trendCard("command-search", tr, "Organic search trend", "Reported daily clicks · Google and Bing");
 }
+function editorialCard() {
+  const review = D.editorial_review;
+  if (!review) return "";
+  const history = review.latest_edits;
+  const number = n => Number.isFinite(n) ? num(n) : "unknown";
+  const rows = review.proposals.map((r, i) => `<li><span class="rank">${i + 1}</span><div class="dd-t">
+      <a href="#" data-open="${esc(r.url)}"><b>${esc(r.site)} · ${esc(shortUrl(r.url))}</b></a>
+      <span class="sub">Google clicks: ${number(r.gsc_clicks)} · Impressions: ${number(r.impressions)} · CTR: ${r.ctr_pct == null ? "unknown" : number(r.ctr_pct) + "%"} · Average position: ${number(r.position)} · Amazon clicks: ${number(r.amazon_clicks)}</span>
+      <p>${esc(r.task)}</p><span class="sub">${esc(r.metric)}</span></div>
+      <div class="td-a"><a href="#" class="btn sm" data-open="${esc(r.url)}">Evidence</a></div></li>`).join("");
+  const holds = Object.entries(review.holds || {}).sort((a,b) => b[1] - a[1]).map(([why,n]) => `<li>${esc(why)}: ${num(n)}</li>`).join("");
+  return card("Editorial review", `<p class="small muted">Prioritized from the saved audit. Reviewing a suggestion does not publish an edit.</p>
+    ${history.date ? `<p class="small">${esc(history.date)} ledger: ${plural(history.pages, "distinct page")} · ${num(history.fallback_and_update)} recorded both fallback and update.</p>` : ""}
+    ${rows ? `<ul class="did opp">${rows}</ul>` : '<p>No eligible review candidates in the current evidence.</p>'}
+    ${holds ? `<details><summary>Why pages were held</summary><ul>${holds}</ul></details>` : ""}`,
+    "Up to three candidates · Review only", '<a href="#/activity" class="btn sm">Activity</a>');
+}
+
 function command() {
   const date = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
   const fast = Boolean(D.today_summary);
@@ -1272,6 +1290,7 @@ function command() {
         <div class="command-decisions">${part("Owner decisions", () => needsYou("Owner decisions", 3))}</div>
         <div class="command-missions">${cardFor("Top 3 missions", () => opportunities(3, "Top 3 missions"))}</div>
       </div>
+      ${part("Editorial review", editorialCard)}
       <div class="command-footer"><a href="#/today">Daily briefing and recorded changes</a><a href="#/results">Measured results and evidence</a></div>
     </div>`;
 }

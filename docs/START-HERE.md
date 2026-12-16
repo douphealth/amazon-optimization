@@ -1,6 +1,9 @@
 # Start here: using the Commission Engine
 
-The engine runs by itself. This page is everything you need to use it day to day.
+**Review-first mode:** weekly work produces draft suggestions, not edits. Product checks
+update matching source evidence only, not WordPress or its caches. No bulk editor or automatic
+URL submission is enabled. Single-page changes are off by default. [Read the rollout and expiry
+checklist](SAFE-ROLLOUT.md) before any production change. It supersedes legacy write examples.
 
 ## 1. Open the dashboard
 
@@ -19,13 +22,13 @@ an install icon in the address bar. It then opens in its own window with the Com
 
 | When (UTC) | What | Where you see it |
 |---|---|---|
-| Every day, 03:41 | **Box check**: every live product box is checked against Amazon; boxes whose product sold out, lost its image or changed are rebuilt. Amazon asks that product data be at most a day old | Activity |
-| Every Monday, 05:17 | **Full run**: crawl all 9 sites, pull Search Console, Bing and Analytics, rank pages, place new product boxes, fix `rel` and blocked-product links (tracking IDs are left to the site's render-time snippet; see sites.yaml), add disclosures and partner-program links (AMFS, EGP), submit changed pages to IndexNow | Overview, Activity |
+| Every day, 03:41 and every six hours at :17 | **Product verification**: check eligible source data; renewed timestamps are not visitor-side confirmation. Review unresolved items immediately. | Activity and deadline alert |
+| Every Monday, 05:17 | **Review**: crawl, pull Search Console, Bing and Analytics, rank pages, prepare briefs, and preview changed URLs. No scheduled edits or submissions. | Overview, Activity |
 | Every 10 minutes | **Cache purge**: every page the engine saved is cleared from Cloudflare's cache and checked live, so visitors see the change | Activity > cache card |
 | 1 hour after a missed slot | **Catch-up**: GitHub often starts scheduled runs hours late; the gateway starts the run itself, and GitHub's own late run then skips | Activity (run named "(catch-up)") |
 
-Every change is backed up first, verified on the live page, written to the edit ledger
-(`data/edits.csv`) and can be undone from the dashboard. A run that cannot save its work keeps it as
+For a requested edit, inspect the backup, live verification status and edit ledger
+(`data/edits.csv`) before assuming it succeeded. Undo also requires a free write slot. A run that cannot save its work keeps it as
 a downloadable artifact and opens an alert.
 
 ## 3. The buttons
@@ -36,14 +39,14 @@ Page buttons are in each page's drawer (Pages view, click a row); engine buttons
 |---|---|
 | Run engine now | The full Monday run, now (30 to 60 minutes) |
 | Check boxes now | The daily box check, now (10 to 20 minutes) |
-| Plan new pages | Picks products for pages with no box plan yet; boxes go live on the next run |
-| Rebuild box | Fresh products in this page's box, now (backed up first) |
+| Plan new pages | Picks products for pages with no box plan yet; nothing goes live automatically |
+| Rebuild box | Request one backed-up change subject to the gate, evidence and budget |
 | Remove box | Takes this page's box down for good; it is never placed again |
 | Undo last change | Puts back the page as it was before the engine's latest save |
 | Clear page cache | Visitors get the newest version of the page |
 | Resubmit to Bing | Sends the page to Bing and the other IndexNow engines again |
 
-Buttons appear only on the signed-in gateway address. Each one starts a GitHub Actions run
+Rebuild, Remove and Undo are disabled unless the single-write gate is enabled. Buttons appear only on the signed-in gateway address. Each one starts a GitHub Actions run
 (Controls shows it until it finishes).
 
 ## 4. Alerts

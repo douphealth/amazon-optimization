@@ -14,7 +14,7 @@ from ace import alerts, cli
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOWS = ROOT / ".github" / "workflows"
 # ace commands whose report folder comes from --out (default: today's date when the process starts)
-READS_REPORT = {"audit", "resolve-short", "rank", "plan-new", "fix", "submit"}
+READS_REPORT = {"audit", "resolve-short", "rank", "plan-new", "review", "submit"}
 
 
 def _steps(name: str) -> list[dict]:
@@ -34,8 +34,7 @@ def test_weekly_ace_steps_all_use_the_run_report_folder():
                 assert '--out "$RUN_REPORT"' in line, line
                 seen.add(m.group(1))
     assert seen == READS_REPORT  # every such step was found (none renamed away from the check)
-    queue = next(s for s in steps if s.get("id") == "queue")
-    assert '"$RUN_REPORT/fix-log.csv"' in queue["run"]  # the folder fix wrote its log to
+    assert all("fix-log.csv" not in s.get("run", "") for s in steps)
 
 
 def test_control_alerts_when_its_push_fails():

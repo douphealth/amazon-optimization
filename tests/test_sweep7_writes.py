@@ -31,7 +31,7 @@ def test_a_checked_only_side_does_not_undo_the_other_sides_rebuild():
     for ours, theirs in ((rebuilt, checked), (checked, rebuilt)):
         out = registry_merge.merge({U: base}, {U: ours}, {U: theirs})[U]
         assert out["asins"] == ["B"] and out["name_fp"] == "n2" and out["run"] == "refresh-2026-11-30"
-        assert out["checked"] == "2026-12-01"  # the later check is kept
+        assert out["checked"] == rebuilt["checked"]  # a later check on A cannot certify B
 
 
 def test_a_same_day_checked_only_change_on_the_incoming_side_loses_to_the_rebuild():

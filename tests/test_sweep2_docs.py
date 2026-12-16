@@ -56,8 +56,9 @@ def test_owner_secret_names_are_the_ones_workflows_and_wp_read():
     for domain in wordpress:
         name = "WP_AUTH_" + re.sub(r"[^A-Za-z0-9]", "_", domain).upper()
         assert f"`{name}`" in owner, name
-        for wf in ("control.yml", "daily-boxes.yml", "weekly-audit.yml"):
-            assert f"secrets.{name}" in (WORKFLOWS / wf).read_text(), (wf, name)
+        assert f"secrets.{name}" in (WORKFLOWS / "control.yml").read_text()
+        for wf in ("expiry-guard.yml", "daily-boxes.yml", "weekly-audit.yml"):
+            assert f"secrets.{name}" not in (WORKFLOWS / wf).read_text(), (wf, name)
 
 
 def test_wp_auth_name_format(monkeypatch):

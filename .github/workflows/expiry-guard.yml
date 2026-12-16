@@ -27,39 +27,16 @@ jobs:
           pip install -r requirements.txt
           echo "RUN_DAY=$(date -u +%F)" >> "$GITHUB_ENV"
           echo "RUN_REPORT=reports/control-$(date -u +%F)-$GITHUB_RUN_ID" >> "$GITHUB_ENV"
-      - name: Remove expiring product content without Amazon credentials
+      - name: Verify unchanged product data without touching WordPress
+        id: refresh
         env:
-          ACE_LOCKS_URL: ${{ secrets.ACE_LOCKS_URL || format('github://{0}@ace-locks', github.repository) }}
-          ACE_LOCKS_TOKEN: ${{ secrets.ACE_LOCKS_TOKEN || github.token }}
-          WP_AUTH_PLANTASTICHAVEN_COM: ${{ secrets.WP_AUTH_PLANTASTICHAVEN_COM }}
-          WP_AUTH_GEARUPTOFIT_COM: ${{ secrets.WP_AUTH_GEARUPTOFIT_COM }}
-          WP_AUTH_MICEGONEGUIDE_COM: ${{ secrets.WP_AUTH_MICEGONEGUIDE_COM }}
-          WP_AUTH_GEARUPTOGROW_COM: ${{ secrets.WP_AUTH_GEARUPTOGROW_COM }}
-          WP_AUTH_AFFILIATEMARKETINGFORSUCCESS_COM: ${{ secrets.WP_AUTH_AFFILIATEMARKETINGFORSUCCESS_COM }}
-          WP_AUTH_FRENCHYFAB_COM: ${{ secrets.WP_AUTH_FRENCHYFAB_COM }}
-          WP_AUTH_MYSTICALDIGITS_COM: ${{ secrets.WP_AUTH_MYSTICALDIGITS_COM }}
-          WP_AUTH_EFFICIENTGPTPROMPTS_COM: ${{ secrets.WP_AUTH_EFFICIENTGPTPROMPTS_COM }}
-        run: python -m ace expire-boxes --apply --only-with-login --max-minutes 65 --out "$RUN_REPORT"
-
-      - name: Queue saved pages for the cache purge
-        id: queue
-        if: ${{ always() }}
-        continue-on-error: true
-        run: python -m ace purge-queue --from-log "$RUN_REPORT/fix-log.csv" --run "$(basename "$RUN_REPORT")-$GITHUB_RUN_ID"
-
-
-      - name: Copy new backups to the vault
-        id: vault
-        if: ${{ always() }}
-        continue-on-error: true
-        env:
-          ACE_VAULT_URL: ${{ secrets.ACE_VAULT_URL }}
-          ACE_VAULT_SA_JSON: ${{ secrets.ACE_VAULT_SA_JSON }}
-          GSC_SERVICE_ACCOUNT_JSON: ${{ secrets.GSC_SERVICE_ACCOUNT_JSON }}
+          AMAZON_CREATORS_CREDENTIAL_ID: ${{ secrets.AMAZON_CREATORS_CREDENTIAL_ID }}
+          AMAZON_CREATORS_CREDENTIAL_SECRET: ${{ secrets.AMAZON_CREATORS_CREDENTIAL_SECRET }}
         run: |
-          if [ -z "$ACE_VAULT_URL" ]; then exit 0; fi
-          python -m ace vault push && python -m ace vault verify --new
-
+          if [ -z "$AMAZON_CREATORS_CREDENTIAL_ID" ] || [ -z "$AMAZON_CREATORS_CREDENTIAL_SECRET" ]; then
+            echo "skip=no Creators API secrets (no product data will be renewed)" >> "$GITHUB_OUTPUT"
+          fi
+          python -m ace verify-products --max-minutes 60 --out "$RUN_REPORT"
 
       - name: Publish alerts
         if: ${{ always() }}
@@ -83,8 +60,7 @@ jobs:
           git config merge.ace-registry.driver "python -m ace.registry_merge %O %A %B"
           git config merge.ace-fingerprints.name "saved-fingerprints merge by URL"
           git config merge.ace-fingerprints.driver "python -m ace.saves merge %O %A %B"
-          tools/push.sh "Product expiry sweep $RUN_DAY" data/products data/alerts.json data/write-journal.jsonl data/edits.csv data/purge-queue.json data/vault/manifest.json reports backups
-
+          tools/push.sh "Product verification $RUN_DAY" data/products data/alerts.json data/amazon-usage.json data/amazon-cooldown.json data/amazon-breaker.json
 
       - name: Bundle the commit that could not be pushed (push failed)
         if: ${{ failure() && steps.push.outcome == 'failure' }}
@@ -93,9 +69,6 @@ jobs:
           branch=$(git rev-parse --abbrev-ref HEAD)
           git bundle create unpushed.bundle "origin/$branch..HEAD" || git bundle create unpushed.bundle -1 HEAD
 
-      # The commit exists only on this runner: keep everything the next runs and a person need to
-      # restore it (all of data/products/, the ledger, the purge queue, the backups and the report;
-      # the registry is named too, for whoever reads this list, and is uploaded once).
       - name: Keep the work that could not be pushed (push failed)
         if: ${{ failure() && steps.push.outcome == 'failure' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
@@ -103,11 +76,11 @@ jobs:
           name: unpushed-work-${{ github.run_id }}
           path: |
             unpushed.bundle
-            backups/
             data/products/
             data/products/boxes.json
-            data/edits.csv
-            data/purge-queue.json
+            data/amazon-usage.json
+            data/amazon-cooldown.json
+            data/amazon-breaker.json
             ${{ env.RUN_REPORT }}
           retention-days: 90   # alerts.ARTIFACT_DAYS
 

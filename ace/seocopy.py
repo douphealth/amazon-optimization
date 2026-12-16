@@ -152,8 +152,11 @@ def _meta(wp: WordPress, kind: str, post_id: int) -> tuple[dict, str | None]:
 
 
 def _save_meta(wp: WordPress, kind: str, post_id: int, values: dict) -> dict:
+    if isinstance(wp, WordPress):
+        from .writegate import before_post
+        before_post(wp, kind, post_id, meta=True)
     resp = wp._check(wp.session.post(f"{wp.base}/{kind}/{post_id}", params={"context": "edit", "_fields": "id,meta"},
-                                     json={"meta": values}, timeout=60))
+                                     json={"meta": values}, timeout=60, **({"allow_redirects": False} if isinstance(wp, WordPress) else {})))
     return resp.json().get("meta") or {}
 
 
@@ -281,6 +284,10 @@ def run(cfg: Config, rows: list[dict], run_id: str, apply: bool = False, user_ag
                 if lock is not None and not locker.check(lock):
                     results.append(Result(url, "held_locked", "lost the lock before saving", post["id"], old, new))
                     continue
+                latest, _ = _meta(wp, post["kind"], post["id"])
+                if any((latest.get(k) or "") != v for k, v in old.items()):
+                    results.append(Result(url, "held_changed", "SEO fields changed before save", post["id"]))
+                    continue
                 stored = _save_meta(wp, post["kind"], post["id"], new)
             finally:
                 if lock is not None:
@@ -336,6 +343,10 @@ def rollback(cfg: Config, url: str, apply: bool = False, user_agent: str = "", w
     if lock is not None and not lock.ok:
         return Result(url, "held_locked", lock.detail, backup["post_id"])
     try:
+        if lock is not None and not locker.check(lock):
+            return Result(url, "held_locked", "lost the lock before restoring", backup["post_id"])
+        if isinstance(wp, WordPress) and not wp.find_by_id(backup["post_id"], url, backup["kind"]):
+            return Result(url, "held_changed", "published URL no longer matches backup", backup["post_id"])
         stored = _save_meta(wp, backup["kind"], backup["post_id"], backup["meta"])
     finally:
         if lock is not None:

@@ -225,7 +225,7 @@ def test_fix_step_skips_when_no_time_is_left_instead_of_running_unlimited(tmp_pa
 def test_fix_step_passes_the_remaining_budget(tmp_path):
     result, args, output = _run_fix_step(tmp_path, 100 * 60 + 20)
     assert result.returncode == 0, result.stderr
-    assert args.split()[-2:] == ["--max-minutes", "115"] and "skip=" not in output
+    assert args.split()[-2:] == ["--max-minutes", "115"] and "skip=review only" in output
 
 
 # ---------- push.sh: edits.csv and saved-fingerprints.json ----------

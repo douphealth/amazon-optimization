@@ -146,7 +146,7 @@ def _single_urls(cfg, urls) -> list[str]:
     return list(dict.fromkeys(out))
 
 
-def _rows_for_urls(cfg, urls: list[str], fetch=None) -> list:
+def _rows_for_urls(cfg, urls: list[str], fetch=None, *, allow_cached=True) -> list:
     """Scored rows for just these pages, from the live page (the audit can be a week old). A page
     that does not load now (e.g. a firewall challenge) falls back to its copy in the latest local
     audit when there is one; a CI checkout has none (reports/*/audit.json is not committed), so
@@ -157,7 +157,7 @@ def _rows_for_urls(cfg, urls: list[str], fetch=None) -> list:
     for url in urls:
         site_cfg = next(s for s in cfg.sites if norm_url(url).split("/", 1)[0] == s.domain)
         page = fetch(url, site_cfg)
-        if page.status != 200 and norm_url(url) in audited:
+        if allow_cached and page.status != 200 and norm_url(url) in audited:
             print(f"{url}: the live page did not load (HTTP {page.status or '-'} {page.error}): using the latest audit's copy")
             page = audited[norm_url(url)]
             page.url = url
@@ -182,7 +182,8 @@ def _fail_single(actions, urls, what: str, rows=()) -> None:
                             + "): try again later")
         elif url not in done:
             print(f"{url}: nothing to do (no fix applies to this page)")
-    problems += [f"{a.row.page.url}: {a.status} {a.detail}".strip() for a in actions if a.status in BLOCKING]
+    problems += [f"{a.row.page.url}: {a.status} {a.detail}".strip() for a in actions if a.status in BLOCKING
+                 or a.status.startswith(("held_", "aborted_", "left_for_next_run", "refused_", "changed_during"))]
     if problems:
         raise SystemExit(f"{what}: " + "; ".join(problems)[:600])
 
@@ -230,11 +231,16 @@ def cmd_fix(cfg, args) -> None:
         picker.known = set()  # re-render registered boxes too (e.g. after a design change)
     if picker and urls:
         picker.known -= set(urls)  # a registered box on these pages is rebuilt now, not left to the daily refresh
-    rows = _rows_for_urls(cfg, urls) if urls else _scored(cfg, args)
+    rows = _rows_for_urls(cfg, urls, allow_cached=not args.apply) if urls else _scored(cfg, args)
     leases, unknown = None, None
     if not urls:  # other engines' leases, plus posts the AEO engine saved in the last 3 days (ace/coord.py)
         leases, unknown = _coordination(cfg, args.site)
     from . import locks
+    if args.apply and any(r.page.status != 200 or r.page.noindex or
+                          (r.page.canonical and norm_url(r.page.canonical) != norm_url(r.page.url)) or
+                          (r.page.final_url and norm_url(r.page.final_url) != norm_url(r.page.url)) for r in rows):
+        _fail_single([], urls, "fix", rows)
+        raise SystemExit("fix: page must be live, indexable and self-canonical")
     actions = fixer.run(cfg, rows, args.out, apply=args.apply, sites=args.site, limit=args.limit, leases=leases,
                         locker=locks.locker_from(),
                         require_login=args.only_with_login, picker=picker,
@@ -287,6 +293,24 @@ def _check_box(picker, rec: dict, tag: str) -> tuple[str, list[str], float]:
     return ("image_unknown" if unchecked else "current"), [], fetched
 
 
+def cmd_verify_products(cfg, args):
+    """Refresh source evidence only. Never invoke a WordPress client or create a product box."""
+    from . import freshness
+    if args.site or args.apply or args.limit is not None:
+        raise SystemExit("verify-products: portfolio source verification only; no --apply, --site or --limit")
+    client = amazon.Creators.from_env(marketplace=cfg.marketplace)
+    try:
+        result = freshness.verify(cfg, client, max_minutes=args.max_minutes if args.max_minutes is not None else 60)
+    finally:
+        _record_creators(client, "verify-products", args.out)
+    print(f"Source check: {result['verified']} matched, {len(result['unresolved'])} unresolved, "
+          f"{result['due']} due, {result['requests']} batches; no WordPress changes.")
+    if result["unresolved"]:
+        print("::warning::Review data/products/deadline-health.json. Unconfirmed products were not renewed.")
+    if result["unresolved"]:
+        raise SystemExit("Product verification incomplete. Review expired content immediately; automatic edits are off.")
+
+
 def cmd_refresh_boxes(cfg, args) -> None:
     """Keep live product boxes current: a box whose product went out of stock, lost its image or
     changed its name or image is rebuilt (same rules as when it was placed). Others are left alone.
@@ -333,7 +357,8 @@ def cmd_refresh_boxes(cfg, args) -> None:
         if state == "unconfirmed":
             unconfirmed[url] = reasons[0] if reasons else ""
             return
-        confirmed[url] = ledger.stamp(fetched)
+        if state == "current" and fetched:
+            confirmed[url] = ledger.stamp(fetched)
         if state == "stale":
             print(f"{url}: {', '.join(reasons)}")
             stale.append(url)
@@ -518,23 +543,26 @@ def cmd_withdraw(cfg, args) -> None:
     reviewed = json.loads(products.PLAN.read_text()) if products.PLAN.exists() else {}
     for url in urls:
         key = norm_url(url)
-        if args.apply:
-            entry = withdraw_in_plan(url, who)
-        else:
-            entry = {"url": url, "topic": "", "picks": [], **(reviewed.get(key) or {}),
-                     "box": False, "withdrawn": True,
-                     "why": f"removed by {who}" if who.startswith("ace ") else f"removed from the dashboard by {who}"}
+        # Do not publish a withdrawal decision before the writer passes every check.
+        entry = {"url": url, "topic": "", "picks": [], **(reviewed.get(key) or {}),
+                 "box": False, "withdrawn": True,
+                 "why": f"removed by {who}" if who.startswith("ace ") else f"removed from the dashboard by {who}"}
         picker.plan[key] = products.entry_from_dict(key, entry)
         picker.registered.add(url)  # take down an engine box even when the registry does not list it
-        print(f"{url}: plan entry {'set' if args.apply else 'would be set'} to box:false, withdrawn ({entry['why']})")
+        print(f"{url}: plan entry {'staged' if args.apply else 'would be set'} to box:false, withdrawn ({entry['why']})")
     from . import locks
-    rows = _rows_for_urls(cfg, urls)
+    rows = _rows_for_urls(cfg, urls, allow_cached=not args.apply)
     actions = fixer.run(cfg, rows, args.out, apply=args.apply, picker=picker,
                         locker=locks.locker_from(),
                         registry=products.REGISTRY, pause=args.pause, edits=ledger.EDITS, only=fixer.BOX_FIXES)
     actions = [a for a in actions if "box" in a.fixes]
     print(fixer.summarize(actions))
     _fail_single(actions, urls, "withdraw", rows)
+    if args.apply:
+        from .verification import SAVED
+        for action in actions:
+            if action.status in SAVED:
+                withdraw_in_plan(action.row.page.url, who)
     print(f"log: {args.out}/fix-log.csv" + ("" if args.apply else "  (dry run: nothing was changed; add --apply)"))
     return actions
 
@@ -542,7 +570,7 @@ def cmd_withdraw(cfg, args) -> None:
 def cmd_submit(cfg, args) -> None:
     urls = _single_urls(cfg, args.url)
     if urls:  # just these pages, sent again even when unchanged since their last submission
-        batches = indexnow.run(_rows_for_urls(cfg, urls), args.out, apply=args.apply, only=set(urls))
+        batches = indexnow.run(_rows_for_urls(cfg, urls, allow_cached=not args.apply), args.out, apply=args.apply, only=set(urls))
         print(indexnow.summarize(batches))
         sent = {u for b in batches for u in b.urls}
         problems = [f"{u}: not submittable (it does not load, is noindex, redirects or names another canonical)"
@@ -560,6 +588,14 @@ def cmd_submit(cfg, args) -> None:
 def cmd_site(cfg, args) -> None:
     out = site.build(args.site_out, cfg=cfg, mirrors=[Path(m) for m in args.mirror or []])
     print(f"dashboard written to {out}/index.html")
+
+
+def cmd_review(cfg, args) -> None:
+    from . import editorial
+    if args.apply:
+        raise SystemExit("review never applies changes")
+    result = editorial.write(cfg, args.out)
+    print(f"{len(result['proposals'])} editorial candidates; no changes: {args.out}/editorial-review.json")
 
 
 def cmd_rank(cfg, args) -> None:
@@ -1282,9 +1318,13 @@ def cmd_seo_copy(cfg, args) -> None:
         for url in args.url:
             r = seocopy.rollback(cfg, url, apply=args.apply, locker=locks.locker_from())
             print(f"{r.status:18} {url}  ({r.detail})")
+            if args.apply and r.status != "rolled_back":
+                raise SystemExit("seo-copy: rollback did not complete")
         return
     rows = [r for r in seocopy.load(args.copy) if (not args.site or any(d in r["url"] for d in args.site))
             and (not args.url or any(seocopy.norm_url(u) == seocopy.norm_url(r["url"]) for u in args.url))]
+    if args.apply and len(rows) != 1:
+        raise SystemExit("seo-copy: need exactly one reviewed record for this URL")
     # A URL named on the command line is applied even after a rollback; the weekly run skips those.
     leases, unknown = (None, None) if args.url else _coordination(cfg, args.site)
     results = seocopy.run(cfg, rows, run_id=args.run or date.today().isoformat(), apply=args.apply, named=bool(args.url),
@@ -1294,8 +1334,8 @@ def cmd_seo_copy(cfg, args) -> None:
     for r in results:
         counts[r.status] = counts.get(r.status, 0) + 1
     print("seo-copy:", ", ".join(f"{v} {k}" for k, v in sorted(counts.items())) or "no reviewed rows")
-    if args.apply and counts.get("error", 0) + counts.get("stored_differs", 0) > max(1, len(results) // 2):
-        raise SystemExit("seo-copy: most saves failed")
+    if args.apply and (len(results) != 1 or results[0].status not in ("already", "live", "saved_live_pending")):
+        raise SystemExit("seo-copy: requested page not saved; check the result above")
 
 
 def cmd_affiliates(cfg, args) -> None:
@@ -1364,19 +1404,21 @@ def main(argv=None) -> None:
     sub = parser.add_subparsers(dest="command", required=True)
     for name, fn, help_text in [
         ("audit", cmd_audit, "crawl every site and save the raw audit"),
+        ("review", cmd_review, "build a bounded, offline editorial shortlist from pages.csv"),
         ("rank", cmd_rank, "score a saved audit and write summary, CSVs and fix drafts"),
         ("run", cmd_run, "audit + rank"),
         ("pull", cmd_pull, "download Search Console, URL inspection, Bing and Analytics data (whatever has credentials)"),
         ("gsc-pull", cmd_gsc_pull, "download Search Console data only (needs a service account)"),
         ("index-diagnose", cmd_index_diagnose, "read-only site-level Google discovery, sitemap, robots, canonical and WAF diagnosis"),
         ("fix", cmd_fix, "apply the safe fixes to WordPress (dry run unless --apply)"),
-        ("refresh-boxes", cmd_refresh_boxes, "rebuild product boxes whose products went out of stock or changed (dry run unless --apply)"),
-        ("expire-boxes", cmd_expire_boxes, "independent API-free product expiry sweep (dry run unless --apply)"),
+        ("verify-products", cmd_verify_products, "verify registered product values with Amazon, update evidence only"),
+        ("refresh-boxes", cmd_refresh_boxes, "preview product changes; bulk apply is disabled"),
+        ("expire-boxes", cmd_expire_boxes, "preview expiry deadlines; bulk apply is disabled"),
         ("submit", cmd_submit, "send new and changed pages to search engines via IndexNow (dry run unless --apply)"),
         ("site", cmd_site, "build the static dashboard from the latest report"),
         ("health", cmd_health, "record what this workflow run really did (data/health.json)"),
         ("alerts", cmd_alerts, "compute alerts (data/alerts.json); --publish mirrors them as GitHub Issues"),
-        ("heal", cmd_heal, "undo engine edits after which a page left Google's index or turned noindex (dry run unless --apply)"),
+        ("heal", cmd_heal, "preview regression rollbacks; bulk apply is disabled"),
         ("rollback", cmd_rollback, "restore a post from its backup, undoing an engine save (dry run unless --apply)"),
         ("experiment", cmd_experiment, "randomized holdouts for a new-content fix: start, stop, report (data/experiments.json)"),
         ("ledger", cmd_ledger, "show the edit ledger (data/edits.csv); --backfill adds edits from fix logs and backups"),
@@ -1429,7 +1471,7 @@ def main(argv=None) -> None:
     for name in ("audit", "run"):
         sub.choices[name].add_argument("--full-crawl", action="store_true", help=f"{name}: fetch every page, not only the ones that may have changed")
     rollback_parser = sub.choices["rollback"]
-    rollback_parser.add_argument("--url", help="rollback: the post's public URL")
+    rollback_parser.add_argument("--url", action="append", help="rollback: the post's public URL")
     rollback_parser.add_argument("--mutation", help="rollback: undo exactly this save (its mutation id, ace experiment ids)")
     rollback_parser.add_argument("--run", help="rollback: the run (report folder name) whose save to undo; default: the latest")
     sub.choices["associates"].add_argument("--from", dest="from_paths", action="append", type=Path, default=[],
@@ -1469,9 +1511,19 @@ def main(argv=None) -> None:
     affiliates_parser.add_argument("--discover", action="store_true", help="affiliates: write data/affiliates/inventory.json from the audit")
     affiliates_parser.add_argument("--check", action="store_true", help="affiliates: open each program's link; record active/dead in data/affiliates/inventory.json")
     args = parser.parse_args(argv)
+    if args.command == "rollback" and args.url:
+        if len(args.url) != 1:
+            raise SystemExit("rollback: exactly one --url is allowed")
+        args.url = args.url[0]
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(line_buffering=True)  # progress shows up live in CI logs
-    args.fn(config.load(args.config), args)
+    from . import writegate
+    cfg = config.load(args.config)
+    try:
+        with writegate.selected(cfg, args, check_url):
+            args.fn(cfg, args)
+    except writegate.Held as exc:
+        raise SystemExit(f"write held: {exc}") from exc
 
 
 if __name__ == "__main__":

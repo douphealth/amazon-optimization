@@ -567,7 +567,9 @@ def run(
         if site.domain in locked_sites:
             action.status = "no_access" if errors_in_a_row[site.domain] < 5 else "site_unavailable"
             continue
-        wp = clients.setdefault(site.domain, wp_factory(site.domain, site.user_agent))
+        if site.domain not in clients:
+            clients[site.domain] = wp_factory(site.domain, site.user_agent)
+        wp = clients[site.domain]
         if apply and not no_store and site.domain not in reconciled:
             reconciled.add(site.domain)
             journal_hold |= _reconcile_journal(journal_file, site.domain, wp, log)
@@ -726,7 +728,8 @@ def run(
                     log(f"[{site.domain}] {url}: the save answered {type(exc).__name__}, but the post holds the new body: recorded as saved")
                 clobbered = _intervening_edit(wp, post, stored) if stored != post["raw"] else None
                 if clobbered is not None:  # our save overwrote a newer edit: put that edit back, ours waits
-                    restored = wp.save(post["kind"], post["id"], clobbered)
+                    restored = wp.save(post["kind"], post["id"], clobbered,
+                                       **({"recovery": True} if isinstance(wp, WordPress) else {}))
                     journal.outcome(journal_file, eid, "restored_concurrent_edit", locks.revision(restored),
                                     "a newer edit landed between the re-read and the save; it was put back")
                     action.status = CONCURRENT_EDIT_RESTORED

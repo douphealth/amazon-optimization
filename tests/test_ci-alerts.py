@@ -531,7 +531,7 @@ def test_write_workflows_push_through_the_helper_and_keep_their_work():
         order = [steps.index(s) for s in (health_step, alerts_step, push)]
         assert order == sorted(order), name
         wordpress = [i for i, s in enumerate(steps) if any(k.startswith("WP_AUTH_") for k in (s.get("env") or {}))]
-        assert wordpress and max(wordpress) < steps.index(alerts_step), name  # alerts run after the WordPress steps
+        assert not wordpress and "--apply" not in runs, name  # scheduled jobs have no website writer
     assert "--record data/last-run.json" in "\n".join(s.get("run", "") for s in _steps(_wf("weekly-audit.yml")))
     assert "--record data/last-refresh.json" in "\n".join(s.get("run", "") for s in _steps(_wf("daily-boxes.yml")))
 

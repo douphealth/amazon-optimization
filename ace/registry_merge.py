@@ -51,6 +51,10 @@ def _substance(rec: dict) -> dict:
 
 def _latest_checked(chosen: dict, other: dict) -> dict:
     """`chosen` with the later of the two sides' `checked` dates (and `confirmed_at` times)."""
+    # Never attach the other run's verification to different active display values.
+    if not chosen.get("fallback") and any(chosen.get(k) != other.get(k) for k in
+                                           ("asins", "name_fp", "image_fp", "post_id", "fallback")):
+        return chosen
     for key in BOOKKEEPING:
         latest = max(str(chosen.get(key) or ""), str(other.get(key) or ""))
         if latest and latest != chosen.get(key):

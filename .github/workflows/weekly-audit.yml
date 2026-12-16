@@ -13,11 +13,11 @@ on:
   workflow_dispatch:
     inputs:
       apply_fixes:
-        description: "Apply the fixes switched on in sites.yaml"
+        description: "Build the editorial review shortlist (no edits)"
         type: boolean
         default: true
       submit:
-        description: "Submit new and changed pages to search engines"
+        description: "Preview changed URLs (no submissions)"
         type: boolean
         default: true
       catch_up:
@@ -186,120 +186,28 @@ jobs:
           AMAZON_CREATORS_CREDENTIAL_SECRET: ${{ secrets.AMAZON_CREATORS_CREDENTIAL_SECRET }}
         run: python -m ace plan-new --verify --out "$RUN_REPORT"
 
-      # Makes only the fixes listed under auto_fix in sites.yaml, and only on sites whose
-      # WP_AUTH_<DOMAIN> secret exists. With no such secret this step skips (and says so in the run
-      # record). With the Creators API secrets, product boxes hold real Amazon products chosen per
-      # data/products/plan.json. New boxes and affiliate links follow data/guard.json: none on a site
-      # whose breaker is open, at most 10 per site and run until their cohort holds up against matched controls.
-      - name: Apply safe fixes and place product boxes
+      # Keep the existing run-health IDs so past runs and catch-up checks remain comparable.
+      - name: Review up to three evidence-backed candidates without editing
         id: fix
         if: github.event_name != 'workflow_dispatch' || inputs.apply_fixes
-        env:
-          AMAZON_CREATORS_CREDENTIAL_ID: ${{ secrets.AMAZON_CREATORS_CREDENTIAL_ID }}
-          AMAZON_CREATORS_CREDENTIAL_SECRET: ${{ secrets.AMAZON_CREATORS_CREDENTIAL_SECRET }}
-          ACE_LOCKS_URL: ${{ secrets.ACE_LOCKS_URL || format('github://{0}@ace-locks', github.repository) }}
-          ACE_LOCKS_TOKEN: ${{ secrets.ACE_LOCKS_TOKEN || github.token }}
-          AEO_COORD_BASE: ${{ secrets.AEO_COORD_BASE }}
-          AEO_COORD_TOKEN: ${{ secrets.AEO_COORD_TOKEN }}
-          WP_AUTH_PLANTASTICHAVEN_COM: ${{ secrets.WP_AUTH_PLANTASTICHAVEN_COM }}
-          WP_AUTH_GEARUPTOFIT_COM: ${{ secrets.WP_AUTH_GEARUPTOFIT_COM }}
-          WP_AUTH_MICEGONEGUIDE_COM: ${{ secrets.WP_AUTH_MICEGONEGUIDE_COM }}
-          WP_AUTH_GEARUPTOGROW_COM: ${{ secrets.WP_AUTH_GEARUPTOGROW_COM }}
-          WP_AUTH_AFFILIATEMARKETINGFORSUCCESS_COM: ${{ secrets.WP_AUTH_AFFILIATEMARKETINGFORSUCCESS_COM }}
-          WP_AUTH_FRENCHYFAB_COM: ${{ secrets.WP_AUTH_FRENCHYFAB_COM }}
-          WP_AUTH_MYSTICALDIGITS_COM: ${{ secrets.WP_AUTH_MYSTICALDIGITS_COM }}
-          WP_AUTH_EFFICIENTGPTPROMPTS_COM: ${{ secrets.WP_AUTH_EFFICIENTGPTPROMPTS_COM }}
-        # Stop taking new pages 25 minutes before the job limit, so the commit step always runs.
         run: |
-          logins=0
-          for v in $(compgen -v WP_AUTH_); do if [ -n "${!v}" ]; then logins=$((logins + 1)); fi; done
-          if [ "$logins" -eq 0 ]; then
-            echo "No WP_AUTH_<DOMAIN> secrets: skipping"
-            echo "skip=no WordPress logins (WP_AUTH_<DOMAIN> secrets)" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
           budget=$(( 240 - 25 - ($(date +%s) - JOB_START) / 60 ))
           if [ "$budget" -le 0 ]; then
-            # `--max-minutes 0` would mean no time limit at all: never start editing without time to commit.
-            echo "No time left for fixes before the job limit: skipping"
             echo "skip=no time left before the job limit (the earlier steps used it)" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          python -m ace fix --apply --only-with-login --out "$RUN_REPORT" --max-minutes "$budget"
+          python -m ace review --out "$RUN_REPORT" --max-minutes "$budget"
+          echo "skip=review only; no WordPress changes" >> "$GITHUB_OUTPUT"
 
-      # Pages saved this run that visitors may not see yet (the CDN served the old copy): queued in
-      # data/purge-queue.json; the gateway Worker purges them from Cloudflare within 10 minutes of
-      # the push and checks the live page. No Cloudflare token is needed here.
-      # The run id is unique to this workflow run (as in control.yml): a second run on the same day
-      # writes into the same report folder, and the same run id would make its saves look like
-      # re-queued copies of the first run's, so they would never be purged.
-      - name: Queue saved pages for the cache purge
-        id: queue
-        if: ${{ always() }}
-        continue-on-error: true
-        run: python -m ace purge-queue --from-log "$RUN_REPORT/fix-log.csv" --run "$(basename "$RUN_REPORT")-$GITHUB_RUN_ID"
-
-      # Self-healing: an engine edit after which the page left Google's index or turned noindex
-      # (data/lift.json hard rules) is undone, at most 3 pages a run: boxes are withdrawn for good,
-      # added affiliate links rolled back (ace/heal.py). Its own fix log, queued for the purge.
-      - name: Undo edits that lost a page its index
+      - name: No automatic rollback
         id: heal
         if: github.event_name != 'workflow_dispatch' || inputs.apply_fixes
-        continue-on-error: true
-        env:
-          ACE_LOCKS_URL: ${{ secrets.ACE_LOCKS_URL || format('github://{0}@ace-locks', github.repository) }}
-          ACE_LOCKS_TOKEN: ${{ secrets.ACE_LOCKS_TOKEN || github.token }}
-          ACE_VAULT_URL: ${{ secrets.ACE_VAULT_URL }}
-          ACE_VAULT_SA_JSON: ${{ secrets.ACE_VAULT_SA_JSON }}
-          GSC_SERVICE_ACCOUNT_JSON: ${{ secrets.GSC_SERVICE_ACCOUNT_JSON }}
-          WP_AUTH_PLANTASTICHAVEN_COM: ${{ secrets.WP_AUTH_PLANTASTICHAVEN_COM }}
-          WP_AUTH_GEARUPTOFIT_COM: ${{ secrets.WP_AUTH_GEARUPTOFIT_COM }}
-          WP_AUTH_MICEGONEGUIDE_COM: ${{ secrets.WP_AUTH_MICEGONEGUIDE_COM }}
-          WP_AUTH_GEARUPTOGROW_COM: ${{ secrets.WP_AUTH_GEARUPTOGROW_COM }}
-          WP_AUTH_AFFILIATEMARKETINGFORSUCCESS_COM: ${{ secrets.WP_AUTH_AFFILIATEMARKETINGFORSUCCESS_COM }}
-          WP_AUTH_FRENCHYFAB_COM: ${{ secrets.WP_AUTH_FRENCHYFAB_COM }}
-          WP_AUTH_MYSTICALDIGITS_COM: ${{ secrets.WP_AUTH_MYSTICALDIGITS_COM }}
-          WP_AUTH_EFFICIENTGPTPROMPTS_COM: ${{ secrets.WP_AUTH_EFFICIENTGPTPROMPTS_COM }}
-        run: |
-          HEAL="reports/heal-$RUN_DAY"   # its own folder: never "the latest report" (no pages.csv)
-          python -m ace heal --apply --out "$HEAL"
-          if [ -f "$HEAL/fix-log.csv" ]; then
-            python -m ace purge-queue --from-log "$HEAL/fix-log.csv" --run "$(basename "$HEAL")-$GITHUB_RUN_ID"
-          fi
+        run: echo "skip=review only; no automatic rollback" >> "$GITHUB_OUTPUT"
 
-      # Reviewed search titles and meta descriptions (data/seo/copy.csv) on Yoast sites: saved with a
-      # backup and a ledger row, queued for the purge; rows already live are left alone (ace/seocopy.py).
-      - name: Apply reviewed SEO titles and descriptions
+      - name: Keep SEO suggestions in drafts
         id: seo
         if: github.event_name != 'workflow_dispatch' || inputs.apply_fixes
-        continue-on-error: true
-        env:
-          ACE_LOCKS_URL: ${{ secrets.ACE_LOCKS_URL || format('github://{0}@ace-locks', github.repository) }}
-          ACE_LOCKS_TOKEN: ${{ secrets.ACE_LOCKS_TOKEN || github.token }}
-          AEO_COORD_BASE: ${{ secrets.AEO_COORD_BASE }}
-          AEO_COORD_TOKEN: ${{ secrets.AEO_COORD_TOKEN }}
-          ACE_VAULT_URL: ${{ secrets.ACE_VAULT_URL }}
-          ACE_VAULT_SA_JSON: ${{ secrets.ACE_VAULT_SA_JSON }}
-          GSC_SERVICE_ACCOUNT_JSON: ${{ secrets.GSC_SERVICE_ACCOUNT_JSON }}
-          WP_AUTH_PLANTASTICHAVEN_COM: ${{ secrets.WP_AUTH_PLANTASTICHAVEN_COM }}
-          WP_AUTH_GEARUPTOFIT_COM: ${{ secrets.WP_AUTH_GEARUPTOFIT_COM }}
-          WP_AUTH_MICEGONEGUIDE_COM: ${{ secrets.WP_AUTH_MICEGONEGUIDE_COM }}
-          WP_AUTH_GEARUPTOGROW_COM: ${{ secrets.WP_AUTH_GEARUPTOGROW_COM }}
-          WP_AUTH_AFFILIATEMARKETINGFORSUCCESS_COM: ${{ secrets.WP_AUTH_AFFILIATEMARKETINGFORSUCCESS_COM }}
-          WP_AUTH_FRENCHYFAB_COM: ${{ secrets.WP_AUTH_FRENCHYFAB_COM }}
-          WP_AUTH_MYSTICALDIGITS_COM: ${{ secrets.WP_AUTH_MYSTICALDIGITS_COM }}
-          WP_AUTH_EFFICIENTGPTPROMPTS_COM: ${{ secrets.WP_AUTH_EFFICIENTGPTPROMPTS_COM }}
-        run: python -m ace seo-copy --apply --run "$RUN_DAY-$GITHUB_RUN_ID"
-
-      # Refresh ACE's leases, lift, and site guard after WordPress writes so sibling engines and
-      # alerts immediately see this run's edits and self-healed rollbacks instead of waiting a week.
-      - name: Refresh leases and lift after edits
-        id: post_evidence
-        if: github.event_name != 'workflow_dispatch' || inputs.apply_fixes
-        continue-on-error: true
-        run: |
-          python -m ace evidence --out "$RUN_REPORT"
-          python -m ace lift
+        run: echo "skip=review only; no metadata publication" >> "$GITHUB_OUTPUT"
 
       # Why each live commercial page still has no Amazon link (owner pause, plan, breaker, no product,
       # a box another editor or a site filter took down), after this run's plan and edits:
@@ -317,20 +225,12 @@ jobs:
         continue-on-error: true
         run: python -m ace seo-drafts
 
-      # Tells Bing and the other IndexNow engines about pages that are new or changed since the
-      # last run. Skipped until the INDEXNOW_KEY secret exists.
-      - name: Submit new and changed pages to search engines
+      - name: Preview changed URLs without submitting them
         id: submit
         if: github.event_name != 'workflow_dispatch' || inputs.submit
-        env:
-          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
         run: |
-          if [ -n "$INDEXNOW_KEY" ]; then
-            python -m ace submit --apply --out "$RUN_REPORT"
-          else
-            echo "No INDEXNOW_KEY secret: skipping"
-            echo "skip=no INDEXNOW_KEY secret" >> "$GITHUB_OUTPUT"
-          fi
+          python -m ace submit --out "$RUN_REPORT"
+          echo "skip=review only; no search submissions" >> "$GITHUB_OUTPUT"
 
       # What this run really did, for the dashboard and the alerts: data/health.json and
       # data/last-run.json. A step that skipped is recorded as skipped, never as a success.
@@ -349,7 +249,6 @@ jobs:
           S_PLAN: "${{ steps.plan.outcome }}:${{ steps.plan.outputs.skip }}"
           # A step skipped on purpose says why; one skipped with no reason was not reached (a step failed).
           S_FIX: "${{ steps.fix.outcome }}:${{ steps.fix.outputs.skip || (github.event_name == 'workflow_dispatch' && !inputs.apply_fixes && 'not requested (apply_fixes was off for this manual run)' || '') }}"
-          S_QUEUE: "${{ steps.queue.outcome }}:${{ steps.queue.outputs.skip }}"
           S_HEAL: "${{ steps.heal.outcome }}:${{ steps.heal.outputs.skip || (github.event_name == 'workflow_dispatch' && !inputs.apply_fixes && 'not requested (apply_fixes was off for this manual run)' || '') }}"
           S_SEO: "${{ steps.seo.outcome }}:${{ steps.seo.outputs.skip || (github.event_name == 'workflow_dispatch' && !inputs.apply_fixes && 'not requested (apply_fixes was off for this manual run)' || '') }}"
           S_SUBMIT: "${{ steps.submit.outcome }}:${{ steps.submit.outputs.skip || (github.event_name == 'workflow_dispatch' && !inputs.submit && 'not requested (submit was off for this manual run)' || '') }}"
@@ -357,7 +256,7 @@ jobs:
           python -m ace health --record data/last-run.json --event "${{ inputs.catch_up && 'catch_up' || github.event_name }}"
           --step "audit=$S_AUDIT" --step "shortlinks=$S_SHORTLINKS" --step "affiliates=$S_AFFILIATES" --step "pull=$S_PULL"
           --step "rank=$S_RANK" --step "actionpack=$S_ACTIONPACK" --step "lift=$S_LIFT" --step "evidence=$S_EVIDENCE"
-          --step "plan=$S_PLAN" --step "fix=$S_FIX" --step "queue=$S_QUEUE" --step "heal=$S_HEAL" --step "seo=$S_SEO"
+          --step "plan=$S_PLAN" --step "fix=$S_FIX" --step "heal=$S_HEAL" --step "seo=$S_SEO"
           --step "submit=$S_SUBMIT"
 
       # One GitHub issue per open condition (label ace-alert), updated when it changes and closed

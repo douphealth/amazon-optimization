@@ -119,7 +119,7 @@ const DEFAULTS = {
   history: [], trend: {}, coverage_advice: {}, last_run: null, pull_status: null, drafts: {}, boxes: {},
   product_boxes: {}, box_plan: {}, box_blocked: {}, sites: [], cols: [], pages: [], issues: {}, attention: [], fixes: [], submissions: [], notes: [],
   alerts: null, health: null, lift: null, edits: [], edits_total: 0, today_summary: null, downloads: [],
-  guard: null, experiments: null, vault: null, held_fixes: [], monetization_gaps: null,
+  editorial_review: null, product_verification: null, guard: null, experiments: null, vault: null, held_fixes: [], monetization_gaps: null,
   removed_boxes: {}, action_packs: [], last_refresh: null, affiliates: null, intelligence: null, revenue_summary: null,
   parts: {},
 };
@@ -149,7 +149,7 @@ const part = (title, fn) => safe(fn, e => errorCard(title, e));
    ({section: file}); a view that needs one fetches it the first time it opens, as the page drawer does
    with links.json and queries.json. A data.json without "parts" (an older build) holds everything. */
 const WORK = ["pages", "edits", "fixes", "lift", "product_boxes", "box_plan", "box_blocked", "affiliates"];
-const NEEDS = { overview: [...WORK, "site_detail"], site: [...WORK, "site_detail"], pages: WORK, queue: WORK, activity: WORK, money: [...WORK, "intelligence", "leaders"], notes: ["notes"], results: ["lift", "edits"] };
+const NEEDS = { findings: ["site_detail"], overview: [...WORK, "site_detail"], site: [...WORK, "site_detail"], pages: WORK, queue: WORK, activity: WORK, money: [...WORK, "intelligence", "leaders"], notes: ["notes"], results: ["lift", "edits"] };
 const missing = names => (D && D.parts ? names.filter(n => Object.hasOwn(D.parts, n)) : []);
 const LOADING = new Map(), FAILED = new Map();
 /* A promise for every named part being in D. Each file is fetched once; a failed one may be tried again. */
@@ -293,10 +293,8 @@ function handling(code, s) {
   if (i.severity === "info") return null;
   if (!i.fix) return { cls: "", text: "Manual", why: "The engine does not change this on its own." };
   if (s && !s.wordpress) return { cls: "", text: "Manual", why: "This site is not WordPress, so the engine cannot edit it." };
-  if (!i.fix_on) return { cls: "", text: "Automatic fix off", why: `The "${i.fix}" fix exists but is switched off in sites.yaml.` };
-  return i.fix === "box"
-    ? { cls: "auto", text: "Automatic with visitors", why: `The engine adds a product box once the page has at least ${plural(D.box_min_clicks, "measured visit")}.` }
-    : { cls: "auto", text: "Automatic", why: "The engine fixes this on its next run, on sites whose login secret exists." };
+  if (!i.fix_on) return { cls: "", text: "Rule off", why: `The "${i.fix}" fix exists but is switched off in sites.yaml.` };
+  return { cls: "", text: "Review only", why: "The rule is configured, but the weekly job does not publish edits." };
 }
 const handleChip = h => (h ? `<span class="chip ${h.cls}" ${tipAttr(esc(h.why))}>${h.cls ? icon("bolt") : ""}${esc(h.text)}</span>` : "");
 
@@ -720,17 +718,17 @@ let taskRev = 0, taskReport = "";
 const apiStale = () => API.state === "off" && Date.now() - API.checked > 60000;  // an absent API is asked again at most once a minute
 const ACTIONS = {
   "run-weekly": { label: "Run engine now", ic: "play", go: "Run the engine", title: "Run the whole engine now?",
-    what: "The engine checks every site, adds or updates product boxes where they help, and tells Bing about changed pages. It takes 30 to 60 minutes. Nothing is deleted, and every page it changes is backed up first." },
+    what: "Audit all sites and prepare a shortlist, title drafts and a submission preview. The weekly workflow does not edit posts or submit pages." },
   "refresh-boxes": { label: "Check boxes now", ic: "bolt", go: "Check the boxes", title: "Check every product box now?",
-    what: "The engine checks the products in every live product box and rebuilds the boxes whose products sold out or changed. It usually takes 10 to 20 minutes." },
+    what: "Verify eligible products against Amazon. Changed or unverified values are flagged for review. This does not edit WordPress or remove stale content from live pages." },
   "plan-new": { label: "Plan new pages", ic: "queue", go: "Plan new pages", title: "Plan product boxes for new pages?",
-    what: "The engine finds pages that have no product plan yet and picks products for them. Your sites do not change until the next engine run places the boxes." },
+    what: "The engine finds pages that have no product plan yet and picks products for them. Planning never publishes a box." },
   "rebuild-box": { label: "Rebuild box", ic: "bolt", go: "Rebuild the box", page: true, title: "Rebuild the product box on this page?",
-    what: "The engine picks current products for this page and puts a fresh product box on it. The page is backed up first, so you can undo it." },
+    what: "Requests a backed-up box change on this page only. Disabled by default. A fresh closed guard and a free portfolio slot are required." },
   "remove-box": { label: "Remove box", ic: "close", go: "Remove the box", page: true, danger: true, title: "Remove the product box from this page for good?",
-    what: "The engine takes the product box off this page and will not put one back. The rest of the page stays as it is." },
+    what: "Request removal on this page only and record the withdrawal after a save. Requires single-page permission and a free portfolio slot." },
   "undo-change": { label: "Undo last change", ic: "undo", go: "Undo the change", page: true, danger: true, title: "Undo the engine's last change to this page?",
-    what: "The engine puts back the version of this page it saved just before its latest change." },
+    what: "Request a restore from this page’s backup only. Requires single-page permission, matching content and a free portfolio slot." },
   "purge-page": { label: "Clear page cache", ic: "refresh", go: "Clear the cache", page: true, title: "Clear the cached copy of this page?",
     what: "Visitors and search engines get the newest version of this page instead of an older saved copy. The page itself does not change." },
   "resubmit-page": { label: "Resubmit to Bing", ic: "send", go: "Resubmit", page: true, title: "Ask Bing to read this page again?",
@@ -1110,7 +1108,7 @@ const GAP_TEXT = { no_amazon_links: "No Amazon links yet", first_link_very_late:
 function opportunities(limit = 5, title = "Biggest opportunities") {
   if (D && D.parts && Object.hasOwn(D.parts, "pages") && Array.isArray(D.today_summary?.opportunities)) {
     const open = D.today_summary.opportunities.slice(0, limit);
-    if (!open.length) return card(title, `<div class="empty">${status("good", "The work queue is clear.")}<p class="muted small">Every page with search demand has what it needs.</p></div>`);
+    if (!open.length) return card(title, `<div class="empty">${status("good", "The work queue is clear.")}<p class="muted small">No matching opportunities were found in the available data.</p></div>`);
     const rows = open.map((pg, i) => {
       const codes = pg.codes || [], code = codes.find(c => GAP_TEXT[c]) || codes.find(c => issue(c).to_fix);
       const why = pg.regression ? "Search clicks fell after the last change" : code ? GAP_TEXT[code] || issue(code).short || issue(code).label : "Room to earn more";
@@ -1124,7 +1122,7 @@ function opportunities(limit = 5, title = "Biggest opportunities") {
     return card(title, `<ul class="did opp">${rows}</ul>`, "Most search demand, most room to grow", `<a class="btn sm" href="#/queue">Work queue</a>`);
   }
   const open = QUEUE.filter(pg => !handled(pg)).slice(0, Math.min(5, limit));
-  if (!open.length) return card(title, `<div class="empty">${status("good", "The work queue is clear.")}<p class="muted small">Every page with search demand has what it needs.</p></div>`);
+  if (!open.length) return card(title, `<div class="empty">${status("good", "The work queue is clear.")}<p class="muted small">No matching opportunities were found in the available data.</p></div>`);
   const rows = open.map((pg, i) => {
     const fell = REGRESS.has(pg.url), code = pg.codes.find(c => GAP_TEXT[c]) || pg.codes.find(c => issue(c).to_fix);
     const why = fell ? "Search clicks fell after the last change" : code ? GAP_TEXT[code] || issue(code).short || issue(code).label : "Room to earn more";
@@ -1177,7 +1175,7 @@ function gapsCard() {
   const rows = (G.pages || []).slice(0, 8).map(g => `<li><div class="dd-t"><a href="#" data-open="${esc(g.url)}"><b>${esc(g.url.replace(/^https?:\/\//, ""))}</b></a>
       <span class="sub">${esc(T[g.reason] || g.reason)}${g.detail ? " · " + esc(g.detail) : ""}</span>
       <span class="sub">${plural(g.impressions, "search impression")} · ${g.owner === "owner" ? "needs you" : "engine handles it"}</span></div></li>`).join("");
-  return card("Commercial pages earning nothing", `<p class="small muted">${plural(G.total, "live commercial page")} carry no Amazon link; ${num(G.owner_actions)} wait on a decision of yours. Crawl of ${esc(day(G.report))}.</p>
+  return card("Commercial pages without Amazon links", `<p class="small muted">${plural(G.total, "live commercial page")} carry no Amazon link; ${num(G.owner_actions)} wait on a decision of yours. Crawl of ${esc(day(G.report))}.</p>
     <ul class="did gaps-why">${chips}</ul><h4 class="small">Most search demand first</h4><ul class="did opp">${rows}</ul>`, "Why, page by page");
 }
 
@@ -1189,7 +1187,7 @@ function today() {
     `<div class="stack">
       ${part("Engine status", statusCard)}
       <div class="grid today"><div class="stack">${part("Needs you", needsYou)}${cardFor("What the engine did", didCard)}</div>
-        <div class="stack">${cardFor("Progress", progressCard)}${cardFor("Biggest opportunities", opportunities)}${part("Commercial pages earning nothing", gapsCard)}</div></div>
+        <div class="stack">${cardFor("Progress", progressCard)}${cardFor("Biggest opportunities", opportunities)}${part("Commercial pages without Amazon links", gapsCard)}</div></div>
     </div>`;
 }
 
@@ -1252,6 +1250,29 @@ function commandTrend() {
   }
   return trendCard("command-search", tr, "Organic search trend", "Reported daily clicks · Google and Bing");
 }
+function editorialCard() {
+  const review = D.editorial_review, source = D.product_verification;
+  if (!review) return "";
+  const history = review.latest_edits, age = source ? Date.now() - Date.parse(source.checked) : NaN;
+  const evidence = !source || !Number.isFinite(age) || age < 0 || age > 8 * 3600000
+    ? status("warning", "No current source check recorded")
+    : status(source.unresolved || source.due ? "critical" : "info",
+      `${num(source.verified)} of ${num(source.candidates)} source checks matched · ${num(source.unresolved)} unresolved · ${num(source.due)} due`);
+  const number = n => Number.isFinite(n) ? num(n) : "unknown";
+  const rows = review.proposals.map((r, i) => `<li><span class="rank">${i + 1}</span><div class="dd-t">
+      <a href="#" data-open="${esc(r.url)}"><b>${esc(r.site)} · ${esc(shortUrl(r.url))}</b></a>
+      <span class="sub">Google clicks: ${number(r.gsc_clicks)} · Impressions: ${number(r.impressions)} · CTR: ${r.ctr_pct == null ? "unknown" : number(r.ctr_pct) + "%"} · Average position: ${number(r.position)} · Amazon clicks: ${number(r.amazon_clicks)}</span>
+      <p>${esc(r.task)}</p><span class="sub">${esc(r.metric)}</span></div>
+      <div class="td-a"><a href="#" class="btn sm" data-open="${esc(r.url)}">Evidence</a></div></li>`).join("");
+  const holds = Object.entries(review.holds || {}).sort((a,b) => b[1] - a[1]).map(([why,n]) => `<li>${esc(why)}: ${num(n)}</li>`).join("");
+  return card("Editorial review", `<p>${evidence}</p>
+    <p class="small muted">Source checks cannot confirm the live page. Review unresolved product content before it expires.</p>
+    ${history.date ? `<p class="small">${esc(history.date)} ledger: ${plural(history.pages, "distinct page")} · ${num(history.fallback_and_update)} recorded both fallback and update.</p>` : ""}
+    ${rows ? `<ul class="did opp">${rows}</ul>` : '<p>No eligible review candidates in the current evidence.</p>'}
+    ${holds ? `<details><summary>Why pages were held</summary><ul>${holds}</ul></details>` : ""}`,
+    "Up to three candidates · No scheduled publication", '<a href="#/activity" class="btn sm">Activity</a>');
+}
+
 function command() {
   const date = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
   const fast = Boolean(D.today_summary);
@@ -1272,6 +1293,7 @@ function command() {
         <div class="command-decisions">${part("Owner decisions", () => needsYou("Owner decisions", 3))}</div>
         <div class="command-missions">${cardFor("Top 3 missions", () => opportunities(3, "Top 3 missions"))}</div>
       </div>
+      ${part("Editorial review", editorialCard)}
       <div class="command-footer"><a href="#/today">Daily briefing and recorded changes</a><a href="#/results">Measured results and evidence</a></div>
     </div>`;
 }
@@ -1314,7 +1336,7 @@ function briefing() {
       <dl><div><dt>Last run</dt><dd data-run-latest></dd></div>
         ${next ? `<div><dt>Next scheduled run</dt><dd>${esc(when(next))}<span class="muted small">your time</span></dd></div>` : ""}
         ${safe(healthRows)}
-        <div><dt>Fixes it applies on its own</dt><dd>${auto}</dd></div></dl>
+        <div><dt>Configured review rules</dt><dd>${auto}</dd></div></dl>
       <div class="acts">${gh("") ? ext(gh("/actions/workflows/weekly-audit.yml"), "Run the engine", "btn primary") : ""}<a class="btn" href="#/controls">Controls</a></div>
     </div></section>`;
 }
@@ -1502,7 +1524,7 @@ const boxLine = p => {
   if (boxPlan()[p.url] !== undefined && blocked === "box_no_product") return status("warning", "Product box planned - engine found no product") + `<span class="sub">The last run left the post as it was: no product it may show matched the plan${boxPlan()[p.url] ? ` for ${esc(boxPlan()[p.url])}` : ""}. Pick products by hand or change the plan.</span>`;
   if (boxPlan()[p.url] !== undefined && blocked === "not_in_wordpress") return status("warning", "Product box planned - not in WordPress") + `<span class="sub">The last run could not find this post in WordPress, so no box can be placed.</span>`;
   if (boxPlan()[p.url] !== undefined && blocked) return status("warning", "Product box planned - cannot be placed automatically") + `<span class="sub">${blocked === "box_not_placed_hand_box_present" ? "The post already has a hand-written product box; the engine leaves it alone" : "The intro has no safe spot for the box (e.g. it opens with a list, table or embed); place it by hand"}.</span>`;
-  if (boxPlan()[p.url] !== undefined) return status("info", "Product box planned") + `<span class="sub">Placed automatically on the next run${boxPlan()[p.url] ? `: picks for ${esc(boxPlan()[p.url])}` : ""}</span>`;
+  if (boxPlan()[p.url] !== undefined) return status("info", "Product box planned") + `<span class="sub">Proposal only, not scheduled for publication${boxPlan()[p.url] ? `: picks for ${esc(boxPlan()[p.url])}` : ""}</span>`;
   return "";
 };
 const nextStep = p => {
@@ -1911,15 +1933,15 @@ function findings() {
         <td class="n">${t ? (d ? signed(d) : "0") : "–"}</td><td class="n">${D.sites.filter(s => s.issues[c]).length}</td><td class="fit">${h ? handleChip(h) : `<span class="muted">Note only</span>`}</td></tr>`;
     }).join("")}</tbody></table></div>`, group === "money" ? "Select a finding to see its pages" : "");
   };
-  const toFix = sum(D.sites, s => s.to_fix), auto = Object.keys(D.issues).filter(c => handling(c)?.cls === "auto" && total(c)).length, off = Object.keys(D.issues).filter(c => issue(c).fix && !issue(c).fix_on && total(c)).length;
+  const toFix = sum(D.sites, s => s.to_fix), auto = Object.keys(D.issues).filter(c => issue(c).fix_on && total(c)).length, off = Object.keys(D.issues).filter(c => issue(c).fix && !issue(c).fix_on && total(c)).length;
   const alerts = () => (openAlerts().length ? card("Alerts from the engine", alertList(openAlerts()), D.alerts.generated ? `Checked ${esc(ago(D.alerts.generated))}` : "Open until the condition clears") : "");
   return head("Findings", `Every check the engine runs, across all sites${D.previous ? `, with the change since ${day(D.previous)}` : ""}.`, `<a class="btn" href="#/controls">Change what is automatic</a>`) +
     `<div class="stack">
       ${openAlerts().some(a => (a.urls || []).length) ? later(["pages"], "Alerts from the engine", alerts) : part("Alerts from the engine", alerts)}
       <div class="tiles">
         ${tile("Pages to fix", num(toFix), "With a finding that costs clicks or commission")}
-        ${tile("Finding types handled automatically", num(auto), "On sites whose login secret exists")}
-        ${tile("Automatic fixes switched off", num(off), off ? "Present on pages, fix disabled in sites.yaml" : "")}
+        ${tile("Finding types with review rules", num(auto), "Review does not publish")}
+        ${tile("Review rules switched off", num(off), off ? "Present on pages, fix disabled in sites.yaml" : "")}
       </div>
       ${GROUPS.map(g => part(g[1], () => section(g))).join("")}
     </div>`;
@@ -2086,8 +2108,8 @@ function controls() {
       <div data-off-only>${card("Engine runs", `<div data-run-list></div>${next ? `<p class="small muted" style="margin-top:12px">Next scheduled run: ${esc(when(next))} (your time).</p>` : ""}`, "Live from GitHub",
         ext(gh("/actions/workflows/weekly-audit.yml"), "Run the engine", "btn primary sm") + ext(gh("/actions"), "All runs", "btn sm"))}</div>
       <div class="actions">
-        ${action("Run the engine now", "Crawls every site, scores pages, applies the switched-on fixes and submits changed pages. On the page that opens, choose <b>Run workflow</b>. Untick fixes or submissions for a report-only run.", ext(gh("/actions/workflows/weekly-audit.yml"), "Open the workflow", "btn primary")).replace('class="card action"', 'class="card action" data-off-only')}
-        ${action("Change sites and rules", "Sites, tracking IDs, blocked products and which fixes the engine may apply on its own all live in one file.", ext(gh("/edit/main/sites.yaml"), "Edit sites.yaml"))}
+        ${action("Run the engine now", "Crawl every site, score pages and prepare review drafts. Choose <b>Run workflow</b>. No article writes or URL submissions.", ext(gh("/actions/workflows/weekly-audit.yml"), "Open the workflow", "btn primary")).replace('class="card action"', 'class="card action" data-off-only')}
+        ${action("Change sites and rules", "Sites, tracking IDs, blocked products and which fixes may be considered all live in one file.", ext(gh("/edit/main/sites.yaml"), "Edit sites.yaml"))}
         ${action("Write a product box for a page", "A hand-written box always wins over a generated one. Each page's detail panel has a link with the right file name already filled in.", pick("box-site", gh("/new/main?filename=boxes/"), "New box", "/page-slug.html"))}
         ${action("Give the engine access to a new site", "Add the service account's email as a Full user in Search Console and as a Viewer in Analytics, verify the site in Bing Webmaster Tools, then add the site to sites.yaml. The next run pulls everything.", ext(gh("/edit/main/sites.yaml"), "Edit sites.yaml"))}
         ${action("Add Amazon Associates reports", "Upload the tracking ID summary so earnings can be set beside clicks.", ext(gh("/upload/main/data/associates"), "Upload"))}
@@ -2095,14 +2117,14 @@ function controls() {
         ${action("Past reports", "Every report the engine has written, one folder per run, with the full audit and its fix drafts.", ext(gh("/tree/main/reports"), "Browse reports"))}
       </div>
       <div class="grid cols-2">
-        ${card("What the engine fixes on its own", `<ul class="steps">${auto}</ul><p class="small muted" style="margin-top:12px">Set by <code>auto_fix</code> in sites.yaml. Fixes are only applied on sites whose login secret exists.</p>`, "", ext(gh("/edit/main/sites.yaml"), "Change", "btn sm"))}
+        ${card("Rules for review", `<ul class="steps">${auto}</ul><p class="small muted" style="margin-top:12px">Set by <code>auto_fix</code> in sites.yaml. Scheduled checks never publish. WordPress requests require an explicit URL, a shared budget and the owner’s single-page permission.</p>`, "", ext(gh("/edit/main/sites.yaml"), "Change", "btn sm"))}
         ${card("Secrets it looks for", `<ul class="steps">
             <li><b>WP_AUTH_&lt;DOMAIN&gt;</b> one per WordPress site, as <code>username:application password</code>. Without it the site is audited but never edited.</li>
             <li><b>AMAZON_CREATORS_CREDENTIAL_ID</b> &amp; <b>AMAZON_CREATORS_CREDENTIAL_SECRET</b> (optional <code>_VERSION</code>) Amazon Creators API credentials for product boxes and daily availability refreshes.</li>
-            <li><b>INDEXNOW_KEY</b> lets the weekly run submit new and changed pages to search engines.</li>
+            <li><b>INDEXNOW_KEY</b> supports a manually selected page only. The weekly run previews changes.</li>
             <li><b>GSC_SERVICE_ACCOUNT_JSON</b> the Google service account key. Pulls Search Console (every page and query, the daily trend and Google's index verdict per page) and Google Analytics.</li>
             <li><b>BING_API_KEY</b> the Bing Webmaster Tools API key. Pulls Bing clicks, impressions, queries and crawl errors.</li>
-            <li><b>ACE_LOCKS_URL</b> &amp; <b>ACE_LOCKS_TOKEN</b> optional distributed write-lock store for multi-engine coordination; <b>ACE_VAULT_URL</b> &amp; <b>ACE_VAULT_SA_JSON</b> optional access-controlled backup vault; <b>ALERT_WEBHOOK_URL</b> optional alert webhook.</li>
+            <li><b>ACE_LOCKS_URL</b> &amp; <b>ACE_LOCKS_TOKEN</b> shared write-lock and budget store (required to edit); <b>ACE_VAULT_URL</b> &amp; <b>ACE_VAULT_SA_JSON</b> optional access-controlled backup vault; <b>ALERT_WEBHOOK_URL</b> optional alert webhook.</li>
           </ul>` + (D.vault ? `<p class="small muted" style="margin-top:12px">Backup vault: <b>${num(D.vault.verified)}</b> of ${num(D.vault.files)} private files verified (${(D.vault.bytes / 1e6).toFixed(1)} MB)${D.vault.latest_verified ? ` · latest ${day(D.vault.latest_verified, 1)}` : ""}.</p>` : ""))}
       </div>
       ${part("Data sources", () => card("Data sources", pullStatus() + sourcesTable(), "What each site's numbers are based on"))}

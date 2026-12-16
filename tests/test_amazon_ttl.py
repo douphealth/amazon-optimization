@@ -229,7 +229,7 @@ def test_the_daily_workflow_still_runs_the_refresh_without_secrets():
     wf = yaml.safe_load((Path(__file__).resolve().parents[1] / ".github" / "workflows" / "daily-boxes.yml").read_text())
     step = next(s for s in wf["jobs"]["refresh"]["steps"] if s.get("id") == "refresh")["run"]
     assert "skip=no Creators API secrets" in step and "exit 0" not in step
-    assert step.rstrip().endswith('python -m ace refresh-boxes --apply --only-with-login --max-minutes 90 --out "$RUN_REPORT"')
+    assert step.rstrip().endswith('python -m ace verify-products --max-minutes 65 --out "$RUN_REPORT"')
 
 
 def test_a_box_already_in_fallback_is_left_while_amazon_is_down(monkeypatch, tmp_path):

@@ -391,7 +391,15 @@ def test_plan_and_run_take_an_allow_list_of_fixes(tmp_path):
 def test_remove_box_and_rebuild_box_pass_only_the_box_fixes(tmp_path, monkeypatch, argv):
     from ace import cli, products
     monkeypatch.chdir(tmp_path)
-    (tmp_path / "sites.yaml").write_text((ROOT / "sites.yaml").read_text())
+    (tmp_path / "sites.yaml").write_text("account_tag_prefix: ex\nsites:\n  - domain: x.example\n    name: Example\n")
+    from datetime import datetime, timezone
+    monkeypatch.setenv("ACE_ENABLE_SINGLE_WRITES", "1")
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    monkeypatch.setenv("ACE_LOCKS_URL", (tmp_path / "locks").as_uri())
+    monkeypatch.setattr(cli, "_coordination", lambda cfg, sites: ({}, {}))
+    monkeypatch.setattr(cli.guard, "load", lambda *a: {
+        "generated": datetime.now(timezone.utc).isoformat(), "lift_generated": True,
+        "sites": {"x.example": {"state": "closed", "evidence": {"gsc": "fresh", "ga4": "measured"}}}})
     seen = {}
 
     class Picker:
@@ -399,7 +407,7 @@ def test_remove_box_and_rebuild_box_pass_only_the_box_fixes(tmp_path, monkeypatc
 
     monkeypatch.setattr(cli, "_single_urls", lambda cfg, urls: list(urls or []))
     monkeypatch.setattr(cli, "_picker", lambda cfg, need_client=True: Picker() if argv[0] == "withdraw" else None)
-    monkeypatch.setattr(cli, "_rows_for_urls", lambda cfg, urls: [])
+    monkeypatch.setattr(cli, "_rows_for_urls", lambda cfg, urls, **kw: [])
     monkeypatch.setattr(cli, "withdraw_in_plan", lambda url, who: {"url": url, "box": False, "withdrawn": True, "why": "w", "picks": [], "topic": ""})
     monkeypatch.setattr(products, "PLAN", tmp_path / "plan.json")
     monkeypatch.setattr(cli.fixer, "run", lambda *a, **kw: seen.update(kw) or [])

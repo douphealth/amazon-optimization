@@ -1,11 +1,8 @@
 name: Daily product box refresh
 run-name: ${{ inputs.catch_up && 'Daily product box refresh (catch-up)' || 'Daily product box refresh' }}
 
-# Every live product box is checked against Amazon once a day (Amazon allows the names and image
-# links a box shows for 24 hours: ace/amazon.py PRODUCT_CONTENT_MAX_AGE). A box whose product went out
-# of stock, lost its image or changed is rebuilt with the same rules used to place it; a box that
-# cannot be confirmed in time gets the fallback box (plain tagged links) until Amazon answers again;
-# every other post is left untouched. data/products/boxes.json lists the live boxes.
+# Source-only check. A changed, unverifiable or overdue display needs operator action.
+# Install and test the display-time expiry backstop before switching over (docs/SAFE-ROLLOUT.md).
 
 on:
   schedule:
@@ -85,40 +82,16 @@ jobs:
           echo "RUN_DAY=$(date -u +%F)" >> "$GITHUB_ENV"
           echo "RUN_REPORT=reports/refresh-$(date -u +%F)" >> "$GITHUB_ENV"
 
-      - name: Rebuild boxes whose products changed
+      - name: Verify unchanged product data without touching WordPress
         id: refresh
         env:
           AMAZON_CREATORS_CREDENTIAL_ID: ${{ secrets.AMAZON_CREATORS_CREDENTIAL_ID }}
           AMAZON_CREATORS_CREDENTIAL_SECRET: ${{ secrets.AMAZON_CREATORS_CREDENTIAL_SECRET }}
-          ACE_LOCKS_URL: ${{ secrets.ACE_LOCKS_URL || format('github://{0}@ace-locks', github.repository) }}
-          ACE_LOCKS_TOKEN: ${{ secrets.ACE_LOCKS_TOKEN || github.token }}
-          WP_AUTH_PLANTASTICHAVEN_COM: ${{ secrets.WP_AUTH_PLANTASTICHAVEN_COM }}
-          WP_AUTH_GEARUPTOFIT_COM: ${{ secrets.WP_AUTH_GEARUPTOFIT_COM }}
-          WP_AUTH_MICEGONEGUIDE_COM: ${{ secrets.WP_AUTH_MICEGONEGUIDE_COM }}
-          WP_AUTH_GEARUPTOGROW_COM: ${{ secrets.WP_AUTH_GEARUPTOGROW_COM }}
-          WP_AUTH_AFFILIATEMARKETINGFORSUCCESS_COM: ${{ secrets.WP_AUTH_AFFILIATEMARKETINGFORSUCCESS_COM }}
-          WP_AUTH_FRENCHYFAB_COM: ${{ secrets.WP_AUTH_FRENCHYFAB_COM }}
-          WP_AUTH_MYSTICALDIGITS_COM: ${{ secrets.WP_AUTH_MYSTICALDIGITS_COM }}
-          WP_AUTH_EFFICIENTGPTPROMPTS_COM: ${{ secrets.WP_AUTH_EFFICIENTGPTPROMPTS_COM }}
         run: |
-          if [ -z "$AMAZON_CREATORS_CREDENTIAL_ID" ]; then
-            # No box can be confirmed: refresh-boxes only swaps boxes past Amazon's 24-hour limit for
-            # the fallback box (plain tagged links, no names or images); nothing is rebuilt.
-            echo "No Creators API secrets: only expired boxes are reduced to plain links"
-            echo "skip=no Creators API secrets (AMAZON_CREATORS_CREDENTIAL_ID/SECRET)" >> "$GITHUB_OUTPUT"
+          if [ -z "$AMAZON_CREATORS_CREDENTIAL_ID" ] || [ -z "$AMAZON_CREATORS_CREDENTIAL_SECRET" ]; then
+            echo "skip=no Creators API secrets (no product data will be renewed)" >> "$GITHUB_OUTPUT"
           fi
-          python -m ace refresh-boxes --apply --only-with-login --max-minutes 90 --out "$RUN_REPORT"
-
-      # Pages saved this run that visitors may not see yet: queued in data/purge-queue.json; the
-      # gateway Worker purges them from Cloudflare within 10 minutes of the push and checks them.
-      # The run id is unique to this workflow run (as in control.yml): a second run on the same day
-      # writes into the same report folder, and the same run id would make its saves look like
-      # re-queued copies of the first run's, so they would never be purged.
-      - name: Queue saved pages for the cache purge
-        id: queue
-        if: ${{ always() }}
-        continue-on-error: true
-        run: python -m ace purge-queue --from-log "$RUN_REPORT/fix-log.csv" --run "$(basename "$RUN_REPORT")-$GITHUB_RUN_ID"
+          python -m ace verify-products --max-minutes 65 --out "$RUN_REPORT"
 
       - name: Copy new backups to the vault
         id: vault

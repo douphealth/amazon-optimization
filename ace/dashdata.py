@@ -63,7 +63,7 @@ PRODUCT_KEYS = {"title", "name", "display_name", "product_title", "product_name"
 
 REQUIRED = {"generated": str, "sites": list, "cols": list, "pages": list, "issues": dict, "attention": list,
             "fixes": list, "submissions": list, "notes": list, "history": list}
-OPTIONAL = {"monetization_gaps": dict, "previous": str, "repository": str, "auto_fix": list, "trend": dict, "coverage_advice": dict,
+OPTIONAL = {"editorial_review": dict, "product_verification": dict, "monetization_gaps": dict, "previous": str, "repository": str, "auto_fix": list, "trend": dict, "coverage_advice": dict,
             "last_run": dict, "pull_status": dict, "drafts": dict, "boxes": dict, "product_boxes": dict,
             "box_plan": dict, "box_blocked": dict, "alerts": dict, "health": dict, "lift": dict, "edits": list,
             "edits_total": int, "today_summary": dict, "downloads": list, "guard": dict, "experiments": dict,
@@ -444,6 +444,18 @@ def load_associates_summary(path: Path = Path("data/associates/summary.json")) -
             "notes": [_str(n)[:240] for n in (v.get("notes") or [])][:10],
         }
     return out
+
+
+def source_check(path: Path = Path("data/products/deadline-health.json")) -> dict | None:
+    """Only summary counts; do not send the full unresolved list to the first screen."""
+    raw = _json(path)
+    if (not isinstance(raw, dict) or raw.get("mode") != "source-verification-only"
+            or not isinstance(raw.get("checked"), str) or not isinstance(raw.get("unresolved"), dict)
+            or any(type(raw.get(k)) is not int or raw[k] < 0 for k in ("verified", "due", "candidates"))
+            or raw["verified"] > raw["candidates"]):
+        return None
+    return {**{k: raw[k] for k in ("checked", "verified", "due", "candidates")},
+            "unresolved": len(raw["unresolved"])}
 
 
 def load_guard(root: Path = Path("data")) -> dict | None:

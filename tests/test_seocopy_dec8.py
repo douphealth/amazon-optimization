@@ -27,6 +27,9 @@ class FakeWP:
     def get(self, url, params=None, timeout=None):
         return self
 
+    def save_meta(self, kind, post_id, values):
+        return self.post(f"{self.base}/{kind}/{post_id}", json={"meta": values}).json()["meta"]
+
     def post(self, url, params=None, json=None, timeout=None):
         self.saved.append(json["meta"])
         if self.stored is None:
@@ -103,6 +106,16 @@ def test_custom_permalink_found_by_page_id(tmp_path):
            f'<meta name="description" content="{ROW["new_meta_description"]}">'
     [r] = go(tmp_path, wp, live=head)
     assert r.status == "live" and r.post_id == 3390
+
+
+def test_rollback_preserves_a_human_change(tmp_path):
+    wp = FakeWP({seocopy.TITLE_KEY: "Old", seocopy.DESC_KEY: "Old desc"})
+    go(tmp_path, wp)
+    wp.meta[seocopy.TITLE_KEY] = "Newer human edit"
+    result = seocopy.rollback(cfg(), URL, apply=True, wp_factory=lambda d: wp, backups=tmp_path / "b",
+                               ledger_path=tmp_path / "edits.csv", queue_path=tmp_path / "q.json")
+    assert result.status == "held_changed"
+    assert len(wp.saved) == 1 and wp.meta[seocopy.TITLE_KEY] == "Newer human edit"
 
 
 def test_rollback_restores_the_backup(tmp_path):

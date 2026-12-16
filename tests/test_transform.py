@@ -377,6 +377,9 @@ def test_rollback_command(tmp_path, monkeypatch, capsys):
     _saved(tmp_path)
     (tmp_path / "sites.yaml").write_text("account_tag_prefix: papalex\nsites:\n  - domain: example.com\n    name: Example\n    tags: [papalex-ex-20]\n")
     monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("ACE_ENABLE_SINGLE_WRITES", "1")
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    monkeypatch.setenv("ACE_LOCKS_URL", (tmp_path / "locks").as_uri())
     monkeypatch.setattr(rollback, "WordPress", WP)
     edited = WP.store[URL]
     cli.main(["rollback", "--url", URL])

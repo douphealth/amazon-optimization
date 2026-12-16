@@ -26,11 +26,11 @@ def _steps(name):
 
 # ---------- the purge queue's run id ----------
 
-def test_scheduled_runs_queue_their_saves_under_a_run_id_unique_to_the_workflow_run():
-    for name in ("daily-boxes.yml", "weekly-audit.yml"):
-        queue = next(s for s in _steps(name) if s.get("id") == "queue")
-        assert '--run "$(basename "$RUN_REPORT")-$GITHUB_RUN_ID"' in queue["run"], name
-        assert queue["run"].startswith('python -m ace purge-queue --from-log "$RUN_REPORT/fix-log.csv"'), name
+def test_only_control_can_queue_saves_and_repeated_runs_stay_distinct():
+    for name in ("daily-boxes.yml", "weekly-audit.yml", "expiry-guard.yml"):
+        assert not any("ace purge-queue" in s.get("run", "") for s in _steps(name))
+    control = next(s for s in _steps("control.yml") if s.get("id") == "queue")
+    assert 'python -m ace purge-queue --from-log "$RUN_REPORT/fix-log.csv"' in control["run"]
     # Two runs on the same day share the report folder; with their own run ids the second save is queued.
     first = purgequeue.entry(None, "https://example.com/p/", "data-ace-box", "refresh-2026-12-01-101", "2026-12-01T04:00:00Z")
     second = purgequeue.entry(None, "https://example.com/p/", "data-ace-box", "refresh-2026-12-01-202", "2026-12-01T15:00:00Z")

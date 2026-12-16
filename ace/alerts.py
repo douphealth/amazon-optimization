@@ -876,8 +876,8 @@ def compute(cfg, h: dict | None = None, reports_root: Path = Path("reports"), da
             checked.append("product-deadline")
             if pending:
                 alerts.append(Alert("product-deadline:unverified", "critical",
-                                    f"{len(pending)} product expiry changes are not live-confirmed",
-                                    "The independent expiry sweep could not prove that cached product content is gone. Check WordPress, cache purge and authentication.", urls=sorted(pending)))
+                                    f"{len(pending)} product boxes require freshness review",
+                                    "Check deadline-health.json for missing or changed data. Review or suppress expiring content; a source check is not a live-page confirmation.", urls=sorted(pending)))
         except (OSError, ValueError, TypeError, AttributeError):
             pass
     lift = _read_lift(data_root / "lift.json")

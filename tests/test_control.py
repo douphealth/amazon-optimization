@@ -26,6 +26,13 @@ LOG_HEAD = "site,url,post_id,fixes,status,changes,still_failing_on_live_page\n"
 def project(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     (tmp_path / "sites.yaml").write_text(SITES)
+    from datetime import datetime, timezone
+    monkeypatch.setenv("ACE_ENABLE_SINGLE_WRITES", "1")
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    monkeypatch.setenv("ACE_LOCKS_URL", (tmp_path / "locks").as_uri())
+    monkeypatch.setattr(cli.guard, "load", lambda *a: {
+        "generated": datetime.now(timezone.utc).isoformat(), "lift_generated": True,
+        "sites": {"example.com": {"state": "closed", "evidence": {"gsc": "fresh", "ga4": "measured"}}}})
     for k in ("AMAZON_CREATORS_CREDENTIAL_ID", "AMAZON_CREATORS_CREDENTIAL_SECRET", "INDEXNOW_KEY", "ACE_REQUESTED_BY"):
         monkeypatch.delenv(k, raising=False)
     return tmp_path
@@ -355,7 +362,8 @@ def test_control_workflow_never_pastes_inputs_into_a_script_and_checks_the_page_
     assert "ACE_REQUESTED_BY" not in act["env"] and act["env"]["GH_TOKEN"] == "${{ github.token }}"
     assert "secrets.AMAZON_CREATORS_CREDENTIAL_ID" in act["env"]["AMAZON_CREATORS_CREDENTIAL_ID"]
     weekly_logins = {k for s in _steps(_wf("weekly-audit.yml")) for k in (s.get("env") or {}) if k.startswith("WP_AUTH_")}
-    assert {k for k in act["env"] if k.startswith("WP_AUTH_")} == weekly_logins
+    assert not weekly_logins and any(k.startswith("WP_AUTH_") for k in act["env"])
+    assert act["env"]["ACE_ENABLE_SINGLE_WRITES"] == "${{ vars.ACE_ENABLE_SINGLE_WRITES }}"
     queue, health, push = (steps[ids.index(i)] for i in ("queue", "health", "push"))
     assert ids.index("act") < ids.index("queue") < ids.index("health") < ids.index("push")
     assert queue["if"] == health["if"] == push["if"] == "${{ always() }}" and queue["continue-on-error"] is True
@@ -435,15 +443,10 @@ def test_control_check_step_refuses_bad_pages_before_anything_runs(tmp_path):
     assert fine.returncode == 0
 
 
-def test_weekly_and_daily_queue_their_saves_for_the_worker_instead_of_purging():
-    for name, after in (("weekly-audit.yml", "fix"), ("daily-boxes.yml", "refresh")):
+def test_scheduled_jobs_cannot_queue_or_perform_purges():
+    for name in ("weekly-audit.yml", "daily-boxes.yml", "expiry-guard.yml"):
         steps = _steps(_wf(name))
-        ids = [s.get("id") for s in steps]
-        queue = steps[ids.index("queue")]
-        assert ids.index("queue") == ids.index(after) + 1, name
-        # the run id is unique per workflow run: a second save of a page on the same day is queued again
-        assert queue["run"] == 'python -m ace purge-queue --from-log "$RUN_REPORT/fix-log.csv" --run "$(basename "$RUN_REPORT")-$GITHUB_RUN_ID"'
-        assert queue["if"] == "${{ always() }}" and queue["continue-on-error"] is True and "env" not in queue
+        assert not any(s.get("id") == "queue" or "ace purge" in s.get("run", "") for s in steps)
         text = (WORKFLOWS / name).read_text()
         assert "CF_PURGE_TOKEN" not in text and "ace purge --apply" not in text, name
     assert "data/purge-queue.json" in next(s for s in _steps(_wf("daily-boxes.yml")) if s.get("id") == "push")["run"]

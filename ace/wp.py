@@ -39,6 +39,8 @@ def auth_for(domain: str) -> tuple[str, str] | None:
 
 class WordPress:
     def __init__(self, domain: str, user_agent: str, session: requests.Session | None = None):
+        self.domain = domain
+        self.matched = {}
         self.base = f"https://{domain}/wp-json/wp/v2"
         self.session = session or requests.Session()
         self.session.headers.update({"User-Agent": user_agent})
@@ -48,15 +50,17 @@ class WordPress:
     def _check(self, resp: requests.Response) -> requests.Response:
         if resp.status_code in (401, 403):
             raise NoAccess(f"{resp.status_code} from {resp.url.split('?')[0]}")
+        if 300 <= resp.status_code < 400:
+            raise NoAccess("unexpected WordPress redirect")
         resp.raise_for_status()
         return resp
 
     FIELDS = "id,link,modified,content,status"
 
-    @staticmethod
-    def _match(kind: str, item: dict, url: str) -> dict | None:
+    def _match(self, kind: str, item: dict, url: str) -> dict | None:
         if norm_url(item["link"]) != norm_url(url) or item.get("status") != "publish":
             return None
+        self.matched[kind, item["id"]] = norm_url(url)
         return {"kind": kind, "id": item["id"], "link": item["link"],
                 "modified": item["modified"], "raw": item["content"]["raw"]}
 
@@ -132,11 +136,21 @@ class WordPress:
                         "raw": (item.get("content") or {}).get("raw", "")})
         return out
 
-    def save(self, kind: str, post_id: int, content: str) -> str:
+    def save_meta(self, kind: str, post_id: int, values: dict) -> dict:
+        from .writegate import before_post
+        before_post(self, kind, post_id, meta=True)
+        resp = self._check(self.session.post(
+            f"{self.base}/{kind}/{post_id}", params={"context": "edit", "_fields": "id,meta"},
+            json={"meta": values}, timeout=60, allow_redirects=False))
+        return resp.json().get("meta") or {}
+
+    def save(self, kind: str, post_id: int, content: str, *, recovery=False) -> str:
         """Save new content (WordPress keeps the old version as a revision). Returns what was stored."""
+        from .writegate import before_post
+        before_post(self, kind, post_id, recovery=recovery)
         resp = self._check(self.session.post(
             f"{self.base}/{kind}/{post_id}",
             params={"context": "edit", "_fields": "id,content"},
-            json={"content": content}, timeout=60,
+            json={"content": content}, timeout=60, allow_redirects=False,
         ))
         return resp.json()["content"]["raw"]

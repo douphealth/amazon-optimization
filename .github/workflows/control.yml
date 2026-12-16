@@ -58,6 +58,7 @@ concurrency:
 
 jobs:
   control:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -94,6 +95,7 @@ jobs:
       - name: Do it
         id: act
         env:
+          ACE_ENABLE_SINGLE_WRITES: ${{ vars.ACE_ENABLE_SINGLE_WRITES }}
           ACTION: ${{ inputs.action }}
           URL: ${{ inputs.url }}
           GH_TOKEN: ${{ github.token }}

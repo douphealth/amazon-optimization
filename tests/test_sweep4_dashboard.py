@@ -92,7 +92,7 @@ def test_box_counts_take_each_page_once_and_skipped_plans_say_why(tmp_path):
     assert "engine found no product" in b and "next run" not in b
     assert "not in WordPress" in c and "next run" not in c
     assert "cannot be placed automatically" in d
-    assert "Placed automatically on the next run: picks for running shoes" in e  # never tried yet
+    assert "Proposal only, not scheduled for publication: picks for running shoes" in e  # never tried yet
     progress = grab(r"^function progressCard\(\) \{.*?^\}$")
     stubs = "const spark = () => '', card = (t, b) => b, safe = (f, d) => d;"
     html = run(tmp_path, f"let D = {json.dumps({**data, 'sites': []})};\n{BOXES}\n{stubs}\n{progress}\nconsole.log(JSON.stringify(progressCard()));")

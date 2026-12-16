@@ -1,12 +1,13 @@
 # Amazon Commission Engine
 
-An autonomous affiliate engine for a portfolio of WordPress sites. Every week it crawls every URL in
-each site's sitemaps, reads every Amazon and partner-program link, joins that with Search Console,
-Bing and Analytics data, and ranks the pages by the commission they lose. It then applies the fixes
-switched on in `sites.yaml` through the WordPress REST API: real-product Amazon boxes, tracking-ID and
-`rel` fixes, disclosures, and links to the owner's other affiliate programs. Every save is backed up,
-verified on the live page, logged in the edit ledger, purged from the CDN and submitted to IndexNow,
-and can be undone from the dashboard. Every day it re-checks each live box against Amazon.
+Automated research and **review-first publishing** for a portfolio of WordPress sites.
+Weekly audits combine crawl evidence, search demand and measured affiliate activity, then
+propose up to three concrete reviews. Source checks never rewrite posts, and scheduled jobs
+cannot submit URLs or publish metadata. An explicitly enabled single-page editor is constrained
+by shared locks and a portfolio-wide write budget.
+
+**Before changing production:** [Safe rollout and product expiry](docs/SAFE-ROLLOUT.md).
+Registry verification alone cannot remove stale names or images from HTML visitors receive.
 
 **Owner? Start with [docs/START-HERE.md](docs/START-HERE.md)**: the dashboard, what runs on its own,
 the buttons, the alerts and the few things only you can do.
@@ -591,18 +592,9 @@ page's affiliate links in its detail panel.
    `sites.yaml` (`held_tracking_id_unconfirmed` otherwise; `tracking_ids` in `data/health.json`).
 9. `ace plan-new --verify`: plan product boxes for new pages; with the Creators API secrets,
    `--verify` calls the Creators API to check that real products pass each entry's checks.
-10. `ace fix --apply`: writes to live posts (see Safety); new boxes and affiliate links only as
-    `data/guard.json` allows.
-11. `ace purge-queue --from-log`: queues every page this run saved in `data/purge-queue.json` (also
-    the ones a visitor fetch already showed fresh: other edge servers can keep the old page for hours); the gateway Worker purges them from Cloudflare within about
-    10 minutes of the commit and checks they now see the change (see Remote control).
-12. `ace heal --apply`: undoes engine edits after which a page left Google's index or turned noindex
-    (`data/lift.json` hard rules), at most 3 pages a run: a product box is withdrawn for good, added
-    affiliate links are rolled back. Its fix log (`reports/heal-<date>/`) is queued for the purge like the fix step's.
-13. `ace seo-copy --apply`: saves the reviewed titles and meta descriptions in `data/seo/copy.csv` on
-    Yoast sites (backup, ledger row `seo_copy`, purge entry); rows already live are left alone.
-    After edits complete, `ace evidence` and `ace lift` refresh leases, lift, and site guards immediately.
-14. `ace gaps` (read-only): one reason per live commercial page with no Amazon link, first that holds:
+10. `ace review` writes at most three candidate briefs, one per site, with a reason, baseline
+    and outcome to measure. A stale report, open guard or lack of measured demand holds a page.
+11. `ace gaps` (read-only): one reason per live commercial page with no Amazon link, first that holds:
     a box another editor or a site filter took down, a stored box the live page does not show, not
     WordPress, noindex, the owner's pause, an open breaker, no product, the plan's no-box decision, a
     failed critic, queued, not planned; with who acts on it (`data/monetization-gaps.json`, Today page).
@@ -611,17 +603,16 @@ page's affiliate links in its detail panel.
     title carries the top query; empty new_title / new_meta_description / reviewed_by for a reviewer
     (`data/seo/drafts.csv`; a reviewer's columns survive the weekly refresh). Pages already in
     `data/seo/copy.csv` or rolled back are left out.
-    `ace submit --apply`: sends new and changed URLs to IndexNow.
-15. `ace health`: records what each step really did.
-16. `ace alerts --publish`: opens, updates and closes GitHub issues.
-17. `ace vault push` and `ace vault verify --new`: copy backups and private analytics to the access-controlled
+    `ace submit`: preview only, no submissions.
+12. `ace health`: records what each step really did.
+13. `ace alerts --publish`: opens, updates and closes GitHub issues.
+14. `ace vault push` and `ace vault verify --new`: copy backups and private analytics to the access-controlled
     store and prove each new copy restores (only once the `ACE_VAULT_URL` secret is set; deletes nothing).
-18. Commit and push (`tools/push.sh`).
+15. Commit and push (`tools/push.sh`).
 
-The fixer only touches sites whose `WP_AUTH_<DOMAIN>` repository secret is set; with no secrets it
-changes nothing. `.github/workflows/daily-boxes.yml` also runs `ace refresh-boxes --apply` every day,
-followed by the same purge-queue step. `.github/workflows/control.yml` runs one action at a time
-for the dashboard's buttons (see Remote control).
+Daily and six-hour jobs run `ace verify-products`, not a bulk editor. They verify the
+registered source values and report unresolved boxes. They do **not** remove stale content from
+pages. See [Safe rollout](docs/SAFE-ROLLOUT.md) before switching this schedule on.
 `docs/experiments.md` records each live change with its baseline. `.github/workflows/tests.yml`
 runs the unit tests and the Node sign-in tests on every push.
 
@@ -884,19 +875,12 @@ The score orders the work; it is not a revenue forecast.
 
 - The audit is read-only. These commands write to a live site or its CDN, and only with `--apply`
   (without it each is a dry run):
-  - `ace fix --apply` saves post bodies, only the fixes named in `auto_fix` (weekly, unattended),
-    including links to the owner's other affiliate programs, only from `data/affiliates/programs.yaml`;
-    new boxes and affiliate links pause on a site whose circuit breaker is open and go on at most
-    10 new pages per site and run until measured against matched controls (`data/guard.json`),
-    and fail closed: no new box or link while `data/guard.json` is missing, over 8 days old, came
-    from a failed `ace lift`, has no entry for the site, or the site's Search Console pull is over
-    10 days old or its Analytics click telemetry is missing or stale (compliance repairs and the
-    upkeep of live boxes still run);
-  - `ace refresh-boxes --apply` rebuilds or removes live product boxes (daily, unattended);
-  - `ace rollback --apply` restores a post body from `backups/`;
-  - `ace withdraw --apply` takes the engine's product box off a page and marks it withdrawn in the plan;
-  - `ace seo-copy --apply` saves reviewed Yoast titles and meta descriptions from `data/seo/copy.csv`
-    (weekly, unattended; `--rollback --url <page> --apply` restores the backup);
+  - `ace fix --apply`, `ace rollback --apply`, `ace withdraw --apply` and `ace seo-copy --apply`
+    require one explicit canonical article URL and an owner-enabled single-write gate. A shared
+    reservation enforces one portfolio page per rolling day, then a 28-day observation period
+    for that page. Recovery of a concurrent human edit is limited to the same target in the same request.
+  - `ace refresh-boxes --apply`, `ace expire-boxes --apply` and `ace heal --apply` are blocked.
+    Use `ace verify-products` to check unchanged display values without WordPress access.
   - `ace purge --apply` purges URLs (or, with `purge_everything_ok`, the whole zone) from Cloudflare.
   The gateway Worker purges queued URLs (never a whole zone) and only on the sites in `SITE_DOMAINS`;
   its `/api/action` only starts `control.yml`, which checks the page with `ace check-url` first.

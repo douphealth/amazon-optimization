@@ -148,7 +148,11 @@ def catalog_items(data: dict, op: str, requested: list[str] | None = None) -> li
     if not isinstance(errors, list) or any(not isinstance(e, dict) or e.get("code") not in _ITEM_ERRORS
                                            for e in errors):
         raise AmazonError(f"{op}: unresolved catalog errors")
-    if errors and not raw:
+    if errors and not raw and requested is None:
+        # A search cannot say which products its errors are about. A getItems batch whose every requested
+        # ASIN is named by a documented item-level error (checked below) is a complete answer: all absent.
+        # Since 2026-12-16 Amazon answers a batch of only ItemNotAccessible products this way; rejecting it
+        # left 13 boxes on the fallback because no replacement product could be looked up.
         raise AmazonError(f"{op}: empty partial response cannot establish absence")
     seen: set[str] = set()
     items: list[Item] = []

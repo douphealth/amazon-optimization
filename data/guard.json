@@ -1,6 +1,6 @@
 {
- "generated": "2026-12-15T04:53:24+00:00",
- "lift_generated": "2026-12-15T04:53:23+00:00",
+ "generated": "2026-12-16T05:26:19+00:00",
+ "lift_generated": "2026-12-16T05:26:19+00:00",
  "window_days": 28,
  "hard_rule_limit": 2,
  "expansion_cap": 10,
@@ -19,6 +19,7 @@
      "reason": "no measured edits yet"
     }
    },
+   "hard_incidents": [],
    "evidence": {
     "gsc": "fresh",
     "ga4": "measured"
@@ -38,6 +39,7 @@
      "reason": "no measured edits yet"
     }
    },
+   "hard_incidents": [],
    "evidence": {
     "gsc": "fresh",
     "ga4": "unmeasured"
@@ -57,6 +59,7 @@
      "reason": "no measured edits yet"
     }
    },
+   "hard_incidents": [],
    "evidence": {
     "gsc": "fresh",
     "ga4": "unmeasured"
@@ -76,6 +79,7 @@
      "reason": "no measured edits yet"
     }
    },
+   "hard_incidents": [],
    "evidence": {
     "gsc": "fresh",
     "ga4": "unmeasured"
@@ -95,6 +99,7 @@
      "reason": "pending"
     }
    },
+   "hard_incidents": [],
    "evidence": {
     "gsc": "fresh",
     "ga4": "unmeasured"
@@ -114,6 +119,7 @@
      "reason": "no measured edits yet"
     }
    },
+   "hard_incidents": [],
    "evidence": {
     "gsc": "fresh",
     "ga4": "measured"
@@ -123,18 +129,33 @@
    "state": "open",
    "since": "2026-12-13",
    "reasons": [
-    "2 pages broke a hard rule (lost index, noindex or Amazon links gone) after an engine edit since 2026-11-17"
+    "2 pages broke a hard rule (lost index, noindex or Amazon links gone) after an engine edit since 2026-11-18",
+    "2 unresolved hard-rule incidents; fresh recovery evidence required"
    ],
    "expansion": {
     "box_added": {
      "allowed": false,
-     "reason": "pending"
+     "reason": "site incident or regression unresolved"
     },
     "affiliate_link_added": {
      "allowed": false,
-     "reason": "no measured edits yet"
+     "reason": "site incident or regression unresolved"
     }
    },
+   "hard_incidents": [
+    {
+     "url": "https://mysticaldigits.com/calculate-your-birthdays-hidden-secrets-with-numerology/",
+     "rule": "lost_index",
+     "last_edit": "2026-11-30",
+     "first_seen": "2026-12-16"
+    },
+    {
+     "url": "https://mysticaldigits.com/the-power-and-symbolism-of-number-seven-in-numerology/",
+     "rule": "amazon_links_gone",
+     "last_edit": "2026-12-08",
+     "first_seen": "2026-12-16"
+    }
+   ],
    "evidence": {
     "gsc": "fresh",
     "ga4": "unmeasured"
@@ -154,6 +175,7 @@
      "reason": "no measured edits yet"
     }
    },
+   "hard_incidents": [],
    "evidence": {
     "gsc": "fresh",
     "ga4": "unmeasured"

@@ -63,7 +63,7 @@ PRODUCT_KEYS = {"title", "name", "display_name", "product_title", "product_name"
 
 REQUIRED = {"generated": str, "sites": list, "cols": list, "pages": list, "issues": dict, "attention": list,
             "fixes": list, "submissions": list, "notes": list, "history": list}
-OPTIONAL = {"monetization_gaps": dict, "previous": str, "repository": str, "auto_fix": list, "trend": dict, "coverage_advice": dict,
+OPTIONAL = {"editorial_review": dict, "monetization_gaps": dict, "previous": str, "repository": str, "auto_fix": list, "trend": dict, "coverage_advice": dict,
             "last_run": dict, "pull_status": dict, "drafts": dict, "boxes": dict, "product_boxes": dict,
             "box_plan": dict, "box_blocked": dict, "alerts": dict, "health": dict, "lift": dict, "edits": list,
             "edits_total": int, "today_summary": dict, "downloads": list, "guard": dict, "experiments": dict,

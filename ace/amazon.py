@@ -121,7 +121,11 @@ class AmazonError(RuntimeError):
 
 # https://affiliate-program.amazon.com/creatorsapi/docs/en-us/troubleshooting/processing-of-errors
 # A successful catalog response may carry both valid items and documented item-level errors.
-_ITEM_ERRORS = frozenset({"InvalidParameterValue", "ItemNotFound"})
+# ItemNotAccessible ("The ItemId X is not accessible through the Product Advertising API") names one
+# ASIN the API will not serve: that product cannot be confirmed, so it is absent like ItemNotFound and
+# its box is rebuilt without it. Before 2026-12-16 it was not listed here: one such ASIN rejected its
+# whole batch, three in a row opened the "failed repeatedly" breaker and 230 boxes went to fallback.
+_ITEM_ERRORS = frozenset({"InvalidParameterValue", "ItemNotFound", "ItemNotAccessible"})
 _ASIN = re.compile(r"[A-Z0-9]{10}", re.ASCII)
 
 

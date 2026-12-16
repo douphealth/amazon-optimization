@@ -1,0 +1,181 @@
+name: Isolated Amazon product source check
+
+on:
+  push:
+    branches: ['review/amazon-source-check-20261216']
+    paths: ['.github/workflows/isolated-amazon-source-check.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: isolated-amazon-source-check
+  cancel-in-progress: false
+
+jobs:
+  source-read:
+    if: github.repository == 'douphealth/amazon-optimization' && github.run_attempt == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Install pinned dependencies
+        run: python -m pip install --disable-pip-version-check -r requirements.txt
+      - name: Take local snapshot of current main data
+        run: |
+          set -eu
+          git fetch --no-tags --depth=1 origin refs/heads/main
+          snap="$RUNNER_TEMP/ace-source-snapshot"
+          mkdir -p "$snap"
+          git show FETCH_HEAD:sites.yaml > "$snap/sites.yaml"
+          git show FETCH_HEAD:data/products/boxes.json > "$snap/boxes.json"
+          echo "SNAPSHOT_DIR=$snap" >> "$GITHUB_ENV"
+          echo "SNAPSHOT_SHA=$(git rev-parse FETCH_HEAD)" >> "$GITHUB_ENV"
+      - name: Check Amazon catalog and image availability, report aggregate only
+        env:
+          AMAZON_CREATORS_CREDENTIAL_ID: ${{ secrets.AMAZON_CREATORS_CREDENTIAL_ID }}
+          AMAZON_CREATORS_CREDENTIAL_SECRET: ${{ secrets.AMAZON_CREATORS_CREDENTIAL_SECRET }}
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          python -B - <<'PY'
+          import json
+          import os
+          import shutil
+          import tempfile
+          import time
+          from datetime import datetime, timezone
+          from pathlib import Path
+          from urllib.parse import urlsplit
+          
+          import requests
+          from ace import amazon, config, freshness, products
+          
+          MAX_CATALOG = 85
+          MAX_REQUESTS = 90
+          MAX_MINUTES = 12
+          API_READS = set(amazon.TOKEN_URLS.values()) | {amazon.API + "/getItems"}
+          IMAGE_HOSTS = {"m.media-amazon.com", "images-na.ssl-images-amazon.com"}
+          
+          
+          class SourceReads(requests.Session):
+              def __init__(self):
+                  super().__init__()
+                  self.trust_env = False
+                  self.catalog = self.oauth = 0
+                  self.statuses = {}
+                  self.blocked = False
+          
+              def post(self, url, **kwargs):
+                  if self.blocked or url not in API_READS or self.catalog + self.oauth >= MAX_REQUESTS:
+                      raise requests.RequestException("Source read budget or destination blocked")
+                  if url.endswith("/getItems"):
+                      if self.catalog >= MAX_CATALOG:
+                          raise requests.RequestException("Catalog budget reached")
+                      self.catalog += 1
+                  else:
+                      self.oauth += 1
+                  kwargs["timeout"] = min(kwargs.get("timeout", 12), 12)
+                  response = super().post(url, allow_redirects=False, **kwargs)
+                  code = str(response.status_code)
+                  self.statuses[code] = self.statuses.get(code, 0) + 1
+                  if response.status_code in {401, 403, 429}:
+                      self.blocked = True
+                  return response
+          
+          
+          class Probe(amazon.Creators):
+              def _post(self, op, body, attempts=1):
+                  try:
+                      return super()._post(op, body, attempts=1)
+                  finally:
+                      self.broken |= self.http.blocked or self.http.catalog >= MAX_CATALOG
+          
+          
+          def image_available(url):
+              split = urlsplit(url)
+              if split.scheme != "https" or split.netloc.lower() not in IMAGE_HOSTS:
+                  return False
+              with requests.Session() as session:
+                  session.trust_env = False
+                  with session.head(url, timeout=5, allow_redirects=False) as response:
+                      if response.status_code == 200:
+                          return response.headers.get("Content-Type", "").startswith("image/")
+                      if response.status_code not in (403, 405):
+                          return False
+                  with session.get(url, headers={"Range": "bytes=0-0"}, stream=True,
+                                   timeout=5, allow_redirects=False) as response:
+                      return response.status_code in (200, 206) and response.headers.get("Content-Type", "").startswith("image/")
+          
+          
+          def main():
+              directory = Path(os.environ["SNAPSHOT_DIR"])
+              sha = os.environ["SNAPSHOT_SHA"]
+              assert len(sha) == 40 and all(c in "0123456789abcdef" for c in sha)
+              snapshot = products.load_registry(directory / "boxes.json")
+              if not isinstance(snapshot, dict) or not snapshot:
+                  raise ValueError("Invalid snapshot")
+              cfg = config.load(directory / "sites.yaml")
+              if cfg.marketplace != "www.amazon.com":
+                  raise ValueError("Unexpected marketplace")
+              http = SourceReads()
+              client = Probe.from_env(marketplace=cfg.marketplace, cache_dir=None,
+                                      session=http, min_interval=1.5, log=lambda _: None)
+              active = {url: row for url, row in snapshot.items() if isinstance(row, dict) and not freshness._flagged(row)}
+              invalid = sum(not isinstance(row, dict) for row in snapshot.values())
+              start = time.time()
+              # Preview every active record now rather than waiting for its normal eight-hour check.
+              # This is isolated tooling: there is no production age-policy change.
+              freshness.CHECK_AFTER = 0
+              with tempfile.TemporaryDirectory() as work:
+                  registry = Path(work) / "boxes.json"
+                  shutil.copyfile(directory / "boxes.json", registry)
+                  result = freshness.verify(cfg, client, registry=registry, health=Path(work) / "health.json",
+                                            max_batches=MAX_CATALOG, max_minutes=MAX_MINUTES, image_check=image_available)
+              statuses = result["unresolved"]
+              changed = sum(reason in {"displayed product changed", "published destination changed"}
+                            for url, reason in statuses.items() if url in active)
+              pinned_expiry_slot = datetime(2026, 12, 17, 0, 17, tzinfo=timezone.utc).timestamp()
+              report = {
+                  "main_snapshot_sha": sha,
+                  "registry_rows": len(snapshot),
+                  "active_boxes": len(active),
+                  "skipped_inactive": len(snapshot) - len(active) - invalid,
+                  "invalid_registry_rows": invalid,
+                  "eligible": result["candidates"],
+                  "active_not_eligible": len(active) - result["candidates"],
+                  "source_exact_title_image_and_destination": result["verified"] - result["legacy_link_fingerprint_missing"],
+                  "source_match_title_image_and_legacy_destination_identity": result["legacy_link_fingerprint_missing"],
+                  "source_confirmed_changed": changed,
+                  "source_unknown_or_held": len(active) - result["verified"] - changed,
+                  "current_main_due_within_8h": sum(products.deadline_due(row, start) for row in active.values()) + invalid,
+                  "main_due_at_2026_12_17_0017_utc_if_unchanged":
+                      sum(products.deadline_due(row, pinned_expiry_slot) for row in active.values()) + invalid,
+                  "post_probe_due_if_local_evidence_were_used": result["due"],
+                  "amazon_credentials_available": client is not None,
+                  "amazon_http_status_counts": http.statuses,
+                  "catalog_http_attempts": http.catalog,
+                  "token_http_attempts": http.oauth,
+                  "logical_batches": result["requests"],
+                  "reason_counts": result["reasons"],
+                  "visitor_html_checked": False,
+                  "main_updated": False,
+                  "wordpress_updated": False,
+              }
+              encoded = json.dumps(report, indent=2, sort_keys=True)
+              print(encoded)
+              with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a", encoding="utf-8") as summary:
+                  summary.write("## Isolated Amazon product source check\n\n" + chr(96)*3 + "json\n" + encoded + "\n" + chr(96)*3 + "\n")
+              return 0 if client and http.statuses.get("200", 0) and (result["verified"] or changed) else 1
+          
+          
+          try:
+              raise SystemExit(main())
+          except Exception as failure:
+              print("Source check failed before producing verified counts:", type(failure).__name__)
+              raise SystemExit(2) from None
+          PY

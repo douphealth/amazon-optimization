@@ -159,3 +159,36 @@ def test_token_error_does_not_echo_response_body(tmp_path):
     with pytest.raises(amazon.AmazonError, match="HTTP 400") as err:
         c.token()
     assert "fixture-secret" not in str(err.value)
+
+
+# ---------- 2026-12-16: ItemNotAccessible ----------
+
+def _batch(n, start=0):
+    return [f"B{str(i).zfill(9)}" for i in range(start, start + n)]
+
+
+def test_an_inaccessible_asin_is_absent_and_never_trips_the_breaker(tmp_path):
+    """The live shape of 2026-12-16: each batch of ten holds one ASIN Amazon will not serve. Before the
+    fix each batch was rejected whole, three in a row broke the client and 230 boxes went to fallback."""
+    batches = [_batch(10, k * 10) for k in range(3)]
+    resps = [Resp(200, {"itemsResult": {"items": [{**RAW, "asin": a} for a in b[1:]]},
+                        "errors": [{"code": "ItemNotAccessible",
+                                    "message": f"The ItemId {b[0]} is not accessible through the Product Advertising API."}]})
+             for b in batches]
+    c = client(FakeHTTP(resps), Clock(), tmp_path)
+    got = c.get_items([a for b in batches for a in b], TAG)
+    assert set(got) == {a for b in batches for a in b[1:]}          # the inaccessible ones are absent
+    assert c.failures == 0 and not c.broken
+
+
+def test_item_not_accessible_must_name_exactly_the_missing_asin(tmp_path):
+    asked = _batch(2)
+    payload = {"itemsResult": {"items": [{**RAW, "asin": asked[0]}]},
+               "errors": [{"code": "ItemNotAccessible", "message": "The ItemId B999999999 is not accessible."}]}
+    c = client(FakeHTTP([Resp(200, payload)]), Clock(), tmp_path)
+    with pytest.raises(amazon.AmazonError, match="unresolved"):
+        c.get_items(asked, TAG)
+    empty = {"itemsResult": {"items": []}, "errors": [{"code": "ItemNotAccessible", "message": f"The ItemId {asked[0]} x"}]}
+    c = client(FakeHTTP([Resp(200, empty)]), Clock(), tmp_path / "2")
+    with pytest.raises(amazon.AmazonError, match="cannot establish absence"):
+        c.get_items(asked[:1], TAG)

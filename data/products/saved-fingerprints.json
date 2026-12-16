@@ -1854,6 +1854,14 @@
     "sha": "3bb4fd1643c08b928265ed6e5002619d6caf57b1b562920bf9c24987877bae76",
     "before": "88c30285b8bcca6f23484bd5ede54554cbdfedb228e2940a16e36b6c7c89bc15",
     "backup": "backups/gearuptofit.com/71101-refresh-2026-12-15.html"
+   },
+   {
+    "run": "refresh-2026-12-16",
+    "date": "2026-12-16",
+    "saved_at": "2026-12-16T07:35:57Z",
+    "sha": "41574949d639d63fe80a75bc71494d20d68db27a163dcc17842e06637308adb3",
+    "before": "3bb4fd1643c08b928265ed6e5002619d6caf57b1b562920bf9c24987877bae76",
+    "backup": "backups/gearuptofit.com/71101-refresh-2026-12-16.html"
    }
   ]
  },
@@ -2028,6 +2036,14 @@
     "saved_at": "2026-12-16T04:58:06Z",
     "sha": "1751b60dcbf2ab6b3a3c0fa2db14b6a8e3f6c1b75dbaee6cbcfed6b27ac2ecac",
     "before": "e09f59aa7e95fb5011f23f1a04953feafeb41006e2c433bff098140be705808a",
+    "backup": "backups/gearuptofit.com/67453-refresh-2026-12-16.html"
+   },
+   {
+    "run": "refresh-2026-12-16",
+    "date": "2026-12-16",
+    "saved_at": "2026-12-16T07:36:08Z",
+    "sha": "d5364548a5ff2dcf0b73eb6ecea14a155aba22aeef98b9c2abd97466394d1278",
+    "before": "1751b60dcbf2ab6b3a3c0fa2db14b6a8e3f6c1b75dbaee6cbcfed6b27ac2ecac",
     "backup": "backups/gearuptofit.com/67453-refresh-2026-12-16.html"
    }
   ]
@@ -3152,6 +3168,14 @@
     "sha": "cb25d7f45fb8609cfe16aa0408e1d38fe97e05c6f330cb41c1a7ea81406dad7a",
     "before": "9646952fc7d19d1e49f759990f28e65533806503ec14c330fd0fbcb68796a775",
     "backup": "backups/gearuptofit.com/88021-refresh-2026-12-16.html"
+   },
+   {
+    "run": "refresh-2026-12-16",
+    "date": "2026-12-16",
+    "saved_at": "2026-12-16T07:36:18Z",
+    "sha": "3e7be61d6d935afcd4510ccef47a503b6d481bd7425e5889c8b9ccefe535ed8a",
+    "before": "cb25d7f45fb8609cfe16aa0408e1d38fe97e05c6f330cb41c1a7ea81406dad7a",
+    "backup": "backups/gearuptofit.com/88021-refresh-2026-12-16.html"
    }
   ]
  },
@@ -3165,6 +3189,14 @@
     "saved_at": "2026-12-16T05:21:09Z",
     "sha": "2d3ae4d051c91905043eab1090982945e12d438698ef1b92ab1a18fcaf74cbbf",
     "before": "a20f1fe7684a63d0d30b8266421b77ac0b081f086c2b31fff13dc4540c8c0ef5",
+    "backup": "backups/gearuptofit.com/83044-refresh-2026-12-16.html"
+   },
+   {
+    "run": "refresh-2026-12-16",
+    "date": "2026-12-16",
+    "saved_at": "2026-12-16T07:36:26Z",
+    "sha": "e73c11f1564da80374ee041872cd7be04c5a9591d692b1247d317e2fb74dd6c7",
+    "before": "2d3ae4d051c91905043eab1090982945e12d438698ef1b92ab1a18fcaf74cbbf",
     "backup": "backups/gearuptofit.com/83044-refresh-2026-12-16.html"
    }
   ]
@@ -3426,6 +3458,14 @@
     "sha": "c5383acff0e03255c7dd04141c3bb0c2bf6d7d32a5f16a248ac189453e79a33b",
     "before": "c617bc069f73617629029a623720d9b55245a4dd736692310e0ab6be4401aaf8",
     "backup": "backups/gearuptofit.com/83516-refresh-2026-12-16.html"
+   },
+   {
+    "run": "refresh-2026-12-16",
+    "date": "2026-12-16",
+    "saved_at": "2026-12-16T07:36:36Z",
+    "sha": "c617bc069f73617629029a623720d9b55245a4dd736692310e0ab6be4401aaf8",
+    "before": "c5383acff0e03255c7dd04141c3bb0c2bf6d7d32a5f16a248ac189453e79a33b",
+    "backup": "backups/gearuptofit.com/83516-refresh-2026-12-16.html"
    }
   ]
  },
@@ -3513,6 +3553,14 @@
     "sha": "33f04a100deac4a65aa20d7d8177a4527785000dd61fd4919c1dc7a805aeccfb",
     "before": "1d419a949ca24c6caa9e581e4833a13cee01a42af6fb3b8c7ddea3401492b4c7",
     "backup": "backups/gearuptofit.com/91619-refresh-2026-12-16.html"
+   },
+   {
+    "run": "refresh-2026-12-16",
+    "date": "2026-12-16",
+    "saved_at": "2026-12-16T07:36:49Z",
+    "sha": "3f06b97b76b0c2fa40a50299b657a8e46bc6e90acb13e87d605fde3e43afb01c",
+    "before": "33f04a100deac4a65aa20d7d8177a4527785000dd61fd4919c1dc7a805aeccfb",
+    "backup": "backups/gearuptofit.com/91619-refresh-2026-12-16-2.html"
    }
   ]
  },
@@ -3593,6 +3641,14 @@
     "sha": "5e10426088155510add896c458613da502b5f151b40c47199f9d34eacd71227d",
     "before": "7672c3a134f8f221e31741da4e1ffd0e6f231ff8f5783ed06a0a3b9759f6552e",
     "backup": "backups/gearuptofit.com/83543-refresh-2026-12-16.html"
+   },
+   {
+    "run": "refresh-2026-12-16",
+    "date": "2026-12-16",
+    "saved_at": "2026-12-16T07:36:59Z",
+    "sha": "ebcbbb3de3add1499d758803d84503f963978203b50653b07f35036bf1d44516",
+    "before": "5e10426088155510add896c458613da502b5f151b40c47199f9d34eacd71227d",
+    "backup": "backups/gearuptofit.com/83543-refresh-2026-12-16-2.html"
    }
   ]
  },
@@ -3652,6 +3708,14 @@
     "sha": "be5adf87dc458d6772c096773ad444fbf8ad5e90989d4dc2431e7977d3e6e87b",
     "before": "0d95517310a940aeeaa5ffbc8cc33accaf32a38dbeb32d20bb57be9dc2b4a61c",
     "backup": "backups/gearuptofit.com/79544-refresh-2026-12-16.html"
+   },
+   {
+    "run": "refresh-2026-12-16",
+    "date": "2026-12-16",
+    "saved_at": "2026-12-16T07:37:08Z",
+    "sha": "5aa10d4c6be438b797707134653c04272196e22f1f3ef4f73e1b733378e11025",
+    "before": "be5adf87dc458d6772c096773ad444fbf8ad5e90989d4dc2431e7977d3e6e87b",
+    "backup": "backups/gearuptofit.com/79544-refresh-2026-12-16-2.html"
    }
   ]
  },
@@ -3674,6 +3738,14 @@
     "sha": "c4518f83d963ab2c35fe840aaf93e359d31dcec921d090ace6a49851df11a723",
     "before": "792aed77a59a9109f0ab9fae92d5a37ab2de33e14a11e5d945d5cc9f6838f597",
     "backup": "backups/gearuptofit.com/92028-refresh-2026-12-16.html"
+   },
+   {
+    "run": "refresh-2026-12-16",
+    "date": "2026-12-16",
+    "saved_at": "2026-12-16T07:37:18Z",
+    "sha": "d3ccdca3e15d9760a07835983e559856cf3338cabe7c3075e80d6ba42b72b738",
+    "before": "c4518f83d963ab2c35fe840aaf93e359d31dcec921d090ace6a49851df11a723",
+    "backup": "backups/gearuptofit.com/92028-refresh-2026-12-16-2.html"
    }
   ]
  },
@@ -3738,6 +3810,14 @@
     "saved_at": "2026-12-16T05:10:50Z",
     "sha": "065df5bd3698c7ef69c4f4a90f4b85b79de12a91cf805d2d4273a63e24d80b20",
     "before": "65df8fdf75ab4cc72f2fcc588a6f04675480bc577d841d09a3c68785a9a986d2",
+    "backup": "backups/gearuptofit.com/80679-refresh-2026-12-16.html"
+   },
+   {
+    "run": "refresh-2026-12-16",
+    "date": "2026-12-16",
+    "saved_at": "2026-12-16T07:37:27Z",
+    "sha": "65df8fdf75ab4cc72f2fcc588a6f04675480bc577d841d09a3c68785a9a986d2",
+    "before": "065df5bd3698c7ef69c4f4a90f4b85b79de12a91cf805d2d4273a63e24d80b20",
     "backup": "backups/gearuptofit.com/80679-refresh-2026-12-16.html"
    }
   ]
@@ -4286,6 +4366,14 @@
     "sha": "c27efba38bbe221138b0e139df2ea841c4f2daaea275cbc12e00c370385dcadb",
     "before": "ccb16c3e27394ce293b9325d4e4ec86565ca3ffac1cc9c9d927578bdfc186e7f",
     "backup": "backups/gearuptofit.com/91981-refresh-2026-12-16.html"
+   },
+   {
+    "run": "refresh-2026-12-16",
+    "date": "2026-12-16",
+    "saved_at": "2026-12-16T07:37:38Z",
+    "sha": "c3716f0bc7b5a00111627e2027b2751b1aa7d12dede04507d2984288267b9bd3",
+    "before": "c27efba38bbe221138b0e139df2ea841c4f2daaea275cbc12e00c370385dcadb",
+    "backup": "backups/gearuptofit.com/91981-refresh-2026-12-16.html"
    }
   ]
  },
@@ -4585,6 +4673,14 @@
     "sha": "a2f4eab11a3cf2a6aa20abac32acac0bb76a803c963ce2e0e060d6176dbe4339",
     "before": "cfedee805e47fa85ce088a6e410a6de036fc3a759bf5272e38299f656e656581",
     "backup": "backups/gearuptofit.com/86787-refresh-2026-12-16.html"
+   },
+   {
+    "run": "refresh-2026-12-16",
+    "date": "2026-12-16",
+    "saved_at": "2026-12-16T07:37:48Z",
+    "sha": "13d92a90e1713b8fd689c1a6294cd53b75b6414a83cfe57e58d37799b3e0ba25",
+    "before": "a2f4eab11a3cf2a6aa20abac32acac0bb76a803c963ce2e0e060d6176dbe4339",
+    "backup": "backups/gearuptofit.com/86787-refresh-2026-12-16.html"
    }
   ]
  },
@@ -4679,6 +4775,14 @@
     "sha": "4fef7e42d9437b34ca0ff7ccc95bc6153f2c616ed1b854868a0a9a592e583253",
     "before": "55c1ecee4bddc276168d1af6d5fb3d596fa480b15c7f3b4c440f0add5821cab5",
     "backup": "backups/gearuptofit.com/91254-refresh-2026-12-16.html"
+   },
+   {
+    "run": "refresh-2026-12-16",
+    "date": "2026-12-16",
+    "saved_at": "2026-12-16T07:37:59Z",
+    "sha": "55c1ecee4bddc276168d1af6d5fb3d596fa480b15c7f3b4c440f0add5821cab5",
+    "before": "4fef7e42d9437b34ca0ff7ccc95bc6153f2c616ed1b854868a0a9a592e583253",
+    "backup": "backups/gearuptofit.com/91254-refresh-2026-12-16.html"
    }
   ]
  },
@@ -4714,6 +4818,14 @@
     "saved_at": "2026-12-16T05:16:13Z",
     "sha": "5952127d85b332e9f6bdcaa731d4814e90174b965cfbab0dda1550d3b39027e3",
     "before": "571fa03a904378da502e62499e84ca5a559f3af6a6feadb0fbf3ecd6574f1f53",
+    "backup": "backups/gearuptofit.com/83952-refresh-2026-12-16.html"
+   },
+   {
+    "run": "refresh-2026-12-16",
+    "date": "2026-12-16",
+    "saved_at": "2026-12-16T07:38:08Z",
+    "sha": "d5145913192b95e828fdc333aa2000530489bc761fb64973ff726bb764f7fd7b",
+    "before": "5952127d85b332e9f6bdcaa731d4814e90174b965cfbab0dda1550d3b39027e3",
     "backup": "backups/gearuptofit.com/83952-refresh-2026-12-16.html"
    }
   ]
@@ -4923,6 +5035,14 @@
     "saved_at": "2026-12-16T05:16:44Z",
     "sha": "e31dcdc6c033e36e6e9c587050765ba771db895974e5572795caf66edece8036",
     "before": "9de3d2cdbf162893edef17088e4edb441e82955dbba44c8bd13fe2dbe95e78cd",
+    "backup": "backups/gearuptofit.com/79478-refresh-2026-12-16.html"
+   },
+   {
+    "run": "refresh-2026-12-16",
+    "date": "2026-12-16",
+    "saved_at": "2026-12-16T07:38:18Z",
+    "sha": "2fdd45df995110625282048f6ad8e5040f470e77a35a58594bde531a6ac0a1ba",
+    "before": "e31dcdc6c033e36e6e9c587050765ba771db895974e5572795caf66edece8036",
     "backup": "backups/gearuptofit.com/79478-refresh-2026-12-16.html"
    }
   ]
@@ -5163,6 +5283,14 @@
     "sha": "f1f46cec21e9f6e088a9f8aa5960ee6d6a02b62a8c70d516bbe323f8e0f68568",
     "before": "ceedaae90f8a8c1ed37bf9763124af31975f86e32b5638acc63fc3a0002f7684",
     "backup": "backups/gearuptofit.com/90635-refresh-2026-12-16.html"
+   },
+   {
+    "run": "refresh-2026-12-16",
+    "date": "2026-12-16",
+    "saved_at": "2026-12-16T07:38:25Z",
+    "sha": "8b4b601789f2f35cdfef3d533434ab61b8411656d900cb630988e1c1bcaa7585",
+    "before": "f1f46cec21e9f6e088a9f8aa5960ee6d6a02b62a8c70d516bbe323f8e0f68568",
+    "backup": "backups/gearuptofit.com/90635-refresh-2026-12-16.html"
    }
   ]
  },
@@ -5358,6 +5486,14 @@
     "sha": "6ce3836b6f17097751305c9087f975b6bacd8afe93308738c6cc6d0f93686212",
     "before": "3a098c86098872126fa2892852416cc10fad320da0b8d0e667139514982101e9",
     "backup": "backups/gearuptofit.com/87049-refresh-2026-12-16.html"
+   },
+   {
+    "run": "refresh-2026-12-16",
+    "date": "2026-12-16",
+    "saved_at": "2026-12-16T07:38:37Z",
+    "sha": "001685825a923844b8feeccadca0142f2682ffc1dcdb1483be914d3a5378e86b",
+    "before": "6ce3836b6f17097751305c9087f975b6bacd8afe93308738c6cc6d0f93686212",
+    "backup": "backups/gearuptofit.com/87049-refresh-2026-12-16.html"
    }
   ]
  },
@@ -5380,6 +5516,14 @@
     "sha": "11a19b8726b876d51a7947f42c6672dc3e4c581765984997df538acecb122d12",
     "before": "822d47993880a0f0b5a06a9238a23b53ebe9f18fa28e0e1a23947ee19542b854",
     "backup": "backups/gearuptofit.com/83515-refresh-2026-12-16.html"
+   },
+   {
+    "run": "refresh-2026-12-16",
+    "date": "2026-12-16",
+    "saved_at": "2026-12-16T07:38:46Z",
+    "sha": "a7ac1118ec78bd9406c0198cfd5995394202d200b84898b80ac0f5993aa6bedc",
+    "before": "11a19b8726b876d51a7947f42c6672dc3e4c581765984997df538acecb122d12",
+    "backup": "backups/gearuptofit.com/83515-refresh-2026-12-16-2.html"
    }
   ]
  },
@@ -5613,6 +5757,14 @@
     "sha": "81b63cbb6d7f383ac52d624defc53864dbef17d6a31de9050244dffa64400dd4",
     "before": "e614abdd4070b6802a11b32655c7b3f8d3a9044d9a05e92808347a807b1b8e62",
     "backup": "backups/gearuptofit.com/86849-refresh-2026-12-16.html"
+   },
+   {
+    "run": "refresh-2026-12-16",
+    "date": "2026-12-16",
+    "saved_at": "2026-12-16T07:39:03Z",
+    "sha": "bbdbf072c494f6b347610d0112b5a93a13db0447355d18d75fd021ae4fc43a7a",
+    "before": "81b63cbb6d7f383ac52d624defc53864dbef17d6a31de9050244dffa64400dd4",
+    "backup": "backups/gearuptofit.com/86849-refresh-2026-12-16-2.html"
    }
   ]
  },
@@ -6990,6 +7142,14 @@
     "saved_at": "2026-12-16T05:05:28Z",
     "sha": "9b75bbff7f0c8cddf8c4a4f48f784cdb1450e2b155fe6f99d11c7286b65787d7",
     "before": "9028ef46b14cc4a39a0aa827a82d8f92dca2ea45344e853f0936d36577795ceb",
+    "backup": "backups/gearuptofit.com/76879-refresh-2026-12-16.html"
+   },
+   {
+    "run": "refresh-2026-12-16",
+    "date": "2026-12-16",
+    "saved_at": "2026-12-16T07:39:14Z",
+    "sha": "eeccdecbf3e4aec3b9658d94315d02350894e8c3793a58afe46c4ac0f89a52a6",
+    "before": "9b75bbff7f0c8cddf8c4a4f48f784cdb1450e2b155fe6f99d11c7286b65787d7",
     "backup": "backups/gearuptofit.com/76879-refresh-2026-12-16.html"
    }
   ]
@@ -11022,6 +11182,20 @@
    }
   ]
  },
+ "plantastichaven.com/cane-house-plants": {
+  "site": "plantastichaven.com",
+  "post_id": 3319,
+  "saves": [
+   {
+    "run": "refresh-2026-12-16",
+    "date": "2026-12-16",
+    "saved_at": "2026-12-16T07:39:23Z",
+    "sha": "5cbee0c8d6b27eb7a1578d52d8cf18d5ffed1376ab008254cfd1a7bdca295f4c",
+    "before": "dbb4bb9d9a6873edb29307bbe996e9d2ed1ff5b082b52da7a65337a9839f8df2",
+    "backup": "backups/plantastichaven.com/3319-refresh-2026-12-16.html"
+   }
+  ]
+ },
  "plantastichaven.com/fuzzy-petiole-philodendron-care": {
   "site": "plantastichaven.com",
   "post_id": 3344,
@@ -11058,6 +11232,20 @@
     "sha": "564da039eb0d4dca2050228f1d135fe3285dbd698dac84268abaecd8f01f8b05",
     "before": "833ae907acb429d257f95d56be84cd77b7532ed5407b09e316284174f10067b0",
     "backup": "backups/plantastichaven.com/3450-refresh-2026-12-07.html"
+   }
+  ]
+ },
+ "plantastichaven.com/houseplant-subscription-boxes": {
+  "site": "plantastichaven.com",
+  "post_id": 3448,
+  "saves": [
+   {
+    "run": "refresh-2026-12-16",
+    "date": "2026-12-16",
+    "saved_at": "2026-12-16T07:39:29Z",
+    "sha": "410f82ab56cbc407c5dab16b1e0b43fcc2f8262c8bf88011aa11b2d82509b493",
+    "before": "39dff2c8f71e828f8311cb1e7b60a6f70c83b44fa078e64f708bfbaa5a3cb8bd",
+    "backup": "backups/plantastichaven.com/3448-refresh-2026-12-16.html"
    }
   ]
  },
@@ -11130,6 +11318,20 @@
    }
   ]
  },
+ "plantastichaven.com/how-to-repot-houseplants": {
+  "site": "plantastichaven.com",
+  "post_id": 7048,
+  "saves": [
+   {
+    "run": "refresh-2026-12-16",
+    "date": "2026-12-16",
+    "saved_at": "2026-12-16T07:39:36Z",
+    "sha": "601dd053af5f7ef1b9878d70afef1dadf017279efa8e57a0128628334009f22b",
+    "before": "499c0633d102c64aa293ac292a8087c6ecde2c4f7aa61ff1dc6717fa720f5e87",
+    "backup": "backups/plantastichaven.com/7048-refresh-2026-12-16.html"
+   }
+  ]
+ },
  "plantastichaven.com/hydrangeas-where-to-plant-them": {
   "site": "plantastichaven.com",
   "post_id": 3323,
@@ -11140,6 +11342,76 @@
     "sha": "f70027dbc880e8afe3ef63ca2cc55c753bc9c1892de1a595dbf7a6d6ad242233",
     "before": "2e82e648539ff4ae4d0a4fe60f4074e906cc07a4c4bdf1ca7859c95581e46d16",
     "backup": "backups/plantastichaven.com/3323-refresh-2026-12-08.html"
+   }
+  ]
+ },
+ "plantastichaven.com/is-your-spider-plant-dying": {
+  "site": "plantastichaven.com",
+  "post_id": 3369,
+  "saves": [
+   {
+    "run": "refresh-2026-12-16",
+    "date": "2026-12-16",
+    "saved_at": "2026-12-16T07:39:41Z",
+    "sha": "ca96852bf732e7cd82049f3b1441e832aa9f1460d57f3e258cb792791b6567aa",
+    "before": "50ac5ba39918d7b46a36d26492ad536eb8cf615c08efa11500b8e20d3de935cd",
+    "backup": "backups/plantastichaven.com/3369-refresh-2026-12-16.html"
+   }
+  ]
+ },
+ "plantastichaven.com/monstera-not-splitting": {
+  "site": "plantastichaven.com",
+  "post_id": 8463,
+  "saves": [
+   {
+    "run": "refresh-2026-12-16",
+    "date": "2026-12-16",
+    "saved_at": "2026-12-16T07:39:47Z",
+    "sha": "beccf9ad69d32f3b6cbaa116d729571093fff0815c662d2e7c8cec5a5bb046d7",
+    "before": "38163e4bddedf692017ece5a51dacbb4272e4ed82aba9ff2093589ebd6ed2343",
+    "backup": "backups/plantastichaven.com/8463-refresh-2026-12-16.html"
+   }
+  ]
+ },
+ "plantastichaven.com/monstera-watering-guide": {
+  "site": "plantastichaven.com",
+  "post_id": 8461,
+  "saves": [
+   {
+    "run": "refresh-2026-12-16",
+    "date": "2026-12-16",
+    "saved_at": "2026-12-16T07:39:53Z",
+    "sha": "0b77fa756cc55ae14222cd7742c285f167a30ec2be8ab5d3079b0f876bdbe4ba",
+    "before": "12a84c8094a02443419dd6c0afe5f09d69cea703a8181c126d226bc7a366ceeb",
+    "backup": "backups/plantastichaven.com/8461-refresh-2026-12-16.html"
+   }
+  ]
+ },
+ "plantastichaven.com/monstera-yellow-leaves": {
+  "site": "plantastichaven.com",
+  "post_id": 8462,
+  "saves": [
+   {
+    "run": "refresh-2026-12-16",
+    "date": "2026-12-16",
+    "saved_at": "2026-12-16T07:39:58Z",
+    "sha": "6079ade0d8a7c26f004d48709e1e7d4683730e32aa9301f186224c81d4affbdb",
+    "before": "badfc4c7cbd426a4ea00522f2561d207f68edaa36ad1b2f7fcfe501453fc07b4",
+    "backup": "backups/plantastichaven.com/8462-refresh-2026-12-16.html"
+   }
+  ]
+ },
+ "plantastichaven.com/overwatered-spider-plant": {
+  "site": "plantastichaven.com",
+  "post_id": 3330,
+  "saves": [
+   {
+    "run": "refresh-2026-12-16",
+    "date": "2026-12-16",
+    "saved_at": "2026-12-16T07:40:04Z",
+    "sha": "f217fc04dd480412d4599d7dc66ad4adfefd98b59770bcfe3bc7d458df3f2a89",
+    "before": "4c6ef81671a45888785fb7a3c2231cdbb666f7eef87e0bd54be3ec2b370ce8b1",
+    "backup": "backups/plantastichaven.com/3330-refresh-2026-12-16.html"
    }
   ]
  },
@@ -11266,6 +11538,20 @@
    }
   ]
  },
+ "plantastichaven.com/preventing-drooping-leaves-in-philodendrons": {
+  "site": "plantastichaven.com",
+  "post_id": 3383,
+  "saves": [
+   {
+    "run": "refresh-2026-12-16",
+    "date": "2026-12-16",
+    "saved_at": "2026-12-16T07:40:09Z",
+    "sha": "14ca353b0cc9225a201f1a64f5ac948f68788ed887e173bccc73e5e877427626",
+    "before": "eaa0ab2104510f3f8c5397c574a22834012a18e3e7128118e384e54f0cb8f3be",
+    "backup": "backups/plantastichaven.com/3383-refresh-2026-12-16.html"
+   }
+  ]
+ },
  "plantastichaven.com/purple-spider-plant": {
   "site": "plantastichaven.com",
   "post_id": 3347,
@@ -11332,6 +11618,20 @@
     "sha": "89a93f6649626bb816d50d89854426a89fb7a94f143636ff36c95f3a3743f0df",
     "before": "605cbdcaf04612e748f652401f247dc88584a45c5830394fa966491ac1511c3c",
     "backup": "backups/plantastichaven.com/3424-refresh-2026-12-07.html"
+   }
+  ]
+ },
+ "plantastichaven.com/transplanting-spider-plants": {
+  "site": "plantastichaven.com",
+  "post_id": 3367,
+  "saves": [
+   {
+    "run": "refresh-2026-12-16",
+    "date": "2026-12-16",
+    "saved_at": "2026-12-16T07:40:15Z",
+    "sha": "c86cfc3fd4c3b2eb69c2e27844724da7ef6efea3eea6a2c40eadaace013fb93a",
+    "before": "52e540e5bd4de4a2b9211dddaa2c69dd65b743491c6fbe0f51c283698d913063",
+    "backup": "backups/plantastichaven.com/3367-refresh-2026-12-16.html"
    }
   ]
  },

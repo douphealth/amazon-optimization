@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-16T07:17:06+00:00",
+ "generated": "2026-12-16T07:40:17+00:00",
  "run": {
   "workflow": "Daily product box refresh",
   "event": "workflow_dispatch",
@@ -10,7 +10,7 @@
  "did_work": true,
  "breaker_tripped": false,
  "stale_sources": [],
- "creators_calls": 366,
+ "creators_calls": 132,
  "revenue": {
   "as_of": "2026-12-16",
   "stale_days": 10,

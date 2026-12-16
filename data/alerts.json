@@ -1,22 +1,6 @@
 {
- "generated": "2026-12-16T05:26:21+00:00",
+ "generated": "2026-12-16T07:17:10+00:00",
  "alerts": [
-  {
-   "key": "breaker:daily-product-box-refresh",
-   "severity": "critical",
-   "title": "Daily product box refresh: Amazon Creators API circuit breaker tripped",
-   "body": "Three Creators API calls in a row failed, so the run stopped calling Amazon (114 calls made). Posts were left as they were. Usual causes: Amazon outage, spent quota, or the account lost API access (it needs 10 qualifying sales in 30 days).",
-   "urls": [],
-   "since": "2026-12-16"
-  },
-  {
-   "key": "fallback:bulk",
-   "severity": "critical",
-   "title": "224 of 1064 product boxes show the fallback box",
-   "body": "The daily refresh could not confirm these boxes' products with Amazon (runs: refresh-2026-12-16), so their names, images and prices were taken down to stay within Amazon's 24-hour limit on product content. Only tagged text links are left. Usual causes: Creators API outage, spent quota (data/amazon-usage.json, data/amazon-cooldown.json) or missing CREATORS_* secrets. The next refresh that can confirm them rebuilds the boxes by itself.",
-   "urls": [],
-   "since": "2026-12-16"
-  },
   {
    "key": "link-loss:mysticaldigits.com",
    "severity": "critical",

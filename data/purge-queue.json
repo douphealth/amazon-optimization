@@ -49,12 +49,6 @@
    "run": "seo-2026-12-13-49111280955"
   },
   {
-   "url": "https://frenchyfab.com/french-bulldog-food-sensitivities-definitive-guide/",
-   "expect": "data-asins=\"B08746LRDJ\"",
-   "saved": "2026-12-15T04:53:21Z",
-   "run": "refresh-2026-12-15-49466146969"
-  },
-  {
    "url": "https://gearuptofit.com/fitness/crossfit-workouts/",
    "expect": "data-asins=\"B093R5F5PF,B0093CMYSM,B085ZXCRY5\"",
    "saved": "2026-12-15T04:53:21Z",
@@ -67,18 +61,6 @@
    "run": "refresh-2026-12-15-49466146969"
   },
   {
-   "url": "https://gearuptogrow.com/mental-wellness/journaling-benefits/",
-   "expect": "data-asins=\"B0C5P9PJL3,B0D8CNBDN5\"",
-   "saved": "2026-12-15T04:53:21Z",
-   "run": "refresh-2026-12-15-49466146969"
-  },
-  {
-   "url": "https://gearuptogrow.com/personal-development/journaling-self-improvement/",
-   "expect": "data-asins=\"B0C5P9PJL3,B0D8CNBDN5\"",
-   "saved": "2026-12-15T04:53:21Z",
-   "run": "refresh-2026-12-15-49466146969"
-  },
-  {
    "url": "https://mysticaldigits.com/astrology-and-dream-interpretation/",
    "expect": "data-asins=\"1402784171,B0D3WDNWPD\"",
    "saved": "2026-12-15T04:53:21Z",
@@ -86,1353 +68,1377 @@
   },
   {
    "url": "https://frenchyfab.com/best-harness-for-french-bulldog-that-pulls/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B00A7EXSA8\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://frenchyfab.com/french-bulldog-exercise-needs-and-activities/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B01MA58881,B0CD2P7KGM,B07VT1468W\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://frenchyfab.com/french-bulldog-hiking/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B01MA58881,B07VT1468W,B0CD2P7KGM\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://frenchyfab.com/best-cooling-mat-for-french-bulldogs/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0DN6Z9PRH,B0CD2P7KGM\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://frenchyfab.com/french-bulldog-overheating-playbook/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0CD2P7KGM,B0DN6Z9PRH\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/fitness/how-to-set-fitness-goals/",
    "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/nutrition/post-workout-protein-shakes-recipes/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B000GISU1M,B0CXPWMSX6,B0C2FF4JD1\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/nutrition/ranking-the-best-multivitamins-for-women/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B09W35DHLH,B00280M13Y,B00014HFV2\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/best-protein-powders-for-muscle-gain/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B000QSNYGI,B0CQ32D39X,B099J2SWXV\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/fitness/treadmill-workouts-for-beginners/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0HMWQPZ6W,B0DRPQKKY8\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/best-treadmills-for-home/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0GSH23JFC,B08JQQHR7R,B0DRPQKKY8\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/best-walking-pads-for-weight-loss/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0HGXFL47K,B0DRPQKKY8\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/weight-loss/what-is-the-best-time-to-eat-flaxseed-for-weight-loss/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B007S9YVTM\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/fitness-and-health-calculators/find-your-ideal-weight/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B095YJW56C,B00DEGIVVW\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/fitness-and-health-calculators/unlocking-your-fitness-potential-beyond-bmi-and-body-fat-percentage/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B095YJW56C,B00DEGIVVW\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/fitness/how-to-track-your-fitness-progress/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0HPJXWTCL,B095YJW56C,B00DEGIVVW\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/health/ranking-the-best-vitamins-for-energy-and-tiredness/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B00DYSUQR2,B00AATAHY0,B0DWQC12R5\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/health/supplements/ranking-the-best-creatine-for-men/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B085Z9P87K,B0CXPWMSX6\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/health/supplements/ranking-the-best-energy-supplements-for-chronic-fatigue/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B00DYSUQR2,B0BL1Z8MVD,B07Q6ZVMK4\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/best-dumbbells-for-home-workouts/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0CQ9L2J1X,B00A21NRNO,B0DNMNZC6Y\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/best-sports-watches-for-triathletes/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0BS1XZY7T,B0F7ZGDDCX,B07RQRPKQ5\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/running/long-run-nutrition/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B08BKSBMV6,B0CN2S2WJK,B07WH7JH6W\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/health/supplements/ranking-the-best-protein-powder-for-weight-loss-female/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0DJ3KYNQ5,B0DKTRRZMH,B00J074W7Q\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/weight-loss/13-tasty-smoothies-to-lose-belly-fat-fast/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B01FHOWYA2,B00MPQ5ZOS\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/weight-loss/what-to-wear-in-a-sauna-to-lose-weight/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0DGWLXRPQ,B07S7G5FL4,B0BG4X1BH5\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/nutrition/vegetarian-meals-for-weight-loss/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0G42X9T5B,B0113UZJE2\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/best-running-shoes-for-shin-splints/",
    "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/fitness-and-health-calculators/the-effectiveness-of-digital-blood-pressure-monitors/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B01C5QS1T8,B0CHXY8WQW\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/fitness/alternatives-to-hiit/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B01AVDVHTI,B0D9MWTQ9K\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/fitness/how-to-do-hiit-on-rowing-machine/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0B2P23DBS,B01D10YY0C\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/fitness/maximizing-small-space-workouts/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B01AVDVHTI,B0FRNG2N5H,B0D9MWTQ9K\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/nutrition/best-almonds/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B01E60RI6S,B08G927JS7\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/nutrition/ranking-the-best-choline-supplements/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B01A9WLFZC,B0F3B3V6Q3,B0787J6GSX\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/health/ranking-the-best-cough-drops/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0B26XL9PS,B09KC4XZ3K,B06XBQG93M\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/health/stay-ahead-of-the-game-hydration-tips/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B01IIGQ5KG,B085DTZQNZ\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/health/supplements/ranking-the-best-calcium-supplement-for-women/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B01MZ6YI2A,B0716RWHX4,B09ZQ74495\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/nutrition/best-keto-supplements/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B01IIGQ5KG,B0F368QSHW,B07FCTCMYL\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/nutrition/best-vitamin-e-supplements/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B07BFSFCDS,B01I5OB3LW,B07PY8RF69\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/best-electrolyte-powders-for-runners/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0D5ZRCZ26,B01NBEY9HY,B0FN9RVK5J\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/running/core-exercises-for-runners/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0C7K8D61V,B07R61Z2PG\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/fitness/12-week-crossfit-program-for-beginners/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0892XB8MD,B0731FZN5M,B0FS8VFNJ1\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/fitness/benefits-of-squats-for-men/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B092D8NRGT,B074KKQJYH\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/fitness/crossfit-workouts-for-beginners/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0892XB8MD,B0731FZN5M,B0FS8VFNJ1\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/fitness/deadlift-squat-program/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B074KKQJYH,B0CK2MTXXK,B092D8NRGT\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/fitness/kettlebells-vs-dumbbells/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0731FZN5M,B0FRNG2N5H\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/fitness/power-lifting-exercises/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B074KKQJYH,B0FS8VFNJ1,B0CP5ZD13Y\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/running-shoes/new-balance-trail-running-shoes/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0CGK132RG,B07RJWCJDH,B075R6WD7R\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/fitness/beginners-guide-to-pilates/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B092XTMNCC,B078KFF7ND,B010TJC4IM\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/best-running-shoes-for-ball-of-foot-pain/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0D482NK8J,B07DYW41L3\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/calisthenics-bars/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B07DHD3CSY,B0C1YHCXDC,B08MY13HYC\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/fitness-and-health-calculators/how-body-fat-is-calculated/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B07NYHQYN4,B095YJW56C\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/fitness-and-health-calculators/lean-body-mass-calculator/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B07NYHQYN4,B095YJW56C\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/fitness/5-effective-ways-to-improve-your-yoga-workouts/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B07H4G664R,B0DYCW3SFJ\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/nutrition/ranking-the-best-bone-broth/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0GF3S9FP7,B0D19PYT48\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/running/heart-rate-zone-calculator/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B07PM54P4N,B092RCLKHN,B0BS1T9J4Y\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/fitness/beginner-tips-surviving-your-first-time-at-the-gym/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B07GSJ45CF,B085DTZQNZ\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/garmin-fenix-6-series/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B07W69KKHV\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/resistance-bands-vs-free-weights/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B07V7B2VJB,B0D54MB888\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/running/essential-outdoor-running-gear/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B087TPWKFJ,B07WH7JH6W,B0DK1YK865\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/running/running-for-seniors/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B087TPWKFJ,B0DK1YK865\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/running/running-outside-for-beginners/",
    "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/best-running-shoes-for-plantar-fasciitis/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0F4LSHPVR,B0BM63Y76W,B0CTQFZ8FC\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/best-sports-watches-for-interval-training/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0BS1T9J4Y,B08411DQ96\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/best-yoga-mats-for-beginners/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B08373YJTB,B0DYCW3SFJ\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/running/garmin-enduro-3/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0DHDCQZ8L,B08411DQ96\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/running/running-outside-weather-conditions/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B07VB8D9J9,B0CN2S2WJK,B0CHBKW6KB\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/running/zone-2-running-calculator/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B08411DQ96,B092RCLKHN,B0BS1T9J4Y\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/fitness/crossfit-vs-bootcamp/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0892XB8MD,B09NML711L,B0F43XNNQZ\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/running/best-running-shoes-outdoor-workouts/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0F5NR4J85,B089VXHHT3\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/running/fueling-tips-for-every-runner/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0D94VYHR4,B08XQZX9K3\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/running/how-should-trail-running-shoes-fit/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0FD31QTW9,B089VXHHT3\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/running/how-to-start-running-from-scratch-the-smart-guide/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B087TPWKFJ,B089VXHHT3\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/running/new-to-running-here-are-11-tips-to-help-you-get-started/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B087TPWKFJ,B089VXHHT3\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/running/the-best-running-sneakers-for-achilles-tendonitis/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0CP8GV33J,B089VXHHT3,B0F71CB6K6\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/fitness/boxing-for-weight-loss-results-the-complete-guide/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B08MWQYWGG,B0BDNQM53B,B07N177XVP\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/fitness/does-calisthenics-burn-fat/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B08MY13HYC,B07GCXWN5G\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/fitness/why-back-and-biceps-workouts-are-effective/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0FRNG2N5H,B08MY13HYC\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/best-massage-guns-for-muscle-recovery/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0DD1YS393,B09JB64T9Z,B08M8YSFC7\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/fitness/does-skating-help-you-lose-weight/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B092PRVQYM,B0BN9NZJP1\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/health/supplements/ranking-the-best-supplements-to-reduce-cortisol/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B094T2BZCK,B0DT1JKGPH\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/running/running-calorie-calculator/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B092RCLKHN,B0CT3SGHXL,B0D94VYHR4\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/running/running-pace-calculator/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B092RCLKHN,B0CT3SGHXL\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/fitness/does-planet-fitness-have-showers/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0GLDZ4G2J,B0CXCRZC7W\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/best-smartwatches-for-weightlifters/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0CDC6Y617,B09NMKW4YJ\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/fitbit-sense-2-review/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "!data-ace-box",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/nike-pegasus-turbo-review/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0B1QXYWTR,B09NSYD4TC\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/polar-pacer-pro-gps-watch/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B09V7V45XG,B0FM8LD1D3,B0BS1T9J4Y\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/amazfit-t-rex-ultra-2/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0DD5S66GR,B0BKTTKCYM,B0F8QYMD74\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/best-compression-boots/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0D4876TX4,B0DGRPRYD9,B09LCTXQB3\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/best-running-shoes-for-flat-feet/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0C34N2LG1,B0DMSV921W,B0BB38FCF9\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/best-smartwatches-for-kids/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0BD8XGS2V,B0FRGF5LP5\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/garmin-venu-sq-2/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0B5VVNJBF\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/suunto-9-peak-pro/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0B64GJNNF\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/best-running-shoes-for-supination-high-arches/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0F5NB8NGZ,B0BM657VJP\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/garmin-forerunner-965-review/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0BS1XZY7T\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/garmin-instinct-2x-review/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0BW34M77J\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/garmin-instinct-3-crossover-amoled/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0FRGFZVLY,B0DSC8JF59,B0BW288CHV\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/garmin-tactix-delta-solar/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0CGJXT7RB,B0BW2VKGXX,B0BYFCW2GR\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/google-pixel-watch-4/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0FJWD6W8J,B0FPMHLR6Y,B0FQF5BZ8Z\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/suunto-run/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0FFGTQB1X,B0BS1XZY7T\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/running/barefoot-running/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0BQR1V8F2\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/fitness/body-weight-amrap-workouts/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0C4K9KS8C,B0D9MWTQ9K\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/fitness/crossfit-vs-orangetheory/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0C5D7HW9D\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/fitness/how-to-eat-healthy-for-fitness/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B08X4615SC,B0DGHQ2QH6,B0CDC6H66Y\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/asics-novablast-4/",
    "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/garmin-venu-4/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0FRGDGRXY,B0CDC6H66Y,B0F8QZF3GS\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/puma-deviate-nitro-elite-2-review/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0C8XJV6T5\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/suunto-race-titanium/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0CFTCJFQS\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/fitness/negative-side-effects-of-rebounding/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B07SMGQ18F\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/most-comfortable-shoes/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0D42FG1WL,B0DJWNXVH3\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/running/outdoor-running-vs-treadmill/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0HMWQPZ6W\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/running/treadmill-weight-loss-workout/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0HMWQPZ6W\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/fitness/plyometric-training-guide/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B07PXKYX5M,B0GCZ1JCMZ\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/fitness/push-ups-with-rings/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0CPPFYJFN\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/fitness/video-workout/10-min-abs-workout-for-beginners/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0D9MWTQ9K,B07RKW5H68\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/fitness/video-workout/abs-workout-challenge/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B07RKW5H68,B0D9MWTQ9K\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/fitness/video-workout/the-best-abs-workout/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B07RKW5H68,B0D9MWTQ9K\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/best-crossfit-skipping-rope/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0892XB8MD,B0DNQGD1N4,B0CLJVMSWG\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/best-running-shoes-for-wide-feet/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0DZX3XKT1,B0DDFCCTC8,B0D5G61215\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/bowflex-selecttech-552/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0GSN86STN,B0G6MP2S46,B0CPZYMLK6\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/hoka-clifton-10/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0D5G61215,B0DDFCCTC8\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/new-balance-fresh-foam-x-more-v6/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0DJV8HTC2,B0CLB81JKH,B0D5G2Y6DD\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/fitness/top-10-strength-training-exercises/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0FRNG2N5H,B099JZT1WR\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/nutrition/21-nutritious-sports-snacks-for-kids/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0F8QDG6ZD,B0CRC8MQZL\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/apple-watch-vs-garmin/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0FQF5BZ8Z,B0CWLHNT4Y,B0HJ9ZNRKT\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/best-gps-running-watches-for-marathon-beginners/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0CT3SGHXL,B0HJ9ZNRKT,B0FYGTPTRQ\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/garmin-forerunner-165/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0CT3SGHXL\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/garmin-forerunner-170-music/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0H1F79N52,B0CWLHNT4Y,B0CT3SGHXL\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/nike-pegasus-41/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0D8FGK7D1\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/suunto-vertical-titanium/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0G6D5F4QJ,B0CX1F4JD1\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/fitness/breathing-exercises-for-runners/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0CY9S1L1Z\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/fitness/breathwork-athletic-performance/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0CY9S1L1Z\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/adidas-ultra-boost-uncaged-review/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0F4WSXTJ1\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/asics-gel-nimbus-27/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0D42FG1WL,B0D5FNNH7X\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/asics-novablast-5/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0D3JDWQP1\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/nike-pegasus-trail-5/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0D1YG35BK\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/on-cloudsurfer-2/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0F7DGZPR4\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/samsung-galaxy-watch-7/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0D1YQKDML\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/fitness/strength-training-with-dumbbells-at-home-for-women-over-60/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0FRNG2N5H,B0GMT9Q5NV,B0D9MWTQ9K\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/adidas-adios-9/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0FXJQJH1H\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/best-walking-shoes/",
    "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/weight-loss/how-to-get-rid-of-a-pooch-stomach/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0FRNG2N5H,B01LP0U5X0\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/amazfit-stratos-3/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0HC5D5BK2,B0DD64SSJS,B0FVGD3R7M\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/apple-watch-series-10/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0DGHLCYJ7,B0DGHSK49M,B0DGHRFYMM\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/apple-watch-series-11-for-runners/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0FQF5BZ8Z,B0DGJJCGWP,B0HJ9ZNRKT\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/best-fitness-trackers/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0DY2SWV16,B0F38GK1QZ,B0DD5S66GR\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/coros-apex-4/",
    "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/garmin-enduro-4-vs-enduro-3/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0HM3VQMMG,B0DHDCQZ8L\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/garmin-fenix-8-pro/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0FPMHLR6Y\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/garmin-fenix-8-vs-enduro-3/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0DD5S66GR,B0DHDCQZ8L\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/garmin-fenix-8/",
    "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/garmin-instinct-3-vs-fenix-8/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0DSC8JF59,B0DD5S66GR\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/adidas-adizero-boston-13/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0DK7QLL8V\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/asics-gel-nimbus-28/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0FV7HQJ6K\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/best-running-shoes-for-overpronation/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B087TQBBXD,B0BM63Y76W\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/saucony-endorphin-speed-5/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0DJWPPTPQ\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/fitness/best-clothing-for-staying-active-in-hot-weather/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0DP4CYN9Z,B085DTZQNZ,B0DP4X5GG2\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/adizero-adios-pro-4-vs-metaspeed-sky-edge-paris/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0DW8DLJ17,B0DPLTGPM1\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/asics-sonicblast/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0FV7675JX\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/best-running-shoes-for-women/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B09H3MZQ4P\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/hoka-bondi-9/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0FD5GPBVB\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/running-shoes/asics-mens-gel-kayano-32/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0DPLQN2YT\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/running/running-for-weight-loss/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B087TPWKFJ\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/adidas-adios-pro-4-vs-nike-alphafly-3/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0FXJLW5DX,B0DYVRXGHY,B0FT56K17F\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/amazfit-active-max/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0G4F6ZCSV,B0DT3YMDMZ\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/nike-pegasus-premium/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0DQ91J9DB\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/smartwatch/amazfit-gts-2-mini-review/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0DT3YMDMZ\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/running/best-running-sunglasses/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0F28L2J8G\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/best-running-shoes-for-heavy-runners/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0F5NB8NGZ,B0D5G7QXLW\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/brooks-glycerin-flex/",
    "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/new-balance-1080v15/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0F4M3HYWC\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/nike-vomero-plus/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0F2W7XHYM,B0GSDQ9C4W\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/running/adidas-ultraboost-2020-review/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0B9ZZ3NRV\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/fastest-running-shoes-for-regular-runners/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0GL9F7KD2\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/galaxy-watch-ultra/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0F7Q4L81N\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/garmin-forerunner-265/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0BS1T9J4Y\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/garmin-hrm-600/",
    "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/samsung-galaxy-watch-8-classic/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0F7PS35R2\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/best-running-shoes-without-a-carbon-plate/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0GZS9N5X8,B0F9LM8LMH,B0F9LJSRWV\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/garmin-forerunner-570/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0F8R2BSKK\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/garmin-training-readiness-score-body-battery-recovery-fix/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "!data-ace-box",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/garmin-venu-x1/",
    "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/hoka-skyward-x-2/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0F9QKJ89Z\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/hoka-speedgoat-7/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0F9R4N598,B0F9LJKWXS\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/adidas-adizero-evo-sl-exo/",
    "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/adidas-evo-sl/",
    "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/adidas-takumi-sen-11/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0FXJCGVND\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/airpods-pro-3/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0FQFB8FMG,B0D1XD1ZV3\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/apple-watch-ultra-3-vs-apple-watch-series-11/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0FQFTSWFM,B0FQF5BZ8Z\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/apple-watch-ultra-3/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0FQFTSWFM\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/brooks-ghost-18/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0FP7PM7K3\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/nike-pegasus-42/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0FRNB8JX9\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/suunto-race-2/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0FYNMMKZZ\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/suunto-vertical-2-2/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0FR4ZMJMD\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/running/nike-running-shorts/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0FQ2WRL8N\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/adidas-adizero-dropset-pro/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0FWB16KG3\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/amazfit-t-rex-3-pro/",
    "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/nike-vomero-18/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0FRNCPK7G\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/coros-pace-4/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0FYGTCX83,B0FQFTSWFM\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/saucony-endorphin-azura/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0FYSS7WN2\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/fitness-and-health-calculators/ideal-body-weight-ibw-calculator/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B095YJW56C\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/adidas-hyperboost-edge/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0G3RF2RY9\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/li-ning-feidian-6-elite/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0GSVNTR8R\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/puma-deviate-elite-4/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0GD2NDX4N,B0GD38G1TS\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/puma-magmax-2/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0GD2LHJ1K\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/fitbit-air/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0GTMTZF3V,B0GTMNC3YG\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/nike-vaporfly-4/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0H34XS57F\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/oura-ring-5/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0GRK1N94H\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/saucony-endorphin-elite-3/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0GL9NQ74B\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/running/new-technologies-in-running-shoes/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0GL9JW1B1\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/running/running-shoe-trends/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0GL9JW1B1\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/asics-megablast/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0H2JVPMRW\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/asics-novablast-6/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0GZS9C6DZ\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/asics-superblast-3/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0GNT26LFC\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/garmin-forerunner-70/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0H1F6H8FN\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/nike-acg-pegasus-trail/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0H3R6GNVP\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/pixel-watch-5/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0H7X25DRT\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/puma-deviate-nitro-4/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0GD2VV11K\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/fitness/walking-on-an-incline-vs-running/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0HHDJCFT3\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/apple-watch-series-12/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0HJBCX8VS\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/apple-watch-ultra-4/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0HJBCYKFN\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/best-smartwatches-for-seniors/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0HJ9ZNRKT,B0HLHL1ZS1\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/hoka-clifton-pro/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "data-asins=\"B0HPN415K4\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://gearuptofit.com/review/nike-alphafly-4/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "expect": "!data-ace-box",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   },
   {
    "url": "https://frenchyfab.com/best-hypoallergenic-dog-food-french-bulldogs/",
    "expect": "data-asins=\"B0GS3GM358,B0GZLQHZC8\"",
-   "saved": "2026-12-16T05:26:17Z",
-   "run": "refresh-2026-12-16-49721409489"
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
+  },
+  {
+   "url": "https://frenchyfab.com/french-bulldog-food-sensitivities-definitive-guide/",
+   "expect": "data-asins=\"B08746LRDJ\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
+  },
+  {
+   "url": "https://frenchyfab.com/french-bulldog-separation-anxiety/",
+   "expect": "data-asins=\"B09FPTDBRZ,B0CF5B94X2,B0DBYVR7LH\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
+  },
+  {
+   "url": "https://gearuptogrow.com/mental-wellness/journaling-benefits/",
+   "expect": "data-asins=\"B0C5P77729,B0744D6P4V\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
+  },
+  {
+   "url": "https://gearuptogrow.com/personal-development/journaling-self-improvement/",
+   "expect": "data-asins=\"B0C5P77729,B0744D6P4V\"",
+   "saved": "2026-12-16T07:17:05Z",
+   "run": "refresh-2026-12-16-49737139405"
   }
  ]
 }

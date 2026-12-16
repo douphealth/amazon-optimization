@@ -190,5 +190,36 @@ def test_item_not_accessible_must_name_exactly_the_missing_asin(tmp_path):
         c.get_items(asked, TAG)
     empty = {"itemsResult": {"items": []}, "errors": [{"code": "ItemNotAccessible", "message": f"The ItemId {asked[0]} x"}]}
     c = client(FakeHTTP([Resp(200, empty)]), Clock(), tmp_path / "2")
+    with pytest.raises(amazon.AmazonError, match="unresolved"):   # names one of the two asked: not a complete answer
+        c.get_items(asked, TAG)
+
+
+def test_a_batch_of_only_inaccessible_asins_is_all_absent_and_never_trips_the_breaker(tmp_path):
+    batches = [_batch(3, start=i * 10) for i in range(3)]
+    resps = [Resp(200, {"itemsResult": {"items": []},
+                        "errors": [{"code": "ItemNotAccessible",
+                                    "message": f"The ItemId {a} is not accessible through the Product Advertising API."}
+                                   for a in b]})
+             for b in batches]
+    c = client(FakeHTTP(resps), Clock(), tmp_path)
+    for b in batches:
+        assert c.get_items(b, TAG) == {}
+    assert c.failures == 0 and not c.broken
+
+
+@pytest.mark.parametrize("errors", [
+    [{"code": "ItemNotAccessible", "message": "not accessible"}],             # names no ASIN
+    [{"code": "InternalError", "message": "The ItemId B000000001 failed"}],   # not an item-level error
+])
+def test_an_empty_batch_is_absence_only_when_every_asin_is_named_by_an_item_error(tmp_path, errors):
+    c = client(FakeHTTP([Resp(200, {"itemsResult": {"items": []}, "errors": errors})]), Clock(), tmp_path)
+    with pytest.raises(amazon.AmazonError):
+        c.get_items(["B000000001"], TAG)
+    assert c.failures == 1
+    assert not list((tmp_path / "item").glob("*.json"))
+
+
+def test_an_empty_search_with_errors_is_still_rejected(tmp_path):
+    payload = {"searchResult": {"items": []}, "errors": [{"code": "ItemNotFound", "message": "B000000001"}]}
     with pytest.raises(amazon.AmazonError, match="cannot establish absence"):
-        c.get_items(asked[:1], TAG)
+        amazon.catalog_items(payload, "searchItems")

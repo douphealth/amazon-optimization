@@ -54,9 +54,13 @@ export const DISPATCHES_KEPT = 10;            // recent dispatches shown by /api
 export const MARKER = "data-ace-box";
 // Per cron run: purge up to PURGE_PER_RUN queued pages (one Cloudflare call per zone takes up to
 // PURGE_FILES_PER_CALL URLs), and check the first CHECKS_PER_RUN of them as a visitor would, up to
-// PURGE_TRIES times each. About 1 + zones*(1+PURGE_TRIES) + CHECKS_PER_RUN*PURGE_TRIES subrequests: inside
-// the Worker's limit of 50. The rest of the batch is purged without a check (a weekly run saves ~1,000).
-export const PURGE_PER_RUN = 30;
+// PURGE_TRIES times each. Every call is counted against SUBREQUEST_BUDGET as it is made: purge calls that
+// do not fit are deferred to the next run (never counted as refusals) and checks get what is left, so a
+// run stays inside the Worker's limit of 50 however large PURGE_PER_RUN is. The rest of the batch is
+// purged without a check. 300 a run (at most 10 purge calls a zone): a daily refresh that rebuilds a few
+// hundred boxes clears in one run, a weekly run (~1,000 saves) in about four, well inside Cloudflare's
+// 4-hour HTML edge cache. At 30 a run, 2026-12-16's 230 rebuilt pages took ~80 minutes to reach visitors.
+export const PURGE_PER_RUN = 300;
 export const PURGE_FILES_PER_CALL = 30;
 export const CHECKS_PER_RUN = 8;
 export const PURGE_TRIES = 3;

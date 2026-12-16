@@ -414,6 +414,26 @@ ok(mod.PURGE_FILES_PER_CALL <= 30 && 1 + 2 * (1 + mod.PURGE_TRIES) + mod.CHECKS_
 result = await mod.runPurge(apiEnv, { now: T + 4.5 * hour, sleep });
 eq([result.purged, result.pending], [10, 0], "the rest on the next run");
 
+// worst case for the budget: a full batch spread over 8 sites whose zone ids are not known yet. The run
+// never spends more than SUBREQUEST_BUDGET, what it could not reach is deferred (not a refusal), and the
+// next run purges the rest.
+{
+  const hosts = Array.from({ length: 8 }, (_, z) => `site${z}.org`);
+  const wideEnv = { ...apiEnv, SITE_DOMAINS: hosts.join(", ") };
+  github.queue.entries = Array.from({ length: mod.PURGE_PER_RUN }, (_, i) => ({
+    url: `https://${hosts[i % 8]}/w${i}/`, expect: "", saved: iso(T + 4.55 * hour + i * 1000), run: "wide" }));
+  for (const e of github.queue.entries) site.pages[e.url] = () => "<p>ok</p>";
+  const spent = () => github.calls.length + cloudflare.zoneLookups.length + cloudflare.purges.length + site.gets.length;
+  const before = spent();
+  result = await mod.runPurge(wideEnv, { now: T + 4.56 * hour, sleep });
+  ok(spent() - before <= mod.SUBREQUEST_BUDGET, `a full batch over 8 new zones spends at most SUBREQUEST_BUDGET subrequests (spent ${spent() - before})`);
+  ok(result.purged > mod.PURGE_PER_RUN / 2 && result.purged + result.pending === mod.PURGE_PER_RUN, "most of it is purged, the rest stays pending");
+  const retry = JSON.parse(kv.store.get("purge:retry") || "{}");
+  ok(!Object.keys(retry).some(k => k.includes("/w")), "pages left for lack of budget are not counted as refusals");
+  result = await mod.runPurge(wideEnv, { now: T + 4.58 * hour, sleep });
+  eq(result.pending, 0, "and the next run purges the rest");
+}
+
 // a purge Cloudflare refuses is tried again on the next run (and shows as stale meanwhile)
 github.queue.entries = Array.from({ length: mod.CHECKS_PER_RUN + 2 }, (_, i) => ({ url: `https://other.org/r${i}/`, expect: "", saved: iso(T + 4.6 * hour + i * 1000), run: "refused", zone: "z-o" }));
 for (let i = 0; i < mod.CHECKS_PER_RUN + 2; i++) site.pages[`https://other.org/r${i}/`] = () => "<p>ok</p>";

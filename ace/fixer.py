@@ -44,6 +44,7 @@ from .config import Config, norm_url
 from .page import AFFILIATE_NOTICE
 from .score import Row, has_demand, index_blocker, page_issues
 from .wp import NoAccess, WordPress, auth_for
+from .writegate import Held
 
 FIXES = ("tags", "rel", "disclosure", "blocked", "box", "affiliate_links", "affiliate_rel")
 # What a single-page dashboard action (remove-box: ace withdraw; rebuild-box: ace fix --url) may
@@ -716,6 +717,10 @@ def run(
                                      kind=post["kind"], before=locks.revision(post["raw"]), after=locks.revision(new))
                 try:
                     stored = wp.save(post["kind"], post["id"], new)
+                except Held as exc:
+                    journal.outcome(journal_file, eid, "refused", detail=str(exc))
+                    action.status, action.detail = "held_write_gate", str(exc)
+                    continue
                 except NoAccess:
                     journal.outcome(journal_file, eid, "refused", detail="no write access")
                     raise
@@ -939,6 +944,7 @@ def _record_box(path: Path, action: Action, run: str) -> None:
         # fingerprints, not Amazon's text or image URLs: the public repo keeps no product content
         "name_fp": [products.fingerprint(p.name) for p in action.products],
         "image_fp": [products.fingerprint(p.item.image) for p in action.products],
+        "link_fp": [products.fingerprint(p.item.url) for p in action.products],
     }
     products.save_registry(reg, path)
 

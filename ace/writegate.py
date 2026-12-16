@@ -141,7 +141,7 @@ def before_post(wp, kind, post_id, *, meta=False, recovery=False):
     if wp.matched.get((kind, post_id)) != config.norm_url(permit.url):
         raise Held("the published post does not match the approved URL")
     store = locks.store_from()
-    if os.getenv("GITHUB_ACTIONS") == "true" and not isinstance(store, locks.GitHubCAS):
-        raise Held("Actions requires a shared GitHub lock store")
+    if not isinstance(store, locks.GitHubCAS):
+        raise Held("publishing requires a shared GitHub lock store, not a local file")
     reserve(store, permit.url, permit.action, time.time())
     permit.target = target

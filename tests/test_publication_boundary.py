@@ -84,6 +84,8 @@ def test_one_exact_target_one_attempt_even_when_save_times_out(project, monkeypa
     monkeypatch.setenv("ACE_ENABLE_SINGLE_WRITES", "1")
     monkeypatch.setenv("ACE_LOCKS_URL", (tmp_path / "budget").as_uri())
     monkeypatch.setattr(guard, "load", lambda: evidence(datetime.now(timezone.utc)))
+    # The file-backed CAS stands in for the shared GitHub store in this offline fixture.
+    monkeypatch.setattr(locks, "GitHubCAS", locks.FileCAS)
     http = Mock(headers={})
     http.post.side_effect = TimeoutError()
     client = WordPress("example.com", "test", session=http)
@@ -205,3 +207,52 @@ def test_scheduled_jobs_have_no_site_write_permission_or_submission():
         jobs = yaml.safe_load(text)["jobs"]
         commands = [s.get("run", "") for job in jobs.values() for s in job["steps"]]
         assert any("ace review " in c or "ace verify-products " in c for c in commands)
+
+
+def test_product_fit_respects_the_reviewed_no_box_decision(project):
+    rec = {"site": "example.com", "url": URL, "status": "200", "issues": "no_amazon_links",
+           "ga_sessions": "12", "commercial_intent": "1"}
+    entry = products.entry_from_dict("example.com/boots", {"url": URL, "box": False})
+    report = editorial.build(project, "2026-12-14", [rec], [], doc=evidence(), now=NOW, plan={"example.com/boots": entry})
+    assert not report["proposals"] and report["holds"] == {"no reviewed product fit": 1}
+
+
+def test_different_exact_destination_may_not_renew_a_fingerprinted_box(project):
+    products.save_registry({URL: registered(link_fp=[products.fingerprint(ITEM.url)])})
+    result = freshness.verify(project, Source(replace(ITEM, url=ITEM.url + "&changed=1")),
+                              clock=lambda: T, image_check=lambda _: True)
+    assert not result["verified"] and result["due"] == 1
+    assert "destination changed" in result["unresolved"][URL] and result["live_html_checked"] is False
+
+
+def test_bad_registry_and_no_image_confirmation_do_not_update_dates(project):
+    before = {URL: registered(), URL+"bad": registered(confirmed_at="not-a-time"),
+              URL+"missing": registered(name_fp=[]), URL+"future": registered(confirmed_at=ledger.stamp(T+1))}
+    products.save_registry(before)
+    result = freshness.verify(project, Source(), clock=lambda: T, image_check=lambda _: None)
+    assert len(result["unresolved"]) == 4 and result["verified"] == 0
+    assert products.load_registry() == before
+
+
+def test_budget_does_not_replace_a_corrupt_store_with_a_blank_slate(tmp_path):
+    store = locks.FileCAS(tmp_path)
+    assert store.write(writegate.BUDGET, {"v": 1, "events": []}, None)
+    with pytest.raises(writegate.Held, match="invalid"):
+        writegate.reserve(store, URL, "withdraw", T)
+
+
+def test_wrong_publish_mode_and_unverified_rollback_proof_cannot_write_meta(project):
+    http = Mock(headers={})
+    wp = WordPress("example.com", "test", session=http)
+    with pytest.raises(writegate.Held):
+        wp.save_meta("posts", 42, {"a": "x"})
+    assert not http.post.called
+
+
+def test_conservative_batches_spend_only_the_requested_logical_budget(project):
+    before = {f"{URL}{i}": registered(asins=[f"B{i:09d}"]) for i in range(1, 23)}
+    products.save_registry(before)
+    source = Source()
+    result = freshness.verify(project, source, clock=lambda: T, image_check=lambda _: True, max_batches=1)
+    assert len(source.calls) == 1 and len(source.calls[0][0]) == 10
+    assert result["unique_products"] == 22 and result["verified"] == 1 and result["due"] == 21

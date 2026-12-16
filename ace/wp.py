@@ -136,6 +136,14 @@ class WordPress:
                         "raw": (item.get("content") or {}).get("raw", "")})
         return out
 
+    def save_meta(self, kind: str, post_id: int, values: dict) -> dict:
+        from .writegate import before_post
+        before_post(self, kind, post_id, meta=True)
+        resp = self._check(self.session.post(
+            f"{self.base}/{kind}/{post_id}", params={"context": "edit", "_fields": "id,meta"},
+            json={"meta": values}, timeout=60, allow_redirects=False))
+        return resp.json().get("meta") or {}
+
     def save(self, kind: str, post_id: int, content: str, *, recovery=False) -> str:
         """Save new content (WordPress keeps the old version as a revision). Returns what was stored."""
         from .writegate import before_post

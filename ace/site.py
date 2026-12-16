@@ -42,7 +42,7 @@ ASSETS = Path(__file__).parent / "dashboard"
 # "site_detail" is {domain: the SITE_DETAIL fields of that site} (only the site view and Overview read them).
 PARTS = ("pages", "edits", "fixes", "lift", "product_boxes", "box_plan", "box_blocked", "affiliates", "notes",
          "intelligence", "leaders", "site_detail")
-SITE_DETAIL = ("trend", "history", "ga_audit", "ga_sources", "sitemaps", "bing_crawl", "coverage")
+SITE_DETAIL = ("prev", "tags_seen", "trend", "history", "ga_audit", "ga_sources", "sitemaps", "bing_crawl", "coverage")
 FIRST_LOAD_BUDGET = 100_000
 # Assets named by their content (app.<8 hex>.js): the host may let browsers keep these for a year.
 HASHED = ("app.js", "app.css", "theme.js")
@@ -576,7 +576,7 @@ def _sources(domain: str, gsc: Path, ga4: Path, bing: Path) -> dict:
     issues = _csv(bing / domain / "crawl_issues.csv")
     return {
         "has_bing": bmeta is not None and bool(bmeta.get("start")),
-        "bing_window": bmeta,
+        "bing_window": {k: bmeta[k] for k in ("start", "end", "pulled", "page_share_of_clicks") if k in bmeta} if bmeta else None,
         "google_clicks_28": window_total(gdaily, (gmeta or {}).get("start"), (gmeta or {}).get("end"), "clicks") if gdaily else None,
         "google_impr_28": window_total(gdaily, (gmeta or {}).get("start"), (gmeta or {}).get("end"), "impressions") if gdaily else None,
         "bing_clicks_28": window_total(bdaily, (bmeta or {}).get("start"), (bmeta or {}).get("end"), "clicks") if bdaily else None,
@@ -938,7 +938,9 @@ def build_data(cfg=None, reports: Path = Path("reports"), docs: Path = Path("doc
     if not dirs:
         raise SystemExit(f"No report with a pages.csv found under {reports}/")
     report = dirs[-1]
-    rows = rescore_stored(_csv(report / "pages.csv"), cfg)
+    from . import editorial
+    raw_rows = _csv(report / "pages.csv")
+    rows = rescore_stored(raw_rows, cfg)
     edits = dashdata.load_edits()  # full edit ledger: used by all_fixes/box_blocked/today_summary before UI compaction
     previous = dirs[-2] if len(dirs) > 1 else None
     prev_by_site: dict[str, list[dict]] = {}
@@ -990,7 +992,8 @@ def build_data(cfg=None, reports: Path = Path("reports"), docs: Path = Path("doc
             "revenue": revenue["sites"].get(d),
             "ga_audit": ga_audit.get(d),
             "wordpress": bool(conf[d].wordpress) if d in conf else True,
-            "tags_seen": dict(tags), "has_gsc": meta is not None, "gsc_window": meta,
+            "tags_seen": dict(tags), "has_gsc": meta is not None,
+            "gsc_window": {k: meta[k] for k in ("start", "end", "property") if k in meta} if meta is not None else None,
             "gsc_property": conf[d].gsc_property if d in conf else "",
             "has_ga": any((ga4 / d / f).exists() for f in ("amazon_clicks.csv", "sessions.csv")),
             **_sources(d, gsc, ga4, bing),
@@ -1064,6 +1067,8 @@ def build_data(cfg=None, reports: Path = Path("reports"), docs: Path = Path("doc
         "today_summary": _today_summary(rows, sites, report.name, product_boxes, box_plan, removed_boxes, edits, fixes, lift),
         "downloads": downloads,
         "monetization_gaps": dashdata.load_gaps(),
+        "editorial_review": editorial.build(cfg, report.name, raw_rows, edits) if cfg else None,
+        "product_verification": dashdata.source_check(),
         "guard": dashdata.load_guard(), "experiments": dashdata.load_experiments(), "vault": dashdata.load_vault(),
         "held_fixes": _held_fixes(dirs, refreshes, controls),
         "removed_boxes": removed_boxes, "action_packs": dashdata.action_packs(),

@@ -23,7 +23,7 @@ an install icon in the address bar. It then opens in its own window with the Com
 | When (UTC) | What | Where you see it |
 |---|---|---|
 | Every day, 03:41 and every six hours at :17 | **Product verification**: check eligible source data; renewed timestamps are not visitor-side confirmation. Review unresolved items immediately. | Activity and deadline alert |
-| Every Monday, 05:17 | **Review**: crawl, pull Search Console, Bing and Analytics, rank pages, prepare briefs, and preview changed URLs. No scheduled edits or submissions. | Overview, Activity |
+| Every Monday, 05:17 | **Review**: crawl all 9 sites, pull Search Console, Bing and Analytics, rank pages, prepare briefs, and preview changed URLs. No scheduled edits or submissions. | Overview, Activity |
 | Every 10 minutes | **Cache purge**: every page the engine saved is cleared from Cloudflare's cache and checked live, so visitors see the change | Activity > cache card |
 | 1 hour after a missed slot | **Catch-up**: GitHub often starts scheduled runs hours late; the gateway starts the run itself, and GitHub's own late run then skips | Activity (run named "(catch-up)") |
 

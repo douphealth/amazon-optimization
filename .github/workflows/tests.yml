@@ -30,3 +30,7 @@ jobs:
         run: |
           node tests/middleware.test.mjs
           node infra/gateway/worker.test.mjs
+      - name: Test the optional HTML fallback in the local Workers runtime
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ace-edge" --no-save --ignore-scripts --no-audit --no-fund @cloudflare/workerd-linux-64@1.20261214.1
+          "$RUNNER_TEMP/ace-edge/node_modules/@cloudflare/workerd-linux-64/bin/workerd" test tests/expiry.capnp

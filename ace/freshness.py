@@ -44,6 +44,10 @@ def _tag(cfg, url, rec):
         if not isinstance(fp, list) or len(fp) != len(ids) or not all(
                 isinstance(x, str) and re.fullmatch(r"[a-f0-9]{12}", x) for x in fp):
             raise ValueError("incomplete fingerprints")
+    if "link_fp" in rec:
+        links = rec["link_fp"]
+        if not isinstance(links, list) or len(links) != len(ids) or not all(links):
+            raise ValueError("incomplete destination fingerprints")
     return tag
 
 
@@ -71,6 +75,8 @@ def _review(cfg, rec, tag, live, started, now):
                 return "product destination needs review", 0
         except ValueError:
             return "invalid destination", 0
+        if "link_fp" in rec and rec["link_fp"][i] != products.fingerprint(item.url):
+            return "published destination changed", 0
         if (rec["image_fp"][i] != products.fingerprint(item.image)
                 or rec["name_fp"][i] != products.fingerprint(products.display_name(item))):
             return "displayed product changed", 0
@@ -139,7 +145,10 @@ def verify(cfg, client, *, registry=None, health=HEALTH, clock=time.time,
     images = set()
     for url, tag in candidates.items():
         rec = snapshot[url]
-        reason, when = _review(cfg, rec, tag, live, started, clock())
+        try:
+            reason, when = _review(cfg, rec, tag, live, started, clock())
+        except (ValueError, KeyError, TypeError, AttributeError, IndexError):
+            reason, when = "invalid product response", 0
         if reason:
             pending[url] = reason if client else "missing Creators API credentials"
         else:
@@ -157,7 +166,7 @@ def verify(cfg, client, *, registry=None, health=HEALTH, clock=time.time,
     with ThreadPoolExecutor(max_workers=8) as pool:
         urls = sorted(images)
         reachable = dict(zip(urls, pool.map(probe, urls)))
-    confirmed = 0
+    confirmed = legacy = 0
     with locked(registry):
         current = products.load_registry(registry)
         for url, when in matching.items():
@@ -172,6 +181,7 @@ def verify(cfg, client, *, registry=None, health=HEALTH, clock=time.time,
                 ts = ledger.stamp(when)
                 current[url].update(confirmed_at=ts, checked=ts[:10])
                 confirmed += 1
+                legacy += int("link_fp" not in rec)
         if confirmed:
             products.save_registry(current, registry)
         now = clock()
@@ -179,6 +189,7 @@ def verify(cfg, client, *, registry=None, health=HEALTH, clock=time.time,
         for url in due:
             pending.setdefault(url, "deadline approaching; review or suppress expired product content")
         result = {"checked": ledger.stamp(now), "mode": "source-verification-only", "due": len(due),
+                  "legacy_link_fingerprint_missing": legacy, "live_html_checked": False,
                   "verified": confirmed, "candidates": len(candidates), "requests": attempted,
                   "unique_products": sum(map(len, batches.values())), "images": len(images),
                   "reasons": dict(Counter(pending.values())), "unresolved": pending}

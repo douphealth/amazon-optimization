@@ -34,6 +34,7 @@ from pathlib import Path
 from . import affiliates, products, saves, transform
 from .config import Config, norm_url
 from .wp import WordPress
+from .writegate import Held
 
 try:  # the edit ledger (data/edits.csv) is optional: recorded when the module is present
     from . import ledger
@@ -184,6 +185,10 @@ def rollback(
                              kind=post["kind"], before=locks.revision(post["raw"]), after=locks.revision(restored), op="rollback")
         try:
             stored = wp.save(post["kind"], post["id"], restored)
+        except Held as exc:
+            journal.outcome(journal_file, eid, "refused", detail=str(exc))
+            result.status, result.detail = "refused_write_gate", str(exc)
+            return result
         except Exception as exc:  # a timeout or 5xx can still have applied: re-read before calling it failed
             from .fixer import _stored_despite
             try:

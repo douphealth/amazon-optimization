@@ -151,13 +151,9 @@ def _meta(wp: WordPress, kind: str, post_id: int) -> tuple[dict, str | None]:
     return data.get("meta") or {}, (data.get("yoast_head_json") or {}).get("title")
 
 
-def _save_meta(wp: WordPress, kind: str, post_id: int, values: dict) -> dict:
-    if isinstance(wp, WordPress):
-        from .writegate import before_post
-        before_post(wp, kind, post_id, meta=True)
-    resp = wp._check(wp.session.post(f"{wp.base}/{kind}/{post_id}", params={"context": "edit", "_fields": "id,meta"},
-                                     json={"meta": values}, timeout=60, **({"allow_redirects": False} if isinstance(wp, WordPress) else {})))
-    return resp.json().get("meta") or {}
+def _meta_hash(values: dict) -> str:
+    import hashlib
+    return hashlib.sha256(json.dumps(values, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
 def _backup_path(domain: str, post_id: int, run: str, root: Path = BACKUPS) -> Path:
@@ -271,6 +267,7 @@ def run(cfg: Config, rows: list[dict], run_id: str, apply: bool = False, user_ag
             path.parent.mkdir(parents=True, exist_ok=True)
             if not path.exists():  # a re-run on the same day keeps the first (original) values
                 path.write_text(json.dumps({"url": url, "kind": post["kind"], "post_id": post["id"], "meta": old,
+                                            "sent_hash": _meta_hash(new),
                                             "saved": datetime.now(timezone.utc).isoformat(timespec="seconds")},
                                            ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
             if locks.write_blocked(apply, locker):  # fail closed: no live write without the shared lock store
@@ -288,7 +285,10 @@ def run(cfg: Config, rows: list[dict], run_id: str, apply: bool = False, user_ag
                 if any((latest.get(k) or "") != v for k, v in old.items()):
                     results.append(Result(url, "held_changed", "SEO fields changed before save", post["id"]))
                     continue
-                stored = _save_meta(wp, post["kind"], post["id"], new)
+                if lock is not None and not locker.check(lock):
+                    results.append(Result(url, "held_locked", "lost the lock during verification", post["id"]))
+                    continue
+                stored = wp.save_meta(post["kind"], post["id"], new)
             finally:
                 if lock is not None:
                     locker.release(lock)
@@ -347,7 +347,16 @@ def rollback(cfg: Config, url: str, apply: bool = False, user_agent: str = "", w
             return Result(url, "held_locked", "lost the lock before restoring", backup["post_id"])
         if isinstance(wp, WordPress) and not wp.find_by_id(backup["post_id"], url, backup["kind"]):
             return Result(url, "held_changed", "published URL no longer matches backup", backup["post_id"])
-        stored = _save_meta(wp, backup["kind"], backup["post_id"], backup["meta"])
+        values = backup["meta"]
+        if (not values or not isinstance(values, dict) or not set(values) <= {TITLE_KEY, DESC_KEY}
+                or not backup.get("sent_hash")):
+            return Result(url, "held_changed", "backup lacks a verifiable prior save", backup["post_id"])
+        latest, _ = _meta(wp, backup["kind"], backup["post_id"])
+        if _meta_hash({k: latest.get(k) or "" for k in values}) != backup["sent_hash"]:
+            return Result(url, "held_changed", "SEO fields differ from the engine save", backup["post_id"])
+        if lock is not None and not locker.check(lock):
+            return Result(url, "held_locked", "lost the lock during verification", backup["post_id"])
+        stored = wp.save_meta(backup["kind"], backup["post_id"], values)
     finally:
         if lock is not None:
             locker.release(lock)

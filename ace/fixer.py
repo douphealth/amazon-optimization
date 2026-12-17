@@ -22,7 +22,8 @@ What it will do, and nothing else:
 Safety: dry run unless apply=True; only the post body is edited; the previous body is saved to
 backups/ and WordPress keeps it as a revision; every save keeps the post's modified date through the
 AEO helper, or waits where the helper cannot keep it (none of these fixes is a content change; see
-ace/quiet.py, which also caps box refreshes per site and day); a post is skipped if the edit would shrink it by
+ace/quiet.py, which also caps box refreshes per site and day), except product content Amazon's 24-hour
+rule forces or a box taken down, which goes out and reports the moved date; a post is skipped if the edit would shrink it by
 more than 10%; after saving, the page visitors get is fetched again and re-audited (and a
 cache-busted copy when visitors do not see the change yet: see ace/verification.py). Backups never
 hold the engine's product box (Amazon names and images), only a marker with its ASINs; what was
@@ -155,15 +156,16 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
     `leases` ({url: lease}, default data/evidence/leases/*.json of the other engines, see
     ace/evidence.py): a page another engine is changing or measuring gets no save until the lease ends,
     compliance fixes included (HELD_LEASED; audit 2026-12-17: 16 gearuptofit.com posts were saved by
-    both engines within 3 days after 12-11, 15 of them by ACE after AEO). The one exception is the
-    fallback box: Amazon's 24-hour limit on product content is a deadline no lease can move.
+    both engines within 3 days after 12-11, 15 of them by ACE after AEO). The one exception is a box
+    Amazon's 24-hour limit on product content forces now (the fallback box, picker.deadline): a deadline
+    no lease can move.
 
     `guard`: data/guard.json (ace/guard.py): new boxes and affiliate links are held on a site whose
     breaker is open, and capped per run while their cohort has no control-adjusted verdict.
 
     `coordination` ({domain: why}, ace/coord.py `unknown_sites`): sites whose coordination state with
     the AEO engine is unknown (its file missing, invalid or stale). Every page there is treated as
-    leased: everything but the fallback box is held with HELD_COORDINATION. Fail closed.
+    leased: everything but a box Amazon's 24-hour limit forces is held with HELD_COORDINATION. Fail closed.
 
     `paused` ({domain: why}, config.paused): sites where the owner paused this engine's optional
     edits (`edits_paused` in sites.yaml). The same rule: compliance fixes and the fallback box only,
@@ -250,7 +252,10 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
         wanted = [f for f in wanted if (f in cfg.auto_fix or RIDES_WITH.get(f) in cfg.auto_fix) and (only is None or f in only)]
         lease = leases.get(norm_url(row.page.url))
         # Amazon's 24-hour product content compliance degradation (fallback box) must not wait on leases.
-        is_fallback = picker is not None and row.page.url in getattr(picker, "fallback", {})
+        # ... nor may a rebuild that rule forces now (picker.deadline: the box shows a product that is gone,
+        # blocked, renamed or has a broken image). The shared URL lock and the re-read still guard the save.
+        is_fallback = picker is not None and (row.page.url in getattr(picker, "fallback", {})
+                                              or row.page.url in (getattr(picker, "deadline", None) or ()))
         held_lease: list[str] = []
         if lease and (evidence.blocks(lease, "content") or evidence.blocks(lease, "links")):
             # Compliance fixes take the lease like every other write (2026-12-17); only Amazon's deadline does not.
@@ -321,7 +326,7 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
               f"and their title is unchanged ({products.NO_PRODUCT})")
     for domain, why in sorted((coordination or {}).items()):
         held_n = sum(1 for a in actions if a.row.site.domain == domain and any(h.endswith(HELD_COORDINATION) for h in a.held))
-        print(f"coordination unknown on {domain} ({why}): {held_n} page(s) held (the fallback box still goes out)")
+        print(f"coordination unknown on {domain} ({why}): {held_n} page(s) held (boxes Amazon's 24-hour limit forces still go out)")
     for domain, why in sorted((paused or {}).items()):
         held_n = sum(1 for a in actions if a.row.site.domain == domain and any(h.endswith(HELD_PAUSED) for h in a.held))
         print(f"{domain}: {why}: {held_n} page(s) get compliance fixes only")
@@ -718,7 +723,11 @@ def run(
                 action.detail = "an earlier write to this post has no known outcome, or the post diverged since: see the write journal"
                 continue
             keep = _keep_date(wp, site.domain, dates)
-            if keep is False and not deadline_work:  # never a moving date for a change that is not a content change
+            # Never a moving date for a change that is not a content change, except product content that must
+            # come down or be replaced now: Amazon's 24-hour rule (fallback, forced rebuild) or a box taken down
+            # (no product left, `ace withdraw`). Those go out without the helper; the run reports the moved date.
+            must_go = forced or any(counts.get(k) for k in TAKEDOWN_KEYS)
+            if keep is False and not must_go:
                 action.status, action.detail = quiet.HELD_KEEP_MODIFIED, dates[site.domain]["reason"]
                 dates[site.domain]["deferred"] += 1
                 continue
@@ -748,11 +757,19 @@ def run(
                 backup = _backup_file(backups / site.domain, post["id"], out.name, transform.backup_copy(post["raw"]))
                 eid = journal.intent(journal_file, run=out.name, site=site.domain, url=url, post_id=post["id"],
                                      kind=post["kind"], before=locks.revision(post["raw"]), after=locks.revision(new))
+                after = None  # the modified date WordPress reports for this save (never the previous save's)
                 try:
-                    stored = _save(wp, post, new, keep)
-                except KeepModifiedUnavailable as exc:  # the helper went away mid-run: nothing was sent
+                    try:
+                        stored = _save(wp, post, new, keep)
+                    except KeepModifiedUnavailable as exc:  # the helper went away mid-run: nothing was sent
+                        dates[site.domain].update(state="unavailable", reason=str(exc))
+                        if not must_go:
+                            raise
+                        keep = False  # Amazon's deadline does not wait for the helper: save, the date moves
+                        stored = _save(wp, post, new, keep)
+                    after = getattr(wp, "last_modified", None)
+                except KeepModifiedUnavailable as exc:
                     journal.outcome(journal_file, eid, "refused", detail="keep_modified unavailable: nothing sent")
-                    dates[site.domain].update(state="unavailable", reason=str(exc))
                     dates[site.domain]["deferred"] += 1
                     action.status, action.detail = quiet.HELD_KEEP_MODIFIED, str(exc)
                     continue
@@ -761,7 +778,8 @@ def run(
                     raise
                 except Exception as exc:  # a timeout or 5xx can arrive after WordPress applied the save
                     try:
-                        stored = _stored_despite(wp, post, url, new, exc)
+                        again_after = _reread_applied(wp, post, url, new, exc)
+                        stored, after = again_after["raw"], again_after.get("modified")
                     except Exception:
                         journal.outcome(journal_file, eid, "failed", detail=f"{type(exc).__name__}")
                         raise
@@ -777,7 +795,7 @@ def run(
                     continue
                 journal.outcome(journal_file, eid, "saved" if stored != post["raw"] else "no_effect", locks.revision(stored))
                 if stored != post["raw"]:
-                    _check_date(wp, dates, site.domain, url, again.get("modified") or post.get("modified"), keep, log)
+                    _check_date(dates, site.domain, url, again.get("modified") or post.get("modified"), after, keep, log)
             finally:
                 if lock is not None:
                     locker.release(lock)
@@ -869,6 +887,7 @@ def run(
     return actions
 
 
+TAKEDOWN_KEYS = ("box_fallback", "box_removed_no_product", "box_withdrawn_by_plan")
 BOX_CHANGE_KEYS = ("box_added", "box_updated", "box_fallback", "box_removed_no_product", "box_withdrawn_by_plan")
 
 
@@ -903,13 +922,13 @@ def _save(wp, post: dict, content: str, keep: bool | None) -> str:
     return wp.save(post["kind"], post["id"], content, keep_modified=keep)
 
 
-def _check_date(wp, dates: dict, domain: str, url: str, before: str | None, keep: bool | None, log) -> None:
-    """Count whether the save kept the modified date. A date that moved although the helper was asked to
-    keep it stops the site's saves for the rest of the run (the helper is not doing what it says)."""
+def _check_date(dates: dict, domain: str, url: str, before: str | None, after: str | None, keep: bool | None, log) -> None:
+    """Count whether the save kept the modified date (`after`: the date WordPress reported for this save,
+    or the re-read's after a save that raised but applied). A date that moved although the helper was asked
+    to keep it stops the site's saves for the rest of the run (the helper is not doing what it says)."""
     st = dates.get(domain)
     if st is None or keep is None:
         return
-    after = getattr(wp, "last_modified", None)
     if keep and (not before or not after or after == before):
         st["kept"] += 1
         return
@@ -919,19 +938,25 @@ def _check_date(wp, dates: dict, domain: str, url: str, before: str | None, keep
                                              f"moved it from {before} to {after}: no more saves here this run")
         log(f"::warning::[{domain}] {url}: {st['reason']}")
     else:
-        log(f"[{domain}] {url}: fallback box saved without the helper (Amazon's 24-hour limit): the modified date moved")
+        log(f"[{domain}] {url}: product content taken down or replaced without the helper (Amazon's 24-hour rule "
+            "or a box removal): the modified date moved")
 
 
 def _stored_despite(wp, post: dict, url: str, new: str, exc: Exception) -> str:
     """After a save that raised (timeout, 5xx), re-read the post: the body WordPress stored when it
     is the one sent (the save applied), else `exc` is raised again. A failed re-read raises `exc` too."""
+    return _reread_applied(wp, post, url, new, exc)["raw"]
+
+
+def _reread_applied(wp, post: dict, url: str, new: str, exc: Exception) -> dict:
+    """_stored_despite, with the whole re-read post (its `modified` is the date the applied save left)."""
     try:
         again = wp.find_by_id(post["id"], url)
     except Exception:
         again = None
     if again is None or saves.fingerprint(again["raw"]) != saves.fingerprint(new):
         raise exc
-    return again["raw"]
+    return again
 
 
 def intervening_edit(revisions: list[dict], base: str, stored: str) -> str | None:

@@ -570,7 +570,8 @@ page's affiliate links in its detail panel.
    The fix, refresh-boxes and seo-copy steps leave a page another engine has leased alone, compliance
    fixes included (`held_leased_by_another_engine`; since 2026-12-17: the audit found 16 gearuptofit.com
    posts saved by both engines within 3 days after 12-11, all from the daily box refresh, which did not
-   read the AEO claims). Only the fallback box goes out on a leased page: Amazon's 24-hour limit.
+   read the AEO claims). Only a box Amazon's 24-hour limit forces (the fallback box, or a rebuild of a
+   box showing a product that is gone, blocked or changed) goes out on a leased page, under the shared lock.
    The AEO engine's own claims (`data/coord/<domain>.json` in douphealth/aeo-optimization, rewritten
    daily) add leases: a `meta_trim` edit leases the page's title and description (seo-copy holds it),
    any other edit its content and links (the fixer holds it) for 3 days. Fail closed (`ace/coord.py`):
@@ -890,14 +891,18 @@ The score orders the work; it is not a revenue forecast.
   `keep_modified` (douphealth/aeo-optimization `infra/wordpress/aeo-engine-helper.php`, asked once per
   site and run at `/wp-json/aeo/v1/ping`). Where the helper does not offer it, the save waits
   (`held_keep_modified_unavailable`) and the run says so (`reports/<run>/keep-modified.json`, the
-  `keep-modified:<site>` alert); a date that moves anyway stops the site's saves for the run. Only the
-  fallback box, Amazon's 24-hour limit, is saved without it. Undo commands keep the date where they can
+  `keep-modified:<site>` alert); a date that moves anyway stops the site's saves for the run. Only
+  product content that must change now is saved without it, and the moved date is reported: a box
+  Amazon's 24-hour limit forces (fallback, forced rebuild) and a box taken down (no product left,
+  `ace withdraw`). A stale box keeps its old `confirmed_at` until a rebuild saves, so a held rebuild
+  still reaches the expiry sweep. Undo commands keep the date where they can
   and are never held. Box refresh saves are capped at 5% of a site's pages a day (1% while a Google
   core or spam update rolls out and for 10 days after it ends, from the AEO engine's
   `data/google/updates.json` and `data/google-updates.yaml`), counted from the edit ledger; refreshes
   Amazon's 24-hour rule forces (a product gone, changed, blocked) are never capped but count
   (`held_daily_refresh_cap`). seo-copy never puts its query-led title on a YMYL (health, safety, weight
-  loss, nutrition, money, legal) or product page (the AEO engine's tier_a rule); there only the
+  loss, nutrition, money, legal) or product page (the AEO engine's tier_a rule, plus buyer's guides,
+  pros and cons and spelled-out top lists); there only the
   description goes. `ace seo-copy --audit-titles` lists the engine's earlier title rewrites
   (`docs/query-led-titles-2026-12-17.csv`); it reverts nothing.
 

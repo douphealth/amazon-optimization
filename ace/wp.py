@@ -170,7 +170,9 @@ class WordPress:
         """Save new content (WordPress keeps the old version as a revision). Returns what was stored.
         keep_modified: the change is not a content change, so the modified date must stay; the flag is sent
         to the helper, and without the helper nothing is sent (KeepModifiedUnavailable). `last_modified`
-        then holds the date WordPress reports, so the caller can check that it really stayed."""
+        then holds the date WordPress reports, so the caller can check that it really stayed (None until this
+        save answers: never the previous save's date)."""
+        self.last_modified = None
         body: dict = {"content": content}
         if keep_modified:
             if not self.keeps_modified():

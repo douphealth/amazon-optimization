@@ -72,8 +72,11 @@ YMYL = re.compile(
     r"spay\w*|neuter\w*|seizures?|emergenc\w*|breathing problems?|"
     r"pets? safety|money|wealth|earn\w*|profit\w*|revenue|commissions?|payouts?|wages?|"
     r"legal|lawyers?|lawsuits?)\b", re.I)
+# ACE adds buyer's guides, pros and cons and spelled-out top lists (review of PR 62, 2026-12-17).
 PRODUCT_PAGE = re.compile(r"\b(?:reviews?|reviewed|best|top \d+|vs\.?|versus|compar\w*|alternatives?|prices?|pricing|"
-                          r"cheap\w*|deals?|coupons?|discounts?|buy|buying|specs?|specifications?|ratings?)\b", re.I)
+                          r"cheap\w*|deals?|coupons?|discounts?|buy|buying|specs?|specifications?|ratings?|"
+                          r"buyers?['\u2019]?s? guides?|pros and cons|pros & cons|"
+                          r"top (?:three|five|six|seven|eight|nine|ten|twelve|fifteen|twenty|fifty))\b", re.I)
 
 
 def title_guard(url: str, *titles: str) -> str:

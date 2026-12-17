@@ -402,7 +402,11 @@ def cmd_refresh_boxes(cfg, args) -> None:
           f"{unknown} could not be checked, {client.calls if client else 0} Creators API calls")
     _record_creators(client, "refresh-boxes", args.out)
     if args.apply:  # the registry's `checked`: the last day each box was confirmed current
-        ledger.mark_checked(products.REGISTRY, current, confirmed=confirmed)
+        # A stale box still shows the content it showed before: Amazon did not confirm that, so its
+        # `confirmed_at` stays until a rebuild saves new content (fixer.record_box). A rebuild held today
+        # (cap, lease, no helper) must still look due to the expiry sweep (expire-boxes).
+        ledger.mark_checked(products.REGISTRY, current,
+                            confirmed={u: t for u, t in confirmed.items() if u not in set(stale)})
     rows = [score.Row(site=cfg.site(live_boxes[u]["site"]),
                       page=Page(url=u, status=200, has_box=True, h1=live_boxes[u].get("title", "")), gsc=None)
             for u in list(fallback) + stale]  # deadline work first: a time budget never leaves expired content up

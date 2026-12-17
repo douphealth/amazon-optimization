@@ -7,9 +7,10 @@ plus data/evidence/sites.json (per-site index summary and the index-priority lis
 
 Mutations are coordinated through leases: each engine owns one file, data/evidence/leases/<engine>.json,
 listing the URLs it is changing or measuring and until when. ACE writes leases/ace.json (pages it
-edited inside the lift window, so nobody else moves them while their effect is measured) and never
-edits a URL another engine has leased, except for compliance fixes (missing rel, disclosure, blocked
-or retired links), which must not wait.
+edited inside the lift window, so nobody else moves them while their effect is measured) and makes no
+optional edit on a URL another engine has leased. Deadline work does not wait (ace/fixer.py `_deadline_fix`):
+compliance fixes, a box Amazon's 24-hour limit forces and the owner's `ace withdraw`, each under the shared
+URL lock and after a re-read of the post.
 """
 from __future__ import annotations
 

@@ -10,18 +10,28 @@ Per row:
    action pack (ace/actionpack.py) lists their copy for pasting.
 2. The copy is checked: title 20-70 characters, description 70-170, no Yoast variables (%%), no
    escaped-unicode residue ("u2013"), no line breaks. A failing row is skipped with the reason.
+   The copy is written from search queries, so its title is query-led: it never goes on a health, safety,
+   money or other YMYL page, nor on a product page (review, best-of, comparison, price; `title_guard`,
+   the AEO engine's tier_a rule). There the title stays as it is and only the description is applied.
 3. The post is found by URL; its current Yoast title and description are read. When the live <title>
    is not the one Yoast renders for the post, a render-time snippet sets it: `overridden`, nothing
    saved (a Yoast change would not show; that snippet's owner changes the title). Equal values are
    `already` (nothing saved), so the command can run every week.
 4. With --apply: the old values go to backups/<domain>/<post_id>-seo-<run>.json, the new ones are
-   saved through the REST API's `meta`, and what WordPress stored is compared with what was sent.
+   saved through the REST API's `meta` with the AEO helper's keep_modified (a title or description is
+   not a content change, ace/quiet.py); where the helper cannot keep the modified date nothing is saved
+   (held_keep_modified_unavailable). What WordPress stored is compared with what was sent, and the
+   modified date it reports with the post's: a date that moved anyway stops the site's saves for the run.
 5. The live page is fetched: `live` when its <title> and description show the new copy, else
    `saved_live_pending` (a page cache still serves the old head; the purge queue clears it).
 6. A ledger row (change `seo_copy`) records old and new title, so `ace lift` measures the change and
    the dashboard shows it; every save is queued for the gateway Worker's Cloudflare purge.
 
-Undo: `ace seo-copy --rollback --url <page> --apply` writes the newest backup's values back.
+Undo: `ace seo-copy --rollback --url <page> --apply` writes the newest backup's values back (keeping the
+modified date where the helper can; an undo is never held for it).
+
+`ace seo-copy --audit-titles` lists the engine's title rewrites (the ledger's seo_copy rows) with whether
+`title_guard` would now refuse each and whether it is still live, for the owner; it reverts nothing.
 """
 from __future__ import annotations
 
@@ -35,7 +45,7 @@ from pathlib import Path
 
 import requests
 
-from . import htmlscan, locks
+from . import htmlscan, locks, quiet
 from .config import Config, norm_url
 from .wp import WordPress, auth_for
 
@@ -44,6 +54,46 @@ BACKUPS = Path("backups")
 TITLE_KEY, DESC_KEY = "_yoast_wpseo_title", "_yoast_wpseo_metadesc"
 TITLE_LEN, DESC_LEN = (20, 70), (70, 170)
 RESIDUE = re.compile(r"(?<![A-Za-z])u(?:20[0-2][0-9a-f]|00[a-f][0-9a-f])|\\u[0-9a-fA-F]{4}")  # "55u201360u00b0F"
+HELD_KEEP_MODIFIED = "held_keep_modified_unavailable"
+
+# YMYL and product pages, as the AEO engine decides them (douphealth/aeo-optimization aeo/modules/tier_a.py
+# YMYL and PRODUCT_PAGE, 2026-12-08 review): no query-led title there. Kept in step by hand.
+YMYL = re.compile(
+    r"\b(?:health|healthy|medical|medicine|medications?|disease|illness|symptoms?|diagnos\w*|treatments?|cure|therapy|"
+    r"doctors?|vets?|veterinar\w*|injur\w*|pain|pregnan\w*|diabet\w*|cancer|blood pressure|cholesterol|anxiety|"
+    r"depression|mental health|allerg\w*|infections?|weight[- ]loss|lose weight|losing weight|fat[- ]loss|burn(?:ing)? fat|"
+    r"diets?|dieting|keto|fasting|calories?|nutrition\w*|supplements?|vitamins?|creatine|collagen|probiotics?|"
+    r"protein powders?|detox|pills?|drugs?|dosage|cbd|financ\w*|invest\w*|stocks?|crypto\w*|bitcoin|trading|"
+    r"retirement|401k|ira|loans?|mortgages?|credit cards?|credit scores?|debt|tax|taxes|insurance|make money|"
+    r"making money|earn money|earning money|earnings|income|passive income|side hustles?|salary|"
+    r"toxic\w*|poison\w*|venom\w*|safe|safety|unsafe|hazard\w*|dangers?|dangerous|side[- ]effects?|remed(?:y|ies)|"
+    r"hormon\w*|testosterone|estrogen|sleep\w*|insomnia|dos(?:e|es|ing)|disease\w*|viral|virus\w*|hantavirus|"
+    r"bacteri\w*|salmonella|parasit\w*|ticks?|fleas?|rabies|lyme|pre[- ]?workout|steroids?|"
+    r"supplement\w*|boosters?|fertility|menopause|pregnancy|infant|child safety|whelping|vaccin\w*|surger\w*|"
+    r"spay\w*|neuter\w*|seizures?|emergenc\w*|breathing problems?|"
+    r"pets? safety|money|wealth|earn\w*|profit\w*|revenue|commissions?|payouts?|wages?|"
+    r"legal|lawyers?|lawsuits?)\b", re.I)
+# ACE adds buyer's guides, pros and cons and spelled-out top lists (review of PR 62, 2026-12-17).
+PRODUCT_PAGE = re.compile(r"\b(?:reviews?|reviewed|best|top \d+|vs\.?|versus|compar\w*|alternatives?|prices?|pricing|"
+                          r"cheap\w*|deals?|coupons?|discounts?|buy|buying|specs?|specifications?|ratings?|"
+                          r"buyers?['\u2019]?s? guides?|pros and cons|pros & cons|"
+                          r"top (?:three|five|six|seven|eight|nine|ten|twelve|fifteen|twenty|fifty))\b", re.I)
+
+
+def title_guard(url: str, *titles: str) -> str:
+    """Why a query-led title must not go on this page ("" when it may): a YMYL topic (health, safety,
+    weight loss, nutrition, money, legal ...) or a product page (review, best-of, comparison, price),
+    named in its address or in any of the titles given (the current one and the proposed one)."""
+    from urllib.parse import urlsplit
+    path = urlsplit(url or "").path.replace("-", " ").replace("_", " ").replace("/", " ")
+    hay = " | ".join([path, *[str(t or "") for t in titles]])
+    m = YMYL.search(hay)
+    if m:
+        return f"a YMYL page ({m.group(0).lower()!r}): no query-led title"
+    m = PRODUCT_PAGE.search(hay)
+    if m:
+        return f"a product page ({m.group(0).lower()!r}): no query-led title"
+    return ""
 
 
 @dataclass
@@ -151,10 +201,19 @@ def _meta(wp: WordPress, kind: str, post_id: int) -> tuple[dict, str | None]:
     return data.get("meta") or {}, (data.get("yoast_head_json") or {}).get("title")
 
 
-def _save_meta(wp: WordPress, kind: str, post_id: int, values: dict) -> dict:
-    resp = wp._check(wp.session.post(f"{wp.base}/{kind}/{post_id}", params={"context": "edit", "_fields": "id,meta"},
-                                     json={"meta": values}, timeout=60))
-    return resp.json().get("meta") or {}
+def _save_meta_dated(wp: WordPress, kind: str, post_id: int, values: dict, keep: bool | None = None) -> tuple[dict, str | None]:
+    """(the meta WordPress stored, the post's modified date after the save, None when the answer has none)."""
+    body: dict = {"meta": values}
+    if keep:
+        body["aeo_keep_modified"] = True  # a title or description is not a content change
+    resp = wp._check(wp.session.post(f"{wp.base}/{kind}/{post_id}", params={"context": "edit", "_fields": "id,meta,modified"},
+                                     json=body, timeout=60))
+    data = resp.json()
+    return data.get("meta") or {}, data.get("modified")
+
+
+def _save_meta(wp: WordPress, kind: str, post_id: int, values: dict, keep: bool | None = None) -> dict:
+    return _save_meta_dated(wp, kind, post_id, values, keep)[0]
 
 
 def _backup_path(domain: str, post_id: int, run: str, root: Path = BACKUPS) -> Path:
@@ -202,6 +261,7 @@ def run(cfg: Config, rows: list[dict], run_id: str, apply: bool = False, user_ag
     from . import evidence
     leases = {} if named else (evidence.load_leases() if leases is None else leases)
     cache: dict[str, bool] = {}
+    date_moved: dict[str, str] = {}   # sites where a save moved the modified date despite keep_modified
     yoast = yoast or (lambda d: cache.setdefault(d, uses_yoast(d, ua)))
     domains = {s.domain: s for s in cfg.sites}
     results, ledger_rows, queue = [], [], []
@@ -218,6 +278,14 @@ def run(cfg: Config, rows: list[dict], run_id: str, apply: bool = False, user_ag
         if bad:
             results.append(Result(url, "skipped", "; ".join(bad)))
             continue
+        note = ""
+        guard = title_guard(url, new.get(TITLE_KEY, "")) if TITLE_KEY in new else ""
+        if guard:  # the description may still go; the title stays as it is
+            del new[TITLE_KEY]
+            note = f"title left as it is: {guard}"
+            if not new:
+                results.append(Result(url, "skipped", note))
+                continue
         if norm_url(url) in held:
             results.append(Result(url, "skipped", f"rolled back on {held[norm_url(url)]}; apply it again with --apply --url"))
             continue
@@ -257,12 +325,27 @@ def run(cfg: Config, rows: list[dict], run_id: str, apply: bool = False, user_ag
             if TITLE_KEY not in current and DESC_KEY not in current:
                 results.append(Result(url, "manual", "Yoast fields are not exposed in the REST API", post["id"]))
                 continue
+            guard = title_guard(url, current.get(TITLE_KEY, "") or "", yoast_title or "") if TITLE_KEY in new else ""
+            if guard:  # the page's current title names the topic the address does not
+                del new[TITLE_KEY]
+                note = f"title left as it is: {guard}"
+                if not new:
+                    results.append(Result(url, "skipped", note, post["id"]))
+                    continue
             old = {k: current.get(k, "") or "" for k in new}
             if all(old[k] == v for k, v in new.items()):
-                results.append(Result(url, "already", "", post["id"], old, new))
+                results.append(Result(url, "already", note, post["id"], old, new))
                 continue
             if not apply:
-                results.append(Result(url, "dry_run", "", post["id"], old, new))
+                results.append(Result(url, "dry_run", note, post["id"], old, new))
+                continue
+            keep = quiet.keeps_date(wp)
+            if domain in date_moved:  # the helper said it keeps the date and a save here moved it anyway
+                results.append(Result(url, HELD_KEEP_MODIFIED, date_moved[domain], post["id"], old, new))
+                continue
+            if keep is False:  # never a moving modified date for a title or a description
+                results.append(Result(url, HELD_KEEP_MODIFIED, "the AEO helper's keep_modified is not available on "
+                                      f"{domain}: nothing saved, so the modified date does not move", post["id"], old, new))
                 continue
             path = _backup_path(domain, post["id"], run_id, backups)
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -281,10 +364,16 @@ def run(cfg: Config, rows: list[dict], run_id: str, apply: bool = False, user_ag
                 if lock is not None and not locker.check(lock):
                     results.append(Result(url, "held_locked", "lost the lock before saving", post["id"], old, new))
                     continue
-                stored = _save_meta(wp, post["kind"], post["id"], new)
+                stored, after = _save_meta_dated(wp, post["kind"], post["id"], new, keep)
             finally:
                 if lock is not None:
                     locker.release(lock)
+            before = post.get("modified")
+            if keep and before and after and after != before:  # saved, but not as promised: no more saves here
+                date_moved[domain] = (f"the helper was asked to keep the modified date of {url}, and WordPress moved it "
+                                      f"from {before} to {after}: no more seo-copy saves on {domain} this run")
+                note = "; ".join(x for x in (note, date_moved[domain]) if x)
+                log(f"::warning::[{domain}] {date_moved[domain]}")
             if any(stored.get(k) != v for k, v in new.items()):
                 results.append(Result(url, "stored_differs", "WordPress stored other values than were sent", post["id"], old, new))
                 continue
@@ -292,7 +381,8 @@ def run(cfg: Config, rows: list[dict], run_id: str, apply: bool = False, user_ag
             shows = ((TITLE_KEY not in new or same_title(title, _clean(new[TITLE_KEY])))
                      and (DESC_KEY not in new or desc == _clean(new[DESC_KEY])))
             status = "live" if shows else "saved_live_pending"
-            results.append(Result(url, status, "" if shows else f"live title still {title[:70]!r}", post["id"], old, new))
+            results.append(Result(url, status, "; ".join(x for x in (note, "" if shows else f"live title still {title[:70]!r}") if x),
+                                  post["id"], old, new))
             detail = "; ".join(f"{'title' if k == TITLE_KEY else 'description'}: {old[k][:90]!r} -> {v[:90]!r}" for k, v in new.items())
             row_entry = {"date": run_id[:10], "site": domain, "url": post["link"], "post_id": post["id"], "change": "seo_copy",
                          "asins": "", "run": run_id, "detail": f"{status}; {detail}; reviewed by {row['reviewed_by'].strip()}"[:600]}
@@ -335,8 +425,8 @@ def rollback(cfg: Config, url: str, apply: bool = False, user_agent: str = "", w
     lock = locker.acquire(url, ["meta"], key=f"seo-rollback:{backup['post_id']}") if locker is not None else None
     if lock is not None and not lock.ok:
         return Result(url, "held_locked", lock.detail, backup["post_id"])
-    try:
-        stored = _save_meta(wp, backup["kind"], backup["post_id"], backup["meta"])
+    try:  # an undo keeps the modified date where the helper can, and is never held for it
+        stored = _save_meta(wp, backup["kind"], backup["post_id"], backup["meta"], quiet.keeps_date(wp))
     finally:
         if lock is not None:
             locker.release(lock)
@@ -350,3 +440,43 @@ def rollback(cfg: Config, url: str, apply: bool = False, user_agent: str = "", w
     purgequeue.add([purgequeue.entry(cfg, url, marker(backup["meta"].get(TITLE_KEY, "")), f"seo-rollback-{day}")],
                    queue_path or purgequeue.QUEUE)
     return Result(url, "rolled_back", f"restored run {run_id}", backup["post_id"], new=backup["meta"])
+
+
+TITLE_CHANGE = re.compile(r"title: (?P<old>'(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\") -> (?P<new>'(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\")")
+AUDIT_FIELDS = ["date", "site", "url", "post_id", "run", "old_title", "new_title", "guard", "now"]
+
+
+def title_audit(ledger_path: Path | None = None) -> list[dict]:
+    """The engine's title rewrites (ledger rows `seo_copy` that changed the title), oldest first, each with
+    what `title_guard` says about it now and where it stands: rolled back, replaced by a later engine title,
+    or the newest engine title (still live unless someone changed it by hand). Read-only: it reverts nothing."""
+    import ast
+    from . import ledger
+    path = Path(ledger_path or ledger.EDITS)
+    if not path.exists():
+        return []
+    with path.open(newline="", encoding="utf-8") as f:
+        rows = [r for r in csv.DictReader(f) if r.get("change") in ("seo_copy", "seo_copy_rolled_back")]
+    out = []
+    for i, r in enumerate(rows):
+        m = TITLE_CHANGE.search(r.get("detail") or "") if r["change"] == "seo_copy" else None
+        if not m:
+            continue
+        old, new = (ast.literal_eval(m.group(k)) for k in ("old", "new"))
+        later = [x for x in rows[i + 1:] if norm_url(x.get("url", "")) == norm_url(r["url"])]
+        if any(x["change"] == "seo_copy_rolled_back" for x in later[:1]):
+            now = f"rolled back on {later[0]['date']}"
+        elif later:
+            now = f"replaced by a later engine title on {later[0]['date']}"
+        else:
+            now = "newest engine title (live unless changed by hand)"
+        out.append({"date": r["date"], "site": r["site"], "url": r["url"], "post_id": r.get("post_id", ""), "run": r.get("run", ""),
+                    "old_title": old, "new_title": new, "guard": title_guard(r["url"], old, new) or "not YMYL or product by the rule",
+                    "now": now})
+    return out
+
+
+def write_title_audit(rows: list[dict], path: Path) -> Path:
+    from . import safeio
+    safeio.write_csv(path, AUDIT_FIELDS, rows)
+    return path

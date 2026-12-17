@@ -21,6 +21,7 @@ def _refresh(monkeypatch, tmp_path, image_state):
     monkeypatch.setattr(cli, "_picker", lambda cfg: picker)
     monkeypatch.setattr(products, "load_registry", lambda: registry)
     monkeypatch.setattr(cli, "_record_creators", lambda *a: None)
+    monkeypatch.setattr(cli, "_coordination", lambda cfg, sites=None: ({}, {}))  # the shared lease (2026-12-17)
     monkeypatch.setattr(cli.fixer, "run", lambda cfg, stale, *a, **k: ran.append([r.page.url for r in stale]) or [])
     monkeypatch.setattr(cli.fixer, "summarize", lambda actions: "")
     cfg = types.SimpleNamespace(site=lambda d: SITE, default_tag="papalex-20")

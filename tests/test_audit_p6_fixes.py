@@ -172,6 +172,7 @@ def test_coord_merge_index_replaces_error_verdict_even_on_same_or_earlier_date()
     assert known["example.com/a"]["verdict"] == "PASS"
 
 
+@pytest.mark.real_coord_fetch
 def test_coord_fetch_retries_transient_503(monkeypatch):
     calls = []
 

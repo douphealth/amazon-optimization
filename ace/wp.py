@@ -7,11 +7,19 @@ Provide it as the environment variable WP_AUTH_<DOMAIN>, e.g.
 
 Never put it in sites.yaml or commit it. When the variable is absent the client sends no
 credentials, which works where a network proxy adds them and fails cleanly elsewhere.
+
+Keeping the modified date. The sites run the AEO engine's WordPress helper (douphealth/aeo-optimization,
+infra/wordpress/aeo-engine-helper.php). GET /wp-json/aeo/v1/ping answers a logged-in editor with the
+features it offers; with "keep_modified", a REST save that carries aeo_keep_modified=true keeps the
+post's stored modified date. `save(..., keep_modified=True)` sends that flag and refuses to send
+anything (KeepModifiedUnavailable) when the helper does not offer it, so a change that is not a
+content change never moves the date by accident (ace/quiet.py).
 """
 from __future__ import annotations
 
 import os
 import re
+import secrets
 import time
 from urllib.parse import urlsplit
 
@@ -22,6 +30,10 @@ from .config import norm_url
 
 class NoAccess(Exception):
     """The site refused to show or save raw post content (missing or wrong credentials)."""
+
+
+class KeepModifiedUnavailable(Exception):
+    """A save asked to keep the modified date, and the site's helper does not offer it: nothing was sent."""
 
 
 def _retry_after(header: str | None, default: float) -> float:
@@ -39,8 +51,11 @@ def auth_for(domain: str) -> tuple[str, str] | None:
 
 class WordPress:
     def __init__(self, domain: str, user_agent: str, session: requests.Session | None = None):
-        self.base = f"https://{domain}/wp-json/wp/v2"
+        self.root = f"https://{domain}/wp-json"
+        self.base = f"{self.root}/wp/v2"
         self.session = session or requests.Session()
+        self._helper: dict | None = None
+        self.last_modified: str | None = None  # the modified date WordPress reported for the last save
         self.session.headers.update({"User-Agent": user_agent})
         if session is None:
             self.session.auth = auth_for(domain)
@@ -132,11 +147,42 @@ class WordPress:
                         "raw": (item.get("content") or {}).get("raw", "")})
         return out
 
-    def save(self, kind: str, post_id: int, content: str) -> str:
-        """Save new content (WordPress keeps the old version as a revision). Returns what was stored."""
+    def helper(self) -> dict:
+        """The AEO helper's ping answer, {"version", "features"}, or {} when it is not installed, this login
+        may not see it, or the site did not answer. Asked once per client (one run, one site). The query
+        parameter is new each time: page caches have served a stored "no route" answer for the ping."""
+        if self._helper is None:
+            self._helper = {}
+            try:
+                resp = self.session.get(f"{self.root}/aeo/v1/ping", params={"ace_nc": secrets.token_hex(6)}, timeout=30)
+                data = resp.json() if resp.status_code == 200 else None
+            except (requests.RequestException, ValueError):
+                data = None
+            if isinstance(data, dict) and isinstance(data.get("version"), int) and isinstance(data.get("features"), list):
+                self._helper = {"version": data["version"], "features": frozenset(str(f) for f in data["features"])}
+        return self._helper
+
+    def keeps_modified(self) -> bool:
+        """Whether a save here can keep the post's modified date (the helper offers keep_modified)."""
+        return "keep_modified" in self.helper().get("features", frozenset())
+
+    def save(self, kind: str, post_id: int, content: str, keep_modified: bool = False) -> str:
+        """Save new content (WordPress keeps the old version as a revision). Returns what was stored.
+        keep_modified: the change is not a content change, so the modified date must stay; the flag is sent
+        to the helper, and without the helper nothing is sent (KeepModifiedUnavailable). `last_modified`
+        then holds the date WordPress reports, so the caller can check that it really stayed (None until this
+        save answers: never the previous save's date)."""
+        self.last_modified = None
+        body: dict = {"content": content}
+        if keep_modified:
+            if not self.keeps_modified():
+                raise KeepModifiedUnavailable("the AEO helper's keep_modified is not available on this site")
+            body["aeo_keep_modified"] = True
         resp = self._check(self.session.post(
             f"{self.base}/{kind}/{post_id}",
-            params={"context": "edit", "_fields": "id,content"},
-            json={"content": content}, timeout=60,
+            params={"context": "edit", "_fields": "id,content,modified"},
+            json=body, timeout=60,
         ))
-        return resp.json()["content"]["raw"]
+        item = resp.json()
+        self.last_modified = item.get("modified")
+        return item["content"]["raw"]

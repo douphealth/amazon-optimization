@@ -13,3 +13,4 @@ packages = ["ace"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["real_coord_fetch: the test fakes requests.get itself and calls ace.coord._fetch"]

@@ -20,7 +20,11 @@ What it will do, and nothing else:
               carrying the same tracking ID, only when that ID is the site's own (ace/shortlinks.py)
 
 Safety: dry run unless apply=True; only the post body is edited; the previous body is saved to
-backups/ and WordPress keeps it as a revision; a post is skipped if the edit would shrink it by
+backups/ and WordPress keeps it as a revision; every save keeps the post's modified date through the
+AEO helper, or waits where the helper cannot keep it (none of these fixes is a content change; see
+ace/quiet.py, which also caps box refreshes per site and day), except deadline work (product content
+Amazon's 24-hour rule forces, a box taken down, compliance fixes), which goes out and reports the moved
+date; a post is skipped if the edit would shrink it by
 more than 10%; after saving, the page visitors get is fetched again and re-audited (and a
 cache-busted copy when visitors do not see the change yet: see ace/verification.py). Backups never
 hold the engine's product box (Amazon names and images), only a marker with its ASINs; what was
@@ -39,11 +43,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from . import affiliates, crawl, experiment, fixes, guard as sitegate, htmlscan, journal, ledger, locks, products, safeio, saves, shortlinks, transform, verification
+from . import affiliates, crawl, experiment, fixes, guard as sitegate, htmlscan, journal, ledger, locks, products, quiet, safeio, saves, shortlinks, transform, verification
 from .config import Config, norm_url
 from .page import AFFILIATE_NOTICE
 from .score import Row, has_demand, index_blocker, page_issues
-from .wp import NoAccess, WordPress, auth_for
+from .wp import KeepModifiedUnavailable, NoAccess, WordPress, auth_for
 
 FIXES = ("tags", "rel", "disclosure", "blocked", "box", "affiliate_links", "affiliate_rel")
 # What a single-page dashboard action (remove-box: ace withdraw; rebuild-box: ace fix --url) may
@@ -76,10 +80,23 @@ class Action:
 
 
 COMPLIANCE = {"rel", "disclosure", "blocked", "affiliate_rel", "affiliate_retired"}
+# The change counts compliance fixes make (transform_post): saves that carry one never wait for the helper.
+COMPLIANCE_KEYS = ("rel_added", "disclosure_added", "blocked_links_repointed", "affiliate_rel_added",
+                   "affiliate_links_removed")
+
+
+def _deadline_fix(fix: str, box_deadline: bool) -> bool:
+    """Work no lease, pause or unknown coordination may hold: a compliance fix (the Associates operating
+    agreement), or the box when Amazon's 24-hour limit forces it now or the owner withdrew it (`ace withdraw`).
+    Everything else is optional and waits."""
+    return fix in COMPLIANCE or (fix == "box" and box_deadline)
+
+
 # New automatic content: a product box placed on a page without one, an affiliate link inserted. The
 HELD_LOCKED = "held_locked_by_another_engine"      # ace/locks.py: another engine holds the page's lock
 LINKS_AT_RISK = "aborted_would_lose_affiliate_links"  # link_losses: an unexplained loss or re-tag of the article's Amazon links
 HELD_COORDINATION = "held_coordination_unknown"  # ace/coord.py: the AEO engine's state for the site is unknown
+HELD_LEASED = "held_leased_by_another_engine"    # data/evidence/leases or an AEO save in the last 3 days (ace/coord.py)
 HELD_PAUSED = "held_edits_paused"  # sites.yaml edits_paused: the owner gave the site's posts to another engine for now
 TAG_UNCONFIRMED = "held_tracking_id_unconfirmed"  # the tags fix: the target ID is not confirmed as registered
 ROUTED_INDEX = "routed_to_index_engine"  # no new box: the page cannot be indexed as it stands (score.index_blocker)
@@ -150,18 +167,22 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
     `only`: when given, only these fixes are planned (an allow-list on top of cfg.auto_fix).
 
     `leases` ({url: lease}, default data/evidence/leases/*.json of the other engines, see
-    ace/evidence.py): a page another engine is changing or measuring gets compliance fixes only.
+    ace/evidence.py): a page another engine is changing or measuring gets no optional save until the lease
+    ends (HELD_LEASED; audit 2026-12-17: 16 gearuptofit.com posts were saved by both engines within 3 days
+    after 12-11, 15 of them by ACE after AEO, all daily box refreshes). Deadline work never waits for a
+    lease (`_deadline_fix`): compliance fixes (COMPLIANCE: the Associates operating agreement), a box
+    Amazon's 24-hour limit on product content forces now (the fallback box, picker.deadline) and the
+    owner's `ace withdraw`. They still take the shared URL lock and re-read the post before saving.
 
     `guard`: data/guard.json (ace/guard.py): new boxes and affiliate links are held on a site whose
     breaker is open, and capped per run while their cohort has no control-adjusted verdict.
 
     `coordination` ({domain: why}, ace/coord.py `unknown_sites`): sites whose coordination state with
     the AEO engine is unknown (its file missing, invalid or stale). Every page there is treated as
-    leased: compliance fixes only, the rest held with HELD_COORDINATION. Fail closed.
+    leased: everything but deadline work (as for a lease) is held with HELD_COORDINATION. Fail closed.
 
     `paused` ({domain: why}, config.paused): sites where the owner paused this engine's optional
-    edits (`edits_paused` in sites.yaml). The same rule: compliance fixes and the fallback box only,
-    the rest held with HELD_PAUSED.
+    edits (`edits_paused` in sites.yaml). The same rule: deadline work only, the rest held with HELD_PAUSED.
 
     `registered`: the tracking IDs confirmed as registered to the account (associates.registered_tags;
     default: from data/associates/summary.json and sites.yaml tracking_ids_verified). The `tags` fix
@@ -244,11 +265,25 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
         wanted = [f for f in wanted if (f in cfg.auto_fix or RIDES_WITH.get(f) in cfg.auto_fix) and (only is None or f in only)]
         lease = leases.get(norm_url(row.page.url))
         # Amazon's 24-hour product content compliance degradation (fallback box) must not wait on leases.
-        is_fallback = picker is not None and row.page.url in getattr(picker, "fallback", {})
+        # ... nor may a rebuild that rule forces now (picker.deadline: the box shows a product that is gone,
+        # blocked, renamed or has a broken image). The shared URL lock and the re-read still guard the save.
+        is_fallback = picker is not None and (row.page.url in getattr(picker, "fallback", {})
+                                              or row.page.url in (getattr(picker, "deadline", None) or ()))
+        # The owner's `ace withdraw`: the plan took the engine's box back, and the box step takes it down.
+        withdrawn = (picker is not None and row.page.url in (getattr(picker, "registered", None) or ())
+                     and bool(getattr(picker, "withdrawn", lambda u: False)(row.page.url)))
+        must = lambda f: _deadline_fix(f, is_fallback or withdrawn)
+        held_lease: list[str] = []
         if lease and (evidence.blocks(lease, "content") or evidence.blocks(lease, "links")):
-            kept = [f for f in wanted if f in COMPLIANCE or (f == "box" and is_fallback)]
-            leased += len(kept) < len(wanted)
-            wanted = kept
+            # Only optional work waits for another engine's lease; deadline work never does.
+            held_lease = [f for f in wanted if not must(f)]
+            wanted = [f for f in wanted if must(f)]
+            leased += bool(held_lease)
+            if held_lease and not wanted:
+                actions.append(Action(row=row, fixes=[], programs=programs, held=[f"{f}:{HELD_LEASED}" for f in held_lease],
+                                      status=HELD_LEASED, detail=f"leased by {lease.get('engine', '?')} until "
+                                      f"{lease.get('until', '?')}: {lease.get('reason', '')}".rstrip(": ")))
+                continue
         held_index = []
         if new_box and "box" in wanted:  # a box earns from search only where Google can index the page
             blocker = index_blocker(row)
@@ -263,17 +298,17 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
                     continue
         held_pause = []
         if paused and row.site.domain in paused:  # the owner's pause: compliance and Amazon's deadline only
-            held_pause = [f for f in wanted if f not in COMPLIANCE and not (f == "box" and is_fallback)]
-            wanted = [f for f in wanted if f in COMPLIANCE or (f == "box" and is_fallback)]
+            held_pause = [f for f in wanted if not must(f)]
+            wanted = [f for f in wanted if must(f)]
             held_index += [f"{f}:{HELD_PAUSED}" for f in held_pause]
             if held_pause and not wanted:
                 actions.append(Action(row=row, fixes=[], programs=programs, held=held_index, status=HELD_PAUSED,
                                       detail=paused[row.site.domain]))
                 continue
         held_coord = []
-        if coordination and row.site.domain in coordination:  # unknown is not "no claims": hold
-            held_coord = [f for f in wanted if f not in COMPLIANCE and not (f == "box" and is_fallback)]
-            wanted = [f for f in wanted if f in COMPLIANCE or (f == "box" and is_fallback)]
+        if coordination and row.site.domain in coordination:  # unknown is not "no claims": every page is leased
+            held_coord = [f for f in wanted if not must(f)]
+            wanted = [f for f in wanted if must(f)]
             if held_coord and not wanted:
                 actions.append(Action(row=row, fixes=[], programs=programs, held=[f"{f}:{HELD_COORDINATION}" for f in held_coord],
                                       status=HELD_COORDINATION, detail=coordination[row.site.domain]))
@@ -281,7 +316,8 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
         if wanted:
             new = {f for f in wanted if f == "affiliate_links" or (f == "box" and new_box)}
             actions.append(Action(row=row, fixes=wanted, programs=programs, new=new,
-                                  held=held_index + [f"{f}:{HELD_COORDINATION}" for f in held_coord]))
+                                  held=[f"{f}:{HELD_LEASED}" for f in held_lease] + held_index
+                                  + [f"{f}:{HELD_COORDINATION}" for f in held_coord]))
     annotate(actions, rows, cfg=cfg)
     actions.sort(key=priority)
     if guard is not None:  # site circuit breakers and bounded expansion, in this priority order
@@ -307,10 +343,12 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
               f"and their title is unchanged ({products.NO_PRODUCT})")
     for domain, why in sorted((coordination or {}).items()):
         held_n = sum(1 for a in actions if a.row.site.domain == domain and any(h.endswith(HELD_COORDINATION) for h in a.held))
-        print(f"coordination unknown on {domain} ({why}): {held_n} page(s) get compliance fixes only")
+        print(f"coordination unknown on {domain} ({why}): {held_n} page(s) held (compliance fixes, boxes Amazon's "
+              "24-hour limit forces and withdrawn boxes still go out)")
     for domain, why in sorted((paused or {}).items()):
         held_n = sum(1 for a in actions if a.row.site.domain == domain and any(h.endswith(HELD_PAUSED) for h in a.held))
-        print(f"{domain}: {why}: {held_n} page(s) get compliance fixes only")
+        print(f"{domain}: {why}: {held_n} page(s) held (compliance fixes, boxes Amazon's 24-hour limit forces and "
+              "withdrawn boxes still go out)")
     if tag_held:
         ids = sorted({t for _, ts in tag_held for t in ts})
         print(f"{len(tag_held)} page(s): tracking IDs left as they are, {', '.join(ids)} not confirmed as registered "
@@ -319,7 +357,7 @@ def plan(cfg: Config, rows: list[Row], sites: list[str] | None = None, picker=No
         print(f"{sum(routed.values())} page(s) get no new box: Google cannot index them as they stand "
               f"({', '.join(f'{k} {v}' for k, v in sorted(routed.items()))}); routed to the Index Engine")
     if leased:
-        print(f"{leased} page(s) leased by another engine (data/evidence/leases): compliance fixes only")
+        print(f"{leased} page(s) leased by another engine (data/evidence/leases, AEO saves): held until the lease ends")
     return actions
 
 
@@ -486,7 +524,7 @@ def run(
     programs=None, skip: Path | None = None, only=None, inventory=None, guard=None, leases: dict | None = None,
     locker=None, experiments: list | None = None, experiments_log: Path | None = None,
     coordination: dict[str, str] | None = None, journal_path: Path | None = None,
-    paused: dict[str, str] | None = None,
+    paused: dict[str, str] | None = None, refresh: "quiet.RefreshPolicy | None" = None,
 ) -> list[Action]:
     """Plan, apply and verify the fixes. With `edits` (the ledger, data/edits.csv), every save is
     appended to it, one row per kind of change. `programs`: the affiliate programs (default:
@@ -494,7 +532,10 @@ def run(
     beside the ledger). A program link the ledger says the engine added and the post no longer has
     (an editor took it out, or a rollback undid it) is recorded there and never linked again.
     `only`: an allow-list of fixes (single-page actions pass BOX_FIXES). `inventory`: the affiliate
-    inventory plan() reads (default data/affiliates/inventory.json). `guard`: data/guard.json for plan()."""
+    inventory plan() reads (default data/affiliates/inventory.json). `guard`: data/guard.json for plan().
+    `refresh` (ace/quiet.py RefreshPolicy): the day's cap on box refresh saves per site; a refresh Amazon's
+    24-hour rule forces (picker.fallback, picker.deadline) is never capped but counts. None: no cap (a page
+    the owner named). Every save asks to keep the modified date (ace/quiet.py)."""
     programs = affiliates.usable_programs() if programs is None else programs
     skip = skip or (edits.parent / "affiliates" / "skip.json" if edits is not None else None)
     history: list | None = None  # the ledger's rows, read once, when a page needs them
@@ -539,6 +580,7 @@ def run(
     if no_store:
         log(f"LIVE WRITES HELD: {locks.NO_STORE_DETAIL}")
     logged: set[str] = set()  # pages whose fix-log row this run wrote as soon as the save went live
+    dates: dict[str, dict] = {}  # per site: can saves keep the modified date (ace/quiet.py), and what happened
     for action in actions:
         site, url = action.row.site, action.row.page.url
         if not action.fixes:  # all held by the site guard (plan): its status says why
@@ -558,6 +600,17 @@ def run(
         # A box going to the fallback (its Amazon content is past or at its 24-hour limit) is a deadline,
         # not an expansion: a fragile server's per-run cap spreads other edits, never this one.
         deadline_work = picker is not None and url in (getattr(picker, "fallback", None) or {})
+        # A box refresh (the page shows a box already): at most the day's cap per site, unless Amazon's
+        # 24-hour rule forces it now (ace/quiet.py). Forced ones still count against the cap.
+        refresh_box = refresh is not None and "box" in action.fixes and "box" not in action.new and action.row.page.has_box
+        forced = deadline_work or (picker is not None and url in (getattr(picker, "deadline", None) or ()))
+        if refresh_box and not forced and not refresh.allows(site.domain):
+            action.fixes.remove("box")
+            action.held.append(f"box:{quiet.HELD_REFRESH_CAP}")
+            refresh_box = False
+            if not action.fixes:
+                action.status, action.detail = quiet.HELD_REFRESH_CAP, refresh.why(site.domain)
+                continue
         if site.max_fixes_per_run and per_site[site.domain] >= site.max_fixes_per_run and not deadline_work:
             action.status = "left_for_next_run_site_limit"
             continue
@@ -673,6 +726,8 @@ def run(
             if not apply:
                 action.status = "would_change"
                 per_site[site.domain] += 1
+                if refresh is not None and _box_changed(counts):  # as the ledger counts it (quiet.REFRESH_CHANGES)
+                    refresh.took(site.domain)
                 if guard is not None:
                     if "box" in action.new and counts.get("box_added"):
                         expansion_used[(site.domain, "box")] += 1
@@ -686,6 +741,18 @@ def run(
                 action.status = JOURNAL_HELD
                 action.detail = "an earlier write to this post has no known outcome, or the post diverged since: see the write journal"
                 continue
+            keep = _keep_date(wp, site.domain, dates)
+            # Never a moving date for a change that is not a content change, except deadline work: product
+            # content that must come down or be replaced now (Amazon's 24-hour rule: fallback, forced rebuild; a
+            # box taken down: no product left, `ace withdraw`) and compliance fixes. Those go out without the
+            # helper; the run counts and reports the moved date.
+            must_go = forced or any(counts.get(k) for k in TAKEDOWN_KEYS + COMPLIANCE_KEYS)
+            if keep is False:
+                if not must_go:
+                    action.status, action.detail = quiet.HELD_KEEP_MODIFIED, dates[site.domain]["reason"]
+                    dates[site.domain]["deferred"] += 1
+                    continue
+                keep = bool(dates[site.domain].get("helper"))  # a date moved earlier: still ask the helper to keep it
             lock = None
             if locker is not None:  # the shared URL lock (ace/locks.py): taken before the write, checked right before it
                 lock = locker.acquire(url, ["content", "links"], revision=locks.revision(post["raw"]), key=f"{out.name}:{post['id']}")
@@ -712,21 +779,36 @@ def run(
                 backup = _backup_file(backups / site.domain, post["id"], out.name, transform.backup_copy(post["raw"]))
                 eid = journal.intent(journal_file, run=out.name, site=site.domain, url=url, post_id=post["id"],
                                      kind=post["kind"], before=locks.revision(post["raw"]), after=locks.revision(new))
+                after = None  # the modified date WordPress reports for this save (never the previous save's)
                 try:
-                    stored = wp.save(post["kind"], post["id"], new)
+                    try:
+                        stored = _save(wp, post, new, keep)
+                    except KeepModifiedUnavailable as exc:  # the helper went away mid-run: nothing was sent
+                        dates[site.domain].update(state="unavailable", reason=str(exc))
+                        if not must_go:
+                            raise
+                        keep = False  # Amazon's deadline does not wait for the helper: save, the date moves
+                        stored = _save(wp, post, new, keep)
+                    after = getattr(wp, "last_modified", None)
+                except KeepModifiedUnavailable as exc:
+                    journal.outcome(journal_file, eid, "refused", detail="keep_modified unavailable: nothing sent")
+                    dates[site.domain]["deferred"] += 1
+                    action.status, action.detail = quiet.HELD_KEEP_MODIFIED, str(exc)
+                    continue
                 except NoAccess:
                     journal.outcome(journal_file, eid, "refused", detail="no write access")
                     raise
                 except Exception as exc:  # a timeout or 5xx can arrive after WordPress applied the save
                     try:
-                        stored = _stored_despite(wp, post, url, new, exc)
+                        again_after = _reread_applied(wp, post, url, new, exc)
+                        stored, after = again_after["raw"], again_after.get("modified")
                     except Exception:
                         journal.outcome(journal_file, eid, "failed", detail=f"{type(exc).__name__}")
                         raise
                     log(f"[{site.domain}] {url}: the save answered {type(exc).__name__}, but the post holds the new body: recorded as saved")
                 clobbered = _intervening_edit(wp, post, stored) if stored != post["raw"] else None
                 if clobbered is not None:  # our save overwrote a newer edit: put that edit back, ours waits
-                    restored = wp.save(post["kind"], post["id"], clobbered)
+                    restored = _save(wp, post, clobbered, keep)
                     journal.outcome(journal_file, eid, "restored_concurrent_edit", locks.revision(restored),
                                     "a newer edit landed between the re-read and the save; it was put back")
                     action.status = CONCURRENT_EDIT_RESTORED
@@ -734,6 +816,8 @@ def run(
                     log(f"[{site.domain}] {url}: {action.detail}")
                     continue
                 journal.outcome(journal_file, eid, "saved" if stored != post["raw"] else "no_effect", locks.revision(stored))
+                if stored != post["raw"]:
+                    _check_date(dates, site.domain, url, again.get("modified") or post.get("modified"), after, keep, log)
             finally:
                 if lock is not None:
                     locker.release(lock)
@@ -743,6 +827,8 @@ def run(
                 action.status = "save_had_no_effect"
                 continue
             per_site[site.domain] += 1
+            if refresh is not None and _box_changed(counts):  # as the ledger counts it (quiet.REFRESH_CHANGES)
+                refresh.took(site.domain)
             if guard is not None:
                 if "box" in action.new and counts.get("box_added"):
                     expansion_used[(site.domain, "box")] += 1
@@ -812,19 +898,88 @@ def run(
                 if reg.pop(url, None) is not None:
                     products.save_registry(reg, registry)
     write_log(out, actions, overwrite=logged)
+    if apply and dates:
+        for domain, st in sorted(dates.items()):
+            if st["state"] != "ok":
+                log(f"::warning::{domain}: {st['deferred']} save(s) deferred, {st['moved']} moved the modified date: {st['reason']}")
+        try:
+            quiet.write_state(out, out.name, dates)
+        except OSError as exc:
+            log(f"could not write {out / quiet.STATE}: {exc}")
     return actions
+
+
+TAKEDOWN_KEYS = ("box_fallback", "box_removed_no_product", "box_withdrawn_by_plan")
+# Every box save the ledger counts against the day's refresh cap (quiet.REFRESH_CHANGES), counted the same in the run.
+BOX_CHANGE_KEYS = ("box_added", "box_updated", "box_fallback", "box_removed_no_product", "box_withdrawn_by_plan")
+
+
+def _box_changed(counts) -> bool:
+    return any(counts.get(k) for k in BOX_CHANGE_KEYS)
+
+
+def _keep_date(wp, domain: str, dates: dict) -> bool | None:
+    """Whether this site's saves keep the modified date: True (the AEO helper offers keep_modified), False
+    (it does not, or a save moved the date anyway: saves wait), None for a client that cannot tell (a test
+    double without `keeps_modified`: it saves as before)."""
+    st = dates.get(domain)
+    if st is None:
+        probe = getattr(wp, "keeps_modified", None)
+        if probe is None:
+            return None
+        try:
+            ok, why = bool(probe()), ""
+        except Exception as exc:  # unknown is not "available": the saves wait
+            ok, why = False, f"the helper's ping failed ({type(exc).__name__})"
+        st = dates[domain] = {"state": "ok" if ok else "unavailable", "helper": ok, "deferred": 0, "kept": 0, "moved": 0,
+                              "reason": "" if ok else why or (
+                                  "the AEO engine helper (GET /wp-json/aeo/v1/ping) does not offer keep_modified here: "
+                                  "optional box and link saves wait until it does (install or switch the helper on "
+                                  "with the AEO engine), so the modified date never moves for them")}
+    return st["state"] == "ok"
+
+
+def _save(wp, post: dict, content: str, keep: bool | None) -> str:
+    if keep is None:
+        return wp.save(post["kind"], post["id"], content)
+    return wp.save(post["kind"], post["id"], content, keep_modified=keep)
+
+
+def _check_date(dates: dict, domain: str, url: str, before: str | None, after: str | None, keep: bool | None, log) -> None:
+    """Count whether the save kept the modified date (`after`: the date WordPress reported for this save,
+    or the re-read's after a save that raised but applied). A date that moved although the helper was asked
+    to keep it stops the site's saves for the rest of the run (the helper is not doing what it says)."""
+    st = dates.get(domain)
+    if st is None or keep is None:
+        return
+    if keep and (not before or not after or after == before):
+        st["kept"] += 1
+        return
+    st["moved"] += 1
+    if keep:
+        st.update(state="date_moved", reason=f"the helper was asked to keep the modified date of {url}, and WordPress "
+                                             f"moved it from {before} to {after}: no more saves here this run")
+        log(f"::warning::[{domain}] {url}: {st['reason']}")
+    else:
+        log(f"[{domain}] {url}: deadline work saved without the helper (Amazon's 24-hour rule, a box removal or a "
+            "compliance fix): the modified date moved")
 
 
 def _stored_despite(wp, post: dict, url: str, new: str, exc: Exception) -> str:
     """After a save that raised (timeout, 5xx), re-read the post: the body WordPress stored when it
     is the one sent (the save applied), else `exc` is raised again. A failed re-read raises `exc` too."""
+    return _reread_applied(wp, post, url, new, exc)["raw"]
+
+
+def _reread_applied(wp, post: dict, url: str, new: str, exc: Exception) -> dict:
+    """_stored_despite, with the whole re-read post (its `modified` is the date the applied save left)."""
     try:
         again = wp.find_by_id(post["id"], url)
     except Exception:
         again = None
     if again is None or saves.fingerprint(again["raw"]) != saves.fingerprint(new):
         raise exc
-    return again["raw"]
+    return again
 
 
 def intervening_edit(revisions: list[dict], base: str, stored: str) -> str | None:

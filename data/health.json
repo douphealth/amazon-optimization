@@ -1,8 +1,8 @@
 {
- "generated": "2026-12-16T07:40:17+00:00",
+ "generated": "2026-12-17T04:54:42+00:00",
  "run": {
   "workflow": "Daily product box refresh",
-  "event": "workflow_dispatch",
+  "event": "catch_up",
   "steps": {
    "refresh": "ran"
   }
@@ -10,9 +10,9 @@
  "did_work": true,
  "breaker_tripped": false,
  "stale_sources": [],
- "creators_calls": 132,
+ "creators_calls": 100,
  "revenue": {
-  "as_of": "2026-12-16",
+  "as_of": "2026-12-17",
   "stale_days": 10,
   "sites": {
    "gearuptofit.com": "missing",

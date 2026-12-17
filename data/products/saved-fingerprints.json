@@ -443,6 +443,14 @@
     "sha": "e673f9539121cf418e138819d3d8130ce0741b2cada2a802ca4207aee6c21d06",
     "before": "3fe4281448e9ea767ecbda92c08c5da2cd7295b2267f78c384c0da76ac186f07",
     "backup": "backups/efficientgptprompts.com/1486-refresh-2026-12-13.html"
+   },
+   {
+    "run": "refresh-2026-12-17",
+    "date": "2026-12-17",
+    "saved_at": "2026-12-17T04:52:02Z",
+    "sha": "0edf7df5811cecf218efd87e07610d7b8e41e778bf61083e8fc454e8703d29af",
+    "before": "ba66985027ed770b71ba2c032816b7b40d6a7410fc5d7e9bb4f9b22ec4957d62",
+    "backup": "backups/efficientgptprompts.com/1486-refresh-2026-12-17.html"
    }
   ]
  },
@@ -469,6 +477,20 @@
     "sha": "432112ef4d81fb8a0e3d7a7a63a5ce5d2455a7f0060aba42912ee83394d4e508",
     "before": "3efcc757137361b70d9efb5019d2d92ad2c8e234fb486fc483ef8fa8d5c5a9c3",
     "backup": "backups/efficientgptprompts.com/1448-refresh-2026-12-08.html"
+   }
+  ]
+ },
+ "efficientgptprompts.com/the-rhythm-of-the-rain": {
+  "site": "efficientgptprompts.com",
+  "post_id": 1679,
+  "saves": [
+   {
+    "run": "refresh-2026-12-17",
+    "date": "2026-12-17",
+    "saved_at": "2026-12-17T04:52:12Z",
+    "sha": "259385d0b5068fa7c97972cc8a374e7c07c887d4fd7e55184000fa7429a91ece",
+    "before": "2043aba1b17b6a4c76436f0c8e231c4fedcaf8094b8aad2e97f548036af501ca",
+    "backup": "backups/efficientgptprompts.com/1679-refresh-2026-12-17.html"
    }
   ]
  },
@@ -1473,6 +1495,14 @@
     "sha": "1d9c5f81083012c2f6b56f310eff5cdce39a95c779e39bcf360b52c55b5ba67f",
     "before": "588a1e4946759d7a058afa6044ab852d196141f69bc1dfd7770140067f437de8",
     "backup": "backups/gearuptofit.com/71025-refresh-2026-12-16.html"
+   },
+   {
+    "run": "refresh-2026-12-17",
+    "date": "2026-12-17",
+    "saved_at": "2026-12-17T04:52:23Z",
+    "sha": "2fd59fe4f1eb470d3d256d33d181644f39d3e8f69dddca3e980072c748b9068e",
+    "before": "1d9c5f81083012c2f6b56f310eff5cdce39a95c779e39bcf360b52c55b5ba67f",
+    "backup": "backups/gearuptofit.com/71025-refresh-2026-12-17.html"
    }
   ]
  },
@@ -1551,6 +1581,14 @@
     "sha": "e4fc444dd28e991ef5ab4defc70bb4f0e3b2b37015ec205b718324843de23925",
     "before": "24db44f8852254f97b434f5a0d58b3f0d44ac680bca0d08cb7e517b5b8181dc7",
     "backup": "backups/gearuptofit.com/44606-refresh-2026-12-07.html"
+   },
+   {
+    "run": "refresh-2026-12-17",
+    "date": "2026-12-17",
+    "saved_at": "2026-12-17T04:52:31Z",
+    "sha": "a917aa1fb8d049c54c0ee938ac06620d7721f437586272a30e5e640b58d7e069",
+    "before": "da15eb1139309c51c4a130c7cdb2527cbdb0a444aecfdd29c5b43ae8b6c0910b",
+    "backup": "backups/gearuptofit.com/44606-refresh-2026-12-17.html"
    }
   ]
  },
@@ -1891,6 +1929,14 @@
     "sha": "4946c939a91d81804006b3a8e52750b2fa862754b875fa9d3b18378d5e24b15f",
     "before": "00f78f0393f69a2fd3347cf92adc64d28a3638133c33dd23cfe5333292701d8e",
     "backup": "backups/gearuptofit.com/68658-refresh-2026-12-16.html"
+   },
+   {
+    "run": "refresh-2026-12-17",
+    "date": "2026-12-17",
+    "saved_at": "2026-12-17T04:52:38Z",
+    "sha": "e5104f0ed785e06c0e9e234830d40e2cd11af8359cb21d628c0421cb93836ed5",
+    "before": "4946c939a91d81804006b3a8e52750b2fa862754b875fa9d3b18378d5e24b15f",
+    "backup": "backups/gearuptofit.com/68658-refresh-2026-12-17.html"
    }
   ]
  },
@@ -2023,6 +2069,14 @@
     "sha": "227c3b547a977b5fc4ec3f4cd75e5b508eacd877a74038513fbcc0e9c4e86b9b",
     "before": "8b7d5d2300e12b2b7ae278de14c4a0dcc9ce7c10693426134b4a97843228f9a0",
     "backup": "backups/gearuptofit.com/67457-refresh-2026-12-16.html"
+   },
+   {
+    "run": "refresh-2026-12-17",
+    "date": "2026-12-17",
+    "saved_at": "2026-12-17T04:52:47Z",
+    "sha": "b229c1ee929c98c6c92da10884f82f407d43119a03255956b12112fff505056f",
+    "before": "227c3b547a977b5fc4ec3f4cd75e5b508eacd877a74038513fbcc0e9c4e86b9b",
+    "backup": "backups/gearuptofit.com/67457-refresh-2026-12-17.html"
    }
   ]
  },
@@ -2109,6 +2163,14 @@
     "sha": "1b026fc729866619bd0f386f5c89199facc7440297ba92a051428dc33b182f03",
     "before": "58fd516b1551c7aa959e85ddb662af8bcf9418bde8c29e834ceb0fe2de62dced",
     "backup": "backups/gearuptofit.com/53002-refresh-2026-12-16.html"
+   },
+   {
+    "run": "refresh-2026-12-17",
+    "date": "2026-12-17",
+    "saved_at": "2026-12-17T04:52:54Z",
+    "sha": "d0185643fe90b6bcb4e389f2d0463d076bbf91aab5524c66e692901c1a2fa13a",
+    "before": "1b026fc729866619bd0f386f5c89199facc7440297ba92a051428dc33b182f03",
+    "backup": "backups/gearuptofit.com/53002-refresh-2026-12-17.html"
    }
   ]
  },
@@ -2333,6 +2395,14 @@
     "sha": "22f32b3724ae7901eb542f5a1c21c9973a2968b4dd22cc647a4801a6b23130b3",
     "before": "5d2509db29bcd344e16936bc851337e00ea283afdd96dbd359ad4cb1ac5325be",
     "backup": "backups/gearuptofit.com/42392-refresh-2026-12-16.html"
+   },
+   {
+    "run": "refresh-2026-12-17",
+    "date": "2026-12-17",
+    "saved_at": "2026-12-17T04:53:03Z",
+    "sha": "bd354a2a3299c91b0b37202076565188a77a936c1a0bb6d3f78ac00865ff9a45",
+    "before": "22f32b3724ae7901eb542f5a1c21c9973a2968b4dd22cc647a4801a6b23130b3",
+    "backup": "backups/gearuptofit.com/42392-refresh-2026-12-17.html"
    }
   ]
  },
@@ -2355,6 +2425,14 @@
     "sha": "a0968c9bd9ad8e91a6d37e9182765488b34abe4116592046da6a83fb13a12e06",
     "before": "27b732758d73791a430e6ea37d3123566020127f0ce9f3712c17cb93141a5eb1",
     "backup": "backups/gearuptofit.com/42387-refresh-2026-12-16.html"
+   },
+   {
+    "run": "refresh-2026-12-17",
+    "date": "2026-12-17",
+    "saved_at": "2026-12-17T04:53:11Z",
+    "sha": "794574258d8a431c1d08dcef662528242a46392df693c6898115f96299ab7874",
+    "before": "a0968c9bd9ad8e91a6d37e9182765488b34abe4116592046da6a83fb13a12e06",
+    "backup": "backups/gearuptofit.com/42387-refresh-2026-12-17.html"
    }
   ]
  },
@@ -2390,6 +2468,14 @@
     "sha": "a1e6640cf60c1b46e98a3240df6fdd69d8a668aa171922623b66460b1c7fe2f9",
     "before": "b8daa1687374aad93ef2b1c64f34ac120b63292f69c1abbc5eeea5636869b320",
     "backup": "backups/gearuptofit.com/54274-refresh-2026-12-16.html"
+   },
+   {
+    "run": "refresh-2026-12-17",
+    "date": "2026-12-17",
+    "saved_at": "2026-12-17T04:53:19Z",
+    "sha": "a5b7d8b1b7c806149cf691f73b34980358fc1d4af8aaff78663984aacfa088ff",
+    "before": "a1e6640cf60c1b46e98a3240df6fdd69d8a668aa171922623b66460b1c7fe2f9",
+    "backup": "backups/gearuptofit.com/54274-refresh-2026-12-17.html"
    }
   ]
  },
@@ -2984,6 +3070,20 @@
    }
   ]
  },
+ "gearuptofit.com/nutrition/ranking-the-best-paleo-protein-powders": {
+  "site": "gearuptofit.com",
+  "post_id": 29205,
+  "saves": [
+   {
+    "run": "refresh-2026-12-17",
+    "date": "2026-12-17",
+    "saved_at": "2026-12-17T04:53:29Z",
+    "sha": "fdf7aaa068d33f4ddce165e88be7c0c88e783ff95ab547f618a7a20344ccffc7",
+    "before": "e0f06fc442f18060685dffecfd91676e5d60a3fcf4f97b028bab0fef5c3e4242",
+    "backup": "backups/gearuptofit.com/29205-refresh-2026-12-17.html"
+   }
+  ]
+ },
  "gearuptofit.com/nutrition/ranking-the-best-psyllium-husk": {
   "site": "gearuptofit.com",
   "post_id": 7620,
@@ -3272,6 +3372,14 @@
     "sha": "63ff26b5beb8c932dd8ea9bd600a656bcdda43ffd387c74747003b6381fd3193",
     "before": "8e734e47a9a1fb8a553249c872f487a02ad6ea3af4a6fc9b5e749767fd79ca8b",
     "backup": "backups/gearuptofit.com/85489-refresh-2026-12-16.html"
+   },
+   {
+    "run": "refresh-2026-12-17",
+    "date": "2026-12-17",
+    "saved_at": "2026-12-17T04:53:37Z",
+    "sha": "0b2ce9da36dc39bce0cb0d387d40195ed3fbbffcaed8ff5257c5dd7714e0fc30",
+    "before": "63ff26b5beb8c932dd8ea9bd600a656bcdda43ffd387c74747003b6381fd3193",
+    "backup": "backups/gearuptofit.com/85489-refresh-2026-12-17.html"
    }
   ]
  },
@@ -3524,6 +3632,14 @@
     "sha": "b1d365d92adc0af981d8f71cf46980d33d27969dffcc26c8ec1b87ebf76b65ba",
     "before": "f88322f0512c1605f1599e6661c8e03c2150c623e796611e2e876f1ff72390f5",
     "backup": "backups/gearuptofit.com/79793-refresh-2026-12-16.html"
+   },
+   {
+    "run": "refresh-2026-12-17",
+    "date": "2026-12-17",
+    "saved_at": "2026-12-17T04:53:44Z",
+    "sha": "645f94ab7d587424794cb94a652e803b0ddc665c268abb82d3e870f7322b25bd",
+    "before": "b1d365d92adc0af981d8f71cf46980d33d27969dffcc26c8ec1b87ebf76b65ba",
+    "backup": "backups/gearuptofit.com/79793-refresh-2026-12-17.html"
    }
   ]
  },
@@ -4993,6 +5109,14 @@
     "sha": "76c733537b7a5034d1af5cb2699822a5ff4414464113fe9101bf583dac240f5d",
     "before": "b6e76e93c8a61c5bef67c838e7f89e7ed8b30008ea6c80dec3ef9eac72ca14c9",
     "backup": "backups/gearuptofit.com/104354-refresh-2026-12-16.html"
+   },
+   {
+    "run": "refresh-2026-12-17",
+    "date": "2026-12-17",
+    "saved_at": "2026-12-17T04:53:53Z",
+    "sha": "aa052df53a271f6c0ab34f29feb688bffb86ded52d00700c72031d7301e10e94",
+    "before": "76c733537b7a5034d1af5cb2699822a5ff4414464113fe9101bf583dac240f5d",
+    "backup": "backups/gearuptofit.com/104354-refresh-2026-12-17.html"
    }
   ]
  },
@@ -5109,6 +5233,14 @@
     "sha": "d7c7befb54df5b323e1b98cd9d9a990f031f5c52c497ed9db976f0cf251bc617",
     "before": "308e78ddb6c9fa400322e07f35aaa1e361cbd4a8732647491eaa9b3e961a317f",
     "backup": "backups/gearuptofit.com/79722-refresh-2026-12-16.html"
+   },
+   {
+    "run": "refresh-2026-12-17",
+    "date": "2026-12-17",
+    "saved_at": "2026-12-17T04:54:02Z",
+    "sha": "bc6f11352b037e9079565dfe730e8c0a92899ce671a493078dacdf377d99cca3",
+    "before": "d7c7befb54df5b323e1b98cd9d9a990f031f5c52c497ed9db976f0cf251bc617",
+    "backup": "backups/gearuptofit.com/79722-refresh-2026-12-17.html"
    }
   ]
  },
@@ -6081,6 +6213,14 @@
     "sha": "26999680d8a6f6aed268a47a4595e658e4055c23397693933f606001a6947485",
     "before": "3a87c81fec1383f030175f02944babe69241acd2a3aade11ee1deec9cfa493f1",
     "backup": "backups/gearuptofit.com/83759-refresh-2026-12-16.html"
+   },
+   {
+    "run": "refresh-2026-12-17",
+    "date": "2026-12-17",
+    "saved_at": "2026-12-17T04:54:08Z",
+    "sha": "bff13915aedd509ee7eb4c7108c26d154f5953d8e21d94f0c86a88f5f27485cc",
+    "before": "26999680d8a6f6aed268a47a4595e658e4055c23397693933f606001a6947485",
+    "backup": "backups/gearuptofit.com/83759-refresh-2026-12-17.html"
    }
   ]
  },
@@ -6847,6 +6987,14 @@
     "sha": "cd53ab450065c7d771f8be8e02a14286438c1e54711b347ac676d15b6db3f67d",
     "before": "abba8b2e8a944348a51e79236220f197d9bcf738156496a5f27c7b6b91ddca75",
     "backup": "backups/gearuptofit.com/79528-refresh-2026-12-16.html"
+   },
+   {
+    "run": "refresh-2026-12-17",
+    "date": "2026-12-17",
+    "saved_at": "2026-12-17T04:54:18Z",
+    "sha": "7dcd7fffe0e1f9f22fc08c631a582b5a5ddedefb49a28c72e443419d7172719f",
+    "before": "cd53ab450065c7d771f8be8e02a14286438c1e54711b347ac676d15b6db3f67d",
+    "backup": "backups/gearuptofit.com/79528-refresh-2026-12-17.html"
    }
   ]
  },
@@ -7642,6 +7790,34 @@
     "sha": "6c81d9378ce21feeec6a6ce8171fb018bd7670e7c4592e2ee047ca4e6bd147a1",
     "before": "641e9c39928d80332fe89f16866800116d86ff6acbf19f39c4b0ee0e8c8d39a5",
     "backup": "backups/gearuptogrow.com/1056-2026-12-13.html"
+   }
+  ]
+ },
+ "gearuptogrow.com/productivity/deep-work-schedule-examples": {
+  "site": "gearuptogrow.com",
+  "post_id": 6281,
+  "saves": [
+   {
+    "run": "refresh-2026-12-17",
+    "date": "2026-12-17",
+    "saved_at": "2026-12-17T04:54:29Z",
+    "sha": "777ffee50061a83a3c50d2fa91c5e4d1199a1bd7094e6cb760bc75e871c63b57",
+    "before": "760508afb7588ba79911e1a55a9c841fb345d4f442e57a9860c669dd1a65ec50",
+    "backup": "backups/gearuptogrow.com/6281-refresh-2026-12-17.html"
+   }
+  ]
+ },
+ "gearuptogrow.com/productivity/focus-at-work-when-interrupted": {
+  "site": "gearuptogrow.com",
+  "post_id": 6278,
+  "saves": [
+   {
+    "run": "refresh-2026-12-17",
+    "date": "2026-12-17",
+    "saved_at": "2026-12-17T04:54:39Z",
+    "sha": "8c89c36b6a5d66206437ed10049dfd230ae2400aceac0c33095c35bfb3ad5fca",
+    "before": "5de2cf1ca0f56fb66319e81278acd16cc56d26b1e3a3f4e7b6acd4a70c806462",
+    "backup": "backups/gearuptogrow.com/6278-refresh-2026-12-17.html"
    }
   ]
  },

@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-16T21:04:25+00:00",
+ "generated": "2026-12-17T04:54:46+00:00",
  "alerts": [
   {
    "key": "link-loss:mysticaldigits.com",
@@ -324,7 +324,7 @@
    "key": "site-guard:mysticaldigits.com",
    "severity": "warning",
    "title": "New boxes and affiliate links paused on mysticaldigits.com",
-   "body": "The site's circuit breaker opened on 2026-12-13:\n\n- 2 pages broke a hard rule (lost index, noindex or Amazon links gone) after an engine edit since 2026-11-18\n- 2 unresolved hard-rule incidents; fresh recovery evidence required\n\nCompliance fixes and box upkeep continue. Hard-rule incidents require fresh positive crawl or inspection evidence; an aged-out or rolled-back ledger row is not recovery. Use `ace incident-audit` to investigate. Do not disable the guard to manufacture recovery.",
+   "body": "The site's circuit breaker opened on 2026-12-13:\n\n- 2 pages broke a hard rule (lost index, noindex or Amazon links gone) after an engine edit since 2026-11-19\n- 2 unresolved hard-rule incidents; fresh recovery evidence required\n\nCompliance fixes and box upkeep continue. Hard-rule incidents require fresh positive crawl or inspection evidence; an aged-out or rolled-back ledger row is not recovery. Use `ace incident-audit` to investigate. Do not disable the guard to manufacture recovery.",
    "urls": [],
    "since": "2026-12-13"
   }

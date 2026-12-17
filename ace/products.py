@@ -469,6 +469,7 @@ class Picker:
         self.known: set[str] = set()  # pages whose box is in the registry: the daily refresh keeps those current
         self.left_out: set[str] = set()  # pages whose registered box an editor removed: never boxed again
         self.registered: set[str] = set()  # pages with a live registered box
+        self.excluded: dict[str, set[str]] = {}  # per page: products another editor took out of the box (ace/integrity.py)
 
     def image_state(self, url: str) -> bool | None:
         """True: the image loads; False: it is broken; None: it could not be checked (an outage)."""
@@ -524,8 +525,9 @@ class Picker:
         picks = entry.picks if entry and entry.box else ()
         own: list[Product] = []
         self.failed = False
+        taken_out = self.excluded.get(url, set())
         if asins:
-            wanted = [a for a in dict.fromkeys(asins) if a not in self.blocked][:10]
+            wanted = [a for a in dict.fromkeys(asins) if a not in self.blocked and a not in taken_out][:10]
             try:
                 found = self.client.get_items(wanted, tag)
             except AmazonError as exc:
@@ -563,7 +565,7 @@ class Picker:
                 continue
             if any(fits_(p, pick) for p in chosen):
                 continue  # this product type is already in the box
-            best = self._search(pick, tag, seen | {p.item.asin for p in own})
+            best = self._search(pick, tag, seen | {p.item.asin for p in own} | taken_out)
             if best:
                 add(Product(best, display_name(best), pick.role, "search"))
         for product in own:
@@ -735,7 +737,8 @@ def fallback_due(rec: dict, now: float) -> bool:
 
 def deadline_due(rec: dict, now: float, horizon: float = 8 * 3600) -> bool:
     """Fail closed for unknown/future confirmation times and upcoming content deadlines."""
-    if any(rec.get(k) for k in ("fallback", "removed_by_editor", "withdrawn_by_plan")):
+    # lost_in_rewrite: the post holds no engine box any more (ace/integrity.py), so no content to expire
+    if any(rec.get(k) for k in ("fallback", "removed_by_editor", "withdrawn_by_plan", "lost_in_rewrite")):
         return False
     stamp = confirmed_at(rec)
     return not 0 < stamp <= now or stamp + PRODUCT_CONTENT_MAX_AGE <= now + horizon

@@ -937,6 +937,8 @@ def _record_box(path: Path, action: Action, run: str) -> None:
         "name_fp": [products.fingerprint(p.name) for p in action.products],
         "image_fp": [products.fingerprint(p.item.image) for p in action.products],
     }
+    if previous.get("excluded_asins"):  # products another editor took out stay out on every rebuild
+        reg[action.row.page.url]["excluded_asins"] = previous["excluded_asins"]
     products.save_registry(reg, path)
 
 

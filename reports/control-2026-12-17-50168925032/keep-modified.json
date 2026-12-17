@@ -1,0 +1,54 @@
+{
+ "checked": "2026-12-17T23:10:59Z",
+ "run": "control-2026-12-17-50168925032",
+ "sites": {
+  "affiliatemarketingforsuccess.com": {
+   "deferred": 0,
+   "helper": true,
+   "kept": 1,
+   "moved": 0,
+   "reason": "",
+   "state": "ok"
+  },
+  "efficientgptprompts.com": {
+   "deferred": 0,
+   "helper": true,
+   "kept": 30,
+   "moved": 0,
+   "reason": "",
+   "state": "ok"
+  },
+  "frenchyfab.com": {
+   "deferred": 0,
+   "helper": true,
+   "kept": 84,
+   "moved": 0,
+   "reason": "",
+   "state": "ok"
+  },
+  "gearuptofit.com": {
+   "deferred": 0,
+   "helper": true,
+   "kept": 315,
+   "moved": 6,
+   "reason": "the helper was asked to keep the modified date of https://gearuptofit.com/review/nike-acg-pegasus-trail/, and WordPress moved it from 2026-12-16T07:06:42 to 2026-12-17T23:05:37: no more saves here this run",
+   "state": "date_moved"
+  },
+  "gearuptogrow.com": {
+   "deferred": 0,
+   "helper": true,
+   "kept": 14,
+   "moved": 0,
+   "reason": "",
+   "state": "ok"
+  },
+  "micegoneguide.com": {
+   "deferred": 0,
+   "helper": true,
+   "kept": 6,
+   "moved": 0,
+   "reason": "",
+   "state": "ok"
+  }
+ }
+}

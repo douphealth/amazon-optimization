@@ -1,0 +1,1124 @@
+
+<!--
+GEARUPTOFIT EDITOR NOTE:
+Before publishing, have this article reviewed by a licensed physician, pharmacist, or registered dietitian.
+Do not add "medically reviewed by" unless a real credentialed reviewer approves it.
+Amazon product prices/ratings are intentionally not hardcoded because they change and should be pulled by Amazon PA API/AAWP if displayed.
+-->
+
+<style>
+  .guf-otcwl {
+    --guf-bg: #ffffff;
+    --guf-text: #17202a;
+    --guf-muted: #5f6b7a;
+    --guf-soft: #f5f8fb;
+    --guf-soft-2: #eef6f2;
+    --guf-line: #d9e2ec;
+    --guf-accent: #0f7c63;
+    --guf-accent-dark: #075943;
+    --guf-warning: #fff4e5;
+    --guf-danger: #fff1f2;
+    --guf-danger-text: #9f1239;
+    --guf-blue: #eff6ff;
+    --guf-shadow: 0 18px 45px rgba(15, 23, 42, 0.10);
+    --guf-radius: 22px;
+    color: var(--guf-text);
+    background: var(--guf-bg);
+    font-family: inherit;
+    line-height: 1.72;
+    font-size: 18px;
+  }
+
+  .guf-otcwl * {
+    box-sizing: border-box;
+  }
+
+  .guf-otcwl a {
+    color: var(--guf-accent-dark);
+    font-weight: 700;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+  }
+
+  .guf-otcwl a:hover {
+    color: var(--guf-accent);
+  }
+
+  .guf-wrap {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 0 18px;
+  }
+
+  .guf-hero {
+    position: relative;
+    overflow: hidden;
+    border-radius: 28px;
+    padding: clamp(26px, 5vw, 58px);
+    margin: 18px auto 34px;
+    background:
+      radial-gradient(circle at 15% 10%, rgba(15, 124, 99, 0.18), transparent 30%),
+      linear-gradient(135deg, #f7fbf9 0%, #eaf7f1 54%, #ffffff 100%);
+    border: 1px solid var(--guf-line);
+  }
+
+  .guf-kicker {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    padding: 8px 12px;
+    border-radius: 999px;
+    background: #e8f8f2;
+    color: var(--guf-accent-dark);
+    font-size: 0.78em;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .guf-hero h1 {
+    margin: 18px 0 12px;
+    font-size: clamp(34px, 5vw, 60px);
+    line-height: 1.03;
+    letter-spacing: -0.045em;
+  }
+
+  .guf-subtitle {
+    max-width: 850px;
+    font-size: clamp(18px, 2vw, 23px);
+    color: #304050;
+    margin: 0 0 22px;
+  }
+
+  .guf-hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.8fr);
+    gap: 28px;
+    align-items: center;
+  }
+
+  .guf-hero-img {
+    width: 100%;
+    border-radius: 24px;
+    box-shadow: var(--guf-shadow);
+    border: 1px solid rgba(15, 23, 42, 0.08);
+  }
+
+  .guf-disclosure,
+  .guf-medical-alert,
+  .guf-keybox,
+  .guf-callout,
+  .guf-danger-box,
+  .guf-editor-box {
+    border-radius: var(--guf-radius);
+    padding: 20px 22px;
+    margin: 24px 0;
+    border: 1px solid var(--guf-line);
+  }
+
+  .guf-disclosure {
+    background: var(--guf-soft);
+  }
+
+  .guf-medical-alert {
+    background: var(--guf-warning);
+    border-color: #fed7aa;
+  }
+
+  .guf-danger-box {
+    background: var(--guf-danger);
+    border-color: #fecdd3;
+  }
+
+  .guf-danger-box strong {
+    color: var(--guf-danger-text);
+  }
+
+  .guf-keybox {
+    background: var(--guf-soft-2);
+    border-color: #bfe7d4;
+  }
+
+  .guf-editor-box {
+    background: #f8fafc;
+    border-style: dashed;
+  }
+
+  .guf-section {
+    margin: 48px 0;
+  }
+
+  .guf-section h2 {
+    margin: 0 0 16px;
+    font-size: clamp(28px, 3.2vw, 42px);
+    line-height: 1.14;
+    letter-spacing: -0.025em;
+  }
+
+  .guf-section h3 {
+    margin: 30px 0 10px;
+    font-size: clamp(22px, 2.3vw, 30px);
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+  }
+
+  .guf-lead {
+    font-size: 1.12em;
+    color: #2b3a4a;
+  }
+
+  .guf-toc {
+    background: #ffffff;
+    border: 1px solid var(--guf-line);
+    border-radius: var(--guf-radius);
+    padding: 20px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    margin: 28px 0;
+  }
+
+  .guf-toc h2 {
+    font-size: 24px;
+    margin-bottom: 10px;
+  }
+
+  .guf-toc ol {
+    margin: 0;
+    padding-left: 22px;
+    columns: 2;
+    column-gap: 28px;
+  }
+
+  .guf-toc li {
+    break-inside: avoid;
+    margin: 7px 0;
+  }
+
+  .guf-grid-3,
+  .guf-grid-2 {
+    display: grid;
+    gap: 18px;
+  }
+
+  .guf-grid-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .guf-grid-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .guf-card {
+    border: 1px solid var(--guf-line);
+    border-radius: var(--guf-radius);
+    padding: 20px;
+    background: #ffffff;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
+  }
+
+  .guf-card h3,
+  .guf-card h4 {
+    margin-top: 0;
+  }
+
+  .guf-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 999px;
+    padding: 6px 10px;
+    font-size: 0.78em;
+    font-weight: 800;
+    background: var(--guf-blue);
+    color: #1e3a8a;
+  }
+
+  .guf-pill.green {
+    background: #e8f8f2;
+    color: var(--guf-accent-dark);
+  }
+
+  .guf-pill.orange {
+    background: #fff7ed;
+    color: #9a3412;
+  }
+
+  .guf-pill.red {
+    background: #fff1f2;
+    color: #9f1239;
+  }
+
+  .guf-table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--guf-line);
+    border-radius: var(--guf-radius);
+    margin: 22px 0;
+    background: #ffffff;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.05);
+  }
+
+  .guf-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 880px;
+    font-size: 0.94em;
+  }
+
+  .guf-table th,
+  .guf-table td {
+    text-align: left;
+    vertical-align: top;
+    padding: 15px 14px;
+    border-bottom: 1px solid var(--guf-line);
+  }
+
+  .guf-table th {
+    background: #f8fafc;
+    color: #27364a;
+    font-weight: 900;
+  }
+
+  .guf-table tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .guf-checklist {
+    list-style: none;
+    padding-left: 0;
+  }
+
+  .guf-checklist li {
+    position: relative;
+    padding-left: 34px;
+    margin: 12px 0;
+  }
+
+  .guf-checklist li::before {
+    content: "✓";
+    position: absolute;
+    left: 0;
+    top: 1px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: #e8f8f2;
+    color: var(--guf-accent-dark);
+    font-weight: 900;
+    line-height: 1;
+  }
+
+  .guf-xlist {
+    list-style: none;
+    padding-left: 0;
+  }
+
+  .guf-xlist li {
+    position: relative;
+    padding-left: 34px;
+    margin: 12px 0;
+  }
+
+  .guf-xlist li::before {
+    content: "!";
+    position: absolute;
+    left: 0;
+    top: 1px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: #fff1f2;
+    color: #be123c;
+    font-weight: 900;
+    line-height: 1;
+  }
+
+  .guf-image {
+    margin: 30px 0;
+  }
+
+  .guf-image img {
+    width: 100%;
+    height: auto;
+    border-radius: 24px;
+    border: 1px solid var(--guf-line);
+    box-shadow: var(--guf-shadow);
+  }
+
+  .guf-image figcaption {
+    color: var(--guf-muted);
+    font-size: 0.9em;
+    margin-top: 9px;
+  }
+
+  .guf-products {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    margin: 24px 0;
+  }
+
+  .guf-product {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--guf-line);
+    border-radius: 24px;
+    padding: 18px;
+    background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+  }
+
+  .guf-product-img-wrap {
+    min-height: 210px;
+    border-radius: 18px;
+    background: #ffffff;
+    border: 1px solid #e5edf5;
+    display: grid;
+    place-items: center;
+    padding: 12px;
+    margin-bottom: 14px;
+  }
+
+  .guf-product img {
+    max-width: 100%;
+    max-height: 210px;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+  }
+
+  .guf-product h3 {
+    font-size: 21px;
+    margin: 8px 0 8px;
+    line-height: 1.22;
+  }
+
+  .guf-product p {
+    margin: 8px 0;
+  }
+
+  .guf-product .guf-btn {
+    margin-top: auto;
+  }
+
+  .guf-btn {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    border-radius: 999px;
+    padding: 12px 16px;
+    background: var(--guf-accent);
+    color: #ffffff !important;
+    text-decoration: none !important;
+    font-weight: 900;
+    border: 2px solid var(--guf-accent);
+    transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+  }
+
+  .guf-btn:hover {
+    background: var(--guf-accent-dark);
+    border-color: var(--guf-accent-dark);
+    transform: translateY(-1px);
+    box-shadow: 0 10px 22px rgba(15, 124, 99, 0.22);
+  }
+
+  .guf-btn.secondary {
+    background: #ffffff;
+    color: var(--guf-accent-dark) !important;
+  }
+
+  .guf-video {
+    position: relative;
+    overflow: hidden;
+    border-radius: 24px;
+    border: 1px solid var(--guf-line);
+    box-shadow: var(--guf-shadow);
+    background: #000000;
+    aspect-ratio: 16 / 9;
+    margin: 24px 0;
+  }
+
+  .guf-video iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+
+  .guf-faq details {
+    border: 1px solid var(--guf-line);
+    border-radius: 18px;
+    padding: 16px 18px;
+    margin: 12px 0;
+    background: #ffffff;
+  }
+
+  .guf-faq summary {
+    cursor: pointer;
+    font-weight: 900;
+    color: #17202a;
+  }
+
+  .guf-references {
+    font-size: 0.92em;
+  }
+
+  .guf-references li {
+    margin: 8px 0;
+  }
+
+  @media (max-width: 980px) {
+    .guf-hero-grid,
+    .guf-grid-3,
+    .guf-grid-2,
+    .guf-products {
+      grid-template-columns: 1fr;
+    }
+
+    .guf-toc ol {
+      columns: 1;
+    }
+
+    .guf-product-img-wrap {
+      min-height: 180px;
+    }
+  }
+
+  @media (max-width: 620px) {
+    .guf-otcwl {
+      font-size: 16px;
+    }
+
+    .guf-wrap {
+      padding: 0 12px;
+    }
+
+    .guf-hero {
+      border-radius: 20px;
+      padding: 24px 18px;
+    }
+
+    .guf-table {
+      font-size: 0.88em;
+    }
+  }
+</style>
+
+<article class="guf-otcwl" itemscope itemtype="https://schema.org/MedicalWebPage">
+  <div class="guf-wrap">
+    <header class="guf-hero">
+      <div class="guf-hero-grid">
+        <div>
+          <span class="guf-kicker">Evidence-first supplement guide</span>
+          <p class="guf-subtitle" itemprop="description">
+            Most over-the-counter weight-loss supplements promise more than they can prove. This guide ranks the
+            <strong>ingredients</strong>, separates dietary supplements from FDA-approved OTC medication, and shows how to evaluate labels before you buy.
+          </p>
+          <p>
+            <a class="guf-btn" href="#evidence-table">See the ingredient evidence table</a>
+            <a class="guf-btn secondary" href="#shopping-examples">Compare shopping examples</a>
+          </p>
+        </div>
+        <figure class="guf-image" style="margin:0;">
+          <img
+            class="guf-hero-img"
+            src="https://gearuptofit.com/wp-content/uploads/2022/04/Ranking-the-Best-Over-the-Counter-Weight-Loss-Pills-2.jpg"
+            alt="Over-the-counter weight-loss supplements, capsules, and measuring tape for an evidence-based safety review"
+            width="820"
+            height="492"
+            loading="eager"
+            decoding="async">
+        </figure>
+      </div>
+    </header>
+
+<!-- ace-box asins="B000OWLNBY,B000MGWI02,B01DFQSVK6" removed-from-backup -->
+
+<section class="guf-disclosure" aria-label="Affiliate disclosure">
+      <strong>Affiliate disclosure:</strong> GearUpToFit may earn a commission from qualifying purchases as an Amazon Associate.
+      Affiliate links do not change our evidence grading. The product boxes below are <strong>shopping examples</strong>, not medical recommendations,
+      and prices/availability can change.
+    </section>
+
+    <section class="guf-medical-alert" aria-label="Medical safety notice">
+      <strong>Important safety note:</strong> No dietary supplement on this page is FDA-approved to treat obesity or cause weight loss.
+      Dietary supplements are regulated differently from prescription and over-the-counter drugs. The major exception discussed here is
+      <strong>alli®/orlistat 60 mg</strong>, which is an FDA-approved <em>OTC drug</em>, not a supplement, for overweight adults 18+ when used with
+      a reduced-calorie, low-fat diet. If you are pregnant, breastfeeding, under 18, have diabetes, heart disease, high blood pressure, liver disease,
+      kidney disease, thyroid disease, seizure disorder, an eating-disorder history, or take prescription medication, talk with a clinician or pharmacist
+      before using any weight-loss product.
+    </section>
+
+    <nav class="guf-toc" aria-label="Table of contents">
+      <h2>Table of contents</h2>
+      <ol>
+        <li><a href="#quick-answer">Quick answer</a></li>
+        <li><a href="#how-to-think">Supplements vs OTC drugs</a></li>
+        <li><a href="#evidence-table">Evidence table by ingredient</a></li>
+        <li><a href="#safest-approach">Safest way to use this guide</a></li>
+        <li><a href="#shopping-examples">Amazon shopping examples</a></li>
+        <li><a href="#what-to-avoid">What to avoid</a></li>
+        <li><a href="#interactions">Medication and condition warnings</a></li>
+        <li><a href="#video">Helpful video</a></li>
+        <li><a href="#faq">FAQ</a></li>
+        <li><a href="#references">References</a></li>
+      </ol>
+    </nav>
+
+    <section id="quick-answer" class="guf-section">
+      <h2>Quick answer: what OTC weight-loss supplements actually do</h2>
+      <div class="guf-keybox">
+        <p class="guf-lead">
+          OTC weight-loss supplements may offer a <strong>small support effect</strong> for fullness, energy expenditure, or food tracking compliance,
+          but they do not replace a calorie deficit, protein intake, sleep, resistance training, or medical care. The strongest OTC weight-loss option is
+          <strong>orlistat 60 mg</strong>, but it is a drug with specific label directions and side effects—not a dietary supplement.
+        </p>
+      </div>
+
+      <div class="guf-grid-3">
+        <div class="guf-card">
+          <span class="guf-pill green">Best-supported concept</span>
+          <h3>Fiber for fullness</h3>
+          <p>
+            Soluble fibers such as glucomannan may help some people feel fuller, but weight-loss results are inconsistent.
+            They must be taken with plenty of water and can interfere with medication absorption.
+          </p>
+        </div>
+        <div class="guf-card">
+          <span class="guf-pill orange">Small effect</span>
+          <h3>Stimulants for energy</h3>
+          <p>
+            Caffeine can temporarily increase energy expenditure, but tolerance develops. It can also cause insomnia, anxiety,
+            palpitations, and blood-pressure issues—especially when stacked with other stimulants.
+          </p>
+        </div>
+        <div class="guf-card">
+          <span class="guf-pill red">Be skeptical</span>
+          <h3>“Fat burner” blends</h3>
+          <p>
+            Proprietary blends, hidden stimulant doses, “GLP-1 alternative” claims, and dramatic before/after marketing are red flags.
+            Choose transparent labels or skip the product.
+          </p>
+        </div>
+      </div>
+
+      <p>
+        Before buying anything, start with your baseline: <a href="https://gearuptofit.com/fitness-and-health-calculators/calculate-bmi-bmr-and-whr-now/" target="_blank">calculate BMI, BMR, and waist-to-hip ratio</a>,
+        then build a realistic plan using a <a href="https://gearuptofit.com/weight-loss/calorie-deficit-diet-plan/" target="_blank">safe calorie deficit diet strategy</a>.
+        Supplements work best, if at all, when they support a plan you can repeat.
+      </p>
+    </section>
+
+    <section id="how-to-think" class="guf-section">
+      <h2>First, separate OTC drugs from dietary supplements</h2>
+      <p>
+        The phrase “OTC weight-loss pills” mixes two very different categories:
+      </p>
+
+      <div class="guf-grid-2">
+        <div class="guf-card">
+          <h3>1. OTC drug: alli/orlistat 60 mg</h3>
+          <p>
+            Orlistat 60 mg is an FDA-approved nonprescription weight-loss aid for adults who meet label criteria and use it with a reduced-calorie,
+            low-fat diet. It blocks absorption of some dietary fat, which is why digestive side effects are common if meals are high in fat.
+          </p>
+        </div>
+        <div class="guf-card">
+          <h3>2. Dietary supplements</h3>
+          <p>
+            Glucomannan, green tea extract, caffeine pills, chromium, CLA, garcinia, berberine, and kelp iodine are dietary supplements.
+            FDA does not approve dietary supplements for weight loss before they are marketed, and supplement companies are responsible for truthful labels.
+          </p>
+        </div>
+      </div>
+
+      <figure class="guf-image">
+        <img loading="lazy"
+          src="https://gearuptofit.com/wp-content/uploads/2022/03/Ranking-the-Best-Over-the-Counter-Weight-Loss-Pills-3.jpg"
+          alt="Healthy diet and regular exercise shown as the foundation before considering weight-loss supplements"
+          width="820"
+          height="492"
+          loading="lazy"
+          decoding="async">
+        <figcaption>Use supplements only as an optional add-on to nutrition, movement, sleep, and medical guidance—not as the main plan.</figcaption>
+      </figure>
+    </section>
+
+    <section id="evidence-table" class="guf-section">
+      <h2>Evidence table by ingredient: what helps, what is weak, and what to avoid</h2>
+      <p class="guf-lead">
+        This table grades the ingredient—not the marketing copy. “Typical studied range” does not mean a recommended dose for you.
+        Always follow the product label and ask a clinician if you take medication or have a medical condition.
+      </p>
+
+      <div class="guf-table-wrap">
+        <table class="guf-table" aria-label="Evidence table for over-the-counter weight-loss supplement ingredients">
+          <thead>
+            <tr>
+              <th>Ingredient or option</th>
+              <th>Evidence grade</th>
+              <th>Typical studied range</th>
+              <th>What it may do</th>
+              <th>Main cautions</th>
+              <th>Practical verdict</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Orlistat 60 mg</strong><br><span class="guf-pill green">OTC drug, not supplement</span></td>
+              <td>Strongest OTC evidence</td>
+              <td>60 mg with fat-containing meals, up to 3 times daily, per label</td>
+              <td>Reduces absorption of some dietary fat.</td>
+              <td>Oily stools, urgency, gas, reduced absorption of fat-soluble vitamins; medication interactions require spacing and clinician guidance.</td>
+              <td>Best-supported OTC option, but only if you meet label criteria and can follow a low-fat eating plan.</td>
+            </tr>
+            <tr>
+              <td><strong>Glucomannan</strong></td>
+              <td>Mixed / low-to-moderate</td>
+              <td>About 1.2–4 g/day in trials</td>
+              <td>Soluble fiber that may increase fullness by absorbing water.</td>
+              <td>Gas, bloating, diarrhea/constipation; choking or obstruction risk if taken without enough water; may reduce absorption of oral medications.</td>
+              <td>Reasonable as a fullness tool for some adults, but not a standalone fat-loss solution.</td>
+            </tr>
+            <tr>
+              <td><strong>Green tea extract / EGCG</strong></td>
+              <td>Low-to-moderate, small effect</td>
+              <td>Catechin doses vary widely; often combined with caffeine</td>
+              <td>May slightly increase energy expenditure/fat oxidation, especially with caffeine.</td>
+              <td>Concentrated extracts have been linked to liver injury, especially high-dose extracts or empty-stomach use; can raise blood pressure in some people.</td>
+              <td>Brewed green tea is generally a better first choice than high-dose extracts.</td>
+            </tr>
+            <tr>
+              <td><strong>Caffeine pills / guarana / yerba mate</strong></td>
+              <td>Mechanistic support, limited long-term weight-loss proof</td>
+              <td>100–200 mg is common in products; total daily caffeine matters</td>
+              <td>Temporarily increases alertness and energy expenditure.</td>
+              <td>Insomnia, anxiety, shakiness, palpitations, blood pressure elevation; avoid stacking with other stimulants.</td>
+              <td>Useful only if tolerated and not used late in the day. Coffee or tea may be easier to control.</td>
+            </tr>
+            <tr>
+              <td><strong>Chromium picolinate</strong></td>
+              <td>Low</td>
+              <td>200–1,000 mcg/day in trials</td>
+              <td>May slightly affect appetite or glucose handling in some people.</td>
+              <td>GI symptoms, headache, possible glucose effects; talk to a clinician if you use diabetes medication.</td>
+              <td>Small and uncertain effect. Do not buy a “fat burner” mainly because it contains chromium.</td>
+            </tr>
+            <tr>
+              <td><strong>CLA</strong></td>
+              <td>Low / small effect</td>
+              <td>2.4–6 g/day in trials</td>
+              <td>May slightly reduce body fat in some studies.</td>
+              <td>GI symptoms; case reports of liver problems; possible negative effects on glucose or lipids in some people.</td>
+              <td>Not a priority ingredient for most people.</td>
+            </tr>
+            <tr>
+              <td><strong>Green coffee bean extract</strong></td>
+              <td>Low / uncertain</td>
+              <td>180–200 mg/day in older trials; product standardization varies</td>
+              <td>Marketed for chlorogenic acids and glucose metabolism.</td>
+              <td>Human trials are limited and often poor quality; caffeine content varies.</td>
+              <td>Only consider transparent labels with third-party testing; evidence is weaker than marketing implies.</td>
+            </tr>
+            <tr>
+              <td><strong>Berberine</strong></td>
+              <td>Emerging but not conclusive for weight loss</td>
+              <td>Often 1 g/day or more in studies; formulations vary</td>
+              <td>May affect lipids, glucose, and inflammation markers; weight-loss effects are inconsistent.</td>
+              <td>GI effects; avoid in pregnancy/breastfeeding unless clinician directs; may interact with diabetes drugs and other medications.</td>
+              <td>Not “nature’s Ozempic.” Use only with clinician guidance if you have metabolic disease or take medication.</td>
+            </tr>
+            <tr>
+              <td><strong>Garcinia cambogia / HCA</strong></td>
+              <td>Low; avoid for many users</td>
+              <td>1,000–2,800 mg/day HCA in trials</td>
+              <td>Marketed for appetite and fat synthesis, but weight effect remains uncertain.</td>
+              <td>Reports of liver toxicity; possible mood/serotonin concerns; avoid with liver disease or serotonergic medications unless clinician approves.</td>
+              <td>Usually not worth the risk-benefit tradeoff.</td>
+            </tr>
+            <tr>
+              <td><strong>Bitter orange / synephrine</strong></td>
+              <td>Weak and safety-limited</td>
+              <td>Often 20–54 mg synephrine in products/studies</td>
+              <td>Marketed as an ephedra-like stimulant for thermogenesis.</td>
+              <td>Potential heart rate and blood pressure concerns, especially with caffeine or other stimulants.</td>
+              <td>Skip if you have heart, blood-pressure, anxiety, sleep, or stimulant-sensitivity concerns.</td>
+            </tr>
+            <tr>
+              <td><strong>Kelp iodine / “thyroid support”</strong></td>
+              <td>Not weight-loss evidence</td>
+              <td>Iodine amounts vary widely</td>
+              <td>Supports thyroid hormone production only when iodine intake is inadequate.</td>
+              <td>Too much iodine can worsen thyroid dysfunction; interacts with thyroid disease management.</td>
+              <td>Do not use kelp as a weight-loss pill unless a clinician identifies iodine need.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>
+        For habit foundations that outperform most pills, pair a moderate deficit with <a href="https://gearuptofit.com/weight-loss/do-proteins-help-you-lose-weight/" target="_blank">higher-protein meals for appetite control</a>
+        and <a href="https://gearuptofit.com/fitness-and-health-calculators/body-fat-percentage-for-men-and-women/" target="_blank">track body-fat percentage instead of scale weight only</a>.
+      </p>
+    </section>
+
+    <section id="safest-approach" class="guf-section">
+      <h2>The safest way to evaluate an OTC weight-loss supplement</h2>
+      <p>
+        Use a boring, repeatable process. It is safer and more useful than jumping from one “fat burner” to another.
+      </p>
+
+      <div class="guf-grid-2">
+        <div class="guf-card">
+          <h3>Before you buy</h3>
+          <ul class="guf-checklist">
+            <li>Check whether the product is a drug or a dietary supplement.</li>
+            <li>Look for a full Supplement Facts label with exact ingredient amounts.</li>
+            <li>Avoid proprietary blends that hide caffeine or stimulant doses.</li>
+            <li>Prefer brands with third-party testing such as USP, NSF, Informed Choice, or ConsumerLab.</li>
+            <li>Search the FDA health fraud database if a claim sounds extreme.</li>
+          </ul>
+        </div>
+        <div class="guf-card">
+          <h3>Before you start</h3>
+          <ul class="guf-checklist">
+            <li>Ask your doctor or pharmacist about interactions with your medications.</li>
+            <li>Start only one new product at a time.</li>
+            <li>Track waist, weight trend, sleep, heart rate, digestion, and mood.</li>
+            <li>Stop if you get chest pain, fainting, severe GI symptoms, dark urine, yellowing skin/eyes, severe anxiety, or allergic symptoms.</li>
+            <li>Reassess after 4–8 weeks; if there is no measurable benefit, stop spending money on it.</li>
+          </ul>
+        </div>
+      </div>
+
+      <p>
+        For more label-specific context, compare <a href="https://gearuptofit.com/weight-loss/weight-loss-gummies-weight-loss-supplements/" target="_blank">weight-loss gummies and supplement label claims</a>,
+        review <a href="https://gearuptofit.com/health/supplements/best-thermogenic-supplements-for-fat-loss/" target="_blank">thermogenic supplement risks</a>, and read the broader
+        GearUpToFit supplement guides.
+      </p>
+    </section>
+
+    <section id="shopping-examples" class="guf-section">
+      <h2>Amazon shopping examples: evidence role, label checks, and safety cautions</h2>
+      <p class="guf-lead">
+        These are not ranked “best to worst.” They are examples of common OTC categories so you can compare labels, ingredient roles, and risk before buying.
+        Always check the live Amazon page, product label, and warnings before purchase.
+      </p>
+
+      <div class="guf-products">
+        <article class="guf-product">
+          <div class="guf-product-img-wrap">
+            <img
+              src="https://m.media-amazon.com/images/I/61zR-jThAqL._AC_SL1500_.jpg"
+              alt="alli Orlistat 60 mg capsules 120 count refill pack product image"
+              loading="lazy"
+              decoding="async">
+          </div>
+          <span class="guf-pill green">OTC drug, strongest evidence</span>
+          <h3>alli Weight Loss Diet Pills, Orlistat 60 mg</h3>
+          <p><strong>Role:</strong> Blocks absorption of some meal fat when used with a reduced-calorie, low-fat diet.</p>
+          <p><strong>Caution:</strong> Digestive effects are common; separate from vitamins/medications as directed; talk to a clinician if you take prescriptions.</p>
+          <a class="guf-btn" href="https://www.amazon.com/dp/B000OWLNBY?tag=papalex-20" target="_blank" rel="nofollow sponsored noopener noreferrer" aria-label="Check alli Orlistat 60 mg capsules on Amazon">
+            Check current Amazon label
+          </a>
+        </article>
+
+        <article class="guf-product">
+          <div class="guf-product-img-wrap">
+            <img
+              src="https://m.media-amazon.com/images/I/71EOJm-jgVL._AC_SL1500_.jpg"
+              alt="NOW Foods Glucomannan 575 mg from konjac root 180 vegetarian capsules product image"
+              loading="lazy"
+              decoding="async">
+          </div>
+          <span class="guf-pill green">Fiber / fullness support</span>
+          <h3>NOW Foods Glucomannan 575 mg</h3>
+          <p><strong>Role:</strong> Soluble fiber that may help fullness when taken correctly with water.</p>
+          <p><strong>Caution:</strong> Do not dry-swallow. Separate from medications and stop if swallowing, choking, or severe GI symptoms occur.</p>
+          <a class="guf-btn" href="https://www.amazon.com/dp/B000MGWI02?tag=papalex-20" target="_blank" rel="nofollow sponsored noopener noreferrer" aria-label="Check NOW Foods Glucomannan on Amazon">
+            Check current Amazon label
+          </a>
+        </article>
+
+        <article class="guf-product">
+          <div class="guf-product-img-wrap">
+            <img
+              src="https://m.media-amazon.com/images/I/61Xw-qHKvxL._AC_SL1500_.jpg"
+              alt="Nutricost Caffeine 200 mg 500 capsules product image"
+              loading="lazy"
+              decoding="async">
+          </div>
+          <span class="guf-pill orange">Stimulant / energy</span>
+          <h3>Nutricost Caffeine Pills, 200 mg</h3>
+          <p><strong>Role:</strong> Temporary alertness and small thermogenic effect; not a fat-loss solution by itself.</p>
+          <p><strong>Caution:</strong> Avoid stacking with pre-workouts, energy drinks, bitter orange, or other stimulants. Not ideal for anxiety, insomnia, high blood pressure, or heart rhythm issues.</p>
+          <a class="guf-btn" href="https://www.amazon.com/dp/B01DFQSVK6?tag=papalex-20" target="_blank" rel="nofollow sponsored noopener noreferrer" aria-label="Check Nutricost Caffeine 200 mg on Amazon">
+            Check current Amazon label
+          </a>
+        </article>
+
+        <article class="guf-product">
+          <div class="guf-product-img-wrap">
+            <img
+              src="https://m.media-amazon.com/images/I/71l-p9thMeL._AC_SL1500_.jpg"
+              alt="OLLY Metabolism Gummy Rings apple cider vinegar vitamin B12 and chromium 30 count product image"
+              loading="lazy"
+              decoding="async">
+          </div>
+          <span class="guf-pill orange">Convenience / adherence</span>
+          <h3>OLLY Metabolism Gummy Rings</h3>
+          <p><strong>Role:</strong> Convenient gummy format with apple cider vinegar, B12, and chromium.</p>
+          <p><strong>Caution:</strong> Gummies are easy to overvalue. Chromium evidence for meaningful fat loss is small and uncertain; check added sugars and serving size.</p>
+          <a class="guf-btn" href="https://www.amazon.com/dp/B0B1JSC2SF?tag=papalex-20" target="_blank" rel="nofollow sponsored noopener noreferrer" aria-label="Check OLLY Metabolism Gummy Rings on Amazon">
+            Check current Amazon label
+          </a>
+        </article>
+
+        <article class="guf-product">
+          <div class="guf-product-img-wrap">
+            <img
+              src="https://m.media-amazon.com/images/I/61AKoODA-LL._AC_SL1500_.jpg"
+              alt="Feel Good Company Berberine Phytosome high absorption 60 vegan capsules product image"
+              loading="lazy"
+              decoding="async">
+          </div>
+          <span class="guf-pill orange">Metabolic marker support</span>
+          <h3>Feel Good Company Berberine Phytosome</h3>
+          <p><strong>Role:</strong> Berberine may affect glucose and lipid markers, but weight-loss evidence is not conclusive.</p>
+          <p><strong>Caution:</strong> Avoid using without clinician input if you take diabetes medication, blood thinners, statins, immune drugs, or are pregnant/breastfeeding.</p>
+          <a class="guf-btn" href="https://www.amazon.com/dp/B0DF83J5CL?tag=papalex-20" target="_blank" rel="nofollow sponsored noopener noreferrer" aria-label="Check Feel Good Company Berberine on Amazon">
+            Check current Amazon label
+          </a>
+        </article>
+
+        <article class="guf-product">
+          <div class="guf-product-img-wrap">
+            <img
+              src="https://m.media-amazon.com/images/I/71XNbzIJcEL._AC_SL1500_.jpg"
+              alt="Carlyle Sea Kelp Iodine 225 mcg 300 tablets product image"
+              loading="lazy"
+              decoding="async">
+          </div>
+          <span class="guf-pill red">Not a fat-loss pill</span>
+          <h3>Carlyle Sea Kelp Iodine 225 mcg</h3>
+          <p><strong>Role:</strong> Iodine supports thyroid hormone production when iodine intake is inadequate.</p>
+          <p><strong>Caution:</strong> Extra iodine can worsen thyroid problems. Do not use kelp as a “metabolism booster” unless a clinician confirms need.</p>
+          <a class="guf-btn" href="https://www.amazon.com/dp/B09H65DFYF?tag=papalex-20" target="_blank" rel="nofollow sponsored noopener noreferrer" aria-label="Check Carlyle Sea Kelp Iodine on Amazon">
+            Check current Amazon label
+          </a>
+        </article>
+      </div>
+    </section>
+
+    <section id="what-to-avoid" class="guf-section">
+      <h2>What to avoid: high-risk weight-loss supplement red flags</h2>
+
+      <figure class="guf-image">
+        <img loading="lazy"
+          src="https://gearuptofit.com/wp-content/uploads/2022/03/Ranking-the-Best-Over-the-Counter-Weight-Loss-Pills-4.jpg"
+          alt="Common weight-loss supplement ingredients to evaluate carefully before buying"
+          width="820"
+          height="492"
+          loading="lazy"
+          decoding="async">
+        <figcaption>Ingredient lists are only useful when dosages are transparent and the claims match real evidence.</figcaption>
+      </figure>
+
+      <div class="guf-danger-box">
+        <strong>Skip products that claim:</strong>
+        <ul class="guf-xlist">
+          <li>“Lose 20 pounds in 2 weeks without diet or exercise.”</li>
+          <li>“Natural Ozempic,” “GLP-1 alternative,” or “prescription-strength” without prescription oversight.</li>
+          <li>“Detox fat from your liver,” “melt belly fat,” or “block all carbs/fat.”</li>
+          <li>“Proprietary blend” when the stimulant dose is hidden.</li>
+          <li>Before/after results that do not disclose diet, exercise, medication use, or photo manipulation.</li>
+          <li>Products sold through spammy ads, fake celebrity endorsements, fake doctor names, or urgent countdown pages.</li>
+        </ul>
+      </div>
+
+      <h3>Ingredients and categories to be extra careful with</h3>
+      <div class="guf-grid-3">
+        <div class="guf-card">
+          <h3>Garcinia cambogia</h3>
+          <p>Evidence is uncertain, and safety reports include liver concerns. This is not a first-choice ingredient.</p>
+        </div>
+        <div class="guf-card">
+          <h3>Bitter orange / synephrine</h3>
+          <p>Often appears in stimulant blends. Avoid combining with caffeine or pre-workout products.</p>
+        </div>
+        <div class="guf-card">
+          <h3>“Thyroid support” kelp</h3>
+          <p>Extra iodine is not a safe shortcut for fat loss. Thyroid disease requires lab-guided medical care.</p>
+        </div>
+      </div>
+
+      <p>
+        If you want to understand green coffee bean extract specifically, read the separate
+        <a href="https://gearuptofit.com/nutrition/best-green-coffee-bean-extract-supplements/" target="_blank">green coffee bean extract evidence guide</a>.
+      </p>
+    </section>
+
+    <section id="interactions" class="guf-section">
+      <h2>Who should talk to a clinician before taking any weight-loss supplement?</h2>
+      <p class="guf-lead">
+        Everyone benefits from a quick medication review, but it is especially important if any item below applies to you.
+      </p>
+
+      <div class="guf-grid-2">
+        <div class="guf-card">
+          <h3>Medical conditions</h3>
+          <ul class="guf-xlist">
+            <li>Pregnancy, breastfeeding, or trying to conceive</li>
+            <li>Age under 18</li>
+            <li>Diabetes or hypoglycemia risk</li>
+            <li>High blood pressure, heart rhythm problems, chest pain, or history of stroke</li>
+            <li>Liver disease, kidney disease, gallbladder disease, or pancreatitis history</li>
+            <li>Thyroid disease or thyroid medication use</li>
+            <li>Seizure disorder, anxiety disorder, insomnia, or eating-disorder history</li>
+          </ul>
+        </div>
+        <div class="guf-card">
+          <h3>Medication categories</h3>
+          <ul class="guf-xlist">
+            <li>Diabetes medications, insulin, GLP-1 drugs, or metformin</li>
+            <li>Blood thinners or antiplatelet drugs</li>
+            <li>Blood pressure or heart rhythm medication</li>
+            <li>Thyroid medication such as levothyroxine</li>
+            <li>Antidepressants, stimulants, ADHD medications, or migraine drugs</li>
+            <li>Seizure medications</li>
+            <li>Transplant or immune-suppressing medications</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="guf-callout">
+        <h3>Stop and seek medical help if you notice:</h3>
+        <p>
+          Chest pain, fainting, severe palpitations, shortness of breath, severe abdominal pain, persistent vomiting or diarrhea,
+          yellowing skin/eyes, dark urine, confusion, severe agitation, swelling of lips/tongue/throat, or signs of an allergic reaction.
+        </p>
+      </div>
+    </section>
+
+    <section id="video" class="guf-section">
+      <h2>Helpful video: how dietary supplements are regulated</h2>
+      <p>
+        This FDA/AMA educational video gives useful context on supplement regulation, labels, claims, benefits, and risks.
+        Watch it before buying a product with aggressive weight-loss claims.
+      </p>
+      <div class="guf-video" aria-label="FDA video about dietary supplements">
+        <iframe
+          src="https://www.youtube.com/embed/JmDCil9HX7s"
+          title="What You Need to Know About Dietary Supplements - FDA and AMA"
+          loading="lazy"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowfullscreen></iframe>
+      </div>
+    </section>
+
+    <section class="guf-section">
+      <h2>Bottom line: the best “OTC weight-loss pill” is a plan you can repeat</h2>
+      <p>
+        The safest evidence-based hierarchy is simple:
+      </p>
+      <ol>
+        <li><strong>Build the foundation:</strong> calorie deficit, protein, fiber-rich foods, walking, strength training, and sleep.</li>
+        <li><strong>Track outcomes:</strong> waist, body weight trend, food intake, hunger, sleep, and training performance.</li>
+        <li><strong>Use supplements only for a specific purpose:</strong> fullness, convenience, or caffeine replacement—not miracle fat loss.</li>
+        <li><strong>Choose transparent labels:</strong> exact doses, third-party testing, no hidden stimulant blends.</li>
+        <li><strong>Ask for help when appropriate:</strong> if BMI, waist circumference, blood sugar, blood pressure, or medications are involved, talk to a clinician.</li>
+      </ol>
+      <p>
+        A supplement can support behavior. It cannot replace behavior. For sustainable fat loss, combine this guide with
+        <a href="https://gearuptofit.com/weight-loss/calorie-deficit-diet-plan/" target="_blank">a realistic calorie deficit</a>,
+        <a href="https://gearuptofit.com/weight-loss/do-proteins-help-you-lose-weight/" target="_blank">protein-forward meals</a>,
+        and <a href="https://gearuptofit.com/running/treadmill-weight-loss-workout/" target="_blank">a beginner-friendly treadmill weight-loss workout</a>.
+      </p>
+    </section>
+
+    <section id="faq" class="guf-section guf-faq">
+      <h2>Frequently asked questions</h2>
+
+      <details>
+        <summary>Are any OTC weight-loss supplements FDA-approved?</summary>
+        <p>
+          No dietary supplement is FDA-approved as a weight-loss treatment before sale. The important OTC exception is alli/orlistat 60 mg,
+          which is an FDA-approved nonprescription drug, not a dietary supplement.
+        </p>
+      </details>
+
+      <details>
+        <summary>What is the safest OTC appetite suppressant?</summary>
+        <p>
+          “Safest” depends on your medical history and medications. For many healthy adults, a food-first approach with protein and fiber is safer than pills.
+          If considering a supplement, transparent soluble-fiber products such as glucomannan may be reasonable for fullness, but they require plenty of water
+          and medication spacing.
+        </p>
+      </details>
+
+      <details>
+        <summary>Can caffeine pills help with weight loss?</summary>
+        <p>
+          Caffeine can temporarily increase alertness and energy expenditure, but tolerance can develop and long-term fat-loss effects are limited.
+          Avoid caffeine pills if you have anxiety, insomnia, high blood pressure, heart rhythm problems, stimulant sensitivity, or if you already use energy drinks/pre-workouts.
+        </p>
+      </details>
+
+      <details>
+        <summary>Is berberine the same as Ozempic?</summary>
+        <p>
+          No. Berberine is not Ozempic, does not work like semaglutide, and is not an FDA-approved obesity medication. It may affect glucose and lipid markers,
+          but weight-loss evidence is inconsistent and interactions are possible.
+        </p>
+      </details>
+
+      <details>
+        <summary>Should I take multiple weight-loss supplements together?</summary>
+        <p>
+          No. Stacking supplements increases the risk of side effects and makes it impossible to know what caused a reaction.
+          Start with nutrition and activity, and use only one product at a time if a clinician agrees it is appropriate.
+        </p>
+      </details>
+
+      <details>
+        <summary>How long should I try a supplement before deciding it does not work?</summary>
+        <p>
+          Track one product for 4–8 weeks while keeping diet, steps, sleep, and training consistent. If there is no measurable benefit in hunger, adherence,
+          waist, or weight trend, stop using it.
+        </p>
+      </details>
+
+      <details>
+        <summary>What label claims should make me suspicious?</summary>
+        <p>
+          Be suspicious of “melt belly fat,” “works without diet or exercise,” “prescription strength,” “doctor secret,” “natural GLP-1,”
+          hidden proprietary blends, and fake celebrity endorsements.
+        </p>
+      </details>
+    </section>
+
+    <section id="references" class="guf-section guf-references">
+      <h2>References and evidence sources</h2>
+      <ol>
+        <li><a href="https://ods.od.nih.gov/factsheets/WeightLoss-HealthProfessional/" target="_blank" rel="noopener noreferrer">NIH Office of Dietary Supplements: Dietary Supplements for Weight Loss — Health Professional Fact Sheet</a></li>
+        <li><a href="https://ods.od.nih.gov/factsheets/WeightLoss-Consumer/" target="_blank" rel="noopener noreferrer">NIH Office of Dietary Supplements: Dietary Supplements for Weight Loss — Consumer Fact Sheet</a></li>
+        <li><a href="https://ods.od.nih.gov/factsheets/WYNTK-Consumer/" target="_blank" rel="noopener noreferrer">NIH Office of Dietary Supplements: Dietary Supplements — What You Need to Know</a></li>
+        <li><a href="https://www.fda.gov/drugs/medication-health-fraud-notifications/weight-loss-product-notifications" target="_blank" rel="noopener noreferrer">FDA: Weight Loss Product Notifications and hidden ingredient warnings</a></li>
+        <li><a href="https://www.fda.gov/drugs/postmarket-drug-safety-information-patients-and-providers/orlistat-marketed-alli-and-xenical-information" target="_blank" rel="noopener noreferrer">FDA: Orlistat marketed as alli and Xenical information</a></li>
+        <li><a href="https://medlineplus.gov/druginfo/meds/a601244.html" target="_blank" rel="noopener noreferrer">MedlinePlus: Orlistat drug information</a></li>
+        <li><a href="https://www.nccih.nih.gov/health/berberine-and-weight-loss-what-you-need-to-know" target="_blank" rel="noopener noreferrer">NCCIH: Berberine and Weight Loss — What You Need to Know</a></li>
+        <li><a href="https://jamanetwork.com/journals/jamanetworkopen/fullarticle/2844037" target="_blank" rel="noopener noreferrer">JAMA Network Open: Berberine and adiposity in diabetes-free individuals with obesity and MASLD</a></li>
+        <li><a href="https://www.fda.gov/food/healthcare-professionals/dietary-supplement-continuing-medical-education-program" target="_blank" rel="noopener noreferrer">FDA/AMA: Dietary Supplement Continuing Medical Education Program</a></li>
+      </ol>
+    </section>
+  </div>
+
+  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "MedicalWebPage", "@id": "https://gearuptofit.com/health/supplements/ranking-the-best-over-the-counter-weight-loss-pills/#webpage", "url": "https://gearuptofit.com/health/supplements/ranking-the-best-over-the-counter-weight-loss-pills/", "name": "OTC Weight-Loss Supplements: Evidence, Safety, Ingredients, and What to Avoid", "description": "Evidence-first guide to OTC weight-loss supplements, FDA-approved OTC orlistat, ingredient safety, interactions, and label red flags.", "inLanguage": "en-US", "medicalAudience": [{"@type": "MedicalAudience", "audienceType": "Patient"}], "mainEntity": {"@id": "https://gearuptofit.com/health/supplements/ranking-the-best-over-the-counter-weight-loss-pills/#article"}, "about": [{"@type": "Thing", "name": "Weight-loss supplements"}, {"@type": "Thing", "name": "Orlistat"}, {"@type": "Thing", "name": "Dietary supplement safety"}], "isPartOf": {"@type": "WebSite", "@id": "https://gearuptofit.com/#website", "name": "GearUpToFit", "url": "https://gearuptofit.com/"}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Are any OTC weight-loss supplements FDA-approved?", "acceptedAnswer": {"@type": "Answer", "text": "No dietary supplement is FDA-approved as a weight-loss treatment before sale. The important OTC exception is alli/orlistat 60 mg, which is an FDA-approved nonprescription drug, not a dietary supplement."}}, {"@type": "Question", "name": "What is the safest OTC appetite suppressant?", "acceptedAnswer": {"@type": "Answer", "text": "The safest option depends on medical history and medications. For many healthy adults, a food-first approach with protein and fiber is safer than pills. Transparent soluble-fiber products such as glucomannan may support fullness but require plenty of water and medication spacing."}}, {"@type": "Question", "name": "Can caffeine pills help with weight loss?", "acceptedAnswer": {"@type": "Answer", "text": "Caffeine can temporarily increase alertness and energy expenditure, but tolerance can develop and long-term fat-loss effects are limited. Caffeine pills are not ideal for people with anxiety, insomnia, high blood pressure, heart rhythm problems, stimulant sensitivity, or those already using energy drinks or pre-workouts."}}, {"@type": "Question", "name": "Is berberine the same as Ozempic?", "acceptedAnswer": {"@type": "Answer", "text": "No. Berberine is not Ozempic, does not work like semaglutide, and is not an FDA-approved obesity medication. It may affect glucose and lipid markers, but weight-loss evidence is inconsistent and interactions are possible."}}, {"@type": "Question", "name": "Should I take multiple weight-loss supplements together?", "acceptedAnswer": {"@type": "Answer", "text": "No. Stacking supplements increases the risk of side effects and makes it impossible to know what caused a reaction. Start with nutrition and activity, and use only one product at a time if a clinician agrees it is appropriate."}}, {"@type": "Question", "name": "How long should I try a supplement before deciding it does not work?", "acceptedAnswer": {"@type": "Answer", "text": "Track one product for 4 to 8 weeks while keeping diet, steps, sleep, and training consistent. If there is no measurable benefit in hunger, adherence, waist, or weight trend, stop using it."}}, {"@type": "Question", "name": "What label claims should make me suspicious?", "acceptedAnswer": {"@type": "Answer", "text": "Be suspicious of claims such as melt belly fat, works without diet or exercise, prescription strength, doctor secret, natural GLP-1, hidden proprietary blends, and fake celebrity endorsements."}}]}, {"@type": "ItemList", "@id": "https://gearuptofit.com/health/supplements/ranking-the-best-over-the-counter-weight-loss-pills/#shopping-examples", "name": "OTC weight-loss product shopping examples", "itemListElement": [{"@type": "ListItem", "position": 1, "url": "https://www.amazon.com/dp/B000OWLNBY?tag=papalex-20", "name": "alli Weight Loss Diet Pills, Orlistat 60 mg"}, {"@type": "ListItem", "position": 2, "url": "https://www.amazon.com/dp/B000MGWI02?tag=papalex-20", "name": "NOW Foods Glucomannan 575 mg"}, {"@type": "ListItem", "position": 3, "url": "https://www.amazon.com/dp/B01DFQSVK6?tag=papalex-20", "name": "Nutricost Caffeine Pills 200 mg"}, {"@type": "ListItem", "position": 4, "url": "https://www.amazon.com/dp/B0B1JSC2SF?tag=papalex-20", "name": "OLLY Metabolism Gummy Rings"}, {"@type": "ListItem", "position": 5, "url": "https://www.amazon.com/dp/B0DF83J5CL?tag=papalex-20", "name": "Feel Good Company Berberine Phytosome"}, {"@type": "ListItem", "position": 6, "url": "https://www.amazon.com/dp/B09H65DFYF?tag=papalex-20", "name": "Carlyle Sea Kelp Iodine 225 mcg"}]}]}</script>
+</article>
+
+
+<!-- gs-internal-links:start --><div class="gs-internal-links"><strong>Related reading:</strong><ul><li><a href="https://gearuptofit.com/running/running-for-weight-loss/">running for weight loss</a></li><li><a href="https://gearuptofit.com/health/metabolic-health/">metabolic health guide</a></li></ul></div><!-- gs-internal-links:end -->

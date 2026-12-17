@@ -189,6 +189,7 @@ def _refresh(monkeypatch, tmp_path, api, rec=None):
     monkeypatch.setattr(cli, "_picker", lambda cfg, need_client=True: picker)
     monkeypatch.setattr(products, "load_registry", lambda *a: registry)
     monkeypatch.setattr(cli, "_record_creators", lambda *a: None)
+    monkeypatch.setattr(cli, "_coordination", lambda cfg, sites=None: ({}, {}))  # the shared lease (2026-12-17)
     monkeypatch.setattr(cli.fixer, "run", lambda cfg, rows, *a, **k: ran.append(([r.page.url for r in rows], k["apply"])) or [])
     monkeypatch.setattr(cli.fixer, "summarize", lambda actions: "")
     monkeypatch.setattr(cli.ledger, "mark_checked", lambda *a, **k: pytest.fail("a dry run writes nothing"))

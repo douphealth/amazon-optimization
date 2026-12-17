@@ -27,6 +27,11 @@ Conditions (each has a stable key; one open issue per key):
                             lost its Amazon links, or a whole group of edits down 25% or more
     schedule:weekly|daily   the scheduled run did not happen (weekly: none in 8 days; daily: none
                             in 2 days) or started late (with the run list from GitHub)
+    keep-modified:<site>    the site's saves cannot keep WordPress's modified date (the AEO helper's
+                            keep_modified is missing, or a save moved the date anyway): box, link and
+                            disclosure saves wait there (ace/quiet.py). From the newest
+                            reports/*/keep-modified.json that names the site; it closes when a later
+                            run's saves keep the date again
     push-failed:<workflow>:<run id>
                             the run could not push its work (`ace alerts --push-failed ARTIFACT`,
                             run by the workflow after a failed push): its live edits are only in
@@ -606,6 +611,27 @@ def fallback_alerts(data_root: Path = Path("data")) -> tuple[list[Alert], bool]:
                   "that can confirm them rebuilds the boxes by itself.")], True
 
 
+def keep_modified_alerts(reports_root: Path = Path("reports")) -> tuple[list[Alert], bool]:
+    """One `keep-modified:<domain>` warning per site whose newest run could not keep the modified date
+    (ace/quiet.py). The second value says whether any run recorded the state (else nothing was checked)."""
+    from . import quiet
+    states = quiet.latest_states(reports_root)
+    out = []
+    for domain, s in sorted(states.items()):
+        if s.get("state") == "ok":
+            continue
+        moved = int(s.get("moved") or 0)
+        out.append(Alert(f"keep-modified:{domain}", "warning", f"Engine saves on {domain} cannot keep the modified date",
+                         f"Run {s.get('run', '')}: {int(s.get('deferred') or 0)} save(s) deferred"
+                         + (f", {moved} moved the modified date" if moved else "") + f". {s.get('reason', '')}\n\n"
+                         "Product boxes, rel attributes, disclosures and search titles are not content changes, so the "
+                         "engine saves them only with the AEO engine helper's keep_modified (douphealth/aeo-optimization, "
+                         "infra/wordpress/aeo-engine-helper.php). Install or switch the helper on for this site with the "
+                         "AEO engine; the deferred saves go out on the next run that can keep the date. Only the fallback "
+                         "box (Amazon's 24-hour limit on product content) is saved without it."))
+    return out, bool(states)
+
+
 def index_alerts(data_root: Path = Path("data")) -> tuple[list[Alert], bool]:
     """One `index-suppressed:<domain>` alert per site Google indexes almost none of
     (data/evidence/sites.json, see ace/evidence.py): a site-level cause, not something per-URL
@@ -864,7 +890,8 @@ def compute(cfg, h: dict | None = None, reports_root: Path = Path("reports"), da
         alerts += search_alerts(health_doc)
         checked += ["search-drop", "search-demand"]
     for found, read, scope in ((*guard_alerts(data_root), "site-guard"), (*index_alerts(data_root), "index-suppressed"),
-                               (*fallback_alerts(data_root), "fallback")):
+                               (*fallback_alerts(data_root), "fallback"),
+                               (*keep_modified_alerts(reports_root), "keep-modified")):
         alerts += found
         if read:
             checked.append(scope)

@@ -567,12 +567,15 @@ page's affiliate links in its detail panel.
    verdict and last crawl, Search Console, Bing, GA4 and Amazon clicks, the last engine edit, the
    lease on the page and its index priority (unindexed pages that already send Amazon clicks first;
    `sites.json` flags a site Google indexes almost none of, where per-URL submission will not help).
-   The fix and seo-copy steps leave a page another engine has leased alone, compliance fixes excepted.
+   The fix, refresh-boxes and seo-copy steps leave a page another engine has leased alone, compliance
+   fixes included (`held_leased_by_another_engine`; since 2026-12-17: the audit found 16 gearuptofit.com
+   posts saved by both engines within 3 days after 12-11, all from the daily box refresh, which did not
+   read the AEO claims). Only the fallback box goes out on a leased page: Amazon's 24-hour limit.
    The AEO engine's own claims (`data/coord/<domain>.json` in douphealth/aeo-optimization, rewritten
    daily) add leases: a `meta_trim` edit leases the page's title and description (seo-copy holds it),
    any other edit its content and links (the fixer holds it) for 3 days. Fail closed (`ace/coord.py`):
    when a site's file is unreadable, not valid `portfolio-coord/1` for that domain, or more than 2 days
-   old, every page on the site counts as leased: the fixer runs compliance fixes only
+   old, every page on the site counts as leased: the fixer saves nothing there but the fallback box
    (`held_coordination_unknown` in the fix log), seo-copy saves nothing there, and the run log says why.
    Before every save the fixer re-reads the post and saves only if its body is still the one it read
    (`skipped_post_changed_during_run` otherwise), with or without the shared lock store (`ACE_LOCKS_URL`).
@@ -881,6 +884,22 @@ page's position. Those typical rates are an assumption, set in one table at the 
 The score orders the work; it is not a revenue forecast.
 
 ## Safety
+
+- Quiet saves (`ace/quiet.py`, since 2026-12-17). No engine edit is a content change, so none may move
+  WordPress's modified date: every fixer and seo-copy save carries the AEO engine helper's
+  `keep_modified` (douphealth/aeo-optimization `infra/wordpress/aeo-engine-helper.php`, asked once per
+  site and run at `/wp-json/aeo/v1/ping`). Where the helper does not offer it, the save waits
+  (`held_keep_modified_unavailable`) and the run says so (`reports/<run>/keep-modified.json`, the
+  `keep-modified:<site>` alert); a date that moves anyway stops the site's saves for the run. Only the
+  fallback box, Amazon's 24-hour limit, is saved without it. Undo commands keep the date where they can
+  and are never held. Box refresh saves are capped at 5% of a site's pages a day (1% while a Google
+  core or spam update rolls out and for 10 days after it ends, from the AEO engine's
+  `data/google/updates.json` and `data/google-updates.yaml`), counted from the edit ledger; refreshes
+  Amazon's 24-hour rule forces (a product gone, changed, blocked) are never capped but count
+  (`held_daily_refresh_cap`). seo-copy never puts its query-led title on a YMYL (health, safety, weight
+  loss, nutrition, money, legal) or product page (the AEO engine's tier_a rule); there only the
+  description goes. `ace seo-copy --audit-titles` lists the engine's earlier title rewrites
+  (`docs/query-led-titles-2026-12-17.csv`); it reverts nothing.
 
 - The audit is read-only. These commands write to a live site or its CDN, and only with `--apply`
   (without it each is a dry run):

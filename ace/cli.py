@@ -234,9 +234,10 @@ def cmd_fix(cfg, args) -> None:
     leases, unknown = None, None
     if not urls:  # other engines' leases, plus posts the AEO engine saved in the last 3 days (ace/coord.py)
         leases, unknown = _coordination(cfg, args.site)
-    from . import locks
+    from . import locks, quiet
     actions = fixer.run(cfg, rows, args.out, apply=args.apply, sites=args.site, limit=args.limit, leases=leases,
                         locker=locks.locker_from(),
+                        refresh=None if urls else quiet.refresh_policy(),  # a page asked for by name is the owner's call
                         require_login=args.only_with_login, picker=picker,
                         registry=products.REGISTRY if picker else None, max_minutes=args.max_minutes, pause=args.pause,
                         edits=ledger.EDITS, only=fixer.BOX_FIXES if urls else None,  # one page (rebuild-box): its box only
@@ -298,6 +299,7 @@ def cmd_refresh_boxes(cfg, args) -> None:
     swapped for the fallback box (no name or image: the disclosure and tagged links to the same ASINs),
     and the next successful check rebuilds the full box. Dry run unless --apply, like every edit."""
     import time
+    from . import quiet
     picker = _picker(cfg) or _picker(cfg, need_client=False)
     client = picker.client
     if client is None:
@@ -326,6 +328,7 @@ def cmd_refresh_boxes(cfg, args) -> None:
             with ThreadPoolExecutor(max_workers=8) as img_pool:
                 list(img_pool.map(picker.image_state, sorted(img_urls)))
     stale, current, unconfirmed, image_unknown = [], [], {}, []
+    forced: set[str] = set()  # stale boxes Amazon's 24-hour rule makes due now (ace/quiet.py: never capped)
     confirmed: dict[str, str] = {}  # URL -> when the content it shows was fetched (this run)
 
     def check(url: str, rec: dict) -> None:
@@ -337,6 +340,8 @@ def cmd_refresh_boxes(cfg, args) -> None:
         if state == "stale":
             print(f"{url}: {', '.join(reasons)}")
             stale.append(url)
+            if quiet.needs_refresh_now(reasons):
+                forced.add(url)
         elif state == "image_unknown":  # unknown is not broken: leave the box, check again tomorrow
             image_unknown.append(url)
             print(f"{url}: could not check (product image did not answer)")
@@ -404,10 +409,15 @@ def cmd_refresh_boxes(cfg, args) -> None:
     if rows:
         from . import locks
         picker.fallback = fallback
+        picker.deadline = forced
         picker.known -= {r.page.url for r in rows}  # these are exactly the boxes to rebuild or degrade
+        # The shared lease, as for every write: the other engines' leases and the AEO engine's saves of the last
+        # 3 days hold a rebuild (2026-12-17: all 16 pages both engines saved within 3 days were daily refreshes).
+        leases, unknown_sites = _coordination(cfg, args.site)
         actions = fixer.run(cfg, rows, args.out, apply=args.apply, require_login=args.only_with_login,
                             picker=picker, registry=products.REGISTRY, max_minutes=args.max_minutes, edits=ledger.EDITS,
-                            locker=locks.locker_from(),
+                            locker=locks.locker_from(), leases=leases, coordination=unknown_sites,
+                            refresh=quiet.refresh_policy(),  # no mass refresh days, none during a Google update
                             only=fixer.BOX_FIXES)  # the daily refresh rebuilds boxes; affiliate edits stay weekly
         _record_creators(client, "refresh-boxes", args.out)
         print(fixer.summarize(actions))
@@ -1276,6 +1286,13 @@ def cmd_action_pack(cfg, args) -> None:
 def cmd_seo_copy(cfg, args) -> None:
     """Put the reviewed titles and descriptions in data/seo/copy.csv live on Yoast sites (ace/seocopy.py)."""
     from . import locks, seocopy
+    if getattr(args, "audit_titles", False):  # read-only: the owner decides about each title
+        found = seocopy.title_audit()
+        path = seocopy.write_title_audit(found, args.out / "seo-title-audit.csv")
+        for r in found:
+            print(f"{r['date']} {r['url']}\n  {r['old_title']!r} -> {r['new_title']!r}\n  {r['guard']}; {r['now']}")
+        print(f"{len(found)} engine title rewrite(s): {path}")
+        return
     if args.rollback:
         if not args.url:
             raise SystemExit("seo-copy --rollback needs --url")
@@ -1451,6 +1468,8 @@ def main(argv=None) -> None:
     seo = sub.choices["seo-copy"]
     seo.add_argument("--copy", type=Path, default=Path("data/seo/copy.csv"), help="seo-copy: the reviewed copy file")
     seo.add_argument("--rollback", action="store_true", help="seo-copy: restore the newest backup for --url")
+    seo.add_argument("--audit-titles", action="store_true",
+                     help="seo-copy: list the engine's title rewrites and which a YMYL/product page would now refuse (read-only)")
     seo.add_argument("--run", help="seo-copy: run id for backups and the ledger (default: today)")
     for name in ("fix", "submit", "withdraw", "purge-queue", "seo-copy"):
         sub.choices[name].add_argument("--url", action="append", help=f"{name}: only this page (repeatable)")

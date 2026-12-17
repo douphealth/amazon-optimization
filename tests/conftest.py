@@ -26,6 +26,15 @@ def _no_state_file_writes(monkeypatch, tmp_path):
     monkeypatch.setattr(health, "BREAKER", tmp_path / "_state" / "amazon-breaker.json")
 
 
+@pytest.fixture(autouse=True)
+def _no_sibling_fetch(monkeypatch, request):
+    """Tests never touch the network: the AEO engine's public files (coordination, Google updates) read as
+    unreachable unless a test passes its own `fetch` (or, marked real_coord_fetch, fakes requests itself)."""
+    from ace import coord
+    if request.node.get_closest_marker("real_coord_fetch") is None:
+        monkeypatch.setattr(coord, "_fetch", lambda url: (0, "tests: no network"))
+
+
 def pytest_sessionfinish(session, exitstatus):
     """Fail the run when the tests changed a tracked engine state file (data/, reports/, backups/)."""
     import subprocess

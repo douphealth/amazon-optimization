@@ -165,7 +165,7 @@ def rollback(
     if not apply:
         result.status = "would_restore"
         return result
-    from . import journal, locks
+    from . import journal, locks, quiet
     if locks.write_blocked(apply, locker):  # fail closed: the undo is a live write like any other
         result.status, result.detail = "refused_no_lock_store", locks.NO_STORE_DETAIL
         return result
@@ -182,8 +182,10 @@ def rollback(
             return result
         eid = journal.intent(journal_file, run=f"rollback-{chosen['run']}", site=site.domain, url=url, post_id=post_id,
                              kind=post["kind"], before=locks.revision(post["raw"]), after=locks.revision(restored), op="rollback")
-        try:
-            stored = wp.save(post["kind"], post["id"], restored)
+        try:  # an undo keeps the modified date where the AEO helper can (ace/quiet.py), and is never held for it
+            keep = quiet.keeps_date(wp)
+            stored = (wp.save(post["kind"], post["id"], restored) if keep is None
+                      else wp.save(post["kind"], post["id"], restored, keep_modified=keep))
         except Exception as exc:  # a timeout or 5xx can still have applied: re-read before calling it failed
             from .fixer import _stored_despite
             try:

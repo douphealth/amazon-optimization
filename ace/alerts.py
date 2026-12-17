@@ -593,7 +593,7 @@ def fallback_alerts(data_root: Path = Path("data")) -> tuple[list[Alert], bool]:
     except (OSError, ValueError):
         return [], False
     live = {u: r for u, r in reg.items() if isinstance(r, dict) and not r.get("removed_by_editor")
-            and not r.get("withdrawn_by_plan")} if isinstance(reg, dict) else {}
+            and not r.get("withdrawn_by_plan") and not r.get("lost_in_rewrite")} if isinstance(reg, dict) else {}
     down = sorted(u for u, r in live.items() if r.get("fallback"))
     if len(down) <= products.FALLBACK_MAX_PER_RUN:
         return [], True
@@ -604,6 +604,51 @@ def fallback_alerts(data_root: Path = Path("data")) -> tuple[list[Alert], bool]:
                   "product content. Only tagged text links are left. Usual causes: Creators API outage, spent quota "
                   "(data/amazon-usage.json, data/amazon-cooldown.json) or missing CREATORS_* secrets. The next refresh "
                   "that can confirm them rebuilds the boxes by itself.")], True
+
+
+def conflict_alerts(data_root: Path = Path("data")) -> tuple[list[Alert], bool]:
+    """Other writers working against the engine's boxes (data/products/conflicts.json, ace integrity):
+    `conflict-hidden:<site>` (critical) when stored boxes are stripped at render, naming the filter;
+    `conflict-rewritten:<site>` when a render layer swaps the site's tracking ID; `conflict-lost:<site>`
+    when an agent's rewrites drop boxes (they go back by themselves once the post is quiet); `conflict-edited:<site>`
+    when someone changed the products in a box (adopted, never undone). Each closes when its pages are clear."""
+    try:
+        doc = json.loads((data_root / "products" / "conflicts.json").read_text())
+    except (OSError, ValueError):
+        return [], False
+    out = []
+    for site, entry in sorted((doc.get("sites") or {}).items()):
+        pages = entry.get("pages") or {}
+        culprits = entry.get("culprits") or []
+        hidden = pages.get("hidden_at_render") or []
+        if hidden:
+            who = "; ".join(culprits) if culprits else ("no active Code Snippet names the box: look for a theme/plugin "
+                                                         "`the_content` filter or an edge Worker")
+            out.append(Alert(f"conflict-hidden:{site}", "critical",
+                             f"{site}: {len(hidden)} product boxes are stored but hidden at render",
+                             f"WordPress holds these boxes but the rendered page strips them. Cause: {who}. The engine never "
+                             "fights a render filter (that is how two systems end up undoing each other). Decide once: "
+                             "deactivate the filter to show the boxes, or run `ace withdraw` for the pages that should have "
+                             "none. The boxes stay current meanwhile, so either choice is safe.", urls=hidden))
+        for cls, key, sev, title, body in (
+                ("rewritten_at_render", "conflict-rewritten", "warning", "boxes render with another tracking ID",
+                 "The stored box carries the site's tag; a render layer (snippet, plugin or Worker) swaps it on the "
+                 "page, so sales are credited to another tracking ID."),
+                ("lost_in_rewrite", "conflict-lost", "warning", "boxes dropped by another writer's rewrite",
+                 "Another editor or agent rewrote these posts and did not carry the box over. The engine puts each box "
+                 "back once the post has been quiet for 48 hours (ace integrity --restore). If an agent keeps doing "
+                 "this, have it keep `div.ace-quick-picks` when it rewrites."),
+                ("retagged_in_post", "conflict-retagged", "warning", "boxes whose stored links carry another tracking ID",
+                 "Someone (an agent or a link tool) rewrote the links inside the engine's stored box to another tracking "
+                 "ID. The engine does not edit them back (two writers would trade edits forever): stop the other writer, "
+                 "and the next rebuild writes the site's own tag."),
+                ("edited", "conflict-edited", "info", "boxes edited by someone else",
+                 "Someone changed the products in these boxes. The engine adopted the change: products taken out stay "
+                 "out on every rebuild.")):
+            urls = pages.get(cls) or []
+            if urls:
+                out.append(Alert(f"{key}:{site}", sev, f"{site}: {len(urls)} {title}", body, urls=urls))
+    return out, True
 
 
 def index_alerts(data_root: Path = Path("data")) -> tuple[list[Alert], bool]:
@@ -868,7 +913,11 @@ def compute(cfg, h: dict | None = None, reports_root: Path = Path("reports"), da
         alerts += found
         if read:
             checked.append(scope)
-    deadline = data_root / "products" / "deadline-health.json"
+    found, read = conflict_alerts(data_root)
+    alerts += found
+    if read:  # an alert of each kind closes once ace integrity finds its pages clear
+        checked += ["conflict-hidden", "conflict-rewritten", "conflict-retagged", "conflict-lost", "conflict-edited"]
+    deadline =data_root / "products" / "deadline-health.json"
     if deadline.exists():
         try:
             status = json.loads(deadline.read_text())

@@ -76,6 +76,8 @@ def test_render_findings_are_judged_on_the_live_page():
     assert integrity.confirm_live("u", integrity.HIDDEN, TAG, none)[0] == integrity.HIDDEN
     assert integrity.confirm_live("u", integrity.OK, TAG, none)[0] == integrity.STALE
     assert integrity.confirm_live("u", integrity.HIDDEN, TAG, down)[0] == integrity.UNKNOWN  # never record what was not seen
+    moved = lambda u: SimpleNamespace(status_code=200, text="<p>hub</p>", headers={}, history=[1], url="https://x/hub/")
+    assert integrity.confirm_live("u", integrity.OK, TAG, moved) == (integrity.REDIRECTED, {"to": "https://x/hub/"})
 
 
 def test_registry_flags_and_restore_after_quiet():

@@ -26,6 +26,7 @@ classifies what happened. Each class has a fixed response, chosen so that two sy
 Render-time classes (hidden, rewritten) are confirmed on the live page a visitor gets: the REST API's
 rendered HTML runs `the_content` without the page context and edge layers, and differs from it.
   post_gone           the post is no longer published: alert only.
+  redirected          the URL forwards to another page (a merge): info only; the stored box stays current.
 
 Nothing here writes to WordPress except the restore, which goes through fixer.run.
 """
@@ -50,6 +51,7 @@ OK, REMOVED, LOST, EDITED, HIDDEN, REWRITTEN, RETAGGED, GONE, UNKNOWN = (
     "ok", "removed", "lost_in_rewrite", "edited", "hidden_at_render", "rewritten_at_render", "retagged_in_post",
     "post_gone", "unknown")
 STALE = "not_on_live_page"
+REDIRECTED = "redirected"  # info only: the box stays current in the post in case the redirect goes
 LIVE_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131 Safari/537.36"
 
 
@@ -130,6 +132,8 @@ def confirm_live(url: str, cls: str, tag: str, get=None) -> tuple[str, dict]:
         return UNKNOWN, {"error": type(exc).__name__}
     if resp.status_code != 200:
         return UNKNOWN, {"http": resp.status_code}
+    if getattr(resp, "history", None):  # the URL now forwards elsewhere (a merge or move): nobody sees this post here
+        return REDIRECTED, {"to": getattr(resp, "url", "")}
     box = _rendered_box(resp.text)
     if not box:
         if cls == HIDDEN:

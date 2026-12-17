@@ -77,7 +77,7 @@ def _scored(cfg, args):
     return _score(cfg, pages_by_site, _load_inputs(cfg))
 
 
-def _picker(cfg, need_client: bool = True, no_client: bool = False):
+def _picker(cfg, need_client: bool = True, no_client: bool = False, restore: tuple[str, ...] | set[str] = ()):
     """Real-product boxes need Creators API credentials; without them boxes reuse page links only.
     With need_client=False (taking a box down needs no Amazon call) a picker without a client is
     returned instead of None."""
@@ -89,8 +89,13 @@ def _picker(cfg, need_client: bool = True, no_client: bool = False):
                              auto_plan=products.load_auto_plan(), auto_rejected=products.load_auto_rejected())
     registry = products.load_registry()
     picker.known = set(registry)
-    picker.left_out = {u for u, r in registry.items() if r.get("removed_by_editor") or r.get("withdrawn_by_plan")}
-    picker.registered = picker.known - picker.left_out
+    picker.left_out = {u for u, r in registry.items() if r.get("removed_by_editor") or r.get("withdrawn_by_plan")
+                       # a box lost in another writer's rewrite goes back only through `ace integrity --restore`
+                       # (after the post has been quiet), never as a side effect of another run
+                       or (r.get("lost_in_rewrite") and u not in restore)}
+    picker.registered = picker.known - picker.left_out - set(restore)
+    picker.known -= set(restore)
+    picker.excluded = {u: set(r["excluded_asins"]) for u, r in registry.items() if r.get("excluded_asins")}
     return picker
 
 
@@ -305,7 +310,8 @@ def cmd_refresh_boxes(cfg, args) -> None:
     if client is None:
         print("No Creators API credentials: no box can be confirmed, so boxes past Amazon's 24-hour limit get the fallback box")
     registry = products.load_registry()
-    live_boxes = {u: r for u, r in registry.items() if not r.get("removed_by_editor") and not r.get("withdrawn_by_plan")}
+    live_boxes = {u: r for u, r in registry.items() if not r.get("removed_by_editor") and not r.get("withdrawn_by_plan")
+                  and not r.get("lost_in_rewrite")}  # no box left to keep current (ace/integrity.py)
     tag_of = lambda rec: (cfg.site(rec["site"]).tags or [cfg.default_tag])[0]
     if client is not None:
         by_tag: dict[str, set[str]] = {}
@@ -428,6 +434,82 @@ def cmd_refresh_boxes(cfg, args) -> None:
         _fail_if_mostly_errors(actions, "refresh-boxes")
     if live_boxes and unknown > len(live_boxes) / 2 and client is not None:  # without credentials the workflow says so itself
         raise SystemExit(f"refresh-boxes: {unknown} of {len(live_boxes)} boxes could not be checked")
+
+
+def cmd_integrity(cfg, args) -> None:
+    """What other writers did to the engine's boxes, and the one fixed answer to each (ace/integrity.py):
+    deliberate removals are respected, edits inside a box adopted, boxes lost in a rewrite put back once
+    the post is quiet (--restore), render filters and tag swaps reported, never fought. Read-only on
+    WordPress unless --restore --apply; --apply records the findings in the registry."""
+    from . import integrity, locks
+    registry = products.load_registry()
+    run = date.today().isoformat()
+    findings_by_site: dict[str, dict] = {}
+    for s in _sites(cfg, args.site):
+        if not s.wordpress or not any(r.get("site") == s.domain for r in registry.values()):
+            continue
+        if args.only_with_login and not wpmod_auth(s.domain):
+            print(f"[{s.domain}] integrity: no WordPress login, not checked")
+            continue
+        try:
+            findings_by_site[s.domain] = integrity.check_site(cfg, s, registry)
+        except Exception as exc:  # one site down never hides the others' conflicts
+            print(f"[{s.domain}] integrity: not checked ({type(exc).__name__}: {exc})")
+    summary = integrity.summary(findings_by_site, run)
+    for domain, entry in summary["sites"].items():
+        for cls, urls in sorted(entry["pages"].items()):
+            for url in urls[:8]:
+                print(f"  {cls:20} {url}")
+            if len(urls) > 8:
+                print(f"  {cls:20} ... {len(urls) - 8} more")
+        if entry.get("culprits"):
+            print(f"  render filter(s) on {domain}: {'; '.join(entry['culprits'])}")
+    if not args.apply:
+        print("dry run: nothing recorded (--apply records the findings in the registry)")
+        return
+    from .fixer import locked
+    with locked(products.REGISTRY):
+        reg = products.load_registry()
+        changed: dict[str, int] = {}
+        for findings in findings_by_site.values():
+            for cls, n in integrity.apply_to_registry(reg, findings, run).items():
+                changed[cls] = changed.get(cls, 0) + n
+        products.save_registry(reg)
+    safeio_write_json(integrity.CONFLICTS, summary)
+    print("registry updated: " + (", ".join(f"{k} {n}" for k, n in sorted(changed.items())) or "no change"))
+    if not args.restore:
+        return
+    reg = products.load_registry()
+    merged = {u: f for findings in findings_by_site.values() for u, f in findings.items()}
+    urls = integrity.restorable(reg, merged)
+    if not urls:
+        print("restore: no box lost in a rewrite is due (each waits until its post has been quiet for "
+              f"{integrity.RESTORE_QUIET_HOURS} h)")
+        return
+    picker = _picker(cfg, restore=set(urls))
+    if picker is None:
+        print("restore: no Creators API credentials, boxes stay out until the next run")
+        return
+    leases, unknown = _coordination(cfg, args.site)
+    rows = _rows_for_urls(cfg, urls)
+    actions = fixer.run(cfg, rows, args.out, apply=True, require_login=args.only_with_login, picker=picker,
+                        registry=products.REGISTRY, max_minutes=args.max_minutes, edits=ledger.EDITS,
+                        locker=locks.locker_from(), only=fixer.BOX_FIXES, leases=leases, coordination=unknown,
+                        guard=guard.load(guard.GUARD), paused=config.paused(cfg, args.site))
+    _record_creators(picker.client, "integrity", args.out)
+    print(fixer.summarize(actions))
+
+
+def wpmod_auth(domain: str):
+    from .wp import auth_for
+    return auth_for(domain)
+
+
+def safeio_write_json(path: Path, doc: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.tmp")
+    tmp.write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n")
+    tmp.replace(path)
 
 
 def cmd_expire_boxes(cfg, args) -> None:
@@ -1391,6 +1473,7 @@ def main(argv=None) -> None:
         ("gsc-pull", cmd_gsc_pull, "download Search Console data only (needs a service account)"),
         ("index-diagnose", cmd_index_diagnose, "read-only site-level Google discovery, sitemap, robots, canonical and WAF diagnosis"),
         ("fix", cmd_fix, "apply the safe fixes to WordPress (dry run unless --apply)"),
+        ("integrity", cmd_integrity, "check every registered box against WordPress: respect removals, adopt edits, restore boxes lost in rewrites (--restore), report render filters"),
         ("refresh-boxes", cmd_refresh_boxes, "rebuild product boxes whose products went out of stock or changed (dry run unless --apply)"),
         ("expire-boxes", cmd_expire_boxes, "independent API-free product expiry sweep (dry run unless --apply)"),
         ("submit", cmd_submit, "send new and changed pages to search engines via IndexNow (dry run unless --apply)"),
@@ -1437,6 +1520,7 @@ def main(argv=None) -> None:
         p.add_argument("--max-minutes", type=float, help="fix/refresh-boxes: stop taking new pages after this long, so the run can still commit")
         p.add_argument("--rebuild-boxes", action="store_true", help="fix: also rebuild product boxes that are already live")
         p.add_argument("--sources", help="pull: comma-separated subset of gsc,bing,ga4,inspect (default: all)")
+        p.add_argument("--restore", action="store_true", help="integrity: put back boxes lost in another writer's rewrite (with --apply)")
     ia = sub.choices["incident-audit"]
     ia.add_argument("--before", help="baseline audit date, YYYY-MM-DD")
     ia.add_argument("--after", help="comparison audit date, YYYY-MM-DD (default latest)")

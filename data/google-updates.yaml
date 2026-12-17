@@ -6,6 +6,8 @@
 # Seeded 2026-12-14 from secondary coverage (Search Engine Journal, Search Engine Land, SE Roundtable,
 # dated 2026 update timelines) because the dashboard host is not reachable from the engine's network;
 # confirm the dates on the dashboard. `checked` says which.
+# No `end` = still rolling out: ace/quiet.py holds bulk box refreshes for at most 30 days after `start`
+# unless the AEO engine's data/google/updates.json still lists it as rolling; add `end` when it completes.
 updates:
   - name: March 2026 core update
     start: 2026-03-27
@@ -35,3 +37,6 @@ updates:
     start: 2026-12-08
     end: 2026-12-09
     checked: secondary sources
+  - name: December 2026 core update
+    start: 2026-12-16
+    checked: "AEO engine data/google/updates.json (2026-12-17): rolling out, no end yet"

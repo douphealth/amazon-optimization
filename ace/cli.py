@@ -224,7 +224,8 @@ def _coordination(cfg, only_sites=None) -> tuple[dict[str, dict], dict[str, str]
                     else:
                         existing["scope"] = merged_scope
         else:
-            print(f"coordination {s.domain}: {c.status} ({c.reason}): only compliance fixes there this run")
+            print(f"coordination {s.domain}: {c.status} ({c.reason}): only deadline work there this run (compliance "
+                  "fixes, boxes Amazon's 24-hour limit forces, withdrawn boxes)")
     return leases, coord.unknown_sites(states)
 
 
@@ -421,8 +422,9 @@ def cmd_refresh_boxes(cfg, args) -> None:
         picker.fallback = fallback
         picker.deadline = forced
         picker.known -= {r.page.url for r in rows}  # these are exactly the boxes to rebuild or degrade
-        # The shared lease, as for every write: the other engines' leases and the AEO engine's saves of the last
-        # 3 days hold a rebuild (2026-12-17: all 16 pages both engines saved within 3 days were daily refreshes).
+        # The shared lease: the other engines' leases and the AEO engine's saves of the last 3 days hold an optional
+        # rebuild (2026-12-17: all 16 pages both engines saved within 3 days were daily refreshes); one Amazon's
+        # 24-hour rule forces does not wait (ace/fixer.py _deadline_fix).
         leases, unknown_sites = _coordination(cfg, args.site)
         actions = fixer.run(cfg, rows, args.out, apply=args.apply, require_login=args.only_with_login,
                             picker=picker, registry=products.REGISTRY, max_minutes=args.max_minutes, edits=ledger.EDITS,

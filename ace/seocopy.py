@@ -20,7 +20,8 @@ Per row:
 4. With --apply: the old values go to backups/<domain>/<post_id>-seo-<run>.json, the new ones are
    saved through the REST API's `meta` with the AEO helper's keep_modified (a title or description is
    not a content change, ace/quiet.py); where the helper cannot keep the modified date nothing is saved
-   (held_keep_modified_unavailable). What WordPress stored is compared with what was sent.
+   (held_keep_modified_unavailable). What WordPress stored is compared with what was sent, and the
+   modified date it reports with the post's: a date that moved anyway stops the site's saves for the run.
 5. The live page is fetched: `live` when its <title> and description show the new copy, else
    `saved_live_pending` (a page cache still serves the old head; the purge queue clears it).
 6. A ledger row (change `seo_copy`) records old and new title, so `ace lift` measures the change and
@@ -200,13 +201,19 @@ def _meta(wp: WordPress, kind: str, post_id: int) -> tuple[dict, str | None]:
     return data.get("meta") or {}, (data.get("yoast_head_json") or {}).get("title")
 
 
-def _save_meta(wp: WordPress, kind: str, post_id: int, values: dict, keep: bool | None = None) -> dict:
+def _save_meta_dated(wp: WordPress, kind: str, post_id: int, values: dict, keep: bool | None = None) -> tuple[dict, str | None]:
+    """(the meta WordPress stored, the post's modified date after the save, None when the answer has none)."""
     body: dict = {"meta": values}
     if keep:
         body["aeo_keep_modified"] = True  # a title or description is not a content change
-    resp = wp._check(wp.session.post(f"{wp.base}/{kind}/{post_id}", params={"context": "edit", "_fields": "id,meta"},
+    resp = wp._check(wp.session.post(f"{wp.base}/{kind}/{post_id}", params={"context": "edit", "_fields": "id,meta,modified"},
                                      json=body, timeout=60))
-    return resp.json().get("meta") or {}
+    data = resp.json()
+    return data.get("meta") or {}, data.get("modified")
+
+
+def _save_meta(wp: WordPress, kind: str, post_id: int, values: dict, keep: bool | None = None) -> dict:
+    return _save_meta_dated(wp, kind, post_id, values, keep)[0]
 
 
 def _backup_path(domain: str, post_id: int, run: str, root: Path = BACKUPS) -> Path:
@@ -254,6 +261,7 @@ def run(cfg: Config, rows: list[dict], run_id: str, apply: bool = False, user_ag
     from . import evidence
     leases = {} if named else (evidence.load_leases() if leases is None else leases)
     cache: dict[str, bool] = {}
+    date_moved: dict[str, str] = {}   # sites where a save moved the modified date despite keep_modified
     yoast = yoast or (lambda d: cache.setdefault(d, uses_yoast(d, ua)))
     domains = {s.domain: s for s in cfg.sites}
     results, ledger_rows, queue = [], [], []
@@ -332,6 +340,9 @@ def run(cfg: Config, rows: list[dict], run_id: str, apply: bool = False, user_ag
                 results.append(Result(url, "dry_run", note, post["id"], old, new))
                 continue
             keep = quiet.keeps_date(wp)
+            if domain in date_moved:  # the helper said it keeps the date and a save here moved it anyway
+                results.append(Result(url, HELD_KEEP_MODIFIED, date_moved[domain], post["id"], old, new))
+                continue
             if keep is False:  # never a moving modified date for a title or a description
                 results.append(Result(url, HELD_KEEP_MODIFIED, "the AEO helper's keep_modified is not available on "
                                       f"{domain}: nothing saved, so the modified date does not move", post["id"], old, new))
@@ -353,10 +364,16 @@ def run(cfg: Config, rows: list[dict], run_id: str, apply: bool = False, user_ag
                 if lock is not None and not locker.check(lock):
                     results.append(Result(url, "held_locked", "lost the lock before saving", post["id"], old, new))
                     continue
-                stored = _save_meta(wp, post["kind"], post["id"], new, keep)
+                stored, after = _save_meta_dated(wp, post["kind"], post["id"], new, keep)
             finally:
                 if lock is not None:
                     locker.release(lock)
+            before = post.get("modified")
+            if keep and before and after and after != before:  # saved, but not as promised: no more saves here
+                date_moved[domain] = (f"the helper was asked to keep the modified date of {url}, and WordPress moved it "
+                                      f"from {before} to {after}: no more seo-copy saves on {domain} this run")
+                note = "; ".join(x for x in (note, date_moved[domain]) if x)
+                log(f"::warning::[{domain}] {date_moved[domain]}")
             if any(stored.get(k) != v for k, v in new.items()):
                 results.append(Result(url, "stored_differs", "WordPress stored other values than were sent", post["id"], old, new))
                 continue

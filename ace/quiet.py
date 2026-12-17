@@ -11,12 +11,16 @@ attribute or a disclosure line is not a content change, and Google asks for date
    engine helper's keep_modified (douphealth/aeo-optimization infra/wordpress/aeo-engine-helper.php,
    ace/wp.py). Where the helper does not offer it, the save is deferred (HELD_KEEP_MODIFIED), never sent
    with a moving date, and the run reports it (reports/<run>/keep-modified.json, the
-   `keep-modified:<site>` alert). One exception: the fallback box takes Amazon product content down at
-   Amazon's 24-hour limit, a deadline the Associates agreement sets; it is saved anyway and reported as
-   a moved date. A save whose date moved although the helper said it would keep it stops the site's
-   saves for the rest of the run. Only a real content rewrite may move the date; the engine makes none.
+   `keep-modified:<site>` alert). The exception is deadline work: product content Amazon's 24-hour limit
+   forces down or out (the fallback box, a forced rebuild), a box taken down (no product left, `ace
+   withdraw`) and compliance fixes (rel, disclosure, blocked or retired links: the Associates operating
+   agreement). Those are saved anyway, with keep_modified whenever the helper offers it, and a moved date
+   is counted and reported. A save whose date moved although the helper said it would keep it stops the
+   site's other saves for the rest of the run. Only a real content rewrite may move the date; the engine
+   makes none.
 2. A daily cap on box refresh saves per site (RefreshPolicy): at most REFRESH_SHARE of the site's pages
-   a day (data/evidence/urls.csv), counted from the edit ledger across the day's runs. Refreshes that
+   a day (data/evidence/urls.csv), counted from the edit ledger across the day's runs (every box save,
+   REFRESH_CHANGES, counted the same way inside a run). Refreshes that
    Amazon's 24-hour rule forces (a product gone, changed or blocked, the fallback box) are never capped,
    because the only alternative is another save (the fallback), but they use up the day's cap; the rest
    (the full box back after a fallback, upgrades of old boxes) waits for a later day.
@@ -25,6 +29,9 @@ attribute or a disclosure line is not a content change, and Google asks for date
    drops to HOLD_SHARE: no bulk refresh during an update. The updates are the AEO engine's public
    data/google/updates.json (read-only, through ace/coord.py's reader) and ACE's own
    data/google-updates.yaml; when the AEO file cannot be read, ACE's list alone decides and the run says so.
+   An update with no end holds at most ROLLING_MAX_DAYS after its start, unless the AEO engine's list says
+   it is still rolling out (a missing end in ACE's own file never holds forever); an end in the AEO list
+   wins over ACE's open entry of the same name.
 """
 from __future__ import annotations
 
@@ -40,9 +47,11 @@ HELD_REFRESH_CAP = "held_daily_refresh_cap"
 
 REFRESH_SHARE = 0.05       # at most 5% of a site's pages get a box refresh save a day
 HOLD_SHARE = 0.01          # during a Google core or spam update: 1%
-REFRESH_CHANGES = {"box_updated", "box_removed", "box_fallback"}   # ledger changes that are box refreshes
+# Ledger changes that count against the day's refresh cap: every box save (fixer.BOX_CHANGE_KEYS, same set).
+REFRESH_CHANGES = {"box_added", "box_updated", "box_removed", "box_fallback"}
 HOLD_KINDS = ("core", "spam")
 HOLD_DAYS_AFTER = 10       # aeo-optimization updates.evaluation_hold without a site's data: end + 7 + 3
+ROLLING_MAX_DAYS = 30      # an update with no end and no AEO confirmation that it still rolls holds this long
 AEO_UPDATES = "data/google/updates.json"
 LOCAL_UPDATES = Path("data/google-updates.yaml")
 URLS = Path("data/evidence/urls.csv")
@@ -75,7 +84,7 @@ def parse_aeo(doc) -> list[dict]:
     for u in (doc or {}).get("updates") or [] if isinstance(doc, dict) else []:
         if isinstance(u, dict) and _d(u.get("start")):
             out.append({"name": str(u.get("name") or ""), "kind": str(u.get("kind") or kind_of(u.get("name", ""))),
-                        "start": _d(u["start"]), "end": _d(u.get("end"))})
+                        "start": _d(u["start"]), "end": _d(u.get("end")), "source": "aeo"})
     return out
 
 
@@ -90,7 +99,7 @@ def parse_local(path: Path = LOCAL_UPDATES) -> list[dict]:
     for u in doc.get("updates") or [] if isinstance(doc, dict) else []:
         if isinstance(u, dict) and _d(u.get("start")):
             out.append({"name": str(u.get("name") or ""), "kind": kind_of(str(u.get("name") or "")),
-                        "start": _d(u["start"]), "end": _d(u.get("end"))})
+                        "start": _d(u["start"]), "end": _d(u.get("end")), "source": "local"})
     return out
 
 
@@ -112,11 +121,18 @@ def load_updates(fetch=None, local: Path = LOCAL_UPDATES) -> tuple[list[dict], s
 
 def update_hold(day: date, updates: list[dict]) -> str:
     """Why bulk refreshes are held on `day` ("" when none): a core or spam update rolling out, or ended
-    less than HOLD_DAYS_AFTER days ago."""
+    less than HOLD_DAYS_AFTER days ago. An entry with no end is rolling out only while the AEO engine's list
+    says so, or for ROLLING_MAX_DAYS after its start; the AEO list's end for the same update wins."""
+    aeo = {u["name"].lower(): u for u in updates if u.get("source") == "aeo" and u.get("name")}
     for u in sorted(updates, key=lambda u: u["start"], reverse=True):
         if u["kind"] not in HOLD_KINDS or u["start"] > day:
             continue
         if u["end"] is None:
+            confirmed = aeo.get(u["name"].lower(), u if u.get("source") == "aeo" else None)
+            if confirmed is not None and confirmed["end"] is not None:
+                continue  # the AEO engine's list has its end: that entry decides
+            if confirmed is None and day > u["start"] + timedelta(days=ROLLING_MAX_DAYS):
+                continue  # no end and nothing says it still rolls: a missing end never holds forever
             return f"{u['name']} rolling out since {u['start']}"
         until = u["end"] + timedelta(days=HOLD_DAYS_AFTER)
         if day <= until:

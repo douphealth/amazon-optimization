@@ -567,17 +567,19 @@ page's affiliate links in its detail panel.
    verdict and last crawl, Search Console, Bing, GA4 and Amazon clicks, the last engine edit, the
    lease on the page and its index priority (unindexed pages that already send Amazon clicks first;
    `sites.json` flags a site Google indexes almost none of, where per-URL submission will not help).
-   The fix, refresh-boxes and seo-copy steps leave a page another engine has leased alone, compliance
-   fixes included (`held_leased_by_another_engine`; since 2026-12-17: the audit found 16 gearuptofit.com
-   posts saved by both engines within 3 days after 12-11, all from the daily box refresh, which did not
-   read the AEO claims). Only a box Amazon's 24-hour limit forces (the fallback box, or a rebuild of a
-   box showing a product that is gone, blocked or changed) goes out on a leased page, under the shared lock.
+   The fix, refresh-boxes and seo-copy steps make no optional edit on a page another engine has leased
+   (`held_leased_by_another_engine`; since 2026-12-17 the daily box refresh reads the leases too: the
+   audit found 16 gearuptofit.com posts saved by both engines within 3 days after 12-11, all from the
+   daily box refresh, which did not read the AEO claims). Only deadline work goes out on a leased page,
+   under the shared URL lock and after a re-read of the post: compliance fixes (rel, disclosure, blocked,
+   affiliate rel, retired program links), a box Amazon's 24-hour limit forces (the fallback box, or a
+   rebuild of a box showing a product that is gone, blocked or changed) and the owner's `ace withdraw`.
    The AEO engine's own claims (`data/coord/<domain>.json` in douphealth/aeo-optimization, rewritten
    daily) add leases: a `meta_trim` edit leases the page's title and description (seo-copy holds it),
    any other edit its content and links (the fixer holds it) for 3 days. Fail closed (`ace/coord.py`):
    when a site's file is unreadable, not valid `portfolio-coord/1` for that domain, or more than 2 days
-   old, every page on the site counts as leased: the fixer saves nothing there but the fallback box
-   (`held_coordination_unknown` in the fix log), seo-copy saves nothing there, and the run log says why.
+   old, every page on the site counts as leased: the fixer saves only deadline work there (as above; the
+   rest is `held_coordination_unknown` in the fix log), seo-copy saves nothing there, and the run log says why.
    Before every save the fixer re-reads the post and saves only if its body is still the one it read
    (`skipped_post_changed_during_run` otherwise), with or without the shared lock store (`ACE_LOCKS_URL`).
    It also compares the article's Amazon links before and after the edit (the engine's own box left
@@ -891,10 +893,13 @@ The score orders the work; it is not a revenue forecast.
   `keep_modified` (douphealth/aeo-optimization `infra/wordpress/aeo-engine-helper.php`, asked once per
   site and run at `/wp-json/aeo/v1/ping`). Where the helper does not offer it, the save waits
   (`held_keep_modified_unavailable`) and the run says so (`reports/<run>/keep-modified.json`, the
-  `keep-modified:<site>` alert); a date that moves anyway stops the site's saves for the run. Only
-  product content that must change now is saved without it, and the moved date is reported: a box
-  Amazon's 24-hour limit forces (fallback, forced rebuild) and a box taken down (no product left,
-  `ace withdraw`). A stale box keeps its old `confirmed_at` until a rebuild saves, so a held rebuild
+  `keep-modified:<site>` alert); a date that moves anyway stops the site's other saves for the run. Only
+  deadline work is saved without it, and the moved date is counted and reported: a box Amazon's 24-hour
+  limit forces (fallback, forced rebuild), a box taken down (no product left, `ace withdraw`) and
+  compliance fixes (rel, disclosure, blocked or retired links). Where the helper exists those still ask
+  it to keep the date, also after a save moved it. Box saves are capped at 5% of a site's pages a day
+  (1% while a Google core or spam update rolls out; an update with no end holds at most 30 days after
+  its start unless the AEO engine's list says it still rolls). A stale box keeps its old `confirmed_at` until a rebuild saves, so a held rebuild
   still reaches the expiry sweep. Undo commands keep the date where they can
   and are never held. Box refresh saves are capped at 5% of a site's pages a day (1% while a Google
   core or spam update rolls out and for 10 days after it ends, from the AEO engine's

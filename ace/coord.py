@@ -9,8 +9,8 @@ ACE uses them two ways:
    weekly pull does not spend the property's 2,000-a-day quota re-inspecting what aeo inspected that
    week (aeo measured up to 1,398 duplicate calls on one Monday).
 2. `sibling_leases`: a post aeo saved within EDIT_DAYS is leased (content, links) to aeo, so ACE
-   saves nothing there (compliance fixes and the daily box refresh included since 2026-12-17; only the
-   fallback box at Amazon's 24-hour limit goes out, ace/fixer.py), and the two engines' effects are not
+   makes no optional save there (the daily box refresh included since 2026-12-17; only deadline work goes
+   out: compliance fixes, boxes Amazon's 24-hour limit forces, `ace withdraw`; ace/fixer.py), and the two engines' effects are not
    mixed in one lift measurement. aeo already holds its saves for 3 days after ACE's.
 
 Fail closed (`state`). Every write ACE makes to a site depends on knowing what aeo is doing there.

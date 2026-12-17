@@ -4,7 +4,7 @@ refreshed boxes in bulk, put query-led titles on YMYL pages and let compliance f
 1. keep_modified on every non-substantive save, deferred and reported where the AEO helper cannot keep it;
 2. a per-site daily cap on box refresh saves, tightened during Google core/spam updates;
 3. no query-led seo-copy title on YMYL or product pages, and a read-only audit of the existing ones;
-4. compliance fixes (and the daily box refresh) take the shared lease. No network anywhere."""
+4. the daily box refresh takes the shared lease; compliance fixes and Amazon deadlines do not. No network anywhere."""
 import argparse
 import csv
 import json
@@ -118,12 +118,19 @@ def test_every_fixer_save_keeps_the_modified_date(tmp_path):
     wp = KMWP()
     [a] = _run(tmp_path, wp, [_row("/rel/")])
     assert wp.flags == [True] and 'rel="sponsored' in wp.saved[0] and a.status != quiet.HELD_KEEP_MODIFIED
-    assert _state(tmp_path) == {"state": "ok", "deferred": 0, "kept": 1, "moved": 0, "reason": ""}
+    assert _state(tmp_path) == {"state": "ok", "helper": True, "deferred": 0, "kept": 1, "moved": 0, "reason": ""}
 
 
-def test_without_the_helper_the_save_waits_and_the_run_reports_it(tmp_path):
+def _refresh_only(monkeypatch):
+    """A box refresh nothing forces: optional work, which waits for the helper."""
+    monkeypatch.setattr(fixer, "transform_post",
+                        lambda cfg, action, raw, picker=None, programs=None: (raw + "<p>box</p>", Counter(box_updated=1)))
+    return dict(auto_fix=["box"], picker=_Picker())
+
+
+def test_without_the_helper_the_save_waits_and_the_run_reports_it(tmp_path, monkeypatch):
     wp = KMWP(keeps=False)
-    acts = _run(tmp_path, wp, [_row("/rel/"), _row("/rel2/")])
+    acts = _run(tmp_path, wp, [_row("/b1/", (), has_box=True), _row("/b2/", (), has_box=True)], **_refresh_only(monkeypatch))
     assert [a.status for a in acts] == [quiet.HELD_KEEP_MODIFIED] * 2 and wp.saved == []
     st = _state(tmp_path)
     assert st["state"] == "unavailable" and st["deferred"] == 2 and "keep_modified" in st["reason"]
@@ -131,9 +138,9 @@ def test_without_the_helper_the_save_waits_and_the_run_reports_it(tmp_path):
     assert alert.key == f"keep-modified:{DOMAIN}" and "2 save(s) deferred" in alert.body
 
 
-def test_a_date_that_moves_anyway_stops_the_sites_saves(tmp_path):
+def test_a_date_that_moves_anyway_stops_the_sites_saves(tmp_path, monkeypatch):
     wp = KMWP(moves=True)
-    acts = _run(tmp_path, wp, [_row("/rel/"), _row("/rel2/")])
+    acts = _run(tmp_path, wp, [_row("/b1/", (), has_box=True), _row("/b2/", (), has_box=True)], **_refresh_only(monkeypatch))
     assert len(wp.saved) == 1 and acts[1].status == quiet.HELD_KEEP_MODIFIED
     st = _state(tmp_path)
     assert st["state"] == "date_moved" and st["moved"] == 1 and st["deferred"] == 1 and STORED in st["reason"]
@@ -399,11 +406,11 @@ def test_the_title_audit_lists_the_engines_rewrites_and_where_they_stand(tmp_pat
     assert path.read_text(encoding="utf-8").startswith(",".join(seocopy.AUDIT_FIELDS))
 
 
-# ---------- 4. compliance fixes take the shared lease ----------
+# ---------- 4. the daily box refresh waits for the shared lease; deadline work does not ----------
 
-def test_compliance_fixes_wait_for_the_lease_and_only_the_fallback_box_does_not():
+def test_a_box_refresh_waits_for_the_lease_and_the_fallback_box_does_not():
     cfg = Config("papalex", "www.amazon.com", [SITE], auto_fix=["rel", "disclosure", "box"], box_min_clicks=0)
-    leased, fallback = _row("/leased/", ("missing_rel_sponsored",)), _row("/fb/", (), has_box=True)
+    leased, fallback = _row("/leased/", (), has_box=True), _row("/fb/", (), has_box=True)
     lease = {"engine": "aeo", "until": "2026-12-19", "scope": ["content", "links"], "reason": "aeo saved it on 2026-12-16"}
     pk = _Picker()
     pk.fallback = {fallback.page.url: "<div>fallback</div>"}
@@ -411,5 +418,5 @@ def test_compliance_fixes_wait_for_the_lease_and_only_the_fallback_box_does_not(
         cfg, [leased, fallback], picker=pk, programs=[], no_product={},
         leases={f"{DOMAIN}/leased": lease, f"{DOMAIN}/fb": lease})}
     assert acts["leased"].fixes == [] and acts["leased"].status == fixer.HELD_LEASED
-    assert "rel:" + fixer.HELD_LEASED in acts["leased"].held and "aeo until 2026-12-19" in acts["leased"].detail
+    assert "box:" + fixer.HELD_LEASED in acts["leased"].held and "aeo until 2026-12-19" in acts["leased"].detail
     assert acts["fb"].fixes == ["box"]                                       # Amazon's 24-hour limit

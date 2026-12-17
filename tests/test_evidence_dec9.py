@@ -63,8 +63,8 @@ def test_other_engines_leases_are_read_and_expired_or_own_ones_ignored(tmp_path)
     assert evidence.blocks(leases[x], "content") and not evidence.blocks(leases[x], "meta")
 
 
-def test_fixer_holds_every_fix_on_a_leased_page_compliance_included(tmp_path):
-    """2026-12-17: compliance fixes take the shared lease like every other write (they used to bypass it)."""
+def test_fixer_keeps_only_compliance_fixes_on_a_leased_page(tmp_path):
+    """Optional fixes wait for another engine's lease (recorded as held); compliance fixes never do."""
     from test_engine import _fixer_setup
     f, c, rows, url, raw, verify = _fixer_setup(tmp_path)
     lease = {norm_url(url): {"engine": "aeo", "until": "2026-12-20", "scope": ["content"]}}
@@ -75,8 +75,8 @@ def test_fixer_holds_every_fix_on_a_leased_page_compliance_included(tmp_path):
     [held] = f.plan(c, rows, leases=lease)                                     # tags wait for the lease
     assert held.fixes == [] and held.status == fixer.HELD_LEASED and "aeo until 2026-12-20" in held.detail
     c.auto_fix = ["rel", "tags"]
-    [held] = f.plan(c, rows, leases=lease)                                     # and so does compliance
-    assert held.fixes == [] and sorted(held.held) == [f"rel:{fixer.HELD_LEASED}", f"tags:{fixer.HELD_LEASED}"]
+    [act] = f.plan(c, rows, leases=lease)                                      # compliance does not
+    assert act.fixes == ["rel"] and act.held == [f"tags:{fixer.HELD_LEASED}"]
 
 
 # ---------- commercial index recovery: telemetry-aware tiers and what may be done per URL ----------

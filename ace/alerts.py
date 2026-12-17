@@ -28,8 +28,9 @@ Conditions (each has a stable key; one open issue per key):
     schedule:weekly|daily   the scheduled run did not happen (weekly: none in 8 days; daily: none
                             in 2 days) or started late (with the run list from GitHub)
     keep-modified:<site>    the site's saves cannot keep WordPress's modified date (the AEO helper's
-                            keep_modified is missing, or a save moved the date anyway): box, link and
-                            disclosure saves wait there (ace/quiet.py). From the newest
+                            keep_modified is missing, or a save moved the date anyway): optional box
+                            and link saves wait there; deadline work (compliance fixes, Amazon's
+                            24-hour rule, box takedowns) goes out and moves the date (ace/quiet.py). From the newest
                             reports/*/keep-modified.json that names the site; it closes when a later
                             run's saves keep the date again
     push-failed:<workflow>:<run id>
@@ -627,9 +628,10 @@ def keep_modified_alerts(reports_root: Path = Path("reports")) -> tuple[list[Ale
                          "Product boxes, rel attributes, disclosures and search titles are not content changes, so the "
                          "engine saves them only with the AEO engine helper's keep_modified (douphealth/aeo-optimization, "
                          "infra/wordpress/aeo-engine-helper.php). Install or switch the helper on for this site with the "
-                         "AEO engine; the deferred saves go out on the next run that can keep the date. Only saves Amazon's "
-                         "24-hour limit on product content forces (the fallback box, forced rebuilds) and box "
-                         "takedowns go out without it."))
+                         "AEO engine; the deferred saves go out on the next run that can keep the date. Only deadline "
+                         "work goes out without it: compliance fixes (rel, disclosure, blocked or retired links), saves "
+                         "Amazon's 24-hour limit on product content forces (the fallback box, forced rebuilds) and box "
+                         "takedowns."))
     return out, bool(states)
 
 

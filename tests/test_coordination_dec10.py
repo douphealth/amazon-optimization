@@ -80,13 +80,12 @@ def _row(path, issues=()):
     return Row(site=SITE, page=Page(url=f"https://{DOMAIN}{path}", status=200, h1="T"), gsc=None, issues=list(issues))
 
 
-def test_unknown_coordination_holds_everything_compliance_included():
-    """Every page of a site whose AEO state is unknown is leased: compliance fixes wait too (2026-12-17)."""
+def test_unknown_coordination_holds_everything_but_compliance():
     rows = [_row("/rel/", ["missing_rel_sponsored"]), _row("/box/")]
     why = {DOMAIN: "missing: aeo coordination file unreadable (HTTP 404)"}
     acts = {a.row.page.url.rsplit("/", 2)[-2]: a for a in fixer.plan(CFG, rows, picker=Picker(), programs=[], leases={},
                                                                          no_product={}, coordination=why)}
-    assert acts["rel"].fixes == [] and acts["rel"].held == [f"rel:{fixer.HELD_COORDINATION}", f"box:{fixer.HELD_COORDINATION}"]
+    assert acts["rel"].fixes == ["rel"] and acts["rel"].held == [f"box:{fixer.HELD_COORDINATION}"]
     assert acts["box"].fixes == [] and acts["box"].status == fixer.HELD_COORDINATION and "HTTP 404" in acts["box"].detail
     assert f"held box:{fixer.HELD_COORDINATION}" in fixer.summarize(list(acts.values()))
     # known coordination: unchanged behaviour

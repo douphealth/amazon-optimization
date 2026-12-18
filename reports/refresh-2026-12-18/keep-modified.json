@@ -1,19 +1,43 @@
 {
- "checked": "2026-12-18T05:59:07Z",
+ "checked": "2026-12-18T08:27:11Z",
  "run": "refresh-2026-12-18",
  "sites": {
-  "micegoneguide.com": {
+  "efficientgptprompts.com": {
    "deferred": 0,
    "helper": true,
-   "kept": 1,
+   "kept": 23,
    "moved": 0,
    "reason": "",
    "state": "ok"
   },
-  "plantastichaven.com": {
+  "frenchyfab.com": {
    "deferred": 0,
    "helper": true,
-   "kept": 1,
+   "kept": 63,
+   "moved": 0,
+   "reason": "",
+   "state": "ok"
+  },
+  "gearuptofit.com": {
+   "deferred": 119,
+   "helper": true,
+   "kept": 176,
+   "moved": 1,
+   "reason": "the helper was asked to keep the modified date of https://gearuptofit.com/review/brooks-glycerin-flex/, and WordPress moved it from 2026-12-17T22:57:37 to 2026-12-18T08:22:48: no more saves here this run",
+   "state": "date_moved"
+  },
+  "gearuptogrow.com": {
+   "deferred": 11,
+   "helper": true,
+   "kept": 0,
+   "moved": 1,
+   "reason": "the helper was asked to keep the modified date of https://gearuptogrow.com/health/cognitive-function/, and WordPress moved it from 2026-11-28T07:55:24 to 2026-12-18T08:26:10: no more saves here this run",
+   "state": "date_moved"
+  },
+  "micegoneguide.com": {
+   "deferred": 0,
+   "helper": true,
+   "kept": 4,
    "moved": 0,
    "reason": "",
    "state": "ok"

@@ -3,33 +3,83 @@
  "sites": {
   "affiliatemarketingforsuccess.com": {
    "counts": {
+    "lost_in_rewrite": 1,
     "ok": 2
    },
-   "pages": {}
+   "pages": {
+    "lost_in_rewrite": [
+     "https://affiliatemarketingforsuccess.com/affiliate-marketing/beginners-guide/"
+    ]
+   }
   },
   "efficientgptprompts.com": {
    "counts": {
-    "ok": 30
+    "lost_in_rewrite": 3,
+    "ok": 29
    },
-   "pages": {}
+   "pages": {
+    "lost_in_rewrite": [
+     "https://efficientgptprompts.com/nature-and-environment-journal-prompts/",
+     "https://efficientgptprompts.com/prompt-engineering-framework-for-llms/",
+     "https://efficientgptprompts.com/the-rhythm-of-the-rain/"
+    ]
+   }
   },
   "frenchyfab.com": {
    "counts": {
-    "ok": 91
+    "ok": 84,
+    "post_gone": 7
    },
-   "pages": {}
+   "pages": {
+    "post_gone": [
+     "https://frenchyfab.com/baby-proofing-your-home-for-a-french-bulldog-puppy/",
+     "https://frenchyfab.com/french-bulldog-dietary-supplements-guide/",
+     "https://frenchyfab.com/french-bulldog-exercise-needs-and-activities/",
+     "https://frenchyfab.com/french-bulldog-feeding-guide/",
+     "https://frenchyfab.com/french-bulldog-health-101-guide/",
+     "https://frenchyfab.com/french-bulldog-health-and-wellness/",
+     "https://frenchyfab.com/french-bulldog-training-essentials/"
+    ]
+   }
   },
   "gearuptofit.com": {
    "counts": {
+    "lost_in_rewrite": 7,
     "ok": 332
    },
-   "pages": {}
+   "pages": {
+    "lost_in_rewrite": [
+     "https://gearuptofit.com/fitness/video-workout/full-body-stretch-routine-15-mins/",
+     "https://gearuptofit.com/nutrition/ranking-the-best-psyllium-husk/",
+     "https://gearuptofit.com/review/best-budget-smartwatches-for-fitness-tracking/",
+     "https://gearuptofit.com/review/best-daily-running-shoes/",
+     "https://gearuptofit.com/review/best-running-shoes/",
+     "https://gearuptofit.com/review/best-smartwatches-for-runners/",
+     "https://gearuptofit.com/running/how-to-choose-the-right-running-shoes/"
+    ]
+   }
   },
   "gearuptogrow.com": {
    "counts": {
-    "ok": 36
+    "lost_in_rewrite": 7,
+    "ok": 34,
+    "redirected": 2
    },
-   "pages": {}
+   "pages": {
+    "lost_in_rewrite": [
+     "https://gearuptogrow.com/learning/active-recall/",
+     "https://gearuptogrow.com/learning/spaced-repetition/",
+     "https://gearuptogrow.com/productivity/context-switching/",
+     "https://gearuptogrow.com/productivity/pomodoro-technique-vs-deep-work/",
+     "https://gearuptogrow.com/productivity/time-blocking-for-adhd-adults/",
+     "https://gearuptogrow.com/productivity/time-blocking-guide/",
+     "https://gearuptogrow.com/productivity/weekly-review-checklist/"
+    ],
+    "redirected": [
+     "https://gearuptogrow.com/mental-wellness/gratitude-power/",
+     "https://gearuptogrow.com/productivity/focus-at-work-when-interrupted/"
+    ]
+   }
   },
   "micegoneguide.com": {
    "counts": {
@@ -39,7 +89,7 @@
   },
   "mysticaldigits.com": {
    "counts": {
-    "lost_in_rewrite": 33,
+    "lost_in_rewrite": 34,
     "ok": 268,
     "redirected": 96
    },
@@ -77,7 +127,8 @@
      "https://mysticaldigits.com/the-power-trio-decoding-numerology-numbers-11-22-and-33/",
      "https://mysticaldigits.com/the-vibrant-world-of-number-5-in-numerology/",
      "https://mysticaldigits.com/the-zodiac-signs-in-other-cultures/",
-     "https://mysticaldigits.com/understanding-the-influence-of-number-4-in-numerology/"
+     "https://mysticaldigits.com/understanding-the-influence-of-number-4-in-numerology/",
+     "https://mysticaldigits.com/what-are-my-astrology-houses/"
     ],
     "redirected": [
      "https://mysticaldigits.com/a-comprehensive-guide-to-understanding-numerology/",

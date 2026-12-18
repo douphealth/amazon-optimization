@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-18T09:42:08+00:00",
+ "generated": "2026-12-18T10:54:27+00:00",
  "alerts": [
   {
    "key": "fallback:bulk",
@@ -59,40 +59,6 @@
     "https://mysticaldigits.com/how-to-use-astrology-dice/"
    ],
    "since": "2026-12-13"
-  },
-  {
-   "key": "product-deadline:unverified",
-   "severity": "critical",
-   "title": "519 product expiry changes are not live-confirmed",
-   "body": "The independent expiry sweep could not prove that cached product content is gone. Check WordPress, cache purge and authentication.",
-   "urls": [
-    "https://affiliatemarketingforsuccess.com/ai/prompt-engineering-nlp/",
-    "https://efficientgptprompts.com/anxiety-and-stress-relief-journal-prompts/",
-    "https://frenchyfab.com/can-french-bulldogs-swim-and-should-they-guide/",
-    "https://frenchyfab.com/french-bulldog-digestive-problems/",
-    "https://frenchyfab.com/french-bulldog-stress-signs-fixes/",
-    "https://frenchyfab.com/grooming-your-french-bulldog-complete-guide/",
-    "https://frenchyfab.com/leash-training-french-bulldogs/",
-    "https://frenchyfab.com/managing-french-bulldog-hyperactivity/",
-    "https://frenchyfab.com/senior-french-bulldog-care-guide/",
-    "https://gearuptofit.com/fitness-and-health-calculators/advanced-fitness-calculator/",
-    "https://gearuptofit.com/fitness-and-health-calculators/basal-metabolic-rate-calculation-tool/",
-    "https://gearuptofit.com/fitness-and-health-calculators/bmi-and-body-composition/",
-    "https://gearuptofit.com/fitness-and-health-calculators/bmi-and-metabolic-health/",
-    "https://gearuptofit.com/fitness-and-health-calculators/bmi-for-active-lifestyles/",
-    "https://gearuptofit.com/fitness-and-health-calculators/calculate-macronutrients-for-weight-loss/",
-    "https://gearuptofit.com/fitness-and-health-calculators/how-body-fat-is-calculated/",
-    "https://gearuptofit.com/fitness/12-week-crossfit-program-for-beginners/",
-    "https://gearuptofit.com/fitness/anaerobic-metabolism-workouts/",
-    "https://gearuptofit.com/fitness/benefits-of-stretching-before-bed/",
-    "https://gearuptofit.com/fitness/crossfit-workouts-for-beginners/",
-    "https://gearuptofit.com/fitness/essential-oils-in-sports-recovery/",
-    "https://gearuptofit.com/fitness/how-to-do-hiit-on-rowing-machine/",
-    "https://gearuptofit.com/fitness/video-workout/10-min-abs-workout-for-beginners/",
-    "https://gearuptofit.com/fitness/video-workout/abs-workout-challenge/",
-    "https://gearuptofit.com/fitness/video-workout/the-best-abs-workout/"
-   ],
-   "since": "2026-12-17"
   },
   {
    "key": "regression:mysticaldigits.com",

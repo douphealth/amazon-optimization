@@ -22,7 +22,11 @@ attribute or a disclosure line is not a content change, and Google asks for date
    12-16), so that post alone waits MOVER_DAYS (data/products/keep-modified-posts.json) and the site's
    other saves go on. The movers are a small fixed set of posts (gearuptofit.com 12-17/12-18: the same 6
    review and nutrition posts in two runs, about 2% of its saves), so one post is blamed per MOVER_RATE
-   kept dates; more moved dates than that (a helper broken site-wide) stop the site as before. Only a
+   kept dates; more moved dates than that (a helper broken site-wide) stop the site as before.
+   A moved date on a save whose stored body differs from the one sent is a plugin acting on that post
+   (gearuptogrow.com 2026-12-18: Link Whisper re-adds its "Gear Up" keyword link where it is missing and
+   re-saves the post outside the helper; every such save moved the date, every save stored as sent kept
+   it), so up to REWRITE_MAX of those are blamed on their posts however few dates the run kept. Only a
    real content rewrite may move the date; the engine makes none.
 2. A daily cap on box refresh saves per site (RefreshPolicy): at most REFRESH_SHARE of the site's pages
    a day (data/evidence/urls.csv), counted from the edit ledger across the day's runs (every box save,
@@ -66,6 +70,7 @@ MOVERS = Path("data/products/keep-modified-posts.json")   # posts whose date mov
 MOVER_DAYS = 30            # such a post's optional saves wait this long; deadline work still goes out
 PROVEN_KEEPS = 10          # dates kept this run before one moved date is blamed on its post, not the site
 MOVER_RATE = 20            # and after that, one post blamed per this many kept dates (5%); more stops the site
+REWRITE_MAX = 3            # posts a plugin rewrote on our save (stored body != sent) blamed per site and run
 RESTORE_REASON = "restoring the full box after the fallback"   # cli._check_box: no deadline behind it
 
 

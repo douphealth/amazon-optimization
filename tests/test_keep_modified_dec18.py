@@ -138,3 +138,37 @@ def test_moved_dates_above_the_rate_still_stop_the_site(tmp_path, monkeypatch):
     rows.insert(k + 1, _row("/mover2/", (), has_box=True))
     acts = _run(tmp_path, wp, rows, **_refresh_only(monkeypatch))
     assert _state(tmp_path)["state"] == "date_moved" and acts[-1].status == quiet.HELD_KEEP_MODIFIED
+
+
+class RewritingWP(PostWP):
+    """Link Whisper on gearuptogrow.com: on a mover's save the plugin adds its keyword link and re-saves the
+    post outside the helper, so WordPress stores another body and a new date."""
+    def save(self, kind, post_id, content, keep_modified=False):
+        out = super().save(kind, post_id, content, keep_modified)
+        if any(self.current.endswith(m) for m in self.movers):
+            return out + '<a class="wpil_keyword_link" href="https://example.com/">Ex</a>'
+        return out
+
+
+def test_a_post_a_plugin_rewrote_on_the_save_waits_alone_at_once(tmp_path, monkeypatch):
+    wp = RewritingWP(movers=["/mover/"])
+    acts = _run(tmp_path, wp, _rows(3, mover_at=0), **_refresh_only(monkeypatch))   # the first save of the run
+    st = _state(tmp_path)
+    assert st["state"] == "ok" and st["moved"] == 1 and st["kept"] == 3 and len(wp.saved) == 4
+    assert not any(a.status == quiet.HELD_KEEP_MODIFIED for a in acts) and len(_movers(tmp_path)[DOMAIN]) == 1
+
+
+def test_more_rewritten_movers_than_rewrite_max_stop_the_site(tmp_path, monkeypatch):
+    n = quiet.REWRITE_MAX + 1
+    wp = RewritingWP(movers=[f"/m{i}/" for i in range(n)])
+    rows = [_row(f"/m{i}/", (), has_box=True) for i in range(n)] + _rows(2)
+    acts = _run(tmp_path, wp, rows, **_refresh_only(monkeypatch))
+    st = _state(tmp_path)
+    assert st["state"] == "date_moved" and len(_movers(tmp_path)[DOMAIN]) == quiet.REWRITE_MAX
+    assert [a.status for a in acts[n:]] == [quiet.HELD_KEEP_MODIFIED] * 2
+
+
+def test_an_early_moved_date_stored_as_sent_still_stops_the_site(tmp_path, monkeypatch):
+    wp = PostWP(movers=["/mover/"])
+    _run(tmp_path, wp, _rows(3, mover_at=0), **_refresh_only(monkeypatch))
+    assert _state(tmp_path)["state"] == "date_moved" and _movers(tmp_path) == {}

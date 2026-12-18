@@ -604,7 +604,10 @@ def run(
         # 24-hour rule forces it now (ace/quiet.py). Forced ones still count against the cap.
         refresh_box = refresh is not None and "box" in action.fixes and "box" not in action.new and action.row.page.has_box
         forced = deadline_work or (picker is not None and url in (getattr(picker, "deadline", None) or ()))
-        if refresh_box and not forced and not refresh.allows(site.domain):
+        # Undoing the engine's own recent fallback is not a new change: outside the cap, still counted (the
+        # lease check above already applied: picker.undo never jumps a lease the way picker.deadline does).
+        undoing = picker is not None and url in (getattr(picker, "undo", None) or ())
+        if refresh_box and not forced and not undoing and not refresh.allows(site.domain):
             action.fixes.remove("box")
             action.held.append(f"box:{quiet.HELD_REFRESH_CAP}")
             refresh_box = False

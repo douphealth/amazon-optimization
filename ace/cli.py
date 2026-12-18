@@ -336,6 +336,7 @@ def cmd_refresh_boxes(cfg, args) -> None:
                 list(img_pool.map(picker.image_state, sorted(img_urls)))
     stale, current, unconfirmed, image_unknown = [], [], {}, []
     forced: set[str] = set()  # stale boxes Amazon's 24-hour rule makes due now (ace/quiet.py: never capped)
+    undo: set[str] = set()    # the full box back after the engine's own recent fallback (quiet.undoes_recent_fallback)
     confirmed: dict[str, str] = {}  # URL -> when the content it shows was fetched (this run)
 
     def check(url: str, rec: dict) -> None:
@@ -349,6 +350,8 @@ def cmd_refresh_boxes(cfg, args) -> None:
             stale.append(url)
             if quiet.needs_refresh_now(reasons):
                 forced.add(url)
+            elif quiet.undoes_recent_fallback(rec, reasons):
+                undo.add(url)
         elif state == "image_unknown":  # unknown is not broken: leave the box, check again tomorrow
             image_unknown.append(url)
             print(f"{url}: could not check (product image did not answer)")
@@ -432,6 +435,7 @@ def cmd_refresh_boxes(cfg, args) -> None:
         from . import locks
         picker.fallback = fallback
         picker.deadline = forced
+        picker.undo = undo
         picker.known -= {r.page.url for r in rows}  # these are exactly the boxes to rebuild or degrade
         # The shared lease: the other engines' leases and the AEO engine's saves of the last 3 days hold an optional
         # rebuild (2026-12-17: all 16 pages both engines saved within 3 days were daily refreshes); one Amazon's

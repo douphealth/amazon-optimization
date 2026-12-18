@@ -420,3 +420,23 @@ def test_a_box_refresh_waits_for_the_lease_and_the_fallback_box_does_not():
     assert acts["leased"].fixes == [] and acts["leased"].status == fixer.HELD_LEASED
     assert "box:" + fixer.HELD_LEASED in acts["leased"].held and "aeo until 2026-12-19" in acts["leased"].detail
     assert acts["fb"].fixes == ["box"]                                       # Amazon's 24-hour limit
+
+
+def test_undoing_the_engines_own_recent_fallback_skips_the_cap_but_counts(tmp_path, monkeypatch):
+    from datetime import date
+    rec = {"fallback": "control-2026-12-17-50168925032"}
+    assert quiet.undoes_recent_fallback(rec, [quiet.RESTORE_REASON], date(2026, 12, 18))
+    assert not quiet.undoes_recent_fallback(rec, [quiet.RESTORE_REASON], date(2026, 12, 30))       # too old: capped
+    assert not quiet.undoes_recent_fallback(rec, [quiet.RESTORE_REASON, "B1 changed"], date(2026, 12, 18))
+    assert not quiet.undoes_recent_fallback({}, [quiet.RESTORE_REASON], date(2026, 12, 18))
+    monkeypatch.setattr(fixer, "transform_post",
+                        lambda cfg, action, raw, picker=None, programs=None: (raw + "<p>box</p>", Counter(box_updated=1)))
+    rows = [_row(f"/u{i}/", issues=(), has_box=True) for i in range(4)]
+    policy = quiet.RefreshPolicy("2026-12-18", {DOMAIN: 40}, Counter({DOMAIN: 2}))   # the day's cap is used up
+    picker = _Picker()
+    picker.undo = {r.page.url for r in rows[:3]}
+    wp = KMWP()
+    acts = _run(tmp_path, wp, rows, auto_fix=["box"], picker=picker, refresh=policy)
+    status = {a.row.page.url.rsplit("/", 2)[-2]: a.status for a in acts}
+    assert len(wp.saved) == 3 and status["u3"] == quiet.HELD_REFRESH_CAP
+    assert policy.used[DOMAIN] == 5

@@ -202,6 +202,26 @@ def refresh_policy(day: str | None = None, fetch=None, ledger_path: Path | None 
     return RefreshPolicy(day, site_pages(urls), refreshed_on(ledger_path or ledger.EDITS, day), hold)
 
 
+UNDO_DAYS = 7   # a fallback the engine put up this recently is undone outside the cap (undoes_recent_fallback)
+
+
+def undoes_recent_fallback(rec: dict, reasons: list[str], today: date | None = None) -> bool:
+    """Whether a rebuild only puts back the full box the page showed until the engine's own fallback, at
+    most UNDO_DAYS ago: undoing the engine's change, not a new one (as guard.UNDOING never opens the breaker).
+    Such a rebuild skips the day's cap, still counts against it, and waits for leases like any other."""
+    import re
+    if not reasons or any(r != RESTORE_REASON for r in reasons):
+        return False
+    m = re.search(r"\d{4}-\d{2}-\d{2}", str(rec.get("fallback") or ""))
+    if not m:
+        return False
+    try:
+        age = ((today or date.fromisoformat(utc_day())) - date.fromisoformat(m.group(0))).days
+    except ValueError:
+        return False
+    return 0 <= age <= UNDO_DAYS
+
+
 def needs_refresh_now(reasons: list[str]) -> bool:
     """Whether a box check's reasons are Amazon's 24-hour rule (the box shows content Amazon no longer
     confirms: a product gone, changed, blocked, its image broken) rather than a restore after the fallback."""

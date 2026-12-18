@@ -1,22 +1,24 @@
 {
- "checked": "2026-12-18T09:42:03Z",
+ "checked": "2026-12-18T11:07:29Z",
  "run": "refresh-2026-12-18",
  "sites": {
   "gearuptofit.com": {
    "deferred": 0,
    "helper": true,
-   "kept": 81,
+   "kept": 0,
    "moved": 0,
    "reason": "",
    "state": "ok"
   },
   "gearuptogrow.com": {
-   "deferred": 7,
+   "deferred": 0,
    "helper": true,
-   "kept": 1,
-   "moved": 1,
-   "reason": "the helper was asked to keep the modified date of https://gearuptogrow.com/personal-development/goal-setting/, and WordPress moved it from 2026-11-28T07:52:37 to 2026-12-18T09:41:45: no more saves here this run",
-   "state": "date_moved"
+   "kept": 5,
+   "moved": 2,
+   "post_moved": "https://gearuptogrow.com/personal-development/morning-routine/",
+   "post_moves": 2,
+   "reason": "",
+   "state": "ok"
   }
  }
 }

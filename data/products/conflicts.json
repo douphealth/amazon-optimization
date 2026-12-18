@@ -43,7 +43,8 @@
   "gearuptofit.com": {
    "counts": {
     "lost_in_rewrite": 7,
-    "ok": 331
+    "not_on_live_page": 5,
+    "ok": 326
    },
    "pages": {
     "lost_in_rewrite": [
@@ -54,6 +55,13 @@
      "https://gearuptofit.com/review/best-running-shoes/",
      "https://gearuptofit.com/review/best-smartwatches-for-runners/",
      "https://gearuptofit.com/running/how-to-choose-the-right-running-shoes/"
+    ],
+    "not_on_live_page": [
+     "https://gearuptofit.com/nutrition/36-hour-fasting/",
+     "https://gearuptofit.com/review/adidas-hyperboost-edge/",
+     "https://gearuptofit.com/review/asics-novablast-4/",
+     "https://gearuptofit.com/review/garmin-venu-x1/",
+     "https://gearuptofit.com/review/li-ning-feidian-6-elite/"
     ]
    }
   },

@@ -15558,6 +15558,14 @@
     "sha": "852cf0a4c4a35d09ad77e90c2b49b28712ef3df940dc0cc0f4e40b54bbb561e8",
     "before": "73457e82b8395188b4880ebbc8e5db287e43817ee9143bd82b17513a0d8eac2a",
     "backup": "backups/gearuptogrow.com/1017-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T11:06:16Z",
+    "sha": "f267c39678ad02e0f29d6c6ac00352c0ec54ced036fe3c3e34c7916e2e609a49",
+    "before": "852cf0a4c4a35d09ad77e90c2b49b28712ef3df940dc0cc0f4e40b54bbb561e8",
+    "backup": "backups/gearuptogrow.com/1017-refresh-2026-12-18.html"
    }
   ]
  },
@@ -15572,6 +15580,14 @@
     "sha": "1505ea39819116be3ecf449aa381450125ade25bf683cc2302dad1f68d422a25",
     "before": "818f02d626de23b8918a4c058367c8d526c4b4ff688a5619225afc668c043f25",
     "backup": "backups/gearuptogrow.com/1039-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T11:06:28Z",
+    "sha": "260e2e9c799525cf1aa7fb2d6fbafac7f086317d32aa149fdc0410fef259e918",
+    "before": "1505ea39819116be3ecf449aa381450125ade25bf683cc2302dad1f68d422a25",
+    "backup": "backups/gearuptogrow.com/1039-refresh-2026-12-18.html"
    }
   ]
  },
@@ -15622,6 +15638,14 @@
     "sha": "a5a886d02e2c8565e52fe2a60ad92ad2159003203d9790a31d6e51a358443718",
     "before": "777ffee50061a83a3c50d2fa91c5e4d1199a1bd7094e6cb760bc75e871c63b57",
     "backup": "backups/gearuptogrow.com/6281-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T11:06:40Z",
+    "sha": "777ffee50061a83a3c50d2fa91c5e4d1199a1bd7094e6cb760bc75e871c63b57",
+    "before": "a5a886d02e2c8565e52fe2a60ad92ad2159003203d9790a31d6e51a358443718",
+    "backup": "backups/gearuptogrow.com/6281-refresh-2026-12-18.html"
    }
   ]
  },
@@ -15644,6 +15668,14 @@
     "sha": "f8b0b7a5abfbc10aea00008ced62171476f0221d5e348c68085f5df16f22389f",
     "before": "8c89c36b6a5d66206437ed10049dfd230ae2400aceac0c33095c35bfb3ad5fca",
     "backup": "backups/gearuptogrow.com/6278-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T11:06:51Z",
+    "sha": "8c89c36b6a5d66206437ed10049dfd230ae2400aceac0c33095c35bfb3ad5fca",
+    "before": "f8b0b7a5abfbc10aea00008ced62171476f0221d5e348c68085f5df16f22389f",
+    "backup": "backups/gearuptogrow.com/6278-refresh-2026-12-18.html"
    }
   ]
  },
@@ -15672,6 +15704,14 @@
     "sha": "f4022ad4d0e0dc5b92d810cf1926f7d08fef35960dc015f89ad4103e5f693411",
     "before": "e7e851c5f17c8a6e1e8eef3d31246f60f65e7719d015454a949be24be7ece20a",
     "backup": "backups/gearuptogrow.com/6277-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T11:07:03Z",
+    "sha": "0c3099a24cb529dc17932ac4c06fa84231bd5fc0615d08402a3b1b21fd8b0a51",
+    "before": "f4022ad4d0e0dc5b92d810cf1926f7d08fef35960dc015f89ad4103e5f693411",
+    "backup": "backups/gearuptogrow.com/6277-refresh-2026-12-18.html"
    }
   ]
  },
@@ -15700,6 +15740,14 @@
     "sha": "c92c69bc21ea709929087f167e10394092ec207bfc5f60109205516f9c4b8638",
     "before": "72c077dfea20e544329d8f9d23b118558a174263b22ce01b34ae9bb401430118",
     "backup": "backups/gearuptogrow.com/1086-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T11:07:14Z",
+    "sha": "4f8f8d7527a59e45598f2b8071bf9df06d9dbcc25472cf6532e69aca70e4155a",
+    "before": "a45820fe31dcb31e943651a96f9f8692c87d7247766870f52434e41fba72bbbd",
+    "backup": "backups/gearuptogrow.com/1086-refresh-2026-12-18.html"
    }
   ]
  },
@@ -15756,6 +15804,14 @@
     "sha": "3da8e6967a7f7ae3867429d884c203b9417dd78fc852dd7e80c547469af68649",
     "before": "5fb24dbb9ca75cbc58b6167f22881ad3248ca9691cc0ee41c92d26bd26f74002",
     "backup": "backups/gearuptogrow.com/1075-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T11:07:27Z",
+    "sha": "cd19a6b5a8971055e4131708dbf897a36e94df989f8bf9e79bf746915fa93d7a",
+    "before": "3da8e6967a7f7ae3867429d884c203b9417dd78fc852dd7e80c547469af68649",
+    "backup": "backups/gearuptogrow.com/1075-refresh-2026-12-18.html"
    }
   ]
  },

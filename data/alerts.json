@@ -1,10 +1,10 @@
 {
- "generated": "2026-12-18T10:54:27+00:00",
+ "generated": "2026-12-18T11:07:36+00:00",
  "alerts": [
   {
    "key": "fallback:bulk",
    "severity": "critical",
-   "title": "41 of 1024 product boxes show the fallback box",
+   "title": "34 of 1024 product boxes show the fallback box",
    "body": "The daily refresh could not confirm these boxes' products with Amazon (runs: control-2026-12-17-50168925032), so their names, images and prices were taken down to stay within Amazon's 24-hour limit on product content. Only tagged text links are left. Usual causes: Creators API outage, spent quota (data/amazon-usage.json, data/amazon-cooldown.json) or missing CREATORS_* secrets. The next refresh that can confirm them rebuilds the boxes by itself.",
    "urls": [],
    "since": "2026-12-17"
@@ -296,14 +296,6 @@
     "https://gearuptofit.com/review/garmin-fenix-8/"
    ],
    "since": "2026-12-09"
-  },
-  {
-   "key": "keep-modified:gearuptogrow.com",
-   "severity": "warning",
-   "title": "Engine saves on gearuptogrow.com cannot keep the modified date",
-   "body": "Run refresh-2026-12-18: 7 save(s) deferred, 1 moved the modified date. the helper was asked to keep the modified date of https://gearuptogrow.com/personal-development/goal-setting/, and WordPress moved it from 2026-11-28T07:52:37 to 2026-12-18T09:41:45: no more saves here this run\n\nProduct boxes, rel attributes, disclosures and search titles are not content changes, so the engine saves them only with the AEO engine helper's keep_modified (douphealth/aeo-optimization, infra/wordpress/aeo-engine-helper.php). Install or switch the helper on for this site with the AEO engine; the deferred saves go out on the next run that can keep the date. Only deadline work goes out without it: compliance fixes (rel, disclosure, blocked or retired links), saves Amazon's 24-hour limit on product content forces (the fallback box, forced rebuilds) and box takedowns.",
-   "urls": [],
-   "since": "2026-12-18"
   },
   {
    "key": "regression:efficientgptprompts.com",

@@ -12227,6 +12227,14 @@
     "sha": "be5b87226cc99594ac4fb7ba207f7e11d802b37c3f1ea46da03dd8f64e66f894",
     "before": "0d645bbd1b84ad59c9f9ba34ac9acb051fe9f955b3bd48766887129a3198e113",
     "backup": "backups/gearuptofit.com/80095-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:29:10Z",
+    "sha": "0d645bbd1b84ad59c9f9ba34ac9acb051fe9f955b3bd48766887129a3198e113",
+    "before": "be5b87226cc99594ac4fb7ba207f7e11d802b37c3f1ea46da03dd8f64e66f894",
+    "backup": "backups/gearuptofit.com/80095-refresh-2026-12-18.html"
    }
   ]
  },
@@ -12257,6 +12265,14 @@
     "sha": "db526b18cb15030a45049e31d37e831c8fc37ec8456a492846689c97af214b4f",
     "before": "eb0074c0941eae492c277a80918110a52b55085a7c42e92bdd1a647858f62b3d",
     "backup": "backups/gearuptofit.com/90555-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:29:18Z",
+    "sha": "eb0074c0941eae492c277a80918110a52b55085a7c42e92bdd1a647858f62b3d",
+    "before": "db526b18cb15030a45049e31d37e831c8fc37ec8456a492846689c97af214b4f",
+    "backup": "backups/gearuptofit.com/90555-refresh-2026-12-18.html"
    }
   ]
  },
@@ -12287,6 +12303,14 @@
     "sha": "b515845557e83cab3b1292041dafaacf36317377fc6d6ebfa654909464feb0ea",
     "before": "ef396b0709d929d40c1a7d71ff4485f3274160d246266bf62ffac1bc8815cec6",
     "backup": "backups/gearuptofit.com/82565-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:29:30Z",
+    "sha": "ef396b0709d929d40c1a7d71ff4485f3274160d246266bf62ffac1bc8815cec6",
+    "before": "b515845557e83cab3b1292041dafaacf36317377fc6d6ebfa654909464feb0ea",
+    "backup": "backups/gearuptofit.com/82565-refresh-2026-12-18.html"
    }
   ]
  },
@@ -12317,6 +12341,14 @@
     "sha": "022c9b778a84eb3c5dc982b3c2d5af55dd970f925230b6c3141b1ae7b43cbe09",
     "before": "ae6eaeae272e79af60c16ae5e7b1f6a18f812c5e347cd0ccc0500f431cfd3944",
     "backup": "backups/gearuptofit.com/90535-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:29:39Z",
+    "sha": "ae6eaeae272e79af60c16ae5e7b1f6a18f812c5e347cd0ccc0500f431cfd3944",
+    "before": "022c9b778a84eb3c5dc982b3c2d5af55dd970f925230b6c3141b1ae7b43cbe09",
+    "backup": "backups/gearuptofit.com/90535-refresh-2026-12-18.html"
    }
   ]
  },
@@ -12355,6 +12387,14 @@
     "sha": "c1770bdc6009f014a24172baccda5113240c5d5b8bbf64a0cf4003d4c3cb44ef",
     "before": "5d101461018823850b42622ee35882978989774a61a94d8640c1696f09eef5c4",
     "backup": "backups/gearuptofit.com/48682-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:29:48Z",
+    "sha": "5d101461018823850b42622ee35882978989774a61a94d8640c1696f09eef5c4",
+    "before": "c1770bdc6009f014a24172baccda5113240c5d5b8bbf64a0cf4003d4c3cb44ef",
+    "backup": "backups/gearuptofit.com/48682-refresh-2026-12-18.html"
    }
   ]
  },
@@ -12400,6 +12440,14 @@
     "sha": "abf6efd5751969404ffa92bfe1e3e4ab20955097dae674cee0a55f88de161152",
     "before": "fb8d72c43024ba42699a97d7ffb599b22c7ef6c1c343c832c67f4f8497cab828",
     "backup": "backups/gearuptofit.com/104456-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:29:57Z",
+    "sha": "566ad88252d2562ba15ba514bb1b167ff03c6a4bf0687dc33a2d97e232d4fa95",
+    "before": "abf6efd5751969404ffa92bfe1e3e4ab20955097dae674cee0a55f88de161152",
+    "backup": "backups/gearuptofit.com/104456-refresh-2026-12-18.html"
    }
   ]
  },
@@ -12430,6 +12478,14 @@
     "sha": "2a6f6816b4d243865f7e67670632818d6da138c1dd1468563edcceab8738eacf",
     "before": "15f71abc525f662560216cd708528b50809ceb7623f6e6d7fa0f2459cdcc81f6",
     "backup": "backups/gearuptofit.com/92083-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:30:07Z",
+    "sha": "15f71abc525f662560216cd708528b50809ceb7623f6e6d7fa0f2459cdcc81f6",
+    "before": "2a6f6816b4d243865f7e67670632818d6da138c1dd1468563edcceab8738eacf",
+    "backup": "backups/gearuptofit.com/92083-refresh-2026-12-18.html"
    }
   ]
  },
@@ -12489,6 +12545,14 @@
     "sha": "fd5c8cd01f6ebcbf88a46323a89c2a0af82ebfcae9a2c29b05522b9cc50d0949",
     "before": "385f209a7de4d3961f277524b6cf8aa358f5faa087b696f5f741bb74d69f3018",
     "backup": "backups/gearuptofit.com/45057-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:30:18Z",
+    "sha": "adc18fb936e43e3dc322f4dd69d08fea4eb95903adb6fc86912de19a76016d91",
+    "before": "fd5c8cd01f6ebcbf88a46323a89c2a0af82ebfcae9a2c29b05522b9cc50d0949",
+    "backup": "backups/gearuptofit.com/45057-refresh-2026-12-18.html"
    }
   ]
  },
@@ -12519,6 +12583,14 @@
     "sha": "74143df37771a7e3c828dfd1b6c511596a672d563631740710bbc11dede3c16b",
     "before": "9f6f4887851f712ba532c9b1d350d275d9d9d2a93104bb6181a6af603c399eac",
     "backup": "backups/gearuptofit.com/81126-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:30:26Z",
+    "sha": "50246c763ac9aadfdd68295ae1fd490ef254dd898a6574f7a2745bdbbab1a237",
+    "before": "74143df37771a7e3c828dfd1b6c511596a672d563631740710bbc11dede3c16b",
+    "backup": "backups/gearuptofit.com/81126-refresh-2026-12-18.html"
    }
   ]
  },
@@ -12614,6 +12686,14 @@
     "sha": "823fda50d7c0e33e3e16588ad0b417beb20f679af0b762a3d0367f40829e8d77",
     "before": "3ab24dbf84d1e4d79740c3e01677c046e2dd70b80e33a470ea23b5c1dbe98d4f",
     "backup": "backups/gearuptofit.com/104369-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:30:35Z",
+    "sha": "f9e475fd2c185d3406bcd269cb1a4beddd90a77569bb73486b84b951f895e9d6",
+    "before": "823fda50d7c0e33e3e16588ad0b417beb20f679af0b762a3d0367f40829e8d77",
+    "backup": "backups/gearuptofit.com/104369-refresh-2026-12-18.html"
    }
   ]
  },
@@ -12628,6 +12708,14 @@
     "sha": "c7f15c01550d77ce08a3aa48e5b0e596404a31c9a8f4439c80e251847e47c3e5",
     "before": "ec3e33d909f265c87bba98699ea890671e6f855708bfda5b73af14acf85b905a",
     "backup": "backups/gearuptofit.com/73253-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:30:45Z",
+    "sha": "9b3294f66b89c2233a524af89a6198709a13b43d99970da3cac2356e62b57992",
+    "before": "c7f15c01550d77ce08a3aa48e5b0e596404a31c9a8f4439c80e251847e47c3e5",
+    "backup": "backups/gearuptofit.com/73253-refresh-2026-12-18.html"
    }
   ]
  },
@@ -12658,6 +12746,14 @@
     "sha": "fcaeb36dd657a942fcc312f4c9331ee8df66fa27412b41d5a6c00283aefcf4f3",
     "before": "cf1b084e2513e2b26c0e9d4ee6b4ffc63d2ac8eff3ef9fa11b0a984a2ae85104",
     "backup": "backups/gearuptofit.com/70894-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:30:54Z",
+    "sha": "b2c2bc42243775d5390b289ddd9ddeda2d11c78b2a19d497832449896dcf955b",
+    "before": "fcaeb36dd657a942fcc312f4c9331ee8df66fa27412b41d5a6c00283aefcf4f3",
+    "backup": "backups/gearuptofit.com/70894-refresh-2026-12-18.html"
    }
   ]
  },
@@ -12696,6 +12792,14 @@
     "sha": "cd632b5b3cda5bd810d25a0ea372cc9ea98d8b1c6d0970dd0304915bbcb7653d",
     "before": "d87a246d9f84b5a5e17f3e7fe1d0f37d638dcb317c6a2520a8ac0c706fdf74ec",
     "backup": "backups/gearuptofit.com/87065-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:31:03Z",
+    "sha": "d87a246d9f84b5a5e17f3e7fe1d0f37d638dcb317c6a2520a8ac0c706fdf74ec",
+    "before": "cd632b5b3cda5bd810d25a0ea372cc9ea98d8b1c6d0970dd0304915bbcb7653d",
+    "backup": "backups/gearuptofit.com/87065-refresh-2026-12-18.html"
    }
   ]
  },
@@ -12726,6 +12830,14 @@
     "sha": "a8bfcbb7f76481a93b7110f3d793cad63ccb265b0930cbb5d8f7163ce5fc62a8",
     "before": "6f3e4a1d1f449a438923b146c27729ad239a983e92b9d8852d8bda48296248b8",
     "backup": "backups/gearuptofit.com/88022-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:31:13Z",
+    "sha": "6f3e4a1d1f449a438923b146c27729ad239a983e92b9d8852d8bda48296248b8",
+    "before": "a8bfcbb7f76481a93b7110f3d793cad63ccb265b0930cbb5d8f7163ce5fc62a8",
+    "backup": "backups/gearuptofit.com/88022-refresh-2026-12-18.html"
    }
   ]
  },
@@ -12756,6 +12868,14 @@
     "sha": "cb3478056329394ec4e7ce76bf704f229fbea6c5e6be400d91f989ef89021cda",
     "before": "8a12d42b3120fcf450384409659003531e87d8350193c976114c3ff522748e3a",
     "backup": "backups/gearuptofit.com/78947-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:31:23Z",
+    "sha": "2573153fc634c8399a41d74c67a83d9e6576bbafe4aba79f727d3f99104a704e",
+    "before": "cb3478056329394ec4e7ce76bf704f229fbea6c5e6be400d91f989ef89021cda",
+    "backup": "backups/gearuptofit.com/78947-refresh-2026-12-18.html"
    }
   ]
  },
@@ -12793,6 +12913,14 @@
     "sha": "1baeeeed2890ac281679fad4fc40e10e3d48a9d58fc0340673811ba23cacb2ba",
     "before": "42f4bf0f95f07ed83f6dba230bab619365d3a86576c3e69cf6aaa76709dfd107",
     "backup": "backups/gearuptofit.com/86778-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:31:33Z",
+    "sha": "42f4bf0f95f07ed83f6dba230bab619365d3a86576c3e69cf6aaa76709dfd107",
+    "before": "1baeeeed2890ac281679fad4fc40e10e3d48a9d58fc0340673811ba23cacb2ba",
+    "backup": "backups/gearuptofit.com/86778-refresh-2026-12-18.html"
    }
   ]
  },
@@ -12823,6 +12951,14 @@
     "sha": "58605c4f5af7a1a6caedf9b984238239aaee93db02e7bc72582f112371e08fba",
     "before": "557eac61b5508d7f7c8dd71aee03b76308863dea5b166154a54bb371b23c47ee",
     "backup": "backups/gearuptofit.com/92792-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:31:41Z",
+    "sha": "557eac61b5508d7f7c8dd71aee03b76308863dea5b166154a54bb371b23c47ee",
+    "before": "58605c4f5af7a1a6caedf9b984238239aaee93db02e7bc72582f112371e08fba",
+    "backup": "backups/gearuptofit.com/92792-refresh-2026-12-18.html"
    }
   ]
  },
@@ -12860,6 +12996,14 @@
     "sha": "f5c92456665efb66704303a6a42be0feab82f777b1cb9d3dbc71c42dab68154e",
     "before": "af223d98eef2348b75564f4a09d069d426ccae76dd9cd001c1badebc11f356b8",
     "backup": "backups/gearuptofit.com/4693-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:31:52Z",
+    "sha": "af223d98eef2348b75564f4a09d069d426ccae76dd9cd001c1badebc11f356b8",
+    "before": "f5c92456665efb66704303a6a42be0feab82f777b1cb9d3dbc71c42dab68154e",
+    "backup": "backups/gearuptofit.com/4693-refresh-2026-12-18.html"
    }
   ]
  },
@@ -12890,6 +13034,14 @@
     "sha": "2b1422296ce9ad682d3de058c2ff8ab5690b2ba58c41713245a8088d7e261a3e",
     "before": "dc086c6aa8b0b8a1153ad181b17a680f5ef3786dd5c66db5bcccb1bc314e801b",
     "backup": "backups/gearuptofit.com/44838-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:32:01Z",
+    "sha": "dc086c6aa8b0b8a1153ad181b17a680f5ef3786dd5c66db5bcccb1bc314e801b",
+    "before": "2b1422296ce9ad682d3de058c2ff8ab5690b2ba58c41713245a8088d7e261a3e",
+    "backup": "backups/gearuptofit.com/44838-refresh-2026-12-18.html"
    }
   ]
  },
@@ -12920,6 +13072,14 @@
     "sha": "d622ab3b131242a5e3df0341122e2afcd25007a8bc842a066b37e7718c9211f2",
     "before": "6bdc84aaeed792574c0e8d2ed23acf07dd243ca9889dd9bc9bb206272f40faf1",
     "backup": "backups/gearuptofit.com/79709-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:32:08Z",
+    "sha": "6bdc84aaeed792574c0e8d2ed23acf07dd243ca9889dd9bc9bb206272f40faf1",
+    "before": "d622ab3b131242a5e3df0341122e2afcd25007a8bc842a066b37e7718c9211f2",
+    "backup": "backups/gearuptofit.com/79709-refresh-2026-12-18.html"
    }
   ]
  },
@@ -12957,6 +13117,14 @@
     "sha": "156318a12d65c7a122c4d8279694fa366c59eca441c9da5563a4086019e21f1d",
     "before": "d512259c33fc73fa327891cae5f5e50efe8586fa366677bacdca5175c8edd2a6",
     "backup": "backups/gearuptofit.com/91618-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:32:18Z",
+    "sha": "9320f6181093b3b882d2704808ecd3fe1938c23a25c2ccbc45417ed5697dd2e6",
+    "before": "156318a12d65c7a122c4d8279694fa366c59eca441c9da5563a4086019e21f1d",
+    "backup": "backups/gearuptofit.com/91618-refresh-2026-12-18.html"
    }
   ]
  },
@@ -12994,6 +13162,14 @@
     "sha": "ad9cb19f9b2e5446a2fba8ec52471007e671c6dcfd7cdd1489ac6d2536c9d720",
     "before": "215831c2e8c922cb09debe7ef6d986f44b6118bf774204be3a12fcdbafa87935",
     "backup": "backups/gearuptofit.com/87226-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:32:27Z",
+    "sha": "215831c2e8c922cb09debe7ef6d986f44b6118bf774204be3a12fcdbafa87935",
+    "before": "ad9cb19f9b2e5446a2fba8ec52471007e671c6dcfd7cdd1489ac6d2536c9d720",
+    "backup": "backups/gearuptofit.com/87226-refresh-2026-12-18.html"
    }
   ]
  },
@@ -13054,6 +13230,14 @@
     "sha": "b30bfb20a5665346c86f1ef01e680d4834127b554f880082415aba0440b7e148",
     "before": "d762a93ec4e5533466a44daec87d6595799aece7197e4b29e255d9c3c46c31ec",
     "backup": "backups/gearuptofit.com/91614-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:32:37Z",
+    "sha": "d762a93ec4e5533466a44daec87d6595799aece7197e4b29e255d9c3c46c31ec",
+    "before": "b30bfb20a5665346c86f1ef01e680d4834127b554f880082415aba0440b7e148",
+    "backup": "backups/gearuptofit.com/91614-refresh-2026-12-18.html"
    }
   ]
  },
@@ -13091,6 +13275,14 @@
     "sha": "e7851e9d657eb6ead4236665c748b524f7b0d982a3693ffa81137b57f50f43c0",
     "before": "da9c9bf73f097e954cda627fdd645ec94992575f926e9ddc94335a60809ba4ba",
     "backup": "backups/gearuptofit.com/44965-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:32:46Z",
+    "sha": "5a7e0f908bae995941bacfb894fdfbb7cb68c08774ee93e5354cc9118876245c",
+    "before": "e7851e9d657eb6ead4236665c748b524f7b0d982a3693ffa81137b57f50f43c0",
+    "backup": "backups/gearuptofit.com/44965-refresh-2026-12-18.html"
    }
   ]
  },
@@ -13105,6 +13297,14 @@
     "sha": "98175bbc923fb68992dcb16aea49b31e55f7c22cd1f2acc76481ff4b52de4724",
     "before": "f6279bc71c4e78246685c789ad025c4d068d2a24ce59dcee0cbc24fd690c67fd",
     "backup": "backups/gearuptofit.com/44914-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:32:54Z",
+    "sha": "a2de3b770ad279198e36346fa7b8a57a6b1db1eccd3ea60058b827633ed9a908",
+    "before": "98175bbc923fb68992dcb16aea49b31e55f7c22cd1f2acc76481ff4b52de4724",
+    "backup": "backups/gearuptofit.com/44914-refresh-2026-12-18.html"
    }
   ]
  },
@@ -13135,6 +13335,14 @@
     "sha": "2bd3f57c5324b23781155ac8730180fa8f7c164521b1eed55623417c5592e253",
     "before": "3ee9316d247c846da83f1fbd93d6250f8d2b9a0e1e1f43b6b529aa5e099b3973",
     "backup": "backups/gearuptofit.com/76819-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:33:02Z",
+    "sha": "3ee9316d247c846da83f1fbd93d6250f8d2b9a0e1e1f43b6b529aa5e099b3973",
+    "before": "2bd3f57c5324b23781155ac8730180fa8f7c164521b1eed55623417c5592e253",
+    "backup": "backups/gearuptofit.com/76819-refresh-2026-12-18.html"
    }
   ]
  },
@@ -13165,6 +13373,14 @@
     "sha": "e9069e428115bde6021afde04d039d240015f95dcd7fba022f8d04e016381adf",
     "before": "392e340a346c7386914582431ba426fcd8903ef831d8b547215da6cfce281213",
     "backup": "backups/gearuptofit.com/83551-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:33:10Z",
+    "sha": "392e340a346c7386914582431ba426fcd8903ef831d8b547215da6cfce281213",
+    "before": "e9069e428115bde6021afde04d039d240015f95dcd7fba022f8d04e016381adf",
+    "backup": "backups/gearuptofit.com/83551-refresh-2026-12-18.html"
    }
   ]
  },
@@ -13195,6 +13411,14 @@
     "sha": "bbcab686822ffb52b79f7c6feefad0705f1671935aeda7ad8ece76da13cacbab",
     "before": "298a2b2f99d7261aef2502ae0c83be4f4f2637d3d83fe68527b6c7b1bab5a78f",
     "backup": "backups/gearuptofit.com/76850-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:33:21Z",
+    "sha": "298a2b2f99d7261aef2502ae0c83be4f4f2637d3d83fe68527b6c7b1bab5a78f",
+    "before": "bbcab686822ffb52b79f7c6feefad0705f1671935aeda7ad8ece76da13cacbab",
+    "backup": "backups/gearuptofit.com/76850-refresh-2026-12-18.html"
    }
   ]
  },
@@ -13225,6 +13449,14 @@
     "sha": "6becfc76dd333bf45fefeae7da5a9e68c7e4b966c8840a109ebf1af93cd456cc",
     "before": "ec5adc927f009af208b1cd29fd2e3abb0645ca991c1c79e795ba67ef882e3223",
     "backup": "backups/gearuptofit.com/83017-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:33:33Z",
+    "sha": "8b5987fc4ed8fb6c0b7562ac664b602701c599478dc9d8cf6afbcae8e498c145",
+    "before": "6becfc76dd333bf45fefeae7da5a9e68c7e4b966c8840a109ebf1af93cd456cc",
+    "backup": "backups/gearuptofit.com/83017-refresh-2026-12-18.html"
    }
   ]
  },
@@ -13255,6 +13487,14 @@
     "sha": "7539d4d633a9277e0537adb6e0040ca4ee0380d75796c6490aead56a61df0d4e",
     "before": "cd2f09d1d98354896c8dcd85fc4a1a58890d6bd1687b5222b0a5100c7e1de161",
     "backup": "backups/gearuptofit.com/87080-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:33:41Z",
+    "sha": "323cc6c6cbd9ec6472e7345ea7b1ab451235226759e3df67a6c284fe84c5dba2",
+    "before": "7539d4d633a9277e0537adb6e0040ca4ee0380d75796c6490aead56a61df0d4e",
+    "backup": "backups/gearuptofit.com/87080-refresh-2026-12-18.html"
    }
   ]
  },
@@ -13285,6 +13525,14 @@
     "sha": "565144e723945b8ce560059148c49c1d72153b81b2ca4cd6972f329d793b6572",
     "before": "655288a16e40a758ef928142ea060c25f0cdd9799c467654904328bbbefad8dc",
     "backup": "backups/gearuptofit.com/76864-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:33:50Z",
+    "sha": "655288a16e40a758ef928142ea060c25f0cdd9799c467654904328bbbefad8dc",
+    "before": "565144e723945b8ce560059148c49c1d72153b81b2ca4cd6972f329d793b6572",
+    "backup": "backups/gearuptofit.com/76864-refresh-2026-12-18.html"
    }
   ]
  },
@@ -13299,6 +13547,14 @@
     "sha": "2fb38d80968ea13f363d6ecb02cf16fa45deed362361117433182233f7c8a668",
     "before": "230adc8e5dd52412920c9c737772c24ffce64223b6e20edf3612d3184005a5d4",
     "backup": "backups/gearuptofit.com/79076-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:33:57Z",
+    "sha": "230adc8e5dd52412920c9c737772c24ffce64223b6e20edf3612d3184005a5d4",
+    "before": "2fb38d80968ea13f363d6ecb02cf16fa45deed362361117433182233f7c8a668",
+    "backup": "backups/gearuptofit.com/79076-refresh-2026-12-18.html"
    }
   ]
  },
@@ -13329,6 +13585,14 @@
     "sha": "6c21cdfd68ba3b8f2d1f63663133fe122a906971ab49db859dec0a9be8f2d20d",
     "before": "63c07169badc5ea51afe483c56a29d8a70aaba8e040979ac5bf41dfd33dcde93",
     "backup": "backups/gearuptofit.com/16036-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:34:08Z",
+    "sha": "22a91b37dceafce2163e5365009d1c085f91bf7bd96affe68e73344837bddd67",
+    "before": "6c21cdfd68ba3b8f2d1f63663133fe122a906971ab49db859dec0a9be8f2d20d",
+    "backup": "backups/gearuptofit.com/16036-refresh-2026-12-18.html"
    }
   ]
  },
@@ -13359,6 +13623,14 @@
     "sha": "0d550c89344f34d20d3c6f33344067fdef27f58e83bb209534bc65879a6ecebf",
     "before": "4df15152c741f392fece77b2559d06244319473d24c779b70988d8fa44367c64",
     "backup": "backups/gearuptofit.com/64686-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:34:17Z",
+    "sha": "4df15152c741f392fece77b2559d06244319473d24c779b70988d8fa44367c64",
+    "before": "0d550c89344f34d20d3c6f33344067fdef27f58e83bb209534bc65879a6ecebf",
+    "backup": "backups/gearuptofit.com/64686-refresh-2026-12-18.html"
    }
   ]
  },
@@ -13373,6 +13645,14 @@
     "sha": "f3ae21f1aeb14ac06d28151fdc812a7a2815722a0b0dff7f23d7d62d3253d172",
     "before": "05bdf03ac989f247e0640b01779b6981f5879b0c4ca773ebe9391ca60b4efaa8",
     "backup": "backups/gearuptofit.com/10513-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:34:27Z",
+    "sha": "05bdf03ac989f247e0640b01779b6981f5879b0c4ca773ebe9391ca60b4efaa8",
+    "before": "f3ae21f1aeb14ac06d28151fdc812a7a2815722a0b0dff7f23d7d62d3253d172",
+    "backup": "backups/gearuptofit.com/10513-refresh-2026-12-18.html"
    }
   ]
  },
@@ -13410,6 +13690,14 @@
     "sha": "687fb6b9838b65ef2c55245e3c70a13a2c7f024b093ce75662b98f608bf2c51d",
     "before": "de93dec6def96c8ce4b09ba09bb0ef36cf1ab4db6220bb65e66b038df425fb23",
     "backup": "backups/gearuptofit.com/76917-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:34:39Z",
+    "sha": "de93dec6def96c8ce4b09ba09bb0ef36cf1ab4db6220bb65e66b038df425fb23",
+    "before": "687fb6b9838b65ef2c55245e3c70a13a2c7f024b093ce75662b98f608bf2c51d",
+    "backup": "backups/gearuptofit.com/76917-refresh-2026-12-18.html"
    }
   ]
  },
@@ -13440,6 +13728,14 @@
     "sha": "fe8ddb3d16343c7b70c3d414189461e639f1acd703ffdacd50ccf07380babc2e",
     "before": "47df4ce0b0ed88c05d3d40b71e42ad45507c1c7d403942b98726003f0a72b1d0",
     "backup": "backups/gearuptofit.com/88016-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:34:48Z",
+    "sha": "47df4ce0b0ed88c05d3d40b71e42ad45507c1c7d403942b98726003f0a72b1d0",
+    "before": "fe8ddb3d16343c7b70c3d414189461e639f1acd703ffdacd50ccf07380babc2e",
+    "backup": "backups/gearuptofit.com/88016-refresh-2026-12-18.html"
    }
   ]
  },
@@ -13470,6 +13766,14 @@
     "sha": "75658867e350e0612593abe9cad055eefacf2e9f0bc1a05c031989ddafd756bd",
     "before": "3952de50b112937de9607a71ba0df1d0f144984d34072927e6435e1bf00110b7",
     "backup": "backups/gearuptofit.com/74619-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:34:58Z",
+    "sha": "8ad3af3f9c9a4eeb397ddca11855577e4647ee4e6ac042a0bb717fe93b14e65e",
+    "before": "75658867e350e0612593abe9cad055eefacf2e9f0bc1a05c031989ddafd756bd",
+    "backup": "backups/gearuptofit.com/74619-refresh-2026-12-18.html"
    }
   ]
  },
@@ -13484,6 +13788,14 @@
     "sha": "a4730fabc5f4e1c323f05f8f7d5da3ef74d276aa2e1675f0187fa54f30dd0898",
     "before": "9cc96ef481fc6f16e74328ebf63a8fd569c7de4647b85a974e1a64a081c88605",
     "backup": "backups/gearuptofit.com/88009-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:35:10Z",
+    "sha": "9cc96ef481fc6f16e74328ebf63a8fd569c7de4647b85a974e1a64a081c88605",
+    "before": "a4730fabc5f4e1c323f05f8f7d5da3ef74d276aa2e1675f0187fa54f30dd0898",
+    "backup": "backups/gearuptofit.com/88009-refresh-2026-12-18.html"
    }
   ]
  },
@@ -13514,6 +13826,14 @@
     "sha": "5771e9eeb26e61d2e7215ae6104fe4f3e253dd98f731afe56aa3b4204c1b1159",
     "before": "ab21890e8da5509bbc492d29344f66a33a2e156e77271f9d06e35abfe2922ad6",
     "backup": "backups/gearuptofit.com/77092-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:35:21Z",
+    "sha": "370c956fc3be67c9faa35fbd2bc11764235d83b8427690e29516dcbdbe2e1197",
+    "before": "5771e9eeb26e61d2e7215ae6104fe4f3e253dd98f731afe56aa3b4204c1b1159",
+    "backup": "backups/gearuptofit.com/77092-refresh-2026-12-18.html"
    }
   ]
  },
@@ -13551,6 +13871,14 @@
     "sha": "507c9cb495c90309fba0917694e5a638d3a042a4acfe073814e2498cd7eac0b4",
     "before": "c4977d044821b8f1e8000b62e2a5116e9f71f98eaf6571e1297ffbec91527ab8",
     "backup": "backups/gearuptofit.com/85497-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:35:30Z",
+    "sha": "c4977d044821b8f1e8000b62e2a5116e9f71f98eaf6571e1297ffbec91527ab8",
+    "before": "507c9cb495c90309fba0917694e5a638d3a042a4acfe073814e2498cd7eac0b4",
+    "backup": "backups/gearuptofit.com/85497-refresh-2026-12-18.html"
    }
   ]
  },
@@ -13595,6 +13923,14 @@
     "sha": "9a2b229e1a572ad8afafdbbb2a595878de0103d1bd435ae692073584f9db31b6",
     "before": "5cd95ff8acb3e4a72873d64a9a604b2bf9651f8ae8c586ab8620903fe7f36454",
     "backup": "backups/gearuptofit.com/64352-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:35:41Z",
+    "sha": "37be8bef5078d76ed2cd57ef77b6fc9f6787dc00f6ad3c58ba62dcb00543a816",
+    "before": "9a2b229e1a572ad8afafdbbb2a595878de0103d1bd435ae692073584f9db31b6",
+    "backup": "backups/gearuptofit.com/64352-refresh-2026-12-18.html"
    }
   ]
  },
@@ -13609,6 +13945,14 @@
     "sha": "a400d6947c9d061810bace71f0f27abfdfcb8b27eee1e5f032324b75c3fc6b14",
     "before": "c682a2e1e806446ed761e533d20585257b4d7d79750a8e9cf0e20ca537a952f8",
     "backup": "backups/gearuptofit.com/75952-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:35:49Z",
+    "sha": "c682a2e1e806446ed761e533d20585257b4d7d79750a8e9cf0e20ca537a952f8",
+    "before": "a400d6947c9d061810bace71f0f27abfdfcb8b27eee1e5f032324b75c3fc6b14",
+    "backup": "backups/gearuptofit.com/75952-refresh-2026-12-18.html"
    }
   ]
  },
@@ -13639,6 +13983,14 @@
     "sha": "49d59cf57d6d6172217341fbe39a51ac6831d2485561df5ba77a50828140792f",
     "before": "7924ba489f2094a0afe014c6f95f4fe5e75ef4051d98645b36fa80281bb870a0",
     "backup": "backups/gearuptofit.com/102448-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:35:59Z",
+    "sha": "25ea6c8447f14198e39f012568638f16034147126e849484a63718400b294a5d",
+    "before": "49d59cf57d6d6172217341fbe39a51ac6831d2485561df5ba77a50828140792f",
+    "backup": "backups/gearuptofit.com/102448-refresh-2026-12-18.html"
    }
   ]
  },
@@ -13676,6 +14028,14 @@
     "sha": "522edd349b2479e7cc289826e6a3572c947b1364852106ae123e2d5f0108967f",
     "before": "c75678e65a76beeb521fb360a6711a02cc6fbcf93329fcf3abaa2d3048814280",
     "backup": "backups/gearuptofit.com/56093-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:36:11Z",
+    "sha": "c75678e65a76beeb521fb360a6711a02cc6fbcf93329fcf3abaa2d3048814280",
+    "before": "522edd349b2479e7cc289826e6a3572c947b1364852106ae123e2d5f0108967f",
+    "backup": "backups/gearuptofit.com/56093-refresh-2026-12-18.html"
    }
   ]
  },
@@ -13719,6 +14079,14 @@
     "sha": "a3c20d06e538220dfe42b4e76621e1d23fe21631af5acf70a5ee9315d2c19127",
     "before": "b398bd106bec6d53450573af3e2679381887ab7ad1d290b54a9fbfd4441038da",
     "backup": "backups/gearuptofit.com/37512-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:36:19Z",
+    "sha": "b398bd106bec6d53450573af3e2679381887ab7ad1d290b54a9fbfd4441038da",
+    "before": "a3c20d06e538220dfe42b4e76621e1d23fe21631af5acf70a5ee9315d2c19127",
+    "backup": "backups/gearuptofit.com/37512-refresh-2026-12-18.html"
    }
   ]
  },
@@ -13749,6 +14117,14 @@
     "sha": "927af6f592a4f5978e2aadaeff0b01d36d79dc464bdbe6b44f8ded6a74edc8db",
     "before": "abfe0d1d6da432bfa5c2c96d420d0ddc73e1af1af7f1a71c514e9755bf226c7e",
     "backup": "backups/gearuptofit.com/76999-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:36:27Z",
+    "sha": "abfe0d1d6da432bfa5c2c96d420d0ddc73e1af1af7f1a71c514e9755bf226c7e",
+    "before": "927af6f592a4f5978e2aadaeff0b01d36d79dc464bdbe6b44f8ded6a74edc8db",
+    "backup": "backups/gearuptofit.com/76999-refresh-2026-12-18.html"
    }
   ]
  },
@@ -13779,6 +14155,14 @@
     "sha": "fbc93f4630fbb29b874924d597f567d58580cc87536887664fc208015431bf04",
     "before": "536cb7e66f7fce8faee9e84ecea8e34843a1529d2eca3ad3a67b55f9c0561394",
     "backup": "backups/gearuptofit.com/39641-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:36:36Z",
+    "sha": "536cb7e66f7fce8faee9e84ecea8e34843a1529d2eca3ad3a67b55f9c0561394",
+    "before": "fbc93f4630fbb29b874924d597f567d58580cc87536887664fc208015431bf04",
+    "backup": "backups/gearuptofit.com/39641-refresh-2026-12-18.html"
    }
   ]
  },
@@ -13809,6 +14193,14 @@
     "sha": "3b137e902129c0cc3e06eab529cbcbfc553ff1e2768151b4fe98710ba5a527d5",
     "before": "6de2d01d27af1b35ab8169485a97818ed2c871338e5245e4cbb93ad23a8997b5",
     "backup": "backups/gearuptofit.com/51478-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:36:44Z",
+    "sha": "6de2d01d27af1b35ab8169485a97818ed2c871338e5245e4cbb93ad23a8997b5",
+    "before": "3b137e902129c0cc3e06eab529cbcbfc553ff1e2768151b4fe98710ba5a527d5",
+    "backup": "backups/gearuptofit.com/51478-refresh-2026-12-18.html"
    }
   ]
  },
@@ -13839,6 +14231,14 @@
     "sha": "b05464f1769fa006ae1cb35ec69a24174df47554f242ecd0e04c4f016f5d4330",
     "before": "deaa31e6c2d48823aa618b006f87c009055469d1621909c7b23b3327ec722a1f",
     "backup": "backups/gearuptofit.com/44636-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:36:55Z",
+    "sha": "deaa31e6c2d48823aa618b006f87c009055469d1621909c7b23b3327ec722a1f",
+    "before": "b05464f1769fa006ae1cb35ec69a24174df47554f242ecd0e04c4f016f5d4330",
+    "backup": "backups/gearuptofit.com/44636-refresh-2026-12-18.html"
    }
   ]
  },
@@ -13869,6 +14269,14 @@
     "sha": "79f3c40cbffc5eb3ba90fa106f81734f978f8062c19c380e5eaab230d718000d",
     "before": "48e4db022911ff9d2eaa33ffce92181941a99d13e21d67c9ca70957c11816b39",
     "backup": "backups/gearuptofit.com/79368-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:37:03Z",
+    "sha": "48e4db022911ff9d2eaa33ffce92181941a99d13e21d67c9ca70957c11816b39",
+    "before": "79f3c40cbffc5eb3ba90fa106f81734f978f8062c19c380e5eaab230d718000d",
+    "backup": "backups/gearuptofit.com/79368-refresh-2026-12-18.html"
    }
   ]
  },
@@ -13890,6 +14298,14 @@
     "sha": "61628fd4c2328bbfa5492dc3fdb79aac91583a3e27fcaa51feab565ff7418906",
     "before": "635337d5c152df9007955bd8174d57917f4b0e5a8b8db17ee85fd320c20f6c62",
     "backup": "backups/gearuptofit.com/73859-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:37:15Z",
+    "sha": "635337d5c152df9007955bd8174d57917f4b0e5a8b8db17ee85fd320c20f6c62",
+    "before": "61628fd4c2328bbfa5492dc3fdb79aac91583a3e27fcaa51feab565ff7418906",
+    "backup": "backups/gearuptofit.com/73859-refresh-2026-12-18.html"
    }
   ]
  },
@@ -13920,6 +14336,14 @@
     "sha": "02daf2f2216e77dabdf5f1db220408bcf48584b25043cb54a93f1a364d0bcb2b",
     "before": "1edbfc013b1ebc588606b8d3d9c633deba57678f06db96bdd4c1cf167880b73a",
     "backup": "backups/gearuptofit.com/100544-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:37:22Z",
+    "sha": "1edbfc013b1ebc588606b8d3d9c633deba57678f06db96bdd4c1cf167880b73a",
+    "before": "02daf2f2216e77dabdf5f1db220408bcf48584b25043cb54a93f1a364d0bcb2b",
+    "backup": "backups/gearuptofit.com/100544-refresh-2026-12-18.html"
    }
   ]
  },
@@ -13950,6 +14374,14 @@
     "sha": "dbe209556ddfca74a89ce567ed07c4e199a84afa3e421eecff7f87a8429541c4",
     "before": "8903052683f3e9e514a1f78d7b2dcc6929f64691743bdb0636974f3463c12581",
     "backup": "backups/gearuptofit.com/64959-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:37:32Z",
+    "sha": "be5295e94614b2b74607ae4990f8e99e13ba70cf9589f0aacdefe10c8a589f3e",
+    "before": "dbe209556ddfca74a89ce567ed07c4e199a84afa3e421eecff7f87a8429541c4",
+    "backup": "backups/gearuptofit.com/64959-refresh-2026-12-18.html"
    }
   ]
  },
@@ -13987,6 +14419,14 @@
     "sha": "1a0e3a64b48ae657c9b551e1895f23900af89c4c95c0b8ae887663b230b342df",
     "before": "ad19963898975931581fb461ff50509faba00ea76b2e526775b3c56cfb2ecabd",
     "backup": "backups/gearuptofit.com/65047-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:37:38Z",
+    "sha": "ad19963898975931581fb461ff50509faba00ea76b2e526775b3c56cfb2ecabd",
+    "before": "1a0e3a64b48ae657c9b551e1895f23900af89c4c95c0b8ae887663b230b342df",
+    "backup": "backups/gearuptofit.com/65047-refresh-2026-12-18.html"
    }
   ]
  },
@@ -14017,6 +14457,14 @@
     "sha": "93fde4b1298ed1e1197c0aae9d38170e952fb49b2530eb92da648cd4ca5e4b1c",
     "before": "eeccdecbf3e4aec3b9658d94315d02350894e8c3793a58afe46c4ac0f89a52a6",
     "backup": "backups/gearuptofit.com/76879-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:37:49Z",
+    "sha": "010502702148263df02a84699ead115eae7011d98a73a5f4c606dc6751c0423a",
+    "before": "93fde4b1298ed1e1197c0aae9d38170e952fb49b2530eb92da648cd4ca5e4b1c",
+    "backup": "backups/gearuptofit.com/76879-refresh-2026-12-18.html"
    }
   ]
  },
@@ -14047,6 +14495,14 @@
     "sha": "01667b27fae356868447ed9a4ff17ce612f16a2ba2ea90bd2aff3f016ad918fb",
     "before": "bc2c3b44faf90de14fd87aa0ccefcc047e80d847b932f7cbd0eb79fe74e256c6",
     "backup": "backups/gearuptofit.com/76901-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:37:58Z",
+    "sha": "0ed236cedbf6565182361769bacbdee2b47f12b51752bc0e6ed97709738ac13d",
+    "before": "01667b27fae356868447ed9a4ff17ce612f16a2ba2ea90bd2aff3f016ad918fb",
+    "backup": "backups/gearuptofit.com/76901-refresh-2026-12-18.html"
    }
   ]
  },
@@ -14077,6 +14533,14 @@
     "sha": "f354107136fd78b85a6d4d2b216e54e63e5d01b79203a30000e1af08d1cfb793",
     "before": "fa928b751fd432ce6c1f1a4476efc7f252f7533a976c7796af5eaa124c90eb83",
     "backup": "backups/gearuptofit.com/100542-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:38:08Z",
+    "sha": "fa928b751fd432ce6c1f1a4476efc7f252f7533a976c7796af5eaa124c90eb83",
+    "before": "f354107136fd78b85a6d4d2b216e54e63e5d01b79203a30000e1af08d1cfb793",
+    "backup": "backups/gearuptofit.com/100542-refresh-2026-12-18.html"
    }
   ]
  },
@@ -14107,6 +14571,14 @@
     "sha": "22d0db46f240aac2de36b57d70a0743f27a05444fd97ea516734b5ddae39b175",
     "before": "993cce27f4b06e935f068007d50f9c7d9bfde3d644d16906ede08e47af6bf0ad",
     "backup": "backups/gearuptofit.com/79336-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:38:16Z",
+    "sha": "993cce27f4b06e935f068007d50f9c7d9bfde3d644d16906ede08e47af6bf0ad",
+    "before": "22d0db46f240aac2de36b57d70a0743f27a05444fd97ea516734b5ddae39b175",
+    "backup": "backups/gearuptofit.com/79336-refresh-2026-12-18.html"
    }
   ]
  },
@@ -14144,6 +14616,14 @@
     "sha": "ff6074f4f9d8efce0cc0292b9a162b562c6bfa398eddcca47f532dc6c6543d1d",
     "before": "b66471d4cad244757c1d989b5e2be935dd1e4c44d0d5bcc73f4f37f0d184c398",
     "backup": "backups/gearuptofit.com/56726-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:38:24Z",
+    "sha": "b66471d4cad244757c1d989b5e2be935dd1e4c44d0d5bcc73f4f37f0d184c398",
+    "before": "ff6074f4f9d8efce0cc0292b9a162b562c6bfa398eddcca47f532dc6c6543d1d",
+    "backup": "backups/gearuptofit.com/56726-refresh-2026-12-18.html"
    }
   ]
  },
@@ -14174,6 +14654,14 @@
     "sha": "53e0b38ded7ee5345361f77d44de5b5062eaf78ac0b8f51587789764ea3b8235",
     "before": "78e960b1199973e64fe31e734012ab6ca889a57b42a66e73fd55328b1b30586e",
     "backup": "backups/gearuptofit.com/42786-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:38:34Z",
+    "sha": "78e960b1199973e64fe31e734012ab6ca889a57b42a66e73fd55328b1b30586e",
+    "before": "53e0b38ded7ee5345361f77d44de5b5062eaf78ac0b8f51587789764ea3b8235",
+    "backup": "backups/gearuptofit.com/42786-refresh-2026-12-18.html"
    }
   ]
  },
@@ -14188,6 +14676,14 @@
     "sha": "f64c51bba01a723e43b59faa1af83724637303ef9e1a4f81f5872782f30421eb",
     "before": "b21ec0bd8a0bb89dac9aa00ef7ceb39e6c896fe79aa4899597ff03ba711b0c7e",
     "backup": "backups/gearuptofit.com/64710-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:38:41Z",
+    "sha": "b21ec0bd8a0bb89dac9aa00ef7ceb39e6c896fe79aa4899597ff03ba711b0c7e",
+    "before": "f64c51bba01a723e43b59faa1af83724637303ef9e1a4f81f5872782f30421eb",
+    "backup": "backups/gearuptofit.com/64710-refresh-2026-12-18.html"
    }
   ]
  },
@@ -14202,6 +14698,14 @@
     "sha": "3601e7a63620ec8a9db7e2feae8567c171ef4c83817af9d0cb420df85234ed02",
     "before": "aa8c19b3c9e134405d1e2f8cb30d93c82aedf81c45281b7cf39b54d74994cfa6",
     "backup": "backups/gearuptofit.com/104407-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:38:50Z",
+    "sha": "aa8c19b3c9e134405d1e2f8cb30d93c82aedf81c45281b7cf39b54d74994cfa6",
+    "before": "3601e7a63620ec8a9db7e2feae8567c171ef4c83817af9d0cb420df85234ed02",
+    "backup": "backups/gearuptofit.com/104407-refresh-2026-12-18.html"
    }
   ]
  },
@@ -14232,6 +14736,14 @@
     "sha": "07430934039e9fb5857cda77329f75bea5255420e8b7546e21cfb2a6164073e7",
     "before": "6abb23011813fe34f43a2360897801347fcbdfccc40db1c6685ce0610016c3c2",
     "backup": "backups/gearuptofit.com/88010-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:38:59Z",
+    "sha": "b563d556828e3efe7c5dc33beb6b156e33a4df7f62693ccaeabdabbf1fa49011",
+    "before": "07430934039e9fb5857cda77329f75bea5255420e8b7546e21cfb2a6164073e7",
+    "backup": "backups/gearuptofit.com/88010-refresh-2026-12-18.html"
    }
   ]
  },
@@ -14276,6 +14788,14 @@
     "sha": "4b37562e5d961a9ff5a91d17c3a765ba0c7aa0bb13d99de6c1d51ce7247885f1",
     "before": "f0088512f4516cb820f1b912ed233bb4ae423d58bd7e54425a719f32a9d13cc5",
     "backup": "backups/gearuptofit.com/48466-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:39:08Z",
+    "sha": "f0088512f4516cb820f1b912ed233bb4ae423d58bd7e54425a719f32a9d13cc5",
+    "before": "4b37562e5d961a9ff5a91d17c3a765ba0c7aa0bb13d99de6c1d51ce7247885f1",
+    "backup": "backups/gearuptofit.com/48466-refresh-2026-12-18.html"
    }
   ]
  },
@@ -14290,6 +14810,14 @@
     "sha": "4a36a76d4e01ec4d3ef8a6f3f52aa35e1c18d44f11f4ccbd6aa661662d7098fe",
     "before": "154fdd36affdec41bdc5ef497e26a77e0d8858b4b2fe6ed110a4993631632f3e",
     "backup": "backups/gearuptofit.com/46121-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:39:16Z",
+    "sha": "154fdd36affdec41bdc5ef497e26a77e0d8858b4b2fe6ed110a4993631632f3e",
+    "before": "4a36a76d4e01ec4d3ef8a6f3f52aa35e1c18d44f11f4ccbd6aa661662d7098fe",
+    "backup": "backups/gearuptofit.com/46121-refresh-2026-12-18.html"
    }
   ]
  },
@@ -14304,6 +14832,14 @@
     "sha": "c376c2704737b3fd8a5b232996ce1425b9f2c06576b7917154f1b440f79d4113",
     "before": "2716942a225d83805f3730583cbb46d84cb2bf2915410de3fb2eb875cfd04d7f",
     "backup": "backups/gearuptofit.com/56489-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:39:25Z",
+    "sha": "613a4ac4ced8a5b353b2f598acfa7bb81ca00e6b71504566bd7f8004af2ec928",
+    "before": "c376c2704737b3fd8a5b232996ce1425b9f2c06576b7917154f1b440f79d4113",
+    "backup": "backups/gearuptofit.com/56489-refresh-2026-12-18.html"
    }
   ]
  },
@@ -14331,6 +14867,14 @@
     "sha": "19ca098f256539c3eeb9194ca2cac672cc7ed413130c46f17afae69884386246",
     "before": "05cef612ba8113d96244ec08f68dd28258afb03d569f51cf5d7dce1c940c0069",
     "backup": "backups/gearuptofit.com/52953-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:39:33Z",
+    "sha": "8017572199dadfd29ac9faa626022303678e55f9643197c1f6425cd881e94c17",
+    "before": "19ca098f256539c3eeb9194ca2cac672cc7ed413130c46f17afae69884386246",
+    "backup": "backups/gearuptofit.com/52953-refresh-2026-12-18.html"
    }
   ]
  },
@@ -14359,6 +14903,14 @@
     "sha": "abd7cdf37df30a5df8ed86e71918e1b9ebc7c03a2aba5ba0bfa7f62882917939",
     "before": "14fdb3a5d3c6656fe3b6a1ff97374417c070a2a3764e2842edb957de107c7166",
     "backup": "backups/gearuptofit.com/44688-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:39:42Z",
+    "sha": "14fdb3a5d3c6656fe3b6a1ff97374417c070a2a3764e2842edb957de107c7166",
+    "before": "abd7cdf37df30a5df8ed86e71918e1b9ebc7c03a2aba5ba0bfa7f62882917939",
+    "backup": "backups/gearuptofit.com/44688-refresh-2026-12-18.html"
    }
   ]
  },
@@ -14373,6 +14925,14 @@
     "sha": "cd21cd8ba624efe47e3f68096ab02fe38be77058787df5d9acca73fa73cefed1",
     "before": "5d0e41aff0a11145552c8145e37ff7ac962a90939f90828149d04b0f7707f21c",
     "backup": "backups/gearuptofit.com/54377-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:39:49Z",
+    "sha": "50661e7b9a589b15799792727e20509cf58f697e9b03fca3b6903a0137c43031",
+    "before": "cd21cd8ba624efe47e3f68096ab02fe38be77058787df5d9acca73fa73cefed1",
+    "backup": "backups/gearuptofit.com/54377-refresh-2026-12-18.html"
    }
   ]
  },
@@ -14387,6 +14947,14 @@
     "sha": "d1a03bab15caae38719ba60b6d0d7a0674696f5262f02631dc694ae1ef499379",
     "before": "e4f79d8372b6af895fc262f051bdf1707f8fc207618b193c636ea3e1e3dad559",
     "backup": "backups/gearuptofit.com/38781-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:40:00Z",
+    "sha": "e4f79d8372b6af895fc262f051bdf1707f8fc207618b193c636ea3e1e3dad559",
+    "before": "d1a03bab15caae38719ba60b6d0d7a0674696f5262f02631dc694ae1ef499379",
+    "backup": "backups/gearuptofit.com/38781-refresh-2026-12-18.html"
    }
   ]
  },
@@ -14408,6 +14976,14 @@
     "sha": "88eefe85118bd29ace87d90330e4a34a7f8ae0020fb61dc1ccf7d5c94a115590",
     "before": "270de22ca873f965387195eeaf6303bb51951a5ec2fa1ac50b97df67d46a20b7",
     "backup": "backups/gearuptofit.com/74058-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:40:09Z",
+    "sha": "dcafa403c0f1744b2d7830e99d24dfa0e834e87764d0ac257e1c3f88dd2fdbdd",
+    "before": "88eefe85118bd29ace87d90330e4a34a7f8ae0020fb61dc1ccf7d5c94a115590",
+    "backup": "backups/gearuptofit.com/74058-refresh-2026-12-18.html"
    }
   ]
  },
@@ -14422,6 +14998,14 @@
     "sha": "894f70321ab4d2a9b85a449975ecf6a26e912fbf7adb7a750f446e2c1d11fe1e",
     "before": "47dcd0f4ee0fc3f7515c99814b076ab56c6be84175335bb8f2318911e57528ec",
     "backup": "backups/gearuptofit.com/38694-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:40:18Z",
+    "sha": "47dcd0f4ee0fc3f7515c99814b076ab56c6be84175335bb8f2318911e57528ec",
+    "before": "894f70321ab4d2a9b85a449975ecf6a26e912fbf7adb7a750f446e2c1d11fe1e",
+    "backup": "backups/gearuptofit.com/38694-refresh-2026-12-18.html"
    }
   ]
  },
@@ -14459,6 +15043,14 @@
     "sha": "515554839a6a3924fb43ec9f9fa3f36368e10d70bb8919cc167b82a38ae37cf2",
     "before": "daaebc030a85616c0a9e028467d663858326a6c75e9218ee059de43e8919afca",
     "backup": "backups/gearuptofit.com/87031-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:40:26Z",
+    "sha": "daaebc030a85616c0a9e028467d663858326a6c75e9218ee059de43e8919afca",
+    "before": "515554839a6a3924fb43ec9f9fa3f36368e10d70bb8919cc167b82a38ae37cf2",
+    "backup": "backups/gearuptofit.com/87031-refresh-2026-12-18.html"
    }
   ]
  },
@@ -14480,6 +15072,14 @@
     "sha": "40bbd9ad1f67e6c0341c4cb025f6bf57fa8bd519205d9d35a319218eda16d158",
     "before": "9fc4cec1938559a08742ecb07137f40938b4f2eba665999ae94127d45b34f678",
     "backup": "backups/gearuptofit.com/51435-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:40:35Z",
+    "sha": "5958fbebf40ae4214b435659032ed83509d425f070bbeba60be2381f88e71459",
+    "before": "40bbd9ad1f67e6c0341c4cb025f6bf57fa8bd519205d9d35a319218eda16d158",
+    "backup": "backups/gearuptofit.com/51435-refresh-2026-12-18.html"
    }
   ]
  },
@@ -14494,6 +15094,14 @@
     "sha": "ce811ec60ca41b4ff56ff4bb12dfecbb339f8c7f99e114ddd7072a437739f59b",
     "before": "509b9708ddcf2dcac67dbbcbbd21d9f51a90cc680fc0d8baf3567c121021317c",
     "backup": "backups/gearuptofit.com/73724-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:40:42Z",
+    "sha": "cc94a1a5c5da00b4d46d6033e4f2fa115c6c217f0dd0a4d1241abb134f728724",
+    "before": "ce811ec60ca41b4ff56ff4bb12dfecbb339f8c7f99e114ddd7072a437739f59b",
+    "backup": "backups/gearuptofit.com/73724-refresh-2026-12-18.html"
    }
   ]
  },
@@ -14515,6 +15123,14 @@
     "sha": "0bf235b128eebcf6e53a3031d38a8ef6e9641734bb40d414d73986f764f99a6b",
     "before": "827ff793a8d116aa2781cd988f9994a4b97e3341b1117f96905eed435d02fbe5",
     "backup": "backups/gearuptofit.com/48278-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:40:51Z",
+    "sha": "141c79f971f7532040d2e90b802695457602f9a2eb250479b622b031548cae28",
+    "before": "0bf235b128eebcf6e53a3031d38a8ef6e9641734bb40d414d73986f764f99a6b",
+    "backup": "backups/gearuptofit.com/48278-refresh-2026-12-18.html"
    }
   ]
  },
@@ -14529,6 +15145,14 @@
     "sha": "7ae2f7999ad69064dce02c4c820fd53de83aa7b3cf2a4af1883657bc92478da4",
     "before": "38770d6de44c7590b6e979bdd2026133c5ba8d0aee2144d05abcf31f6dcc6bcd",
     "backup": "backups/gearuptofit.com/57017-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:40:57Z",
+    "sha": "8a7786aeb109940981641d85fc53895fc5142c8bfb46378f8971b896e06a499b",
+    "before": "7ae2f7999ad69064dce02c4c820fd53de83aa7b3cf2a4af1883657bc92478da4",
+    "backup": "backups/gearuptofit.com/57017-refresh-2026-12-18.html"
    }
   ]
  },
@@ -14566,6 +15190,14 @@
     "sha": "d7c71b5f4f64886cb6e0fc48852de45f068e06cedc4e7b5167c180cb84571605",
     "before": "f756932448a5ab41592120664939dc2d2ac5da0a0d0be520102ceb9b82400ba7",
     "backup": "backups/gearuptofit.com/51006-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:41:06Z",
+    "sha": "f756932448a5ab41592120664939dc2d2ac5da0a0d0be520102ceb9b82400ba7",
+    "before": "d7c71b5f4f64886cb6e0fc48852de45f068e06cedc4e7b5167c180cb84571605",
+    "backup": "backups/gearuptofit.com/51006-refresh-2026-12-18.html"
    }
   ]
  },
@@ -14596,6 +15228,14 @@
     "sha": "e82923c3c3d8ab5eb0d15696b1d63ab645d6b423bad41cf1994f2d19cab0d11c",
     "before": "0f7bcdca098a2f311bb48020ad14a0e7671eedb724b935de043fdb99853ddc01",
     "backup": "backups/gearuptofit.com/61772-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:41:16Z",
+    "sha": "3909b30dd937496bdd364bc1f0ef8859270b21d704a4bec32ad37109fd228a68",
+    "before": "e82923c3c3d8ab5eb0d15696b1d63ab645d6b423bad41cf1994f2d19cab0d11c",
+    "backup": "backups/gearuptofit.com/61772-refresh-2026-12-18.html"
    }
   ]
  },
@@ -14610,6 +15250,14 @@
     "sha": "87472667551e869918cf2ebbf4b83588c884e3fce6b17626595357cb9f1b7441",
     "before": "33c882b3922fa5c90cf936903baffdce59905820e4f0a91c0457bae537e6abd1",
     "backup": "backups/gearuptofit.com/73372-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:41:24Z",
+    "sha": "33c882b3922fa5c90cf936903baffdce59905820e4f0a91c0457bae537e6abd1",
+    "before": "87472667551e869918cf2ebbf4b83588c884e3fce6b17626595357cb9f1b7441",
+    "backup": "backups/gearuptofit.com/73372-refresh-2026-12-18.html"
    }
   ]
  },
@@ -14837,6 +15485,14 @@
     "sha": "c1faff0e3423c8abe957cb8c11d6459c652c020464ca824b2d1c214e13c9d602",
     "before": "0a93c91eeae1d3eee0ac4f4467b60ab7bea0724f0019e0ddffbc31cfaa785e65",
     "backup": "backups/gearuptogrow.com/1052-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:41:37Z",
+    "sha": "0a93c91eeae1d3eee0ac4f4467b60ab7bea0724f0019e0ddffbc31cfaa785e65",
+    "before": "c1faff0e3423c8abe957cb8c11d6459c652c020464ca824b2d1c214e13c9d602",
+    "backup": "backups/gearuptogrow.com/1052-refresh-2026-12-18.html"
    }
   ]
  },
@@ -14851,6 +15507,14 @@
     "sha": "577a6f4a7ce9bbc5fbd8af8a917a2aacb68e42e56c3dc560ff78a0f68f3851d6",
     "before": "37fbd5a3832aecc6581737e31c2fded7821cd71612f374ce10483a8f663f97f4",
     "backup": "backups/gearuptogrow.com/1027-control-2026-12-17-50168925032.html"
+   },
+   {
+    "run": "refresh-2026-12-18",
+    "date": "2026-12-18",
+    "saved_at": "2026-12-18T09:41:48Z",
+    "sha": "8b0da2d09798f78f21fdb06cc7dd6cce879cc864fbb973cee805862cb125ac5b",
+    "before": "577a6f4a7ce9bbc5fbd8af8a917a2aacb68e42e56c3dc560ff78a0f68f3851d6",
+    "backup": "backups/gearuptogrow.com/1027-refresh-2026-12-18.html"
    }
   ]
  },

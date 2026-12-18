@@ -1,30 +1,21 @@
 {
- "checked": "2026-12-18T09:09:38Z",
+ "checked": "2026-12-18T09:42:03Z",
  "run": "refresh-2026-12-18",
  "sites": {
-  "efficientgptprompts.com": {
+  "gearuptofit.com": {
    "deferred": 0,
    "helper": true,
-   "kept": 1,
+   "kept": 81,
    "moved": 0,
    "reason": "",
    "state": "ok"
   },
-  "gearuptofit.com": {
-   "deferred": 82,
-   "helper": true,
-   "kept": 35,
-   "moved": 2,
-   "post_moved": "https://gearuptofit.com/review/hoka-skyward-x-2/",
-   "reason": "the helper was asked to keep the modified date of https://gearuptofit.com/review/nike-acg-pegasus-trail/, and WordPress moved it from 2026-12-17T23:05:37 to 2026-12-18T09:06:28: no more saves here this run",
-   "state": "date_moved"
-  },
   "gearuptogrow.com": {
-   "deferred": 9,
+   "deferred": 7,
    "helper": true,
    "kept": 1,
    "moved": 1,
-   "reason": "the helper was asked to keep the modified date of https://gearuptogrow.com/personal-development/break-habits/, and WordPress moved it from 2026-11-28T07:52:44 to 2026-12-18T09:09:18: no more saves here this run",
+   "reason": "the helper was asked to keep the modified date of https://gearuptogrow.com/personal-development/goal-setting/, and WordPress moved it from 2026-11-28T07:52:37 to 2026-12-18T09:41:45: no more saves here this run",
    "state": "date_moved"
   }
  }

@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-18T04:59:14+00:00",
+ "generated": "2026-12-18T05:25:49+00:00",
  "alerts": [
   {
    "key": "fallback:bulk",
@@ -63,7 +63,7 @@
   {
    "key": "product-deadline:unverified",
    "severity": "critical",
-   "title": "825 product expiry changes are not live-confirmed",
+   "title": "519 product expiry changes are not live-confirmed",
    "body": "The independent expiry sweep could not prove that cached product content is gone. Check WordPress, cache purge and authentication.",
    "urls": [
     "https://affiliatemarketingforsuccess.com/ai/prompt-engineering-nlp/",
@@ -80,17 +80,17 @@
     "https://gearuptofit.com/fitness-and-health-calculators/bmi-and-body-composition/",
     "https://gearuptofit.com/fitness-and-health-calculators/bmi-and-metabolic-health/",
     "https://gearuptofit.com/fitness-and-health-calculators/bmi-for-active-lifestyles/",
-    "https://gearuptofit.com/fitness-and-health-calculators/bmi-guide-for-beginners/",
-    "https://gearuptofit.com/fitness-and-health-calculators/bmi-reduction-tips/",
-    "https://gearuptofit.com/fitness-and-health-calculators/bmi-vs-bmr/",
-    "https://gearuptofit.com/fitness-and-health-calculators/body-fat-calculator/",
-    "https://gearuptofit.com/fitness-and-health-calculators/body-fat-percentage-for-men-and-women/",
-    "https://gearuptofit.com/fitness-and-health-calculators/body-mass-index-calculation-tool/",
-    "https://gearuptofit.com/fitness-and-health-calculators/calculate-bmi-bmr-and-whr-now/",
     "https://gearuptofit.com/fitness-and-health-calculators/calculate-macronutrients-for-weight-loss/",
-    "https://gearuptofit.com/fitness-and-health-calculators/calculate-your-calorie-burn-today/",
-    "https://gearuptofit.com/fitness-and-health-calculators/calorie-counter-and-meal-planner/",
-    "https://gearuptofit.com/fitness-and-health-calculators/calories-burned-unveiled-what-daily-activities-really-contribute/"
+    "https://gearuptofit.com/fitness-and-health-calculators/how-body-fat-is-calculated/",
+    "https://gearuptofit.com/fitness/12-week-crossfit-program-for-beginners/",
+    "https://gearuptofit.com/fitness/anaerobic-metabolism-workouts/",
+    "https://gearuptofit.com/fitness/benefits-of-stretching-before-bed/",
+    "https://gearuptofit.com/fitness/crossfit-workouts-for-beginners/",
+    "https://gearuptofit.com/fitness/essential-oils-in-sports-recovery/",
+    "https://gearuptofit.com/fitness/how-to-do-hiit-on-rowing-machine/",
+    "https://gearuptofit.com/fitness/video-workout/10-min-abs-workout-for-beginners/",
+    "https://gearuptofit.com/fitness/video-workout/abs-workout-challenge/",
+    "https://gearuptofit.com/fitness/video-workout/the-best-abs-workout/"
    ],
    "since": "2026-12-17"
   },

@@ -1,0 +1,14 @@
+{
+ "checked": "2026-12-18T05:24:01Z",
+ "run": "control-2026-12-18-50231899867",
+ "sites": {
+  "micegoneguide.com": {
+   "deferred": 0,
+   "helper": true,
+   "kept": 0,
+   "moved": 0,
+   "reason": "",
+   "state": "ok"
+  }
+ }
+}

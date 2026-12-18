@@ -11,7 +11,8 @@
 #      `python -m ace.saves merge`), and the append-only data/edits.csv keeps both sides' rows
 #      (git's built-in union merge), data/purge-queue.json by URL ("ace-purge-queue",
 #      `python -m ace.purgequeue merge`), data/affiliates/skip.json (affiliate opt-outs) by page and
-#      program (`python -m ace.affiliates merge`), data/alerts.json by alert key (`python -m
+#      program (`python -m ace.affiliates merge`), data/products/keep-modified-posts.json by site and
+#      post (the newest record wins), data/alerts.json by alert key (`python -m
 #      ace.alerts merge`: this run's alerts within the scopes it checked, the branch's elsewhere, so
 #      the other workflow's alerts are not dropped nor ones the branch cleared revived), and a report's fix-log.csv by page URL (a saved
 #      status is never replaced by a later "nothing to do"). Files every run regenerates (run
@@ -156,6 +157,14 @@ if mode == "vault":
         elif v.get("sha256") == cur.get("sha256") and v.get("verified") and not cur.get("verified"):
             files[k] = v
     merged = {"files": dict(sorted(files.items()))}
+elif mode == "movers":  # keep-modified-posts.json: domain -> post id -> record; the newest day wins
+    merged = {d: dict(v) for d, v in up.items() if isinstance(v, dict)}
+    for d, posts in mine.items():
+        for pid, rec in (posts or {}).items():
+            cur = merged.setdefault(d, {}).get(pid)
+            if not cur or str(rec.get("day", "")) >= str(cur.get("day", "")):
+                merged[d][pid] = rec
+    merged = {d: dict(sorted(v.items())) for d, v in sorted(merged.items())}
 else:  # no-product.json: url -> newest ISO date string
     merged = dict(up)
     for k, v in mine.items():
@@ -219,6 +228,9 @@ resolve() {
       git add -- "$f"
     elif [ "$f" = "data/products/no-product.json" ]; then
       merge_json_map "$f" noproduct || return 1
+      git add -- "$f"
+    elif [ "$f" = "data/products/keep-modified-posts.json" ]; then
+      merge_json_map "$f" movers || return 1
       git add -- "$f"
     elif [ -n "${PUSH_REPLAY:-}" ] && { [ "$f" = "data/alerts.json" ] || [[ " $regenerated " == *" $f "* ]]; }; then
       # Replaying an older run's commit (the push-failed restore): its run records, health and alerts

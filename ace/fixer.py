@@ -581,6 +581,8 @@ def run(
         log(f"LIVE WRITES HELD: {locks.NO_STORE_DETAIL}")
     logged: set[str] = set()  # pages whose fix-log row this run wrote as soon as the save went live
     dates: dict[str, dict] = {}  # per site: can saves keep the modified date (ace/quiet.py), and what happened
+    movers_file = backups.parent / quiet.MOVERS   # posts whose date moved although the helper kept it elsewhere
+    movers = quiet.load_movers(movers_file)
     for action in actions:
         site, url = action.row.site, action.row.page.url
         if not action.fixes:  # all held by the site guard (plan): its status says why
@@ -750,6 +752,10 @@ def run(
             # box taken down: no product left, `ace withdraw`) and compliance fixes. Those go out without the
             # helper; the run counts and reports the moved date.
             must_go = forced or any(counts.get(k) for k in TAKEDOWN_KEYS + COMPLIANCE_KEYS)
+            post_hold = "" if must_go else quiet.mover_hold(movers, site.domain, post["id"])
+            if post_hold:  # this post's date moved under the helper: only deadline work saves it for now
+                action.status, action.detail = quiet.HELD_KEEP_MODIFIED, post_hold
+                continue
             if keep is False:
                 if not must_go:
                     action.status, action.detail = quiet.HELD_KEEP_MODIFIED, dates[site.domain]["reason"]
@@ -820,7 +826,8 @@ def run(
                     continue
                 journal.outcome(journal_file, eid, "saved" if stored != post["raw"] else "no_effect", locks.revision(stored))
                 if stored != post["raw"]:
-                    _check_date(dates, site.domain, url, again.get("modified") or post.get("modified"), after, keep, log)
+                    _check_date(dates, site.domain, url, again.get("modified") or post.get("modified"), after, keep, log,
+                                mover=(movers_file, post["id"], out.name))
             finally:
                 if lock is not None:
                     locker.release(lock)
@@ -948,10 +955,13 @@ def _save(wp, post: dict, content: str, keep: bool | None) -> str:
     return wp.save(post["kind"], post["id"], content, keep_modified=keep)
 
 
-def _check_date(dates: dict, domain: str, url: str, before: str | None, after: str | None, keep: bool | None, log) -> None:
+def _check_date(dates: dict, domain: str, url: str, before: str | None, after: str | None, keep: bool | None, log,
+                mover: tuple | None = None) -> None:
     """Count whether the save kept the modified date (`after`: the date WordPress reported for this save,
     or the re-read's after a save that raised but applied). A date that moved although the helper was asked
-    to keep it stops the site's saves for the rest of the run (the helper is not doing what it says)."""
+    to keep it stops the site's saves for the rest of the run (the helper is not doing what it says), unless
+    the helper already kept quiet.PROVEN_KEEPS dates this run and no other date moved: then that post is the
+    fault, it waits quiet.MOVER_DAYS (`mover`: the file, the post id, the run) and the site's saves go on."""
     st = dates.get(domain)
     if st is None or keep is None:
         return
@@ -959,6 +969,20 @@ def _check_date(dates: dict, domain: str, url: str, before: str | None, after: s
         st["kept"] += 1
         return
     st["moved"] += 1
+    if keep and mover is not None and st["kept"] >= quiet.PROVEN_KEEPS and not st.get("post_moved"):
+        path, post_id, run = mover
+        st["post_moved"] = url
+        try:
+            quiet.add_mover(path, domain, post_id, url, run, before, after)
+            recorded = f"its optional saves wait {quiet.MOVER_DAYS} days"
+        except OSError as exc:  # unrecorded: the site stops as before rather than risk the post again
+            recorded = ""
+            log(f"could not record {url} in {path}: {exc}")
+        if recorded:
+            log(f"::warning::[{domain}] {url}: WordPress moved its modified date from {before} to {after} although the "
+                f"helper kept it on {st['kept']} saves this run: this post alone is the fault, {recorded}; the site's "
+                "other saves go on")
+            return
     if keep:
         st.update(state="date_moved", reason=f"the helper was asked to keep the modified date of {url}, and WordPress "
                                              f"moved it from {before} to {after}: no more saves here this run")

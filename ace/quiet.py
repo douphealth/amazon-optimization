@@ -16,8 +16,12 @@ attribute or a disclosure line is not a content change, and Google asks for date
    withdraw`) and compliance fixes (rel, disclosure, blocked or retired links: the Associates operating
    agreement). Those are saved anyway, with keep_modified whenever the helper offers it, and a moved date
    is counted and reported. A save whose date moved although the helper said it would keep it stops the
-   site's other saves for the rest of the run. Only a real content rewrite may move the date; the engine
-   makes none.
+   site's other saves for the rest of the run, unless the helper had already kept the date on
+   PROVEN_KEEPS saves of that run: then the fault is that one post's (measured 2026-12-18: gearuptofit.com
+   kept 170 dates in a row, and only review/brooks-glycerin-flex moved, as it had on every save since
+   12-16), so that post alone waits MOVER_DAYS (data/products/keep-modified-posts.json) and the site's
+   other saves go on. A second moved date in the run stops the site as before. Only a real content
+   rewrite may move the date; the engine makes none.
 2. A daily cap on box refresh saves per site (RefreshPolicy): at most REFRESH_SHARE of the site's pages
    a day (data/evidence/urls.csv), counted from the edit ledger across the day's runs (every box save,
    REFRESH_CHANGES, counted the same way inside a run). Refreshes that
@@ -56,6 +60,9 @@ AEO_UPDATES = "data/google/updates.json"
 LOCAL_UPDATES = Path("data/google-updates.yaml")
 URLS = Path("data/evidence/urls.csv")
 STATE = "keep-modified.json"
+MOVERS = Path("data/products/keep-modified-posts.json")   # posts whose date moved under the helper
+MOVER_DAYS = 30            # such a post's optional saves wait this long; deadline work still goes out
+PROVEN_KEEPS = 10          # dates kept this run before one moved date is blamed on its post, not the site
 RESTORE_REASON = "restoring the full box after the fallback"   # cli._check_box: no deadline behind it
 
 
@@ -270,3 +277,36 @@ def latest_states(reports_root: Path = Path("reports")) -> dict[str, dict]:
             if isinstance(s, dict) and checked >= out.get(domain, ("", {}))[0]:
                 out[domain] = (checked, {**s, "run": doc.get("run", path.parent.name), "checked": checked})
     return {d: s for d, (_, s) in out.items()}
+
+
+# ---------- posts whose date moves although the helper keeps it everywhere else ----------
+
+def load_movers(path: Path = MOVERS) -> dict[str, dict]:
+    """{domain: {post id (str): {url, day, run, before, after}}}; an unreadable file reads as empty."""
+    try:
+        doc = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return {d: dict(v) for d, v in doc.items() if isinstance(v, dict)} if isinstance(doc, dict) else {}
+
+
+def mover_hold(movers: dict, domain: str, post_id, today: date | None = None) -> str:
+    """Why this post's optional saves wait ("" when they do not): its date moved under the helper less
+    than MOVER_DAYS ago."""
+    rec = (movers.get(domain) or {}).get(str(post_id))
+    day = _d((rec or {}).get("day"))
+    if day is None or ((today or datetime.now(timezone.utc).date()) - day).days >= MOVER_DAYS:
+        return ""
+    return (f"the helper kept the modified date on this site, but this post's date moved on {day.isoformat()} "
+            f"({rec.get('before')} to {rec.get('after')}): its optional saves wait until "
+            f"{(day + timedelta(days=MOVER_DAYS)).isoformat()}; deadline work still goes out")
+
+
+def add_mover(path: Path, domain: str, post_id, url: str, run: str, before, after, today: date | None = None) -> None:
+    """Record a post whose date moved under the helper (data/products/keep-modified-posts.json)."""
+    from . import safeio
+    movers = load_movers(path)
+    movers.setdefault(domain, {})[str(post_id)] = {"url": url, "day": (today or datetime.now(timezone.utc).date()).isoformat(),
+                                                   "run": run, "before": before, "after": after}
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    safeio.write_text(Path(path), json.dumps(movers, indent=1, sort_keys=True) + "\n")

@@ -1,8 +1,8 @@
 {
- "generated": "2026-12-18T04:59:09+00:00",
+ "generated": "2026-12-18T05:59:08+00:00",
  "run": {
   "workflow": "Daily product box refresh",
-  "event": "catch_up",
+  "event": "workflow_dispatch",
   "steps": {
    "refresh": "ran"
   }
@@ -10,7 +10,7 @@
  "did_work": true,
  "breaker_tripped": false,
  "stale_sources": [],
- "creators_calls": 119,
+ "creators_calls": 89,
  "revenue": {
   "as_of": "2026-12-18",
   "stale_days": 10,
@@ -47,6 +47,6 @@
   "papalex-20": "unconfirmed"
  },
  "site_guard_open": {
-  "mysticaldigits.com": "since 2026-12-13: 2 pages broke a hard rule (lost index, noindex or Amazon links gone) after an engine edit since 2026-11-19; 2 unresolved hard-rule incidents; fresh recovery evidence required"
+  "mysticaldigits.com": "since 2026-12-13: 2 pages broke a hard rule (lost index, noindex or Amazon links gone) after an engine edit since 2026-11-20; 2 unresolved hard-rule incidents; fresh recovery evidence required"
  }
 }

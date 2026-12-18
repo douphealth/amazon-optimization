@@ -20,8 +20,10 @@ attribute or a disclosure line is not a content change, and Google asks for date
    PROVEN_KEEPS saves of that run: then the fault is that one post's (measured 2026-12-18: gearuptofit.com
    kept 170 dates in a row, and only review/brooks-glycerin-flex moved, as it had on every save since
    12-16), so that post alone waits MOVER_DAYS (data/products/keep-modified-posts.json) and the site's
-   other saves go on. A second moved date in the run stops the site as before. Only a real content
-   rewrite may move the date; the engine makes none.
+   other saves go on. The movers are a small fixed set of posts (gearuptofit.com 12-17/12-18: the same 6
+   review and nutrition posts in two runs, about 2% of its saves), so one post is blamed per MOVER_RATE
+   kept dates; more moved dates than that (a helper broken site-wide) stop the site as before. Only a
+   real content rewrite may move the date; the engine makes none.
 2. A daily cap on box refresh saves per site (RefreshPolicy): at most REFRESH_SHARE of the site's pages
    a day (data/evidence/urls.csv), counted from the edit ledger across the day's runs (every box save,
    REFRESH_CHANGES, counted the same way inside a run). Refreshes that
@@ -63,6 +65,7 @@ STATE = "keep-modified.json"
 MOVERS = Path("data/products/keep-modified-posts.json")   # posts whose date moved under the helper
 MOVER_DAYS = 30            # such a post's optional saves wait this long; deadline work still goes out
 PROVEN_KEEPS = 10          # dates kept this run before one moved date is blamed on its post, not the site
+MOVER_RATE = 20            # and after that, one post blamed per this many kept dates (5%); more stops the site
 RESTORE_REASON = "restoring the full box after the fallback"   # cli._check_box: no deadline behind it
 
 

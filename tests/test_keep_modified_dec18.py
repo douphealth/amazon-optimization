@@ -117,3 +117,24 @@ def test_two_runs_recording_movers_at_once_both_survive_the_push(tmp_path):
     check = tmp_path / "check"
     _git(tmp_path, "clone", "-q", str(remote), str(check))
     assert set(quiet.load_movers(check / quiet.MOVERS)[DOMAIN]) == {"1", "2"}
+
+
+def test_a_few_movers_among_many_kept_dates_each_wait_alone(tmp_path, monkeypatch):
+    """gearuptofit.com, 12-17/12-18: the same handful of posts moved in two runs, ~2% of the saves."""
+    k = 2 * quiet.MOVER_RATE
+    wp = PostWP(movers=["/mover/", "/mover2/"])
+    rows = _rows(k + 4, mover_at=k)
+    rows.insert(k + 2, _row("/mover2/", (), has_box=True))
+    acts = _run(tmp_path, wp, rows, **_refresh_only(monkeypatch))
+    st = _state(tmp_path)
+    assert st["state"] == "ok" and st["moved"] == 2 and st["post_moves"] == 2
+    assert not any(a.status == quiet.HELD_KEEP_MODIFIED for a in acts) and len(_movers(tmp_path)[DOMAIN]) == 2
+
+
+def test_moved_dates_above_the_rate_still_stop_the_site(tmp_path, monkeypatch):
+    k = quiet.MOVER_RATE + 1   # one post may be blamed; the second moved date stops the site
+    wp = PostWP(movers=["/mover/", "/mover2/"])
+    rows = _rows(k + 3, mover_at=k)
+    rows.insert(k + 1, _row("/mover2/", (), has_box=True))
+    acts = _run(tmp_path, wp, rows, **_refresh_only(monkeypatch))
+    assert _state(tmp_path)["state"] == "date_moved" and acts[-1].status == quiet.HELD_KEEP_MODIFIED

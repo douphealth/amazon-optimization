@@ -960,8 +960,9 @@ def _check_date(dates: dict, domain: str, url: str, before: str | None, after: s
     """Count whether the save kept the modified date (`after`: the date WordPress reported for this save,
     or the re-read's after a save that raised but applied). A date that moved although the helper was asked
     to keep it stops the site's saves for the rest of the run (the helper is not doing what it says), unless
-    the helper already kept quiet.PROVEN_KEEPS dates this run and no other date moved: then that post is the
-    fault, it waits quiet.MOVER_DAYS (`mover`: the file, the post id, the run) and the site's saves go on."""
+    the helper already kept quiet.PROVEN_KEEPS dates this run and at most one post per quiet.MOVER_RATE kept
+    dates was blamed so far: then that post is the fault, it waits quiet.MOVER_DAYS (`mover`: the file, the
+    post id, the run) and the site's saves go on."""
     st = dates.get(domain)
     if st is None or keep is None:
         return
@@ -969,9 +970,10 @@ def _check_date(dates: dict, domain: str, url: str, before: str | None, after: s
         st["kept"] += 1
         return
     st["moved"] += 1
-    if keep and mover is not None and st["kept"] >= quiet.PROVEN_KEEPS and not st.get("post_moved"):
+    blamed = int(st.get("post_moves") or 0)
+    if keep and mover is not None and st["kept"] >= quiet.PROVEN_KEEPS and blamed < max(1, st["kept"] // quiet.MOVER_RATE):
         path, post_id, run = mover
-        st["post_moved"] = url
+        st["post_moved"], st["post_moves"] = url, blamed + 1
         try:
             quiet.add_mover(path, domain, post_id, url, run, before, after)
             recorded = f"its optional saves wait {quiet.MOVER_DAYS} days"

@@ -744,6 +744,17 @@ def deadline_due(rec: dict, now: float, horizon: float = 8 * 3600) -> bool:
     return not 0 < stamp <= now or stamp + PRODUCT_CONTENT_MAX_AGE <= now + horizon
 
 
+def deadline_resolved(rec: dict | None, live_box: str, now: float) -> bool:
+    """A page the deadline sweep listed is settled when the public page shows no expiring content:
+    no engine box or the fallback box, or the full box with exactly the products the registry holds
+    confirmed inside Amazon's window (refresh-boxes rebuilt it since). Anything else stays unresolved."""
+    if is_fallback(live_box) or 'data-ace-box="' not in live_box:
+        return True
+    if not rec or deadline_due(rec, now) or any(rec.get(k) for k in ("fallback", "removed_by_editor", "withdrawn_by_plan", "lost_in_rewrite")):
+        return False
+    return sorted(box_asins(live_box)) == sorted(rec.get("asins") or []) != []
+
+
 def box_asins(box_html: str) -> list[str]:
     m = re.search(r'data-asins="([A-Z0-9,]*)"', box_html)
     return [a for a in (m.group(1).split(",") if m else []) if a]

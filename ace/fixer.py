@@ -43,7 +43,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from . import affiliates, crawl, experiment, fixes, guard as sitegate, htmlscan, journal, ledger, locks, products, quiet, safeio, saves, shortlinks, transform, verification
+from . import affiliates, crawl, experiment, fixes, guard as sitegate, htmlscan, integrity, journal, ledger, locks, products, quiet, safeio, saves, shortlinks, transform, verification
 from .config import Config, norm_url
 from .page import AFFILIATE_NOTICE
 from .score import Row, has_demand, index_blocker, page_issues
@@ -604,7 +604,10 @@ def run(
         # 24-hour rule forces it now (ace/quiet.py). Forced ones still count against the cap.
         refresh_box = refresh is not None and "box" in action.fixes and "box" not in action.new and action.row.page.has_box
         forced = deadline_work or (picker is not None and url in (getattr(picker, "deadline", None) or ()))
-        if refresh_box and not forced and not refresh.allows(site.domain):
+        # Undoing the engine's own recent fallback is not a new change: outside the cap, still counted (the
+        # lease check above already applied: picker.undo never jumps a lease the way picker.deadline does).
+        undoing = picker is not None and url in (getattr(picker, "undo", None) or ())
+        if refresh_box and not forced and not undoing and not refresh.allows(site.domain):
             action.fixes.remove("box")
             action.held.append(f"box:{quiet.HELD_REFRESH_CAP}")
             refresh_box = False
@@ -703,7 +706,7 @@ def run(
                 if apply and action.products and registry is not None and transform.find_box(new):
                     record_box(registry, action, out.name)  # a box that is already current
                 elif apply and registry is not None and counts.get("box_removed_by_editor_left_out"):
-                    _mark_removed_by_editor(registry, url, out.name)  # nothing to save, but the removal is recorded
+                    _mark_removed_by_editor(registry, url, out.name, wp, post)  # nothing to save, but the removal is recorded
                 elif apply and registry is not None and url in getattr(picker, "fallback", {}) and \
                         products.is_fallback(transform.find_box(new)):
                     _mark_fallback(registry, url, out.name)  # already showing the fallback box: record it
@@ -883,7 +886,7 @@ def run(
         if action.products and registry is not None:
             record_box(registry, action, out.name)
         elif registry is not None and "box_removed_by_editor_left_out" in action.detail:
-            _mark_removed_by_editor(registry, url, out.name)
+            _mark_removed_by_editor(registry, url, out.name, wp, post)
         elif registry is not None and "box_fallback" in action.detail and ledger.saved(action.status):
             _mark_fallback(registry, url, out.name)
         elif registry is not None and "box_withdrawn_by_plan" in action.detail:
@@ -1047,14 +1050,33 @@ def locked(path: Path):
         yield
 
 
-def _mark_removed_by_editor(registry: Path, url: str, run: str) -> None:
-    """An editor took the engine's registered box out of the post: flag it, so refresh-boxes and the
-    dashboard stop treating it as live and the engine never puts it back."""
+def _mark_removed_by_editor(registry: Path, url: str, run: str, wp=None, post: dict | None = None) -> None:
+    """The engine's registered box is not in the post: decide from the post's revisions whether an
+    editor took it out (flag `removed_by_editor`: never put back) or it was lost in someone's rewrite
+    of the article (flag `lost_in_rewrite`: integrity puts it back once the post is quiet). Without
+    revisions to read (or a client that cannot), the conservative answer stands: removed."""
+    kind, info, checked = integrity.REMOVED, {}, False
+    if wp is not None and post and post.get("id") and hasattr(wp, "revisions"):
+        try:
+            kind, info = integrity.removal_kind(wp.revisions(post.get("kind", "posts"), int(post["id"]),
+                                                             integrity.REVISIONS_TO_SCAN))
+            checked = True
+        except Exception:  # revisions unreadable now: record nothing, the next run looks again
+            return
+    if kind == integrity.UNKNOWN:
+        return
     with locked(registry):
         reg = products.load_registry(registry)
-        if url in reg and not reg[url].get("removed_by_editor"):
-            reg[url]["removed_by_editor"] = run
-            products.save_registry(reg, registry)
+        rec = reg.get(url)
+        if rec is None or rec.get("removed_by_editor") or rec.get("lost_in_rewrite"):
+            return
+        if kind == integrity.LOST:
+            rec["lost_in_rewrite"] = {"day": run, **{k: info[k] for k in ("revision", "author", "at") if k in info}}
+        else:
+            rec["removed_by_editor"] = run
+            if checked:
+                rec["removal_checked"] = run
+        products.save_registry(reg, registry)
 
 
 def _mark_fallback(registry: Path, url: str, run: str) -> None:

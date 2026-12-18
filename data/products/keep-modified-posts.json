@@ -1,5 +1,19 @@
 {
  "gearuptofit.com": {
+  "19039": {
+   "after": "2026-12-17T22:29:34",
+   "before": "2026-12-09T12:27:24",
+   "day": "2026-12-17",
+   "run": "control-2026-12-17-50168925032",
+   "url": "https://gearuptofit.com/nutrition/ranking-the-best-superfoods/"
+  },
+  "79881": {
+   "after": "2026-12-17T22:58:19",
+   "before": "2026-12-16T07:02:28",
+   "day": "2026-12-17",
+   "run": "control-2026-12-17-50168925032",
+   "url": "https://gearuptofit.com/review/galaxy-watch-ultra/"
+  },
   "91246": {
    "after": "2026-12-18T09:05:23",
    "before": "2026-12-17T22:59:39",
@@ -7,12 +21,42 @@
    "run": "refresh-2026-12-18",
    "url": "https://gearuptofit.com/review/hoka-skyward-x-2/"
   },
+  "91249": {
+   "after": "2026-12-17T23:03:24",
+   "before": "2026-12-16T07:11:29",
+   "day": "2026-12-17",
+   "run": "control-2026-12-17-50168925032",
+   "url": "https://gearuptofit.com/review/saucony-endorphin-elite-3/"
+  },
   "91254": {
    "after": "2026-12-18T08:22:48",
    "before": "2026-12-17T22:57:37",
    "day": "2026-12-18",
    "run": "refresh-2026-12-18",
    "url": "https://gearuptofit.com/review/brooks-glycerin-flex/"
+  },
+  "91258": {
+   "after": "2026-12-18T09:06:28",
+   "before": "2026-12-17T23:05:37",
+   "day": "2026-12-18",
+   "run": "refresh-2026-12-18",
+   "url": "https://gearuptofit.com/review/nike-acg-pegasus-trail/"
+  }
+ },
+ "gearuptogrow.com": {
+  "1013": {
+   "after": "2026-12-18T08:26:10",
+   "before": "2026-11-28T07:55:24",
+   "day": "2026-12-18",
+   "run": "refresh-2026-12-18",
+   "url": "https://gearuptogrow.com/health/cognitive-function/"
+  },
+  "1033": {
+   "after": "2026-12-18T09:09:18",
+   "before": "2026-11-28T07:52:44",
+   "day": "2026-12-18",
+   "run": "refresh-2026-12-18",
+   "url": "https://gearuptogrow.com/personal-development/break-habits/"
   }
  }
 }

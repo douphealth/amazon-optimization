@@ -27,6 +27,19 @@ jobs:
           pip install -r requirements.txt
           echo "RUN_DAY=$(date -u +%F)" >> "$GITHUB_ENV"
           echo "RUN_REPORT=reports/control-$(date -u +%F)-$GITHUB_RUN_ID" >> "$GITHUB_ENV"
+      # Boxes are confirmed with Amazon once a day (daily-boxes, ~04:00-05:00 UTC); 8 h ahead of the 24-hour
+      # limit, the sweep below finds every one of them due from ~21:00 and took them all down to the fallback
+      # box each evening (2026-12-17: 307 of 332 on GUTF). Unchanged boxes Amazon confirms here are not due any
+      # more. Nothing is saved in this step, and the sweep still runs after it whatever happens here (without
+      # credentials or during an Amazon outage nothing is confirmed, and the sweep decides exactly as before).
+      - name: Renew Amazon's confirmation of unchanged boxes (saves nothing)
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          AMAZON_CREATORS_CREDENTIAL_ID: ${{ secrets.AMAZON_CREATORS_CREDENTIAL_ID }}
+          AMAZON_CREATORS_CREDENTIAL_SECRET: ${{ secrets.AMAZON_CREATORS_CREDENTIAL_SECRET }}
+        run: python -m ace refresh-boxes --confirm-only --apply --out "$RUN_REPORT"
+
       - name: Remove expiring product content without Amazon credentials
         env:
           ACE_LOCKS_URL: ${{ secrets.ACE_LOCKS_URL || format('github://{0}@ace-locks', github.repository) }}

@@ -184,3 +184,28 @@ def test_fixer_reads_the_revisions_before_calling_a_missing_box_removed(tmp_path
     assert removed["removed_by_editor"] == "control-x" and removed["removal_checked"] == "control-x"
     assert "removed_by_editor" not in mark([{"id": 1, "raw": before}])  # revision lag: decide later
     assert mark([], wp=False)["removed_by_editor"] == "control-x"  # no client: the conservative answer
+
+
+def test_deadline_sweep_settles_pages_refreshed_inside_the_window():
+    import time
+    now = time.time()
+    iso = lambda t: datetime.fromtimestamp(t, timezone.utc).isoformat().replace("+00:00", "Z")
+    fresh = {**json.loads(json.dumps(REC)), "confirmed_at": iso(now - 3600)}
+    stale = {**fresh, "confirmed_at": iso(now - 23 * 3600)}
+    assert products.deadline_resolved(fresh, box([A, B, C]), now)            # rebuilt by refresh-boxes
+    assert not products.deadline_resolved(stale, box([A, B, C]), now)        # still due: stays listed
+    assert not products.deadline_resolved(fresh, box([A, B]), now)           # live shows other products
+    assert not products.deadline_resolved(None, box([A, B, C]), now)
+    assert not products.deadline_resolved({**fresh, "fallback": "r"}, box([A, B, C]), now)
+    assert products.deadline_resolved(stale, "", now)                        # no engine box: nothing expires
+
+
+def test_confirm_only_flag_is_registered():
+    from ace import cli
+    import inspect
+    src = inspect.getsource(cli.cmd_refresh_boxes)
+    assert 'getattr(args, "confirm_only", False)' in src and "nothing saved" in src
+    wf = open(".github/workflows/expiry-guard.yml", encoding="utf-8").read()
+    # the confirmation runs before the sweep, may fail without stopping it, and the sweep is unchanged
+    assert wf.index("refresh-boxes --confirm-only --apply") < wf.index("expire-boxes --apply")
+    assert "continue-on-error: true\n        timeout-minutes: 15" in wf

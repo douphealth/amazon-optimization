@@ -359,6 +359,17 @@ def cmd_refresh_boxes(cfg, args) -> None:
         if args.site and rec["site"] not in args.site:
             continue
         check(url, rec)
+    if getattr(args, "confirm_only", False):
+        # Between daily refreshes (expiry-guard.yml, before its sweep): Amazon's answer for unchanged boxes
+        # renews their `confirmed_at`, so the sweep never takes down content Amazon still confirms. Nothing is
+        # saved here; a changed, unconfirmed or held box keeps its old stamp and the sweep decides as before.
+        fresh = {u: t for u, t in confirmed.items() if u in set(current)}
+        print(f"confirm-only: {len(fresh)} of {len(live_boxes)} boxes confirmed unchanged, {len(stale)} changed, "
+              f"{len(unconfirmed) + len(image_unknown)} not confirmed; {client.calls if client else 0} Creators API calls; nothing saved")
+        _record_creators(client, "refresh-boxes", args.out)
+        if args.apply and fresh:
+            ledger.mark_checked(products.REGISTRY, list(fresh), confirmed=fresh)
+        return
     due = [u for u in unconfirmed if products.fallback_due(live_boxes[u], time.time())]
     if due and client is not None:  # the grace period: one more batched try before any product content comes down
         print(f"{len(due)} boxes could not be confirmed with Amazon: asking again in {products.FALLBACK_RETRY_WAIT} s")
@@ -560,6 +571,9 @@ def cmd_expire_boxes(cfg, args) -> None:
         except Exception as exc:
             print(f"::error::Deadline writer failed: {type(exc).__name__}")
     # Recheck the public page, not merely a successful WordPress response. Retain uncertainty.
+    registry = products.load_registry()  # the writer and today's refresh may have confirmed boxes since
+    by_norm = {norm_url(u): u for u in registry}
+    now = time.time()
     for url in list(pending):
         rec = registry.get(url) or {}
         if args.site and rec.get("site") not in args.site:
@@ -570,8 +584,10 @@ def cmd_expire_boxes(cfg, args) -> None:
                 continue
             page, html = verification.live_page(url, sc)
             if page.status == 200 and html:
-                box = transform.find_box(html)
-                if products.is_fallback(box) or 'data-ace-box="' not in box:
+                # A redirect serves another page's box: judge it by that page's own record.
+                final = page.final_url or url
+                key = url if norm_url(final) == norm_url(url) else by_norm.get(norm_url(final))
+                if products.deadline_resolved(registry.get(key) if key else None, transform.find_box(html), now):
                     del pending[url]
         except Exception:
             pass
@@ -1522,6 +1538,7 @@ def main(argv=None) -> None:
         p.add_argument("--max-minutes", type=float, help="fix/refresh-boxes: stop taking new pages after this long, so the run can still commit")
         p.add_argument("--rebuild-boxes", action="store_true", help="fix: also rebuild product boxes that are already live")
         p.add_argument("--sources", help="pull: comma-separated subset of gsc,bing,ga4,inspect (default: all)")
+        p.add_argument("--confirm-only", action="store_true", help="refresh-boxes: only renew Amazon's confirmation of unchanged boxes; save nothing")
         p.add_argument("--restore", action="store_true", help="integrity: put back boxes lost in another writer's rewrite (with --apply)")
     ia = sub.choices["incident-audit"]
     ia.add_argument("--before", help="baseline audit date, YYYY-MM-DD")

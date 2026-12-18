@@ -1,46 +1,31 @@
 {
- "checked": "2026-12-18T08:27:11Z",
+ "checked": "2026-12-18T09:09:38Z",
  "run": "refresh-2026-12-18",
  "sites": {
   "efficientgptprompts.com": {
    "deferred": 0,
    "helper": true,
-   "kept": 23,
-   "moved": 0,
-   "reason": "",
-   "state": "ok"
-  },
-  "frenchyfab.com": {
-   "deferred": 0,
-   "helper": true,
-   "kept": 63,
+   "kept": 1,
    "moved": 0,
    "reason": "",
    "state": "ok"
   },
   "gearuptofit.com": {
-   "deferred": 119,
+   "deferred": 82,
    "helper": true,
-   "kept": 176,
-   "moved": 1,
-   "reason": "the helper was asked to keep the modified date of https://gearuptofit.com/review/brooks-glycerin-flex/, and WordPress moved it from 2026-12-17T22:57:37 to 2026-12-18T08:22:48: no more saves here this run",
+   "kept": 35,
+   "moved": 2,
+   "post_moved": "https://gearuptofit.com/review/hoka-skyward-x-2/",
+   "reason": "the helper was asked to keep the modified date of https://gearuptofit.com/review/nike-acg-pegasus-trail/, and WordPress moved it from 2026-12-17T23:05:37 to 2026-12-18T09:06:28: no more saves here this run",
    "state": "date_moved"
   },
   "gearuptogrow.com": {
-   "deferred": 11,
+   "deferred": 9,
    "helper": true,
-   "kept": 0,
+   "kept": 1,
    "moved": 1,
-   "reason": "the helper was asked to keep the modified date of https://gearuptogrow.com/health/cognitive-function/, and WordPress moved it from 2026-11-28T07:55:24 to 2026-12-18T08:26:10: no more saves here this run",
+   "reason": "the helper was asked to keep the modified date of https://gearuptogrow.com/personal-development/break-habits/, and WordPress moved it from 2026-11-28T07:52:44 to 2026-12-18T09:09:18: no more saves here this run",
    "state": "date_moved"
-  },
-  "micegoneguide.com": {
-   "deferred": 0,
-   "helper": true,
-   "kept": 4,
-   "moved": 0,
-   "reason": "",
-   "state": "ok"
   }
  }
 }

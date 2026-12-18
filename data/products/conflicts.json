@@ -14,13 +14,11 @@
   },
   "efficientgptprompts.com": {
    "counts": {
-    "lost_in_rewrite": 3,
+    "lost_in_rewrite": 1,
     "ok": 29
    },
    "pages": {
     "lost_in_rewrite": [
-     "https://efficientgptprompts.com/nature-and-environment-journal-prompts/",
-     "https://efficientgptprompts.com/prompt-engineering-framework-for-llms/",
      "https://efficientgptprompts.com/the-rhythm-of-the-rain/"
     ]
    }
@@ -45,7 +43,7 @@
   "gearuptofit.com": {
    "counts": {
     "lost_in_rewrite": 7,
-    "ok": 332
+    "ok": 331
    },
    "pages": {
     "lost_in_rewrite": [
@@ -61,20 +59,10 @@
   },
   "gearuptogrow.com": {
    "counts": {
-    "lost_in_rewrite": 7,
-    "ok": 34,
+    "ok": 41,
     "redirected": 2
    },
    "pages": {
-    "lost_in_rewrite": [
-     "https://gearuptogrow.com/learning/active-recall/",
-     "https://gearuptogrow.com/learning/spaced-repetition/",
-     "https://gearuptogrow.com/productivity/context-switching/",
-     "https://gearuptogrow.com/productivity/pomodoro-technique-vs-deep-work/",
-     "https://gearuptogrow.com/productivity/time-blocking-for-adhd-adults/",
-     "https://gearuptogrow.com/productivity/time-blocking-guide/",
-     "https://gearuptogrow.com/productivity/weekly-review-checklist/"
-    ],
     "redirected": [
      "https://gearuptogrow.com/mental-wellness/gratitude-power/",
      "https://gearuptogrow.com/productivity/focus-at-work-when-interrupted/"

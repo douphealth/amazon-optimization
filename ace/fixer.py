@@ -827,7 +827,7 @@ def run(
                 journal.outcome(journal_file, eid, "saved" if stored != post["raw"] else "no_effect", locks.revision(stored))
                 if stored != post["raw"]:
                     _check_date(dates, site.domain, url, again.get("modified") or post.get("modified"), after, keep, log,
-                                mover=(movers_file, post["id"], out.name))
+                                mover=(movers_file, post["id"], out.name), rewritten=stored != new)
             finally:
                 if lock is not None:
                     locker.release(lock)
@@ -956,13 +956,14 @@ def _save(wp, post: dict, content: str, keep: bool | None) -> str:
 
 
 def _check_date(dates: dict, domain: str, url: str, before: str | None, after: str | None, keep: bool | None, log,
-                mover: tuple | None = None) -> None:
+                mover: tuple | None = None, rewritten: bool = False) -> None:
     """Count whether the save kept the modified date (`after`: the date WordPress reported for this save,
     or the re-read's after a save that raised but applied). A date that moved although the helper was asked
     to keep it stops the site's saves for the rest of the run (the helper is not doing what it says), unless
     the helper already kept quiet.PROVEN_KEEPS dates this run and at most one post per quiet.MOVER_RATE kept
     dates was blamed so far: then that post is the fault, it waits quiet.MOVER_DAYS (`mover`: the file, the
-    post id, the run) and the site's saves go on."""
+    post id, the run) and the site's saves go on. `rewritten`: WordPress stored another body than the one sent
+    (a plugin rewrote this post on the save): up to quiet.REWRITE_MAX such posts are blamed alone at any count."""
     st = dates.get(domain)
     if st is None or keep is None:
         return
@@ -971,7 +972,10 @@ def _check_date(dates: dict, domain: str, url: str, before: str | None, after: s
         return
     st["moved"] += 1
     blamed = int(st.get("post_moves") or 0)
-    if keep and mover is not None and st["kept"] >= quiet.PROVEN_KEEPS and blamed < max(1, st["kept"] // quiet.MOVER_RATE):
+    allowed = max(1, st["kept"] // quiet.MOVER_RATE) if st["kept"] >= quiet.PROVEN_KEEPS else 0
+    if rewritten:
+        allowed = max(allowed, quiet.REWRITE_MAX)
+    if keep and mover is not None and blamed < allowed:
         path, post_id, run = mover
         st["post_moved"], st["post_moves"] = url, blamed + 1
         try:
@@ -981,9 +985,10 @@ def _check_date(dates: dict, domain: str, url: str, before: str | None, after: s
             recorded = ""
             log(f"could not record {url} in {path}: {exc}")
         if recorded:
-            log(f"::warning::[{domain}] {url}: WordPress moved its modified date from {before} to {after} although the "
-                f"helper kept it on {st['kept']} saves this run: this post alone is the fault, {recorded}; the site's "
-                "other saves go on")
+            why = ("a plugin rewrote the post on this save (WordPress stored another body than the one sent)" if rewritten
+                   else f"the helper kept it on {st['kept']} saves this run")
+            log(f"::warning::[{domain}] {url}: WordPress moved its modified date from {before} to {after}; {why}: this post "
+                f"alone is the fault, {recorded}; the site's other saves go on")
             return
     if keep:
         st.update(state="date_moved", reason=f"the helper was asked to keep the modified date of {url}, and WordPress "

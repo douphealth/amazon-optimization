@@ -1,10 +1,10 @@
 {
- "generated": "2026-12-17T23:14:35+00:00",
+ "generated": "2026-12-18T04:59:14+00:00",
  "alerts": [
   {
    "key": "fallback:bulk",
    "severity": "critical",
-   "title": "456 of 1052 product boxes show the fallback box",
+   "title": "433 of 1019 product boxes show the fallback box",
    "body": "The daily refresh could not confirm these boxes' products with Amazon (runs: control-2026-12-17-50168925032), so their names, images and prices were taken down to stay within Amazon's 24-hour limit on product content. Only tagged text links are left. Usual causes: Creators API outage, spent quota (data/amazon-usage.json, data/amazon-cooldown.json) or missing CREATORS_* secrets. The next refresh that can confirm them rebuilds the boxes by itself.",
    "urls": [],
    "since": "2026-12-17"
@@ -112,6 +112,40 @@
    "body": "Google clicks fell from 73.5 to 13.7 a week (2026-09-14..2026-11-02 vs 2026-11-16..2026-11-30); average position 11.8 -> 31.9.\nThe drop starts in the week of 2026-11-16.\nIt coincides with: November 2026 core update. Coinciding is not proof of cause; after a core update Google advises judging the week after the rollout ends against the week before it began, and improving the content of the pages that lost the most rather than making site-wide changes.\n\nRuled out:\n- robots.txt does not block Google\n- the home page is indexed and fetched successfully\n- Google keeps the site's own canonical for the home page\n- no sitemap errors in Search Console",
    "urls": [],
    "since": "2026-12-15"
+  },
+  {
+   "key": "conflict-lost:mysticaldigits.com",
+   "severity": "warning",
+   "title": "mysticaldigits.com: 33 boxes dropped by another writer's rewrite",
+   "body": "Another editor or agent rewrote these posts and did not carry the box over. The engine puts each box back once the post has been quiet for 48 hours (ace integrity --restore). If an agent keeps doing this, have it keep `div.ace-quick-picks` when it rewrites.",
+   "urls": [
+    "https://mysticaldigits.com/angel-number-111-meaning-in-love-twin-flames-career/",
+    "https://mysticaldigits.com/angel-number-2222-meaning/",
+    "https://mysticaldigits.com/angel-number-999-meaning/",
+    "https://mysticaldigits.com/astrological-birth-chart/",
+    "https://mysticaldigits.com/calculate-your-birthdays-hidden-secrets-with-numerology/",
+    "https://mysticaldigits.com/delve-into-the-meaning-of-26-through-number-numerology/",
+    "https://mysticaldigits.com/dive-into-the-enigmatic-world-of-number-2-in-numerology/",
+    "https://mysticaldigits.com/embrace-new-beginnings-with-numerology-1-a-fresh-start/",
+    "https://mysticaldigits.com/exploring-the-personality-traits-of-number-6-in-numerology/",
+    "https://mysticaldigits.com/free-personal-numerology-reading-calculator/",
+    "https://mysticaldigits.com/house-numerology-calculator-guide/",
+    "https://mysticaldigits.com/how-is-14-in-numerology/",
+    "https://mysticaldigits.com/how-is-number-13-in-numerology/",
+    "https://mysticaldigits.com/how-is-number-8-in-numerology/",
+    "https://mysticaldigits.com/life-path-3-8-compatibility-guide/",
+    "https://mysticaldigits.com/life-path-number-4-compatibility/",
+    "https://mysticaldigits.com/life-path-number-6-traits-compatibility-and-more/",
+    "https://mysticaldigits.com/life-path-number-7/",
+    "https://mysticaldigits.com/life-path-number-calculator/",
+    "https://mysticaldigits.com/love-and-harmony-numerology-number-9-marriage/",
+    "https://mysticaldigits.com/number-3-numerology-complete-symbolism-guide/",
+    "https://mysticaldigits.com/numerology-business-name-calculator-boost-your-success/",
+    "https://mysticaldigits.com/numerology-career-guidance/",
+    "https://mysticaldigits.com/numerology-name-correction-for-success/",
+    "https://mysticaldigits.com/numerology-number-meanings-1-9/"
+   ],
+   "since": "2026-12-18"
   },
   {
    "key": "dropped:affiliatemarketingforsuccess.com",
@@ -265,7 +299,7 @@
    "key": "keep-modified:gearuptofit.com",
    "severity": "warning",
    "title": "Engine saves on gearuptofit.com cannot keep the modified date",
-   "body": "Run control-2026-12-17-50168925032: 0 save(s) deferred, 6 moved the modified date. the helper was asked to keep the modified date of https://gearuptofit.com/review/nike-acg-pegasus-trail/, and WordPress moved it from 2026-12-16T07:06:42 to 2026-12-17T23:05:37: no more saves here this run\n\nProduct boxes, rel attributes, disclosures and search titles are not content changes, so the engine saves them only with the AEO engine helper's keep_modified (douphealth/aeo-optimization, infra/wordpress/aeo-engine-helper.php). Install or switch the helper on for this site with the AEO engine; the deferred saves go out on the next run that can keep the date. Only deadline work goes out without it: compliance fixes (rel, disclosure, blocked or retired links), saves Amazon's 24-hour limit on product content forces (the fallback box, forced rebuilds) and box takedowns.",
+   "body": "Run refresh-2026-12-18: 0 save(s) deferred, 1 moved the modified date. the helper was asked to keep the modified date of https://gearuptofit.com/review/oura-ring-5/, and WordPress moved it from 2026-12-16T07:09:24 to 2026-12-18T04:57:39: no more saves here this run\n\nProduct boxes, rel attributes, disclosures and search titles are not content changes, so the engine saves them only with the AEO engine helper's keep_modified (douphealth/aeo-optimization, infra/wordpress/aeo-engine-helper.php). Install or switch the helper on for this site with the AEO engine; the deferred saves go out on the next run that can keep the date. Only deadline work goes out without it: compliance fixes (rel, disclosure, blocked or retired links), saves Amazon's 24-hour limit on product content forces (the fallback box, forced rebuilds) and box takedowns.",
    "urls": [],
    "since": "2026-12-17"
   },
@@ -374,13 +408,18 @@
    "key": "site-guard:mysticaldigits.com",
    "severity": "warning",
    "title": "New boxes and affiliate links paused on mysticaldigits.com",
-   "body": "The site's circuit breaker opened on 2026-12-13:\n\n- 2 pages broke a hard rule (lost index, noindex or Amazon links gone) after an engine edit since 2026-11-19\n- 2 unresolved hard-rule incidents; fresh recovery evidence required\n\nCompliance fixes and box upkeep continue. Hard-rule incidents require fresh positive crawl or inspection evidence; an aged-out or rolled-back ledger row is not recovery. Use `ace incident-audit` to investigate. Do not disable the guard to manufacture recovery.",
+   "body": "The site's circuit breaker opened on 2026-12-13:\n\n- 2 pages broke a hard rule (lost index, noindex or Amazon links gone) after an engine edit since 2026-11-20\n- 2 unresolved hard-rule incidents; fresh recovery evidence required\n\nCompliance fixes and box upkeep continue. Hard-rule incidents require fresh positive crawl or inspection evidence; an aged-out or rolled-back ledger row is not recovery. Use `ace incident-audit` to investigate. Do not disable the guard to manufacture recovery.",
    "urls": [],
    "since": "2026-12-13"
   }
  ],
  "checked": [
   "breaker:daily-product-box-refresh",
+  "conflict-edited",
+  "conflict-hidden",
+  "conflict-lost",
+  "conflict-retagged",
+  "conflict-rewritten",
   "crawl-coverage",
   "dropped",
   "fallback",

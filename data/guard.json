@@ -1,6 +1,6 @@
 {
- "generated": "2026-12-17T04:54:44+00:00",
- "lift_generated": "2026-12-17T04:54:43+00:00",
+ "generated": "2026-12-18T04:59:11+00:00",
+ "lift_generated": "2026-12-18T04:59:10+00:00",
  "window_days": 28,
  "hard_rule_limit": 2,
  "expansion_cap": 10,
@@ -129,7 +129,7 @@
    "state": "open",
    "since": "2026-12-13",
    "reasons": [
-    "2 pages broke a hard rule (lost index, noindex or Amazon links gone) after an engine edit since 2026-11-19",
+    "2 pages broke a hard rule (lost index, noindex or Amazon links gone) after an engine edit since 2026-11-20",
     "2 unresolved hard-rule incidents; fresh recovery evidence required"
    ],
    "expansion": {

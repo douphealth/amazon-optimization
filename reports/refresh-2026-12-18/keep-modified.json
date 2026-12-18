@@ -1,0 +1,62 @@
+{
+ "checked": "2026-12-18T04:59:08Z",
+ "run": "refresh-2026-12-18",
+ "sites": {
+  "affiliatemarketingforsuccess.com": {
+   "deferred": 0,
+   "helper": true,
+   "kept": 1,
+   "moved": 0,
+   "reason": "",
+   "state": "ok"
+  },
+  "efficientgptprompts.com": {
+   "deferred": 0,
+   "helper": true,
+   "kept": 4,
+   "moved": 0,
+   "reason": "",
+   "state": "ok"
+  },
+  "frenchyfab.com": {
+   "deferred": 0,
+   "helper": true,
+   "kept": 1,
+   "moved": 0,
+   "reason": "",
+   "state": "ok"
+  },
+  "gearuptofit.com": {
+   "deferred": 0,
+   "helper": true,
+   "kept": 13,
+   "moved": 1,
+   "reason": "the helper was asked to keep the modified date of https://gearuptofit.com/review/oura-ring-5/, and WordPress moved it from 2026-12-16T07:09:24 to 2026-12-18T04:57:39: no more saves here this run",
+   "state": "date_moved"
+  },
+  "gearuptogrow.com": {
+   "deferred": 0,
+   "helper": true,
+   "kept": 1,
+   "moved": 0,
+   "reason": "",
+   "state": "ok"
+  },
+  "micegoneguide.com": {
+   "deferred": 0,
+   "helper": true,
+   "kept": 7,
+   "moved": 0,
+   "reason": "",
+   "state": "ok"
+  },
+  "mysticaldigits.com": {
+   "deferred": 0,
+   "helper": true,
+   "kept": 1,
+   "moved": 0,
+   "reason": "",
+   "state": "ok"
+  }
+ }
+}

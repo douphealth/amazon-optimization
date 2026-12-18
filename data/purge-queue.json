@@ -1,12 +1,6 @@
 {
  "entries": [
   {
-   "url": "https://mysticaldigits.com/astrology-and-dream-interpretation/",
-   "expect": "data-asins=\"1402784171,B0D3WDNWPD\"",
-   "saved": "2026-12-15T04:53:21Z",
-   "run": "refresh-2026-12-15-49466146969"
-  },
-  {
    "url": "https://gearuptofit.com/review/fitbit-sense-2-review/",
    "expect": "!data-ace-box",
    "saved": "2026-12-16T07:40:16Z",
@@ -157,18 +151,6 @@
    "run": "refresh-2026-12-17-49978787727"
   },
   {
-   "url": "https://affiliatemarketingforsuccess.com/ai/copywriting-frameworks/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-17T23:14:33Z",
-   "run": "control-2026-12-17-50168925032-50168925032"
-  },
-  {
-   "url": "https://efficientgptprompts.com/artificial-intelligence-and-consciousness/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-17T23:14:33Z",
-   "run": "control-2026-12-17-50168925032-50168925032"
-  },
-  {
    "url": "https://efficientgptprompts.com/coming-of-age-story-inspirations/",
    "expect": "data-ace-fallback=\"1\"",
    "saved": "2026-12-17T23:14:33Z",
@@ -278,24 +260,6 @@
   },
   {
    "url": "https://efficientgptprompts.com/the-magic-of-dialogue-creating-natural-and-engaging-conversations/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-17T23:14:33Z",
-   "run": "control-2026-12-17-50168925032-50168925032"
-  },
-  {
-   "url": "https://efficientgptprompts.com/anxiety-and-stress-relief-journal-prompts/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-17T23:14:33Z",
-   "run": "control-2026-12-17-50168925032-50168925032"
-  },
-  {
-   "url": "https://efficientgptprompts.com/art-and-inspiration-journal-prompts/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-17T23:14:33Z",
-   "run": "control-2026-12-17-50168925032-50168925032"
-  },
-  {
-   "url": "https://efficientgptprompts.com/career-goals-and-aspirations-journal-prompts/",
    "expect": "data-ace-fallback=\"1\"",
    "saved": "2026-12-17T23:14:33Z",
    "run": "control-2026-12-17-50168925032-50168925032"
@@ -554,12 +518,6 @@
   },
   {
    "url": "https://frenchyfab.com/owning-a-french-bulldog-guide/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-17T23:14:33Z",
-   "run": "control-2026-12-17-50168925032-50168925032"
-  },
-  {
-   "url": "https://frenchyfab.com/addressing-french-bulldog-stubbornness/",
    "expect": "data-ace-fallback=\"1\"",
    "saved": "2026-12-17T23:14:33Z",
    "run": "control-2026-12-17-50168925032-50168925032"
@@ -1051,24 +1009,6 @@
    "run": "control-2026-12-17-50168925032-50168925032"
   },
   {
-   "url": "https://gearuptofit.com/fitness-and-health-calculators/advanced-fitness-calculator/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-17T23:14:33Z",
-   "run": "control-2026-12-17-50168925032-50168925032"
-  },
-  {
-   "url": "https://gearuptofit.com/fitness-and-health-calculators/bmi-and-metabolic-health/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-17T23:14:33Z",
-   "run": "control-2026-12-17-50168925032-50168925032"
-  },
-  {
-   "url": "https://gearuptofit.com/fitness-and-health-calculators/bmi-for-active-lifestyles/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-17T23:14:33Z",
-   "run": "control-2026-12-17-50168925032-50168925032"
-  },
-  {
    "url": "https://gearuptofit.com/fitness-and-health-calculators/bmi-guide-for-beginners/",
    "expect": "data-ace-fallback=\"1\"",
    "saved": "2026-12-17T23:14:33Z",
@@ -1208,12 +1148,6 @@
   },
   {
    "url": "https://gearuptofit.com/fitness/beginners-guide-to-pilates/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-17T23:14:33Z",
-   "run": "control-2026-12-17-50168925032-50168925032"
-  },
-  {
-   "url": "https://gearuptofit.com/fitness/essential-oils-in-sports-recovery/",
    "expect": "data-ace-fallback=\"1\"",
    "saved": "2026-12-17T23:14:33Z",
    "run": "control-2026-12-17-50168925032-50168925032"
@@ -1483,12 +1417,6 @@
    "run": "control-2026-12-17-50168925032-50168925032"
   },
   {
-   "url": "https://gearuptofit.com/review/best-electrolyte-powders-for-runners/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-17T23:14:33Z",
-   "run": "control-2026-12-17-50168925032-50168925032"
-  },
-  {
    "url": "https://gearuptofit.com/running/benefits-of-aqua-jogging-for-runners/",
    "expect": "data-ace-fallback=\"1\"",
    "saved": "2026-12-17T23:14:33Z",
@@ -1562,12 +1490,6 @@
   },
   {
    "url": "https://gearuptofit.com/review/calisthenics-bars/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-17T23:14:33Z",
-   "run": "control-2026-12-17-50168925032-50168925032"
-  },
-  {
-   "url": "https://gearuptofit.com/fitness-and-health-calculators/bmi-and-body-composition/",
    "expect": "data-ace-fallback=\"1\"",
    "saved": "2026-12-17T23:14:33Z",
    "run": "control-2026-12-17-50168925032-50168925032"
@@ -1897,12 +1819,6 @@
    "run": "control-2026-12-17-50168925032-50168925032"
   },
   {
-   "url": "https://gearuptofit.com/fitness-and-health-calculators/basal-metabolic-rate-calculation-tool/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-17T23:14:33Z",
-   "run": "control-2026-12-17-50168925032-50168925032"
-  },
-  {
    "url": "https://gearuptofit.com/fitness-and-health-calculators/bmi-vs-bmr/",
    "expect": "data-ace-fallback=\"1\"",
    "saved": "2026-12-17T23:14:33Z",
@@ -1976,18 +1892,6 @@
   },
   {
    "url": "https://gearuptofit.com/review/polar-grit-x-pro-premium/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-17T23:14:33Z",
-   "run": "control-2026-12-17-50168925032-50168925032"
-  },
-  {
-   "url": "https://gearuptofit.com/review/best-smartwatches-for-weightlifters/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-17T23:14:33Z",
-   "run": "control-2026-12-17-50168925032-50168925032"
-  },
-  {
-   "url": "https://gearuptofit.com/review/garmin-fenix-7x-review/",
    "expect": "data-ace-fallback=\"1\"",
    "saved": "2026-12-17T23:14:33Z",
    "run": "control-2026-12-17-50168925032-50168925032"
@@ -2305,12 +2209,6 @@
    "run": "control-2026-12-17-50168925032-50168925032"
   },
   {
-   "url": "https://gearuptofit.com/review/apple-watch-series-10/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-17T23:14:33Z",
-   "run": "control-2026-12-17-50168925032-50168925032"
-  },
-  {
    "url": "https://gearuptofit.com/review/apple-watch-series-11-for-runners/",
    "expect": "data-ace-fallback=\"1\"",
    "saved": "2026-12-17T23:14:33Z",
@@ -2462,18 +2360,6 @@
   },
   {
    "url": "https://gearuptofit.com/review/samsung-galaxy-watch-8-classic/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-17T23:14:33Z",
-   "run": "control-2026-12-17-50168925032-50168925032"
-  },
-  {
-   "url": "https://gearuptofit.com/review/adidas-adizero-evo-sl-exo/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-17T23:14:33Z",
-   "run": "control-2026-12-17-50168925032-50168925032"
-  },
-  {
-   "url": "https://gearuptofit.com/review/adidas-evo-sl/",
    "expect": "data-ace-fallback=\"1\"",
    "saved": "2026-12-17T23:14:33Z",
    "run": "control-2026-12-17-50168925032-50168925032"
@@ -2635,12 +2521,6 @@
    "run": "control-2026-12-17-50168925032-50168925032"
   },
   {
-   "url": "https://gearuptofit.com/review/oura-ring-5/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-17T23:14:33Z",
-   "run": "control-2026-12-17-50168925032-50168925032"
-  },
-  {
    "url": "https://gearuptofit.com/review/saucony-endorphin-elite-3/",
    "expect": "data-ace-fallback=\"1\"",
    "saved": "2026-12-17T23:14:33Z",
@@ -2713,12 +2593,6 @@
    "run": "control-2026-12-17-50168925032-50168925032"
   },
   {
-   "url": "https://gearuptofit.com/review/apple-watch-series-12/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-17T23:14:33Z",
-   "run": "control-2026-12-17-50168925032-50168925032"
-  },
-  {
    "url": "https://gearuptofit.com/review/apple-watch-ultra-4/",
    "expect": "data-ace-fallback=\"1\"",
    "saved": "2026-12-17T23:14:33Z",
@@ -2768,12 +2642,6 @@
   },
   {
    "url": "https://gearuptofit.com/running/treadmill-weight-loss-workout/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-17T23:14:33Z",
-   "run": "control-2026-12-17-50168925032-50168925032"
-  },
-  {
-   "url": "https://gearuptogrow.com/focus-habit-reset/",
    "expect": "data-ace-fallback=\"1\"",
    "saved": "2026-12-17T23:14:33Z",
    "run": "control-2026-12-17-50168925032-50168925032"
@@ -2857,18 +2725,6 @@
    "run": "control-2026-12-17-50168925032-50168925032"
   },
   {
-   "url": "https://micegoneguide.com/best-bait-for-mouse-traps/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-17T23:14:33Z",
-   "run": "control-2026-12-17-50168925032-50168925032"
-  },
-  {
-   "url": "https://micegoneguide.com/diseases-from-mice/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-17T23:14:33Z",
-   "run": "control-2026-12-17-50168925032-50168925032"
-  },
-  {
    "url": "https://micegoneguide.com/diy-mouse-traps/",
    "expect": "data-ace-fallback=\"1\"",
    "saved": "2026-12-17T23:14:33Z",
@@ -2891,6 +2747,180 @@
    "expect": "data-ace-fallback=\"1\"",
    "saved": "2026-12-17T23:14:33Z",
    "run": "control-2026-12-17-50168925032-50168925032"
+  },
+  {
+   "url": "https://affiliatemarketingforsuccess.com/ai/copywriting-frameworks/",
+   "expect": "data-asins=\"0470051248\"",
+   "saved": "2026-12-18T04:59:09Z",
+   "run": "refresh-2026-12-18-50227604278"
+  },
+  {
+   "url": "https://efficientgptprompts.com/anxiety-and-stress-relief-journal-prompts/",
+   "expect": "data-asins=\"B0HW38W5TV\"",
+   "saved": "2026-12-18T04:59:09Z",
+   "run": "refresh-2026-12-18-50227604278"
+  },
+  {
+   "url": "https://efficientgptprompts.com/art-and-inspiration-journal-prompts/",
+   "expect": "data-asins=\"B092TQ8DGQ,B0BNDN87NX\"",
+   "saved": "2026-12-18T04:59:09Z",
+   "run": "refresh-2026-12-18-50227604278"
+  },
+  {
+   "url": "https://efficientgptprompts.com/artificial-intelligence-and-consciousness/",
+   "expect": "data-asins=\"1517402964,059371671X,1607748894\"",
+   "saved": "2026-12-18T04:59:09Z",
+   "run": "refresh-2026-12-18-50227604278"
+  },
+  {
+   "url": "https://efficientgptprompts.com/career-goals-and-aspirations-journal-prompts/",
+   "expect": "data-asins=\"B0GTDBXDZT,B0CRHSNRKY\"",
+   "saved": "2026-12-18T04:59:09Z",
+   "run": "refresh-2026-12-18-50227604278"
+  },
+  {
+   "url": "https://frenchyfab.com/addressing-french-bulldog-stubbornness/",
+   "expect": "data-asins=\"B08W74QDW5,B07F6FTTM7\"",
+   "saved": "2026-12-18T04:59:09Z",
+   "run": "refresh-2026-12-18-50227604278"
+  },
+  {
+   "url": "https://gearuptofit.com/fitness-and-health-calculators/advanced-fitness-calculator/",
+   "expect": "data-asins=\"B095YJW56C,B00DEGIVVW\"",
+   "saved": "2026-12-18T04:59:09Z",
+   "run": "refresh-2026-12-18-50227604278"
+  },
+  {
+   "url": "https://gearuptofit.com/fitness-and-health-calculators/basal-metabolic-rate-calculation-tool/",
+   "expect": "data-asins=\"B095YJW56C,B0HP2T9Q32\"",
+   "saved": "2026-12-18T04:59:09Z",
+   "run": "refresh-2026-12-18-50227604278"
+  },
+  {
+   "url": "https://gearuptofit.com/fitness-and-health-calculators/bmi-and-body-composition/",
+   "expect": "data-asins=\"B095YJW56C,B07NYHQYN4\"",
+   "saved": "2026-12-18T04:59:09Z",
+   "run": "refresh-2026-12-18-50227604278"
+  },
+  {
+   "url": "https://gearuptofit.com/fitness-and-health-calculators/bmi-and-metabolic-health/",
+   "expect": "data-asins=\"B095YJW56C,B00DEGIVVW\"",
+   "saved": "2026-12-18T04:59:09Z",
+   "run": "refresh-2026-12-18-50227604278"
+  },
+  {
+   "url": "https://gearuptofit.com/fitness-and-health-calculators/bmi-for-active-lifestyles/",
+   "expect": "data-asins=\"B00DEGIVVW,B095YJW56C\"",
+   "saved": "2026-12-18T04:59:09Z",
+   "run": "refresh-2026-12-18-50227604278"
+  },
+  {
+   "url": "https://gearuptofit.com/fitness/essential-oils-in-sports-recovery/",
+   "expect": "data-asins=\"B00PV15BPW\"",
+   "saved": "2026-12-18T04:59:09Z",
+   "run": "refresh-2026-12-18-50227604278"
+  },
+  {
+   "url": "https://gearuptofit.com/review/adidas-adizero-evo-sl-exo/",
+   "expect": "data-asins=\"B0D33PRP4Z\"",
+   "saved": "2026-12-18T04:59:09Z",
+   "run": "refresh-2026-12-18-50227604278"
+  },
+  {
+   "url": "https://gearuptofit.com/review/adidas-evo-sl/",
+   "expect": "data-asins=\"B0D33PRP4Z\"",
+   "saved": "2026-12-18T04:59:09Z",
+   "run": "refresh-2026-12-18-50227604278"
+  },
+  {
+   "url": "https://gearuptofit.com/review/apple-watch-series-10/",
+   "expect": "data-asins=\"B0DGHSK49M\"",
+   "saved": "2026-12-18T04:59:09Z",
+   "run": "refresh-2026-12-18-50227604278"
+  },
+  {
+   "url": "https://gearuptofit.com/review/apple-watch-series-12/",
+   "expect": "data-asins=\"B0HJBLBYPV\"",
+   "saved": "2026-12-18T04:59:09Z",
+   "run": "refresh-2026-12-18-50227604278"
+  },
+  {
+   "url": "https://gearuptofit.com/review/best-electrolyte-powders-for-runners/",
+   "expect": "data-asins=\"B01NBEY9HY,B0FN9RVK5J,B0CW76PLGD\"",
+   "saved": "2026-12-18T04:59:09Z",
+   "run": "refresh-2026-12-18-50227604278"
+  },
+  {
+   "url": "https://gearuptofit.com/review/best-smartwatches-for-weightlifters/",
+   "expect": "data-asins=\"B0CDC6Y617\"",
+   "saved": "2026-12-18T04:59:09Z",
+   "run": "refresh-2026-12-18-50227604278"
+  },
+  {
+   "url": "https://gearuptofit.com/review/garmin-fenix-7x-review/",
+   "expect": "data-asins=\"B0BYFC6GBQ\"",
+   "saved": "2026-12-18T04:59:09Z",
+   "run": "refresh-2026-12-18-50227604278"
+  },
+  {
+   "url": "https://gearuptofit.com/review/oura-ring-5/",
+   "expect": "data-asins=\"B0GRK1N94H\"",
+   "saved": "2026-12-18T04:59:09Z",
+   "run": "refresh-2026-12-18-50227604278"
+  },
+  {
+   "url": "https://gearuptogrow.com/focus-habit-reset/",
+   "expect": "data-asins=\"0735211299,B0DJSXRPH4\"",
+   "saved": "2026-12-18T04:59:09Z",
+   "run": "refresh-2026-12-18-50227604278"
+  },
+  {
+   "url": "https://micegoneguide.com/best-bait-for-mouse-traps/",
+   "expect": "data-asins=\"B09R9DBWH6,B012RGNVI2,B0BR7SGFCJ\"",
+   "saved": "2026-12-18T04:59:09Z",
+   "run": "refresh-2026-12-18-50227604278"
+  },
+  {
+   "url": "https://micegoneguide.com/diseases-from-mice/",
+   "expect": "data-asins=\"B01MZ19B3O,B0C9S5PMSD\"",
+   "saved": "2026-12-18T04:59:09Z",
+   "run": "refresh-2026-12-18-50227604278"
+  },
+  {
+   "url": "https://micegoneguide.com/mice-allergy-risks/",
+   "expect": "data-asins=\"B07VVK39F7,B0C9S5PMSD\"",
+   "saved": "2026-12-18T04:59:09Z",
+   "run": "refresh-2026-12-18-50227604278"
+  },
+  {
+   "url": "https://micegoneguide.com/mouse-droppings/",
+   "expect": "data-asins=\"B01MZ19B3O,B0C9S5PMSD\"",
+   "saved": "2026-12-18T04:59:09Z",
+   "run": "refresh-2026-12-18-50227604278"
+  },
+  {
+   "url": "https://micegoneguide.com/mouse-removal/",
+   "expect": "data-asins=\"B01MZ19B3O,B0C9S5PMSD,B08L7JFSSC\"",
+   "saved": "2026-12-18T04:59:09Z",
+   "run": "refresh-2026-12-18-50227604278"
+  },
+  {
+   "url": "https://micegoneguide.com/snap-traps-for-mice/",
+   "expect": "data-asins=\"B09R9DBWH6,B0C9S5PMSD\"",
+   "saved": "2026-12-18T04:59:09Z",
+   "run": "refresh-2026-12-18-50227604278"
+  },
+  {
+   "url": "https://micegoneguide.com/the-hidden-health-risks-of-a-mouse-infestation/",
+   "expect": "data-asins=\"B01MZ19B3O,B0C9S5PMSD\"",
+   "saved": "2026-12-18T04:59:09Z",
+   "run": "refresh-2026-12-18-50227604278"
+  },
+  {
+   "url": "https://mysticaldigits.com/planetary-transits-and-astrology/",
+   "expect": "data-asins=\"1592336833,0976242230\"",
+   "saved": "2026-12-18T04:59:09Z",
+   "run": "refresh-2026-12-18-50227604278"
   }
  ]
 }

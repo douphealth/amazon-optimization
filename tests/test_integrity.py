@@ -140,3 +140,47 @@ def test_conflict_alerts(tmp_path):
     by = {a.key: a for a in found}
     assert by["conflict-hidden:md.com"].severity == "critical" and "#432" in by["conflict-hidden:md.com"].body
     assert by["conflict-lost:ph.com"].urls == ["u3"] and "conflict-hidden:ph.com" not in by
+
+
+def test_unverified_removal_mark_is_rechecked_and_corrected():
+    # A fixer run marked the box removed only because it was missing; the revisions show a rewrite.
+    reg = {"u": {**json.loads(json.dumps(REC)), "removed_by_editor": "control-2026-12-17-1"},
+           "kept": {**json.loads(json.dumps(REC)), "removed_by_editor": "control-2026-12-17-1"},
+           "owner": {**json.loads(json.dumps(REC)), "removed_by_editor": "rollback-2026-12-10"},
+           "seen": {**json.loads(json.dumps(REC)), "removed_by_editor": "integrity-2026-12-17"}}
+    assert integrity.unverified_removal(reg["u"]) and not integrity.unverified_removal(reg["owner"])
+    assert not integrity.unverified_removal(reg["seen"])
+    findings = {"u": {"class": integrity.LOST, "revision": 5, "quiet": True},
+                "kept": {"class": integrity.UNKNOWN}}
+    integrity.apply_to_registry(reg, findings, "2026-12-18")
+    assert "removed_by_editor" not in reg["u"] and reg["u"]["lost_in_rewrite"]["revision"] == 5
+    assert reg["kept"]["removed_by_editor"] == "control-2026-12-17-1"  # no new evidence: the mark stands
+    assert integrity.restorable(reg, findings) == ["u"]
+    integrity.apply_to_registry(reg, {"kept": {"class": integrity.REMOVED}}, "2026-12-18")
+    assert reg["kept"]["removed_by_editor"] == "integrity-2026-12-18"  # now verified, never re-checked
+
+
+def test_fixer_reads_the_revisions_before_calling_a_missing_box_removed(tmp_path):
+    from ace import fixer
+    before = f"<p>{WORDS}</p>\n" + box([A, B, C])
+    rewrite = "<p>" + " ".join(f"other{i}" for i in range(600)) + "</p>"
+    path = tmp_path / "boxes.json"
+
+    class WP:
+        def __init__(self, revs):
+            self.revs = revs
+
+        def revisions(self, kind, post_id, per_page=5):
+            return self.revs
+
+    def mark(revs, wp=True):
+        products.save_registry({"u": json.loads(json.dumps(REC))}, path)
+        fixer._mark_removed_by_editor(path, "u", "control-x", WP(revs) if wp else None, {"id": 7, "kind": "posts"})
+        return products.load_registry(path)["u"]
+
+    lost = mark([{"id": 2, "raw": rewrite}, {"id": 1, "raw": before}])
+    assert "removed_by_editor" not in lost and lost["lost_in_rewrite"]["revision"] == 2
+    removed = mark([{"id": 2, "raw": f"<p>{WORDS}</p>"}, {"id": 1, "raw": before}])
+    assert removed["removed_by_editor"] == "control-x" and removed["removal_checked"] == "control-x"
+    assert "removed_by_editor" not in mark([{"id": 1, "raw": before}])  # revision lag: decide later
+    assert mark([], wp=False)["removed_by_editor"] == "control-x"  # no client: the conservative answer

@@ -190,13 +190,23 @@ def quiet(modified_gmt: str, now: datetime, hours: int = RESTORE_QUIET_HOURS) ->
     return now - t >= timedelta(hours=hours)
 
 
+VERIFIED_REMOVAL = ("integrity-", "rollback-")
+
+
+def unverified_removal(rec: dict) -> bool:
+    """A `removed_by_editor` that a fixer run wrote from "the box is not in the post" alone, before any
+    look at the revisions: it may be a box lost in someone's rewrite. Integrity checks it once more."""
+    mark = str(rec.get("removed_by_editor") or "")
+    return bool(mark) and not mark.startswith(VERIFIED_REMOVAL) and not rec.get("removal_checked")
+
+
 def check_site(cfg, site, registry: dict, wp=None, now: datetime | None = None, log=print, live_get=None, live_all: bool = True) -> dict:
     """Classify every registered box on one site. Returns {url: {"class", ...detail}} plus "_culprits"."""
     from . import wp as wpmod
     now = now or datetime.now(timezone.utc)
     wp = wp or wpmod.WordPress(site.domain, site.user_agent)
-    mine = {u: r for u, r in registry.items() if r.get("site") == site.domain
-            and not r.get("removed_by_editor") and not r.get("withdrawn_by_plan")}
+    mine = {u: r for u, r in registry.items() if r.get("site") == site.domain and not r.get("withdrawn_by_plan")
+            and (not r.get("removed_by_editor") or unverified_removal(r))}
     if not mine:
         return {}
     posts = fetch_posts(wp, {"posts": [int(r["post_id"]) for r in mine.values()]})
@@ -241,6 +251,10 @@ def apply_to_registry(registry: dict, findings: dict[str, dict], run: str) -> di
             continue
         cls = f["class"]
         before = json.dumps(rec, sort_keys=True)
+        if unverified_removal(rec):
+            if cls in (UNKNOWN, GONE, STALE, REDIRECTED):
+                continue  # no new evidence: the earlier mark stands
+            rec.pop("removed_by_editor", None)  # lost in a rewrite, or the box is back: decided below
         if cls == REMOVED:
             rec["removed_by_editor"] = f"integrity-{day}"
             rec.pop("lost_in_rewrite", None)

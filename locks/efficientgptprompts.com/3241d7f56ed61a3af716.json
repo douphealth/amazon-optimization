@@ -1,1 +1,1 @@
-{"fence": 1, "holders": [{"acquired": "2026-12-18T07:41:03Z", "engine": "ace", "expires": "2026-12-18T08:11:03Z", "key": "refresh-2026-12-18:8738", "revision": "c2afa48b0f97a500d35b885ef604c1ee8cc7ed2f", "scopes": ["content", "links"], "token": 1}], "url": "https://efficientgptprompts.com/prompt-engineering-framework-for-llms/"}
+{"fence": 1, "holders": [], "url": "https://efficientgptprompts.com/prompt-engineering-framework-for-llms/"}

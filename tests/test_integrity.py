@@ -209,3 +209,22 @@ def test_confirm_only_flag_is_registered():
     # the confirmation runs before the sweep, may fail without stopping it, and the sweep is unchanged
     assert wf.index("refresh-boxes --confirm-only --apply") < wf.index("expire-boxes --apply")
     assert "continue-on-error: true\n        timeout-minutes: 15" in wf
+
+
+def test_restore_waits_for_demand_without_starving_the_site(capsys):
+    """12-19: pages the planner gives no box (box_needs_demand: not indexed, no visits) took 6 of
+    mysticaldigits.com's 10 restore places on every run, so the site's other lost boxes never went back."""
+    from ace import cli
+    site = SimpleNamespace(domain="s.com")
+    rows = [SimpleNamespace(site=site, page=SimpleNamespace(url=f"https://s.com/p{i:02}/", has_box=False),
+                            index=None, visits=0.0, amazon_clicks=0.0, bing=None) for i in range(15)]
+    for r in rows[6:]:
+        r.index = {"verdict": "PASS"}
+    cfg = SimpleNamespace(box_needs_demand=True)
+    ready = cli._restore_rows(cfg, rows)
+    assert ready == rows[6:6 + integrity.RESTORE_MAX_PER_SITE]  # the cap counts only pages that can go back
+    assert "6 page(s) wait for search demand" in capsys.readouterr().out
+    assert cli._restore_rows(SimpleNamespace(box_needs_demand=False), rows) == rows[:integrity.RESTORE_MAX_PER_SITE]
+    reg = {u: {"site": "s.com"} for u in "abc"}
+    lost = {u: {"class": integrity.LOST, "quiet": True} for u in "abc"}
+    assert integrity.restorable(reg, lost, cap=None) == ["a", "b", "c"] and integrity.restorable(reg, lost, cap=2) == ["a", "b"]

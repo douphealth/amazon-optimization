@@ -498,7 +498,7 @@ def cmd_integrity(cfg, args) -> None:
         return
     reg = products.load_registry()
     merged = {u: f for findings in findings_by_site.values() for u, f in findings.items()}
-    urls = integrity.restorable(reg, merged)
+    urls = integrity.restorable(reg, merged, cap=None)
     if not urls:
         print("restore: no box lost in a rewrite is due (each waits until its post has been quiet for "
               f"{integrity.RESTORE_QUIET_HOURS} h)")
@@ -508,7 +508,7 @@ def cmd_integrity(cfg, args) -> None:
         print("restore: no Creators API credentials, boxes stay out until the next run")
         return
     leases, unknown = _coordination(cfg, args.site)
-    rows = _rows_for_urls(cfg, urls)
+    rows = _restore_rows(cfg, _rows_for_urls(cfg, urls))
     actions = fixer.run(cfg, rows, args.out, apply=True, require_login=args.only_with_login, picker=picker,
                         registry=products.REGISTRY, max_minutes=args.max_minutes, edits=ledger.EDITS,
                         locker=locks.locker_from(), only=fixer.BOX_FIXES, leases=leases, coordination=unknown,
@@ -599,6 +599,21 @@ def cmd_expire_boxes(cfg, args) -> None:
         "unresolved": pending}, indent=2) + "\n")
     if pending:
         raise SystemExit(f"Deadline sweep: {len(pending)} pages still require live verification")
+
+
+def _restore_rows(cfg, rows: list) -> list:
+    """The pages this run puts a lost box back on. With box_needs_demand the planner gives no box to a page
+    without search demand (score.has_demand), so such a page would take one of the site's
+    RESTORE_MAX_PER_SITE places on every run and never be restored: the alphabetically first of them
+    blocked the rest of the site for good (12-19: 6 of mysticaldigits.com's 10 places, 1 of gearuptofit.com's).
+    They wait, listed, until the page shows demand; the per-site cap applies to the pages that can go back."""
+    from . import integrity
+    waiting = [r for r in rows if cfg.box_needs_demand and not r.page.has_box and not score.has_demand(r)]
+    if waiting:
+        print(f"restore: {len(waiting)} page(s) wait for search demand (box_needs_demand: not indexed, no visits): "
+              + ", ".join(r.page.url for r in waiting[:5]) + (" ..." if len(waiting) > 5 else ""))
+    ready = [r for r in rows if r not in waiting]
+    return integrity.per_site(ready, lambda r: r.site.domain)
 
 
 def requester_label(who: str | None) -> str:

@@ -281,14 +281,27 @@ def apply_to_registry(registry: dict, findings: dict[str, dict], run: str) -> di
     return changed
 
 
-def restorable(registry: dict, findings: dict[str, dict]) -> list[str]:
-    """Pages whose box was lost in a rewrite and whose post has been quiet long enough."""
+def restorable(registry: dict, findings: dict[str, dict], cap: int | None = RESTORE_MAX_PER_SITE) -> list[str]:
+    """Pages whose box was lost in a rewrite and whose post has been quiet long enough, at most `cap`
+    per site (None: all of them, for a caller that filters first and caps after, see per_site)."""
     urls = [u for u, f in findings.items() if not u.startswith("_") and f["class"] == LOST and f.get("quiet")
             and u in registry and not registry[u].get("removed_by_editor")]
     by_site: dict[str, list[str]] = {}
     for u in sorted(urls):
         by_site.setdefault(registry[u]["site"], []).append(u)
-    return [u for site_urls in by_site.values() for u in site_urls[:RESTORE_MAX_PER_SITE]]
+    return [u for site_urls in by_site.values() for u in (site_urls if cap is None else site_urls[:cap])]
+
+
+def per_site(items: list, site_of, cap: int = RESTORE_MAX_PER_SITE) -> list:
+    """The first `cap` items of each site, in order."""
+    seen: dict[str, int] = {}
+    kept = []
+    for item in items:
+        site = site_of(item)
+        if seen.get(site, 0) < cap:
+            kept.append(item)
+            seen[site] = seen.get(site, 0) + 1
+    return kept
 
 
 def summary(findings_by_site: dict[str, dict], day: str) -> dict:

@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-18",
+ "generated": "2026-12-19",
  "sites": {
   "affiliatemarketingforsuccess.com": {
    "counts": {
@@ -15,18 +15,23 @@
   "efficientgptprompts.com": {
    "counts": {
     "lost_in_rewrite": 1,
-    "ok": 29
+    "ok": 28,
+    "post_gone": 1
    },
    "pages": {
     "lost_in_rewrite": [
      "https://efficientgptprompts.com/the-rhythm-of-the-rain/"
+    ],
+    "post_gone": [
+     "https://efficientgptprompts.com/the-magic-of-dialogue-creating-natural-and-engaging-conversations/"
     ]
    }
   },
   "frenchyfab.com": {
    "counts": {
-    "ok": 84,
-    "post_gone": 7
+    "ok": 79,
+    "post_gone": 7,
+    "redirected": 5
    },
    "pages": {
     "post_gone": [
@@ -37,14 +42,22 @@
      "https://frenchyfab.com/french-bulldog-health-101-guide/",
      "https://frenchyfab.com/french-bulldog-health-and-wellness/",
      "https://frenchyfab.com/french-bulldog-training-essentials/"
+    ],
+    "redirected": [
+     "https://frenchyfab.com/addressing-french-bulldog-stubbornness/",
+     "https://frenchyfab.com/french-bulldog-off-leash-training/",
+     "https://frenchyfab.com/french-bulldog-skin-fold-yeast-infection/",
+     "https://frenchyfab.com/french-bulldog-stress-signs-fixes/",
+     "https://frenchyfab.com/stopping-french-bulldog-destruction/"
     ]
    }
   },
   "gearuptofit.com": {
    "counts": {
-    "lost_in_rewrite": 7,
-    "not_on_live_page": 5,
-    "ok": 326
+    "lost_in_rewrite": 5,
+    "ok": 303,
+    "post_gone": 29,
+    "removed": 1
    },
    "pages": {
     "lost_in_rewrite": [
@@ -52,25 +65,54 @@
      "https://gearuptofit.com/nutrition/ranking-the-best-psyllium-husk/",
      "https://gearuptofit.com/review/best-budget-smartwatches-for-fitness-tracking/",
      "https://gearuptofit.com/review/best-daily-running-shoes/",
-     "https://gearuptofit.com/review/best-running-shoes/",
-     "https://gearuptofit.com/review/best-smartwatches-for-runners/",
-     "https://gearuptofit.com/running/how-to-choose-the-right-running-shoes/"
+     "https://gearuptofit.com/review/best-smartwatches-for-runners/"
     ],
-    "not_on_live_page": [
-     "https://gearuptofit.com/nutrition/36-hour-fasting/",
-     "https://gearuptofit.com/review/adidas-hyperboost-edge/",
-     "https://gearuptofit.com/review/asics-novablast-4/",
-     "https://gearuptofit.com/review/garmin-venu-x1/",
-     "https://gearuptofit.com/review/li-ning-feidian-6-elite/"
+    "post_gone": [
+     "https://gearuptofit.com/fitness-and-health-calculators/bmi-and-metabolic-health/",
+     "https://gearuptofit.com/fitness-and-health-calculators/bmi-vs-bmr/",
+     "https://gearuptofit.com/fitness-and-health-calculators/body-fat-calculator/",
+     "https://gearuptofit.com/fitness-and-health-calculators/calories-unveiled-mastering-daily-calorie-needs-and-meal-planning/",
+     "https://gearuptofit.com/fitness-and-health-calculators/find-your-ideal-weight/",
+     "https://gearuptofit.com/fitness/cardio-workout-for-fat-loss/",
+     "https://gearuptofit.com/fitness/how-carbs-can-impact-performance/",
+     "https://gearuptofit.com/fitness/how-to-do-hiit-on-rowing-machine/",
+     "https://gearuptofit.com/fitness/recovery-smoothies-post-running/",
+     "https://gearuptofit.com/fitness/vo2-max-improving-running-performance/",
+     "https://gearuptofit.com/nutrition/how-to-gain-weight-with-a-fast-metabolism/",
+     "https://gearuptofit.com/nutrition/low-carb-diet/",
+     "https://gearuptofit.com/nutrition/nutrition-plan-for-an-athlete/",
+     "https://gearuptofit.com/nutrition/what-to-eat-before-a-half-marathon/",
+     "https://gearuptofit.com/review/adidas-ultra-boost-uncaged-review/",
+     "https://gearuptofit.com/review/apple-watch-vs-garmin/",
+     "https://gearuptofit.com/review/best-gps-running-watches-for-marathon-beginners/",
+     "https://gearuptofit.com/review/best-protein-powders-for-muscle-gain/",
+     "https://gearuptofit.com/review/best-running-shoes-for-overpronation/",
+     "https://gearuptofit.com/review/hoka-clifton-pro/",
+     "https://gearuptofit.com/review/new-balance-1080v15/",
+     "https://gearuptofit.com/review/nike-vomero-18/",
+     "https://gearuptofit.com/running/best-running-shoes-outdoor-workouts/",
+     "https://gearuptofit.com/running/how-to-choose-the-right-running-shoes/",
+     "https://gearuptofit.com/running/long-run-nutrition/",
+     "https://gearuptofit.com/running/running-outside-for-beginners/",
+     "https://gearuptofit.com/running/running-outside-weather-conditions/",
+     "https://gearuptofit.com/weight-loss/lose-20-pounds-in-a-month-diet-plan-free/",
+     "https://gearuptofit.com/weight-loss/the-best-meal-plan-for-losing-belly-fat/"
+    ],
+    "removed": [
+     "https://gearuptofit.com/review/best-running-shoes/"
     ]
    }
   },
   "gearuptogrow.com": {
    "counts": {
-    "ok": 41,
+    "ok": 40,
+    "post_gone": 1,
     "redirected": 2
    },
    "pages": {
+    "post_gone": [
+     "https://gearuptogrow.com/productivity/how-to-prioritize-tasks-when-everything-feels-urgent/"
+    ],
     "redirected": [
      "https://gearuptogrow.com/mental-wellness/gratitude-power/",
      "https://gearuptogrow.com/productivity/focus-at-work-when-interrupted/"
@@ -79,17 +121,37 @@
   },
   "micegoneguide.com": {
    "counts": {
-    "ok": 34
+    "edited": 12,
+    "ok": 22
    },
-   "pages": {}
+   "pages": {
+    "edited": [
+     "https://micegoneguide.com/diseases-from-mice/",
+     "https://micegoneguide.com/foods-that-attract-mice/",
+     "https://micegoneguide.com/how-to-get-rid-of-mice-in-apartment/",
+     "https://micegoneguide.com/how-to-get-rid-of-mice-in-attic-under-insulation/",
+     "https://micegoneguide.com/how-to-get-rid-of-mice-in-car/",
+     "https://micegoneguide.com/how-to-get-rid-of-mice-in-walls/",
+     "https://micegoneguide.com/how-to-get-rid-of-mice/",
+     "https://micegoneguide.com/mouse-droppings/",
+     "https://micegoneguide.com/rodent-infestation-cleanup-protocols/",
+     "https://micegoneguide.com/safely-remove-mice/",
+     "https://micegoneguide.com/signs-of-mice-infestation/",
+     "https://micegoneguide.com/the-hidden-health-risks-of-a-mouse-infestation/"
+    ]
+   }
   },
   "mysticaldigits.com": {
    "counts": {
-    "lost_in_rewrite": 34,
+    "edited": 1,
+    "lost_in_rewrite": 33,
     "ok": 268,
     "redirected": 96
    },
    "pages": {
+    "edited": [
+     "https://mysticaldigits.com/dive-into-the-enigmatic-world-of-number-2-in-numerology/"
+    ],
     "lost_in_rewrite": [
      "https://mysticaldigits.com/angel-number-111-meaning-in-love-twin-flames-career/",
      "https://mysticaldigits.com/angel-number-2222-meaning/",
@@ -97,7 +159,6 @@
      "https://mysticaldigits.com/astrological-birth-chart/",
      "https://mysticaldigits.com/calculate-your-birthdays-hidden-secrets-with-numerology/",
      "https://mysticaldigits.com/delve-into-the-meaning-of-26-through-number-numerology/",
-     "https://mysticaldigits.com/dive-into-the-enigmatic-world-of-number-2-in-numerology/",
      "https://mysticaldigits.com/embrace-new-beginnings-with-numerology-1-a-fresh-start/",
      "https://mysticaldigits.com/exploring-the-personality-traits-of-number-6-in-numerology/",
      "https://mysticaldigits.com/free-personal-numerology-reading-calculator/",
@@ -228,9 +289,14 @@
   },
   "plantastichaven.com": {
    "counts": {
-    "ok": 130
+    "ok": 129,
+    "post_gone": 1
    },
-   "pages": {}
+   "pages": {
+    "post_gone": [
+     "https://plantastichaven.com/transform-your-home-with-philodendrons/"
+    ]
+   }
   }
  }
 }

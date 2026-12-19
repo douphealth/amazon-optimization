@@ -1,0 +1,14 @@
+{
+ "checked": "2026-12-19T05:15:02Z",
+ "run": "control-2026-12-19-50447588886",
+ "sites": {
+  "frenchyfab.com": {
+   "deferred": 0,
+   "helper": true,
+   "kept": 1,
+   "moved": 0,
+   "reason": "",
+   "state": "ok"
+  }
+ }
+}

@@ -835,12 +835,6 @@
    "run": "refresh-2026-12-18-50281514399"
   },
   {
-   "url": "https://frenchyfab.com/recall-training-teaching-your-french-bulldog-to-come-when-called/",
-   "expect": "data-asins=\"B08629589S,B08W74QDW5\"",
-   "saved": "2026-12-18T11:07:29Z",
-   "run": "refresh-2026-12-18-50281514399"
-  },
-  {
    "url": "https://frenchyfab.com/recognizing-and-managing-arthritis-in-french-bulldogs/",
    "expect": "data-asins=\"B0DHVFWSRW,B0F2DRNKDK\"",
    "saved": "2026-12-18T11:07:29Z",
@@ -2987,6 +2981,12 @@
    "expect": "data-asins=\"B0BR61LSDR\"",
    "saved": "2026-12-19T04:58:45Z",
    "run": "refresh-2026-12-19-50445430786"
+  },
+  {
+   "url": "https://frenchyfab.com/recall-training-teaching-your-french-bulldog-to-come-when-called/",
+   "expect": "data-ace-fallback=\"1\"",
+   "saved": "2026-12-19T05:15:03Z",
+   "run": "control-2026-12-19-50447588886-50447588886"
   }
  ]
 }

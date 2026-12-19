@@ -3826,3 +3826,4 @@ date,site,url,post_id,change,asins,run,detail
 2026-12-19,gearuptofit.com,https://gearuptofit.com/running/running-for-seniors/,64959,box_updated,B0DPHV2SVJ B0B688LCQJ,refresh-2026-12-19,live_stale_cache; box_updated=1; still failing: box_not_live old_box_still_live
 2026-12-19,gearuptofit.com,https://gearuptofit.com/running/running-for-weight-loss/,65047,box_updated,B0DPHV2SVJ,refresh-2026-12-19,live_stale_cache; box_updated=1; still failing: box_not_live old_box_still_live
 2026-12-19,gearuptogrow.com,https://gearuptogrow.com/productivity/free-time-blocking-template/,6256,box_updated,B0BR61LSDR,refresh-2026-12-19,live_stale_cache; box_updated=1; still failing: box_not_live
+2026-12-19,frenchyfab.com,https://frenchyfab.com/recall-training-teaching-your-french-bulldog-to-come-when-called/,168,box_fallback,B08629589S B08W74QDW5,control-2026-12-19-50447588886,live_stale_cache; box_fallback=1; still failing: old_box_still_live

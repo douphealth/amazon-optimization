@@ -1,0 +1,3 @@
+site,url,post_id,fixes,status,changes,still_failing_on_live_page,run
+frenchyfab.com,https://frenchyfab.com/recall-training-teaching-your-french-bulldog-to-come-when-called/,168,box,live_stale_cache,box_fallback=1 | B08629589S (fallback); B08W74QDW5 (fallback) | lock token 4,old_box_still_live,50447588886
+gearuptofit.com,https://gearuptofit.com/running/running-outside-for-beginners/,,box,not_in_wordpress,,,50447588886

@@ -1,0 +1,37 @@
+site,url,post_id,fixes,status,changes,still_failing_on_live_page,run
+mysticaldigits.com,https://mysticaldigits.com/the-zodiac-signs-in-other-cultures/,,,held_site_guard_open,,,50582757312
+mysticaldigits.com,https://mysticaldigits.com/love-and-harmony-numerology-number-9-marriage/,,,held_site_guard_open,,,50582757312
+mysticaldigits.com,https://mysticaldigits.com/house-numerology-calculator-guide/,,,held_site_guard_open,,,50582757312
+mysticaldigits.com,https://mysticaldigits.com/life-path-number-calculator/,,,held_site_guard_open,,,50582757312
+gearuptofit.com,https://gearuptofit.com/fitness/video-workout/full-body-stretch-routine-15-mins/,,,held_edits_paused,edits paused in sites.yaml: growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here,,50582757312
+mysticaldigits.com,https://mysticaldigits.com/life-path-number-6-traits-compatibility-and-more/,,,held_site_guard_open,,,50582757312
+gearuptofit.com,https://gearuptofit.com/nutrition/ranking-the-best-psyllium-husk/,,,routed_to_index_engine,noindex: see data/evidence/index-opportunities.csv,,50582757312
+mysticaldigits.com,https://mysticaldigits.com/angel-number-999-meaning/,,,held_site_guard_open,,,50582757312
+mysticaldigits.com,https://mysticaldigits.com/life-path-number-7/,,,held_site_guard_open,,,50582757312
+mysticaldigits.com,https://mysticaldigits.com/angel-number-2222-meaning/,,,held_site_guard_open,,,50582757312
+mysticaldigits.com,https://mysticaldigits.com/angel-number-111-meaning-in-love-twin-flames-career/,,,held_site_guard_open,,,50582757312
+mysticaldigits.com,https://mysticaldigits.com/numerology-career-guidance/,,,held_site_guard_open,,,50582757312
+efficientgptprompts.com,https://efficientgptprompts.com/scene-building-crafting-vivid-and-immersive-scenes/,3722,box,live_stale_cache,box_updated=1 | 1507891407 (search) | lock token 2,box_not_live old_box_still_live,50582757312
+frenchyfab.com,https://frenchyfab.com/digging-deterrents-for-french-bulldogs/,5203,box,live_stale_cache,box_updated=1 | B07N1JYYCW (search); B08RY2YRFG (search) | lock token 2,box_not_live old_box_still_live,50582757312
+frenchyfab.com,https://frenchyfab.com/fluffy-french-bulldog-guide/,6179,box,live_stale_cache,box_updated=1 | B0F5MMZBRC (search); B0DCYW46WS (search) | lock token 2,box_not_live,50582757312
+frenchyfab.com,https://frenchyfab.com/french-bulldog-puppy-nutrition/,9352,box,live_stale_cache,box_updated=1 | B082GH1CHC (search); B00FPKNRF0 (search) | lock token 2,box_not_live old_box_still_live,50582757312
+frenchyfab.com,https://frenchyfab.com/how-long-can-french-bulldogs-be-left-alone/,3568,box,live_stale_cache,box_updated=1 | B0CF5B94X2 (search); B08RY2YRFG (search) | lock token 2,box_not_live old_box_still_live,50582757312
+frenchyfab.com,https://frenchyfab.com/recall-training-teaching-your-french-bulldog-to-come-when-called/,168,box,live_stale_cache,box_updated=1 | B0948DF2JL (search); B0144BMM06 (search) | lock token 5,box_not_live old_box_still_live,50582757312
+gearuptofit.com,https://gearuptofit.com/review/asics-novablast-5/,83754,box,live_stale_cache,box_updated=1 | B0D3JCXW8X (search) | lock token 6,box_not_live old_box_still_live,50582757312
+gearuptofit.com,https://gearuptofit.com/review/garmin-enduro-4-vs-enduro-3/,104354,box,live_stale_cache,box_updated=1 | B0HM3VQMMG (page) | lock token 6,box_not_live old_box_still_live,50582757312
+gearuptofit.com,https://gearuptofit.com/review/garmin-fenix-8-vs-enduro-3/,79722,box,live_stale_cache,box_updated=1 | B0DD5S66GR (search) | lock token 4,box_not_live old_box_still_live,50582757312
+gearuptofit.com,https://gearuptofit.com/review/nike-pegasus-turbo-review/,48682,box,live_stale_cache,box_updated=1 | B0B1QXYWTR (search) | lock token 6,box_not_live old_box_still_live,50582757312
+gearuptofit.com,https://gearuptofit.com/running/garmin-enduro-3/,79528,box,live_stale_cache,box_updated=1 | B08411DQ96 (search) | lock token 4,box_not_live old_box_still_live,50582757312
+gearuptogrow.com,https://gearuptogrow.com/mental-wellness/burnout-vs-stress/,6287,box,live_stale_cache,box_updated=1 | 1984818325 (search); 0143126563 (page); 0735211299 (page) | lock token 3,box_not_live old_box_still_live,50582757312
+frenchyfab.com,https://frenchyfab.com/baby-proofing-your-home-for-a-french-bulldog-puppy/,,box,not_in_wordpress,,,50582757312
+frenchyfab.com,https://frenchyfab.com/french-bulldog-dietary-supplements-guide/,,box,not_in_wordpress,,,50582757312
+frenchyfab.com,https://frenchyfab.com/french-bulldog-exercise-needs-and-activities/,,box,not_in_wordpress,,,50582757312
+frenchyfab.com,https://frenchyfab.com/french-bulldog-feeding-guide/,,box,not_in_wordpress,,,50582757312
+frenchyfab.com,https://frenchyfab.com/french-bulldog-health-101-guide/,,box,not_in_wordpress,,,50582757312
+frenchyfab.com,https://frenchyfab.com/french-bulldog-health-and-wellness/,,box,not_in_wordpress,,,50582757312
+frenchyfab.com,https://frenchyfab.com/french-bulldog-training-essentials/,,box,not_in_wordpress,,,50582757312
+gearuptofit.com,https://gearuptofit.com/fitness-and-health-calculators/body-fat-calculator/,,box,not_in_wordpress,,,50582757312
+gearuptofit.com,https://gearuptofit.com/fitness/vo2-max-improving-running-performance/,,box,not_in_wordpress,,,50582757312
+gearuptofit.com,https://gearuptofit.com/nutrition/how-to-gain-weight-with-a-fast-metabolism/,,box,not_in_wordpress,,,50582757312
+gearuptofit.com,https://gearuptofit.com/review/saucony-endorphin-elite-3/,91249,box,held_keep_modified_unavailable,"the helper kept the modified date on this site, but this post's date moved on 2026-12-17 (2026-12-16T07:11:29 to 2026-12-17T23:03:24): its optional saves wait until 2027-01-16; deadline work still goes out",,50582757312
+gearuptofit.com,https://gearuptofit.com/running/running-outside-for-beginners/,,box,not_in_wordpress,,,50582757312

@@ -1,66 +1,6 @@
 {
  "entries": [
   {
-   "url": "https://gearuptofit.com/fitness/12-week-crossfit-program-for-beginners/",
-   "expect": "data-asins=\"B0892XB8MD,B0731DWW5K,B0FS8VFNJ1\"",
-   "saved": "2026-12-17T04:54:41Z",
-   "run": "refresh-2026-12-17-49978787727"
-  },
-  {
-   "url": "https://gearuptofit.com/fitness/anaerobic-metabolism-workouts/",
-   "expect": "data-asins=\"B0731DWW5K,B072Z2ZTLJ\"",
-   "saved": "2026-12-17T04:54:41Z",
-   "run": "refresh-2026-12-17-49978787727"
-  },
-  {
-   "url": "https://gearuptofit.com/fitness/crossfit-workouts-for-beginners/",
-   "expect": "data-asins=\"B0892XB8MD,B0731DWW5K,B0FS8VFNJ1\"",
-   "saved": "2026-12-17T04:54:41Z",
-   "run": "refresh-2026-12-17-49978787727"
-  },
-  {
-   "url": "https://gearuptofit.com/fitness/video-workout/10-min-abs-workout-for-beginners/",
-   "expect": "data-asins=\"B0D9MWTQ9K,B0CMP6Z2JV\"",
-   "saved": "2026-12-17T04:54:41Z",
-   "run": "refresh-2026-12-17-49978787727"
-  },
-  {
-   "url": "https://gearuptofit.com/fitness/video-workout/abs-workout-challenge/",
-   "expect": "data-asins=\"B0CMP6Z2JV,B0D9MWTQ9K\"",
-   "saved": "2026-12-17T04:54:41Z",
-   "run": "refresh-2026-12-17-49978787727"
-  },
-  {
-   "url": "https://gearuptofit.com/fitness/video-workout/the-best-abs-workout/",
-   "expect": "data-asins=\"B0CMP6Z2JV,B0D9MWTQ9K\"",
-   "saved": "2026-12-17T04:54:41Z",
-   "run": "refresh-2026-12-17-49978787727"
-  },
-  {
-   "url": "https://gearuptofit.com/review/adidas-takumi-sen-11/",
-   "expect": "data-asins=\"B0FXJ73GB7\"",
-   "saved": "2026-12-17T04:54:41Z",
-   "run": "refresh-2026-12-17-49978787727"
-  },
-  {
-   "url": "https://gearuptofit.com/review/garmin-fenix-8-vs-enduro-3/",
-   "expect": "data-asins=\"B0DD64SSJS,B0DHDC6R6R\"",
-   "saved": "2026-12-17T04:54:41Z",
-   "run": "refresh-2026-12-17-49978787727"
-  },
-  {
-   "url": "https://gearuptofit.com/running/garmin-enduro-3/",
-   "expect": "data-asins=\"B0DHDC6R6R,B08411DQ96\"",
-   "saved": "2026-12-17T04:54:41Z",
-   "run": "refresh-2026-12-17-49978787727"
-  },
-  {
-   "url": "https://efficientgptprompts.com/scene-building-crafting-vivid-and-immersive-scenes/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-17T23:14:33Z",
-   "run": "control-2026-12-17-50168925032-50168925032"
-  },
-  {
    "url": "https://efficientgptprompts.com/the-rhythm-of-the-rain/",
    "expect": "data-ace-fallback=\"1\"",
    "saved": "2026-12-17T23:14:33Z",
@@ -97,12 +37,6 @@
    "run": "control-2026-12-17-50168925032-50168925032"
   },
   {
-   "url": "https://frenchyfab.com/french-bulldog-puppy-nutrition/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-17T23:14:33Z",
-   "run": "control-2026-12-17-50168925032-50168925032"
-  },
-  {
    "url": "https://frenchyfab.com/french-bulldog-training-essentials/",
    "expect": "data-ace-fallback=\"1\"",
    "saved": "2026-12-17T23:14:33Z",
@@ -110,24 +44,6 @@
   },
   {
    "url": "https://frenchyfab.com/baby-proofing-your-home-for-a-french-bulldog-puppy/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-17T23:14:33Z",
-   "run": "control-2026-12-17-50168925032-50168925032"
-  },
-  {
-   "url": "https://frenchyfab.com/digging-deterrents-for-french-bulldogs/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-17T23:14:33Z",
-   "run": "control-2026-12-17-50168925032-50168925032"
-  },
-  {
-   "url": "https://frenchyfab.com/how-long-can-french-bulldogs-be-left-alone/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-17T23:14:33Z",
-   "run": "control-2026-12-17-50168925032-50168925032"
-  },
-  {
-   "url": "https://frenchyfab.com/fluffy-french-bulldog-guide/",
    "expect": "data-ace-fallback=\"1\"",
    "saved": "2026-12-17T23:14:33Z",
    "run": "control-2026-12-17-50168925032-50168925032"
@@ -1885,12 +1801,6 @@
    "run": "refresh-2026-12-18-50281514399"
   },
   {
-   "url": "https://gearuptofit.com/review/garmin-enduro-4-vs-enduro-3/",
-   "expect": "data-asins=\"B0HM3VQMMG,B0DHDC6R6R\"",
-   "saved": "2026-12-18T11:07:29Z",
-   "run": "refresh-2026-12-18-50281514399"
-  },
-  {
    "url": "https://gearuptofit.com/review/garmin-fenix-6-series/",
    "expect": "data-asins=\"B07W69KKHV\"",
    "saved": "2026-12-18T11:07:29Z",
@@ -2085,12 +1995,6 @@
   {
    "url": "https://gearuptofit.com/review/nike-pegasus-trail-5/",
    "expect": "data-asins=\"B0D1YG35BK\"",
-   "saved": "2026-12-18T11:07:29Z",
-   "run": "refresh-2026-12-18-50281514399"
-  },
-  {
-   "url": "https://gearuptofit.com/review/nike-pegasus-turbo-review/",
-   "expect": "data-asins=\"B0B1QXYWTR,B09NSYD4TC\"",
    "saved": "2026-12-18T11:07:29Z",
    "run": "refresh-2026-12-18-50281514399"
   },
@@ -2521,12 +2425,6 @@
    "run": "refresh-2026-12-18-50281514399"
   },
   {
-   "url": "https://gearuptogrow.com/mental-wellness/burnout-vs-stress/",
-   "expect": "data-asins=\"198481706X,0143126563,0735211299\"",
-   "saved": "2026-12-18T11:07:29Z",
-   "run": "refresh-2026-12-18-50281514399"
-  },
-  {
    "url": "https://gearuptogrow.com/personal-development/break-habits/",
    "expect": "data-asins=\"0735211299\"",
    "saved": "2026-12-18T11:07:29Z",
@@ -2815,12 +2713,6 @@
    "run": "refresh-2026-12-19-50445430786"
   },
   {
-   "url": "https://gearuptofit.com/review/asics-novablast-5/",
-   "expect": "data-asins=\"B0D3JDWQP1\"",
-   "saved": "2026-12-19T04:58:45Z",
-   "run": "refresh-2026-12-19-50445430786"
-  },
-  {
    "url": "https://gearuptofit.com/review/best-running-shoes-for-ball-of-foot-pain/",
    "expect": "data-asins=\"B0D482NK8J,B07DYW41L3\"",
    "saved": "2026-12-19T04:58:45Z",
@@ -2887,10 +2779,76 @@
    "run": "refresh-2026-12-19-50445430786"
   },
   {
+   "url": "https://efficientgptprompts.com/scene-building-crafting-vivid-and-immersive-scenes/",
+   "expect": "data-asins=\"1507891407\"",
+   "saved": "2026-12-20T04:56:19Z",
+   "run": "refresh-2026-12-20-50582757312"
+  },
+  {
+   "url": "https://frenchyfab.com/digging-deterrents-for-french-bulldogs/",
+   "expect": "data-asins=\"B07N1JYYCW,B08RY2YRFG\"",
+   "saved": "2026-12-20T04:56:19Z",
+   "run": "refresh-2026-12-20-50582757312"
+  },
+  {
+   "url": "https://frenchyfab.com/fluffy-french-bulldog-guide/",
+   "expect": "data-asins=\"B0F5MMZBRC,B0DCYW46WS\"",
+   "saved": "2026-12-20T04:56:19Z",
+   "run": "refresh-2026-12-20-50582757312"
+  },
+  {
+   "url": "https://frenchyfab.com/french-bulldog-puppy-nutrition/",
+   "expect": "data-asins=\"B082GH1CHC,B00FPKNRF0\"",
+   "saved": "2026-12-20T04:56:19Z",
+   "run": "refresh-2026-12-20-50582757312"
+  },
+  {
+   "url": "https://frenchyfab.com/how-long-can-french-bulldogs-be-left-alone/",
+   "expect": "data-asins=\"B0CF5B94X2,B08RY2YRFG\"",
+   "saved": "2026-12-20T04:56:19Z",
+   "run": "refresh-2026-12-20-50582757312"
+  },
+  {
    "url": "https://frenchyfab.com/recall-training-teaching-your-french-bulldog-to-come-when-called/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-19T05:15:03Z",
-   "run": "control-2026-12-19-50447588886-50447588886"
+   "expect": "data-asins=\"B0948DF2JL,B0144BMM06\"",
+   "saved": "2026-12-20T04:56:19Z",
+   "run": "refresh-2026-12-20-50582757312"
+  },
+  {
+   "url": "https://gearuptofit.com/review/asics-novablast-5/",
+   "expect": "data-asins=\"B0D3JCXW8X\"",
+   "saved": "2026-12-20T04:56:19Z",
+   "run": "refresh-2026-12-20-50582757312"
+  },
+  {
+   "url": "https://gearuptofit.com/review/garmin-enduro-4-vs-enduro-3/",
+   "expect": "data-asins=\"B0HM3VQMMG\"",
+   "saved": "2026-12-20T04:56:19Z",
+   "run": "refresh-2026-12-20-50582757312"
+  },
+  {
+   "url": "https://gearuptofit.com/review/garmin-fenix-8-vs-enduro-3/",
+   "expect": "data-asins=\"B0DD5S66GR\"",
+   "saved": "2026-12-20T04:56:19Z",
+   "run": "refresh-2026-12-20-50582757312"
+  },
+  {
+   "url": "https://gearuptofit.com/review/nike-pegasus-turbo-review/",
+   "expect": "data-asins=\"B0B1QXYWTR\"",
+   "saved": "2026-12-20T04:56:19Z",
+   "run": "refresh-2026-12-20-50582757312"
+  },
+  {
+   "url": "https://gearuptofit.com/running/garmin-enduro-3/",
+   "expect": "data-asins=\"B08411DQ96\"",
+   "saved": "2026-12-20T04:56:19Z",
+   "run": "refresh-2026-12-20-50582757312"
+  },
+  {
+   "url": "https://gearuptogrow.com/mental-wellness/burnout-vs-stress/",
+   "expect": "data-asins=\"1984818325,0143126563,0735211299\"",
+   "saved": "2026-12-20T04:56:19Z",
+   "run": "refresh-2026-12-20-50582757312"
   }
  ]
 }

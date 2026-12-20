@@ -1,0 +1,38 @@
+{
+ "checked": "2026-12-20T04:56:19Z",
+ "run": "refresh-2026-12-20",
+ "sites": {
+  "efficientgptprompts.com": {
+   "deferred": 0,
+   "helper": true,
+   "kept": 1,
+   "moved": 0,
+   "reason": "",
+   "state": "ok"
+  },
+  "frenchyfab.com": {
+   "deferred": 0,
+   "helper": true,
+   "kept": 5,
+   "moved": 0,
+   "reason": "",
+   "state": "ok"
+  },
+  "gearuptofit.com": {
+   "deferred": 0,
+   "helper": true,
+   "kept": 5,
+   "moved": 0,
+   "reason": "",
+   "state": "ok"
+  },
+  "gearuptogrow.com": {
+   "deferred": 0,
+   "helper": true,
+   "kept": 1,
+   "moved": 0,
+   "reason": "",
+   "state": "ok"
+  }
+ }
+}

@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-19",
+ "generated": "2026-12-20",
  "sites": {
   "affiliatemarketingforsuccess.com": {
    "counts": {
@@ -56,8 +56,7 @@
    "counts": {
     "lost_in_rewrite": 5,
     "ok": 303,
-    "post_gone": 29,
-    "removed": 1
+    "post_gone": 29
    },
    "pages": {
     "lost_in_rewrite": [
@@ -97,9 +96,6 @@
      "https://gearuptofit.com/running/running-outside-weather-conditions/",
      "https://gearuptofit.com/weight-loss/lose-20-pounds-in-a-month-diet-plan-free/",
      "https://gearuptofit.com/weight-loss/the-best-meal-plan-for-losing-belly-fat/"
-    ],
-    "removed": [
-     "https://gearuptofit.com/review/best-running-shoes/"
     ]
    }
   },
@@ -121,25 +117,9 @@
   },
   "micegoneguide.com": {
    "counts": {
-    "edited": 12,
-    "ok": 22
+    "ok": 34
    },
-   "pages": {
-    "edited": [
-     "https://micegoneguide.com/diseases-from-mice/",
-     "https://micegoneguide.com/foods-that-attract-mice/",
-     "https://micegoneguide.com/how-to-get-rid-of-mice-in-apartment/",
-     "https://micegoneguide.com/how-to-get-rid-of-mice-in-attic-under-insulation/",
-     "https://micegoneguide.com/how-to-get-rid-of-mice-in-car/",
-     "https://micegoneguide.com/how-to-get-rid-of-mice-in-walls/",
-     "https://micegoneguide.com/how-to-get-rid-of-mice/",
-     "https://micegoneguide.com/mouse-droppings/",
-     "https://micegoneguide.com/rodent-infestation-cleanup-protocols/",
-     "https://micegoneguide.com/safely-remove-mice/",
-     "https://micegoneguide.com/signs-of-mice-infestation/",
-     "https://micegoneguide.com/the-hidden-health-risks-of-a-mouse-infestation/"
-    ]
-   }
+   "pages": {}
   },
   "mysticaldigits.com": {
    "counts": {

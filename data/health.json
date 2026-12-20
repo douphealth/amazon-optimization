@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-19T04:58:46+00:00",
+ "generated": "2026-12-20T04:56:19+00:00",
  "run": {
   "workflow": "Daily product box refresh",
   "event": "catch_up",
@@ -10,9 +10,9 @@
  "did_work": true,
  "breaker_tripped": false,
  "stale_sources": [],
- "creators_calls": 130,
+ "creators_calls": 107,
  "revenue": {
-  "as_of": "2026-12-19",
+  "as_of": "2026-12-20",
   "stale_days": 10,
   "sites": {
    "gearuptofit.com": "missing",
@@ -47,6 +47,6 @@
   "papalex-20": "unconfirmed"
  },
  "site_guard_open": {
-  "mysticaldigits.com": "since 2026-12-13: 2 pages broke a hard rule (lost index, noindex or Amazon links gone) after an engine edit since 2026-11-20; 2 unresolved hard-rule incidents; fresh recovery evidence required"
+  "mysticaldigits.com": "since 2026-12-13: 2 pages broke a hard rule (lost index, noindex or Amazon links gone) after an engine edit since 2026-11-21; 2 unresolved hard-rule incidents; fresh recovery evidence required"
  }
 }

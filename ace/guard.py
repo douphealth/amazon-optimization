@@ -10,7 +10,8 @@ Per site:
              or when a cohort of the site's content edits (site x change type) is a `regression`
              on its control-adjusted ratio (lift `control: "matched"`). Hard-rule incidents stay
              open until fresh affirmative recovery evidence exists (ace/incidents.py); missing or
-             aged-out rows are not recovery. Statistical cohort holds keep their existing behavior.
+             aged-out rows are not recovery. (Lost Amazon links on a URL that now redirects are settled:
+             the page is gone, not its links.) Statistical cohort holds keep their existing behavior.
     closed   no such sign.
     off      the owner switched the guard off for the site (`guard: off` in sites.yaml): neither
              the breaker nor the expansion cap applies.

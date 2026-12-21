@@ -44,7 +44,8 @@ Hard rules, independent of statistics, make an edit a `regression` at once (exce
                         regression, a breaker or a heal. Not for edits that take links down on purpose
                         (box_removed, rollback, restored, affiliate_link_removed), and only up to
                         the page's next edit that takes Amazon links down: a deliberate removal is
-                        never another edit's regression.
+                        never another edit's regression. A report in which the URL redirects shows
+                        another page's links and is not read (`own_reads`).
 
 An edit's status is that of its longest window with a verdict; with none it is `pending` while a
 window can still complete, else `insufficient_data`. An edit that carries out the owner's own
@@ -447,11 +448,13 @@ def hard_rules(url: str, edit: str, reports, history: dict[str, list[dict]], noi
     if change not in REMOVALS:
         # Exclude reports on or after an intentional removal day when the edit predates it (a same-day
         # re-crawl after ace heal intentionally shows 0 links).
-        _, gone = _around([(d, p) for d, p in seen if not removed_on or d < removed_on], edit)
+        own = own_reads(seen)
+        had, _ = _around(own, edit)
+        _, gone = _around([(d, p) for d, p in own if not removed_on or d < removed_on], edit)
         # a report row with no words at all is a page that did not render (a bad read), not one whose
         # links were taken out
-        if (before and gone and str(before["status"]) == "200" and str(gone["status"]) == "200"
-                and _num(before["amazon_links"]) > 0 and _num(gone["amazon_links"]) == 0
+        if (had and gone and str(had["status"]) == "200" and str(gone["status"]) == "200"
+                and _num(had["amazon_links"]) > 0 and _num(gone["amazon_links"]) == 0
                 and not (gone.get("words") not in (None, "") and _num(gone["words"]) == 0)):
             rules.append("amazon_links_gone")
     verdicts = [(h.get("date", ""), h.get("verdict", "")) for h in history.get(key, []) if h.get("verdict") not in ("", "ERROR")]
@@ -462,6 +465,14 @@ def hard_rules(url: str, edit: str, reports, history: dict[str, list[dict]], noi
     if was == "PASS" and now is not None and now != "PASS" and not (crawl and crawl < edit):
         rules.append("lost_index")
     return rules
+
+
+def own_reads(seen: list[tuple[str, dict]]) -> list[tuple[str, dict]]:
+    """The reports that read the page itself. The crawl follows redirects, so the row of a URL that
+    redirects (issue `redirects`) counts the links of the page it leads to: an article merged into one
+    without a box looked like an edit that took its links out (12-21: two merged gearuptofit.com articles
+    opened the site's guard, for good, since a URL that redirects never shows links of its own again)."""
+    return [(d, p) for d, p in seen if "redirects" not in (p.get("issues") or ())]
 
 
 def loss_window(seen: list[tuple[str, dict]], edit: str) -> tuple[str, str] | None:
@@ -899,7 +910,7 @@ def build(cfg, edits: list[dict], today: date | None = None, data_root: Path = P
         rules = [r for r in rules if r not in EXTERNAL_RULES]
         removed_by = None
         if "amazon_links_gone" in rules:
-            removed_by = later_removal(reports_by_url.get(key, []), day, saves.get(key, []),
+            removed_by = later_removal(own_reads(reports_by_url.get(key, [])), day, saves.get(key, []),
                                        sib_edits.get(site, {}).get(key, []))
             if removed_by:   # the links outlived the engine's save and went later: recorded, never its regression
                 rules = [r for r in rules if r != "amazon_links_gone"]

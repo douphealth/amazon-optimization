@@ -1,11 +1,11 @@
 {
  "property": "https://gearuptofit.com/",
- "start": "2026-11-14",
- "end": "2026-12-11",
- "pulled": "2026-12-14",
+ "start": "2026-11-21",
+ "end": "2026-12-18",
+ "pulled": "2026-12-21",
  "note": "Search Console API, every page with impressions",
  "page_weekly": {
   "start": "2026-08-03",
-  "end": "2026-12-06"
+  "end": "2026-12-13"
  }
 }

@@ -1,4 +1,16 @@
 {
+ "gearuptofit.com/about/alexios-papaioannou": {
+  "url": "https://gearuptofit.com/about/alexios-papaioannou/",
+  "box": false,
+  "topic": "",
+  "why": "auto: about or contact page",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
  "gearuptofit.com/compare/adidas-adios-pro-4-vs-asics-superblast-3": {
   "url": "https://gearuptofit.com/compare/adidas-adios-pro-4-vs-asics-superblast-3/",
   "box": false,
@@ -35,8 +47,8 @@
    "reasons": []
   }
  },
- "gearuptofit.com/fitness-and-health-calculators/weight-loss-calculation-tool": {
-  "url": "https://gearuptofit.com/fitness-and-health-calculators/weight-loss-calculation-tool/",
+ "gearuptofit.com/fitness-calculators": {
+  "url": "https://gearuptofit.com/fitness-calculators/",
   "box": false,
   "topic": "",
   "why": "auto: calculator page",
@@ -47,8 +59,104 @@
    "reasons": []
   }
  },
+ "gearuptofit.com/fitness/achieve-your-physical-health-goals": {
+  "url": "https://gearuptofit.com/fitness/achieve-your-physical-health-goals/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/fitness/benefits-of-walking-for-seniors": {
+  "url": "https://gearuptofit.com/fitness/benefits-of-walking-for-seniors/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/fitness/biggest-fitness-trends": {
+  "url": "https://gearuptofit.com/fitness/biggest-fitness-trends/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/fitness/gear-up-to-fit": {
+  "url": "https://gearuptofit.com/fitness/gear-up-to-fit/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/fitness/hiit-training-great-results-in-a-short-time": {
+  "url": "https://gearuptofit.com/fitness/hiit-training-great-results-in-a-short-time/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/fitness/hiit-weight-loss-techniques": {
+  "url": "https://gearuptofit.com/fitness/hiit-weight-loss-techniques/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/fitness/how-to-get-fit-with-water-sports": {
+  "url": "https://gearuptofit.com/fitness/how-to-get-fit-with-water-sports/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
  "gearuptofit.com/fitness/how-to-recover-from-workouts": {
   "url": "https://gearuptofit.com/fitness/how-to-recover-from-workouts/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/fitness/leading-a-healthy-life-in-lockdown": {
+  "url": "https://gearuptofit.com/fitness/leading-a-healthy-life-in-lockdown/",
   "box": false,
   "topic": "",
   "why": "auto: the title, links and searches name no product",
@@ -78,6 +186,162 @@
     "role": ""
    }
   ],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/fitness/rowing-machine-workouts-for-fat-loss": {
+  "url": "https://gearuptofit.com/fitness/rowing-machine-workouts-for-fat-loss/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/fitness/sleep-optimization-for-muscle-growth": {
+  "url": "https://gearuptofit.com/fitness/sleep-optimization-for-muscle-growth/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/fitness/the-best-exercise-equipment-to-train-for-a-marathon": {
+  "url": "https://gearuptofit.com/fitness/the-best-exercise-equipment-to-train-for-a-marathon/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/fitness/the-importance-of-proper-recovery-in-hiit": {
+  "url": "https://gearuptofit.com/fitness/the-importance-of-proper-recovery-in-hiit/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/fitness/the-top-5-benefits-of-endurance-training": {
+  "url": "https://gearuptofit.com/fitness/the-top-5-benefits-of-endurance-training/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/fitness/the-ultimate-guide-to-hiit-workout": {
+  "url": "https://gearuptofit.com/fitness/the-ultimate-guide-to-hiit-workout/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/fitness/top-fitness-tips-and-advice-for-getting-in-shape-fast": {
+  "url": "https://gearuptofit.com/fitness/top-fitness-tips-and-advice-for-getting-in-shape-fast/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/fitness/what-are-the-benefits-of-training-in-the-cold": {
+  "url": "https://gearuptofit.com/fitness/what-are-the-benefits-of-training-in-the-cold/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/fitness/winter-outdoor-fitness-tips": {
+  "url": "https://gearuptofit.com/fitness/winter-outdoor-fitness-tips/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/health": {
+  "url": "https://gearuptofit.com/health/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/health/building-a-strong-immune-system": {
+  "url": "https://gearuptofit.com/health/building-a-strong-immune-system/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/health/high-cortisol-levels": {
+  "url": "https://gearuptofit.com/health/high-cortisol-levels/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/health/how-can-you-optimize-your-physical-health": {
+  "url": "https://gearuptofit.com/health/how-can-you-optimize-your-physical-health/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
   "source": "auto",
   "critic": {
    "passed": true,
@@ -123,6 +387,56 @@
    ]
   }
  },
+ "gearuptofit.com/health/why-reconnecting-with-nature-is-vital-to-your-health": {
+  "url": "https://gearuptofit.com/health/why-reconnecting-with-nature-is-vital-to-your-health/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/nutrition/best-tasting-protein-powders": {
+  "url": "https://gearuptofit.com/nutrition/best-tasting-protein-powders/",
+  "box": true,
+  "topic": "tasting protein powders",
+  "why": "auto: from title",
+  "picks": [
+   {
+    "keywords": "Tasting Protein Powders",
+    "index": "HealthPersonalCare",
+    "must": [
+     "powder"
+    ],
+    "avoid": [
+     "bar",
+     "shaker"
+    ],
+    "role": ""
+   }
+  ],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  },
+  "verified_at": "2026-12-21"
+ },
+ "gearuptofit.com/nutrition/high-calorie-healthy-foods": {
+  "url": "https://gearuptofit.com/nutrition/high-calorie-healthy-foods/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
  "gearuptofit.com/nutrition/how-to-get-the-nutrients-your-body-needs": {
   "url": "https://gearuptofit.com/nutrition/how-to-get-the-nutrients-your-body-needs/",
   "box": false,
@@ -135,20 +449,43 @@
    "reasons": []
   }
  },
- "gearuptofit.com/review/adidas-dropset-pro-hybrid": {
-  "url": "https://gearuptofit.com/review/adidas-dropset-pro-hybrid/",
+ "gearuptofit.com/nutrition/what-is-the-primary-role-of-carbohydrates": {
+  "url": "https://gearuptofit.com/nutrition/what-is-the-primary-role-of-carbohydrates/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/privacy-policy": {
+  "url": "https://gearuptofit.com/privacy-policy/",
+  "box": false,
+  "topic": "",
+  "why": "auto: legal page",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/review/adidas-adizero-boston-13": {
+  "url": "https://gearuptofit.com/review/adidas-adizero-boston-13/",
   "box": true,
-  "topic": "adidas dropset pro hybrid",
+  "topic": "adidas adizero boston 13",
   "why": "auto: from title",
   "picks": [
    {
-    "keywords": "adidas Dropset Pro Hybrid",
+    "keywords": "Adidas Adizero Boston 13",
     "index": "All",
     "must": [
      "adidas",
-     "dropset",
-     "pro",
-     "hybrid"
+     "adizero",
+     "boston 13"
     ],
     "avoid": [
      "compatible",
@@ -160,12 +497,37 @@
   ],
   "source": "auto",
   "critic": {
-   "passed": false,
-   "reasons": [
-    "verify: no Amazon search result passes the required words"
-   ]
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/review/adidas-ultraboost-19-review": {
+  "url": "https://gearuptofit.com/review/adidas-ultraboost-19-review/",
+  "box": true,
+  "topic": "adidas ultraboost 19",
+  "why": "auto: from title",
+  "picks": [
+   {
+    "keywords": "Adidas UltraBoost 19",
+    "index": "All",
+    "must": [
+     "adidas",
+     "ultraboost 19"
+    ],
+    "avoid": [
+     "compatible",
+     "replacement",
+     "protector"
+    ],
+    "role": ""
+   }
+  ],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
   },
-  "verified_at": "2026-12-13"
+  "verified_at": "2026-12-21"
  },
  "gearuptofit.com/review/best-protein-for-crossfit": {
   "url": "https://gearuptofit.com/review/best-protein-for-crossfit/",
@@ -227,6 +589,58 @@
    "reasons": []
   }
  },
+ "gearuptofit.com/review/low-light-running-headlamps": {
+  "url": "https://gearuptofit.com/review/low-light-running-headlamps/",
+  "box": true,
+  "topic": "running headlamps for low light",
+  "why": "auto: from title",
+  "picks": [
+   {
+    "keywords": "Running Headlamps for Low Light",
+    "index": "All",
+    "must": [
+     "headlamp"
+    ],
+    "avoid": [],
+    "role": ""
+   }
+  ],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  },
+  "verified_at": "2026-12-21"
+ },
+ "gearuptofit.com/review/mizuno-wave-rider-30": {
+  "url": "https://gearuptofit.com/review/mizuno-wave-rider-30/",
+  "box": true,
+  "topic": "mizuno wave rider 30",
+  "why": "auto: from title",
+  "picks": [
+   {
+    "keywords": "Mizuno Wave Rider 30",
+    "index": "All",
+    "must": [
+     "mizuno",
+     "wave",
+     "rider 30"
+    ],
+    "avoid": [
+     "compatible",
+     "replacement",
+     "protector"
+    ],
+    "role": ""
+   }
+  ],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  },
+  "verified_at": "2026-12-21"
+ },
  "gearuptofit.com/review/sports-watch/imoo-watch-phone-z6-kids-smart-watch": {
   "url": "https://gearuptofit.com/review/sports-watch/imoo-watch-phone-z6-kids-smart-watch/",
   "box": true,
@@ -256,6 +670,45 @@
   },
   "verified_at": "2026-12-14"
  },
+ "gearuptofit.com/running/beginner-outdoor-running-plan": {
+  "url": "https://gearuptofit.com/running/beginner-outdoor-running-plan/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/running/best-outdoor-running-shoes": {
+  "url": "https://gearuptofit.com/running/best-outdoor-running-shoes/",
+  "box": true,
+  "topic": "outdoor running shoes",
+  "why": "auto: from title",
+  "picks": [
+   {
+    "keywords": "Outdoor Running Shoes",
+    "index": "Shoes",
+    "must": [
+     "shoe"
+    ],
+    "avoid": [
+     "kids",
+     "insole",
+     "lace"
+    ],
+    "role": ""
+   }
+  ],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  },
+  "verified_at": "2026-12-21"
+ },
  "gearuptofit.com/running/breathing-techniques-for-lowering-heart-rate-while-running": {
   "url": "https://gearuptofit.com/running/breathing-techniques-for-lowering-heart-rate-while-running/",
   "box": false,
@@ -268,8 +721,92 @@
    "reasons": []
   }
  },
+ "gearuptofit.com/running/hill-running-workouts": {
+  "url": "https://gearuptofit.com/running/hill-running-workouts/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/running/how-to-get-better-at-running": {
+  "url": "https://gearuptofit.com/running/how-to-get-better-at-running/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/running/master-proper-running-technique": {
+  "url": "https://gearuptofit.com/running/master-proper-running-technique/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/running/running-in-the-morning": {
+  "url": "https://gearuptofit.com/running/running-in-the-morning/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/running/the-benefits-of-running-a-mile-a-day": {
+  "url": "https://gearuptofit.com/running/the-benefits-of-running-a-mile-a-day/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/running/tips-for-making-the-most-out-of-your-winter-runs": {
+  "url": "https://gearuptofit.com/running/tips-for-making-the-most-out-of-your-winter-runs/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
  "gearuptofit.com/running/what-does-running-do-to-your-body": {
   "url": "https://gearuptofit.com/running/what-does-running-do-to-your-body/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/video-workout": {
+  "url": "https://gearuptofit.com/video-workout/",
   "box": false,
   "topic": "",
   "why": "auto: the title, links and searches name no product",
@@ -436,8 +973,117 @@
    "reasons": []
   }
  },
+ "gearuptofit.com/weight-loss": {
+  "url": "https://gearuptofit.com/weight-loss/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/weight-loss/best-foods-to-lose-belly-fat": {
+  "url": "https://gearuptofit.com/weight-loss/best-foods-to-lose-belly-fat/",
+  "box": true,
+  "topic": "foods",
+  "why": "auto: from title",
+  "picks": [
+   {
+    "keywords": "Foods",
+    "index": "All",
+    "must": [
+     "food"
+    ],
+    "avoid": [],
+    "role": ""
+   }
+  ],
+  "source": "auto",
+  "critic": {
+   "passed": false,
+   "reasons": [
+    "medical wording in page URL: 'weight loss'",
+    "medical wording in page title: 'belly fat'"
+   ]
+  }
+ },
  "gearuptofit.com/weight-loss/fat-protein-efficient-diet": {
   "url": "https://gearuptofit.com/weight-loss/fat-protein-efficient-diet/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/weight-loss/healthy-recipes-with-chicken-for-weight-loss": {
+  "url": "https://gearuptofit.com/weight-loss/healthy-recipes-with-chicken-for-weight-loss/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/weight-loss/lose-weight-by-walking": {
+  "url": "https://gearuptofit.com/weight-loss/lose-weight-by-walking/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/weight-loss/maximum-weight-loss-in-a-month": {
+  "url": "https://gearuptofit.com/weight-loss/maximum-weight-loss-in-a-month/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/weight-loss/most-effective-fitness-tips-for-working-women": {
+  "url": "https://gearuptofit.com/weight-loss/most-effective-fitness-tips-for-working-women/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/weight-loss/the-beginners-guide-to-keto": {
+  "url": "https://gearuptofit.com/weight-loss/the-beginners-guide-to-keto/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "micegoneguide.com/electronic-and-ultrasonic-pest-repellers": {
+  "url": "https://micegoneguide.com/electronic-and-ultrasonic-pest-repellers/",
   "box": false,
   "topic": "",
   "why": "auto: the title, links and searches name no product",

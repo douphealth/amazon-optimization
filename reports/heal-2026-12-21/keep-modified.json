@@ -1,0 +1,14 @@
+{
+ "checked": "2026-12-21T06:31:19Z",
+ "run": "heal-2026-12-21",
+ "sites": {
+  "mysticaldigits.com": {
+   "deferred": 0,
+   "helper": true,
+   "kept": 1,
+   "moved": 0,
+   "reason": "",
+   "state": "ok"
+  }
+ }
+}

@@ -2777,6 +2777,18 @@
    "expect": "data-asins=\"B0D97BWLZ4\"",
    "saved": "2026-12-21T04:55:33Z",
    "run": "refresh-2026-12-21-50730831111"
+  },
+  {
+   "url": "https://mysticaldigits.com/the-mysteries-revealed-delving-into-life-path-number-3/",
+   "expect": "!data-ace-box",
+   "saved": "2026-12-21T06:31:19Z",
+   "run": "heal-2026-12-21-50742060445"
+  },
+  {
+   "url": "https://plantastichaven.com/how-to-start-a-philodendron/",
+   "expect": "How to Grow Philodendron",
+   "saved": "2026-12-21T06:31:26Z",
+   "run": "seo-2026-12-21-50742060445"
   }
  ]
 }

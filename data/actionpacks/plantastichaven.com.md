@@ -1,6 +1,6 @@
 # Action pack: Plantastic Haven (plantastichaven.com)
 
-Generated 2026-12-14 from the audit in `reports/2026-12-14`. Read-only: nothing here has been changed on the site.
+Generated 2026-12-21 from the audit in `reports/2026-12-21`. Read-only: nothing here has been changed on the site.
 
 SEO plugin: Yoast SEO (from the page HTML).
 
@@ -12,9 +12,9 @@ Paste into: Yoast SEO box under the editor: "SEO title" and "Meta description".
 
 ### https://plantastichaven.com/how-to-start-a-philodendron/
 
-- Current title: How to Grow Philodendron: Beginner Growing & Propagation Guide
-- Current meta description: How to grow philodendron as a beginner: an airy draining mix, the right pot, bright indirect light, watering when the topsoil dries, and propagating cuttings.
-- Top Search Console queries: how to grow philodendron (0 clicks, 469 impressions); when to plant philodendron (0 clicks, 369 impressions); philodendron growing guide (0 clicks, 70 impressions); starter philodendron (0 clicks, 4 impressions); growing philodendron (0 clicks, 3 impressions)
+- Current title: How to Grow a Philodendron: When to Plant, Cuttings & Care
+- Current meta description: How to grow a philodendron: when to plant, the right pot and mix, rooting a cutting with a node, and a first-month care plan, plus a quick starter check.
+- Top Search Console queries: when to plant philodendron (0 clicks, 117 impressions); how to grow philodendron (0 clicks, 88 impressions); philodendron growing guide (0 clicks, 77 impressions); starter philodendron (0 clicks, 22 impressions); growing philodendron (0 clicks, 4 impressions)
 - Reviewed by: claude 2026-12-08 (GSC/Bing queries)
 
 New title (62 characters, over the ~60 Google usually shows):
@@ -29,9 +29,9 @@ How to grow philodendron as a beginner: an airy draining mix, the right pot, bri
 
 ### https://plantastichaven.com/how-cold-can-philodendron-tolerate/
 
-- Current title: Philodendron Cold Tolerance: How Cold Is Too Cold?
-- Current meta description: Keep most indoor philodendrons above 60°F (65–80°F is safest). A brief dip near 55°F may not kill a healthy plant. Cold damage signs, protection and recovery.
-- Top Search Console queries: philodendron cold tolerance (0 clicks, 10 impressions); how cold can philodendron tolerate (0 clicks, 7 impressions); philodendron temperature tolerance (0 clicks, 7 impressions); lowest temp (0 clicks, 2 impressions); cold tolerance? (0 clicks, 1 impressions)
+- Current title: How Cold Can a Philodendron Tolerate? Temps & Cold Rescue
+- Current meta description: Keep philodendrons above 59°F (15°C); 65–85°F (18–29°C) is ideal. Check your cold risk, prevent winter chill indoors and rescue a cold-damaged plant.
+- Top Search Console queries: how cold can philodendron tolerate (0 clicks, 7 impressions); lowest temp (0 clicks, 3 impressions); philodendron temperature tolerance (0 clicks, 3 impressions); philodendron cold tolerance (0 clicks, 2 impressions); cold tolerance? (0 clicks, 1 impressions)
 - Reviewed by: claude 2026-12-08 (GSC/Bing queries)
 
 New title (50 characters):
@@ -48,7 +48,7 @@ Keep most indoor philodendrons above 60°F (65–80°F is safest). A brief dip n
 
 - Current title: Quiet Houseplant Ideas: Low-Care Plants for Calmer Spaces
 - Current meta description: Discover low-maintenance houseplants that suit calmer indoor spaces, plus practical tips for choosing plants that support comfort without adding more care stress.
-- Top Search Console queries: quiet houseplant ideas (0 clicks, 15 impressions); plants for mental health (0 clicks, 2 impressions); best indoor plants for focus (0 clicks, 1 impressions); calming indoor plants (0 clicks, 1 impressions); calming plants (0 clicks, 1 impressions)
+- Top Search Console queries: quiet houseplant ideas (0 clicks, 8 impressions); indoor plants for stress relief (0 clicks, 2 impressions); plants for mental health (0 clicks, 2 impressions); best indoor plants for mental health (0 clicks, 1 impressions); calming indoor plants (0 clicks, 1 impressions)
 - Reviewed by: claude 2026-12-08 (GSC/Bing weekly queries)
 
 New title (57 characters):

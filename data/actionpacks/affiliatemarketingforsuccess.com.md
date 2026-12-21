@@ -1,6 +1,6 @@
 # Action pack: Affiliate Marketing for Success (affiliatemarketingforsuccess.com)
 
-Generated 2026-12-14 from the audit in `reports/2026-12-14`. Read-only: nothing here has been changed on the site.
+Generated 2026-12-21 from the audit in `reports/2026-12-21`. Read-only: nothing here has been changed on the site.
 
 SEO plugin: Yoast SEO (from the page HTML).
 
@@ -12,8 +12,7 @@ Paste into: Yoast SEO box under the editor: "SEO title" and "Meta description".
 
 ### https://affiliatemarketingforsuccess.com/affiliate-marketing/affiliate-marketing-tips-for-beginners/
 
-- Current title: Affiliate Marketing Tips for Beginners: 12 Rules
-- Current meta description: Use 12 practical affiliate rules to choose a niche, publish useful content, earn trust, track qualified clicks, and avoid common beginner mistakes.
+- Not in the latest audit: check the URL.
 - Reviewed by: editor-agent 2026-11-30
 
 New title (57 characters):

@@ -1,0 +1,2 @@
+site,url,post_id,fixes,status,changes,still_failing_on_live_page,run
+mysticaldigits.com,https://mysticaldigits.com/the-mysteries-revealed-delving-into-life-path-number-3/,274,box,live_stale_cache,box_withdrawn_by_plan=1 | lock token 1,old_box_still_live,50742060445

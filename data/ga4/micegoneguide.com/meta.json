@@ -10,19 +10,19 @@
  },
  "unreadable_tags": [],
  "service_account": "gsc-api-access@seo-optimizer-456317.iam.gserviceaccount.com",
- "start": "2026-11-15",
- "end": "2026-12-12",
- "pulled": "2026-12-14",
- "sessions": 1065,
- "organic_sessions": 348,
- "engaged_sessions": 252,
- "amazon_clicks": 0,
+ "start": "2026-11-22",
+ "end": "2026-12-19",
+ "pulled": "2026-12-21",
+ "sessions": 969,
+ "organic_sessions": 266,
+ "engaged_sessions": 205,
+ "amazon_clicks": 1,
  "affiliate_click_events": 4,
- "click_events": 0,
+ "click_events": 3,
  "notes": [],
  "note": "Google Analytics Data API. Totals are GA4's own; rows are estimates and may not add up to them. Sessions by landing page are organic search only.",
  "page_weekly": {
   "start": "2026-08-03",
-  "end": "2026-12-06"
+  "end": "2026-12-13"
  }
 }

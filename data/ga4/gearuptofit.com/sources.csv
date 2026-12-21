@@ -1,49 +1,54 @@
 source,medium,channel,sessions,engaged_sessions
-(direct),(none),Direct,11117,569
-bing,organic,Organic Search,712,519
-duckduckgo,organic,Organic Search,250,144
-lm.facebook.com,referral,Organic Social,248,116
-wp-content-optimizer,internal-link,Unassigned,221,4
-facebook.com,referral,Organic Social,201,64
-yahoo,organic,Organic Search,98,70
-chatgpt.com,ai-assistant,AI Assistant,47,28
-(not set),(not set),Unassigned,45,0
-ecosia.org,organic,Organic Search,38,16
-m.facebook.com,referral,Organic Social,23,5
-uk.search.yahoo.com,referral,Organic Search,16,11
-tiktok.com,referral,Organic Social,12,4
-ca.search.yahoo.com,referral,Organic Search,8,4
+(direct),(none),Direct,9689,512
+bing,organic,Organic Search,673,495
+lm.facebook.com,referral,Organic Social,249,117
+duckduckgo,organic,Organic Search,233,136
+facebook.com,referral,Organic Social,215,74
+wp-content-optimizer,internal-link,Unassigned,188,4
+yahoo,organic,Organic Search,95,65
+(not set),(not set),Unassigned,53,0
+chatgpt.com,ai-assistant,AI Assistant,44,25
+m.facebook.com,referral,Organic Social,39,4
+ecosia.org,organic,Organic Search,36,13
+uk.search.yahoo.com,referral,Organic Search,13,9
+yandexsmartcamera,organic,Organic Search,10,6
+ca.search.yahoo.com,referral,Organic Search,8,3
+tiktok.com,referral,Organic Social,8,4
 l.facebook.com,referral,Organic Social,6,4
-au.search.yahoo.com,referral,Organic Search,5,3
 google,organic,Organic Search,5,4
-qwant.com,organic,Organic Search,5,3
-yandexsmartcamera,organic,Organic Search,5,3
-cn.bing.com,referral,Organic Search,4,2
+cn.bing.com,referral,Organic Search,4,1
 perplexity,(not set),Unassigned,4,4
+qwant.com,organic,Organic Search,4,2
 search.brave.com,referral,Referral,4,2
+test,check,Unassigned,4,3
+au.search.yahoo.com,referral,Organic Search,3,3
 claude.ai,ai-assistant,AI Assistant,3,1
 in.search.yahoo.com,referral,Organic Search,3,1
 instagram.com,referral,Organic Social,3,1
 missinglettr-mastodon,social_link,Unassigned,3,0
+quora.com,referral,Organic Social,3,3
+social,video,Organic Social,3,2
+facebook,social,Organic Social,2,1
 feedhive,social,Organic Social,2,0
-noai.duckduckgo.com,referral,Organic Search,2,2
+it.search.yahoo.com,referral,Organic Search,2,0
 ph.search.yahoo.com,referral,Organic Search,2,2
-quora.com,referral,Organic Social,2,2
 wp-content-optimizer,(not set),Unassigned,2,0
 127.0.0.1:8765,referral,Referral,1,1
-baidu,organic,Organic Search,1,0
-de.search.yahoo.com,referral,Organic Search,1,0
-fr.search.yahoo.com,referral,Organic Search,1,1
+chatgpt.com,referral,Referral,1,1
+foodscan-basket.papalexios001.workers.dev,referral,Referral,1,0
 gpts123.ai/,(not set),Unassigned,1,0
-id.images.search.yahoo.com,referral,Organic Search,1,1
 ig,social,Organic Social,1,1
 l.meta.ai,referral,Referral,1,1
+mail.google.com,referral,Referral,1,0
+mail.yahoo.com,referral,Referral,1,0
 missinglettr-linkedin,social_link,Unassigned,1,0
 mojeek.com,referral,Referral,1,1
+noai.duckduckgo.com,referral,Organic Search,1,1
 nz.search.yahoo.com,referral,Organic Search,1,1
 openai,(not set),Unassigned,1,0
+outlook.live.com,referral,Referral,1,0
 qianwen.com,referral,Referral,1,1
+rd.search.yahoo.com,referral,Organic Search,1,0
 react_error_boundary,(not set),Unassigned,1,1
 serpcraft.online,referral,Referral,1,0
 us.search.yahoo.com,referral,Organic Search,1,1
-yandex.ru,referral,Organic Search,1,1

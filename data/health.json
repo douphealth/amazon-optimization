@@ -1,16 +1,29 @@
 {
- "generated": "2026-12-21T04:55:33+00:00",
+ "generated": "2026-12-21T06:31:46+00:00",
  "run": {
-  "workflow": "Daily product box refresh",
+  "workflow": "Weekly commission audit",
   "event": "catch_up",
   "steps": {
-   "refresh": "ran"
+   "audit": "ran",
+   "shortlinks": "ran",
+   "affiliates": "ran",
+   "pull": "ran",
+   "rank": "ran",
+   "actionpack": "ran",
+   "lift": "ran",
+   "evidence": "ran",
+   "plan": "ran",
+   "fix": "ran",
+   "queue": "ran",
+   "heal": "ran",
+   "seo": "ran",
+   "submit": "ran"
   }
  },
  "did_work": true,
  "breaker_tripped": false,
  "stale_sources": [],
- "creators_calls": 90,
+ "creators_calls": 5,
  "revenue": {
   "as_of": "2026-12-21",
   "stale_days": 10,
@@ -47,6 +60,7 @@
   "papalex-20": "unconfirmed"
  },
  "site_guard_open": {
-  "mysticaldigits.com": "since 2026-12-13: 2 pages broke a hard rule (lost index, noindex or Amazon links gone) after an engine edit since 2026-11-22; 2 unresolved hard-rule incidents; fresh recovery evidence required"
+  "gearuptofit.com": "since 2026-12-21: 2 pages broke a hard rule (lost index, noindex or Amazon links gone) after an engine edit since 2026-11-23; 2 unresolved hard-rule incidents; fresh recovery evidence required",
+  "mysticaldigits.com": "since 2026-12-13: 2 unresolved hard-rule incidents; fresh recovery evidence required"
  }
 }

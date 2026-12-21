@@ -30809,8 +30809,6 @@
  },
  "mysticaldigits.com/the-mysteries-revealed-delving-into-life-path-number-3": {
   "url": "https://mysticaldigits.com/the-mysteries-revealed-delving-into-life-path-number-3/",
-  "box": true,
-  "why": "Numerology reader; a numerology guide book directly fits",
   "topic": "life path number 3",
   "picks": [
    {
@@ -30827,7 +30825,10 @@
     ],
     "role": "Explains how to calculate and read your life path"
    }
-  ]
+  ],
+  "box": false,
+  "why": "removed by ace heal (page left Google's index after the edit)",
+  "withdrawn": true
  },
  "mysticaldigits.com/the-mysterious-power-of-gg33-numerology": {
   "url": "https://mysticaldigits.com/the-mysterious-power-of-gg33-numerology/",

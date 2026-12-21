@@ -1,16 +1,16 @@
 source,medium,channel,sessions,engaged_sessions
-(direct),(none),Direct,671,44
-duckduckgo,organic,Organic Search,134,70
-bing,organic,Organic Search,95,58
-yahoo,organic,Organic Search,72,36
-ecosia.org,organic,Organic Search,22,14
-m.facebook.com,referral,Organic Social,17,0
-facebook.com,referral,Organic Social,11,7
-ca.search.yahoo.com,referral,Organic Search,10,6
-(not set),(not set),Unassigned,8,0
-google,organic,Organic Search,7,5
+(direct),(none),Direct,627,44
+duckduckgo,organic,Organic Search,101,49
+bing,organic,Organic Search,71,46
+yahoo,organic,Organic Search,55,21
+m.facebook.com,referral,Organic Social,28,0
+facebook.com,referral,Organic Social,24,15
+ecosia.org,organic,Organic Search,22,11
+(not set),(not set),Unassigned,11,0
 api.microsoft.ai,referral,Referral,6,3
-uk.search.yahoo.com,referral,Organic Search,5,3
+ca.search.yahoo.com,referral,Organic Search,6,4
+google,organic,Organic Search,5,5
+uk.search.yahoo.com,referral,Organic Search,3,1
 us.search.yahoo.com,referral,Organic Search,2,2
 usc-word-edit.officeapps.live.com,referral,Referral,2,1
 lm.facebook.com,referral,Organic Social,1,1

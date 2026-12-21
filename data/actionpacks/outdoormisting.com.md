@@ -1,12 +1,12 @@
 # Action pack: Outdoor Misting (outdoormisting.com)
 
-Generated 2026-12-14 from the audit in `reports/2026-12-14`. Read-only: nothing here has been changed on the site.
+Generated 2026-12-21 from the audit in `reports/2026-12-21`. Read-only: nothing here has been changed on the site.
 
 SEO plugin: unknown (from the page HTML).
 
 ## Fixes to make by hand
 
-The fixer cannot reach this site, so these are for whoever edits it: 43 open findings on 21 page(s), highest priority first.
+The fixer cannot reach this site, so these are for whoever edits it: 42 open findings on 21 page(s), highest priority first.
 
 No tracking ID is approved for this site yet: create one in Associates Central and add it to `tags` for outdoormisting.com in sites.yaml (or set `default_tag_ok: true` to use papalex-20).
 
@@ -35,6 +35,16 @@ No tracking ID is approved for this site yet: create one in Associates Central a
 - **no Amazon link in the article** (`no_amazon_links`)
   If the page recommends products, link the products it names (or add a product box after the introduction). Otherwise leave it.
 
+### https://www.outdoormisting.com/outdoor-cooling-solutions-hot-climates/
+
+- **no Amazon link in the article** (`no_amazon_links`)
+  If the page recommends products, link the products it names (or add a product box after the introduction). Otherwise leave it.
+
+### https://www.outdoormisting.com/environmental-impact-outdoor-cooling/
+
+- **no Amazon link in the article** (`no_amazon_links`)
+  If the page recommends products, link the products it names (or add a product box after the introduction). Otherwise leave it.
+
 ### https://www.outdoormisting.com/case-studies-outdoor-cooling-solutions/
 
 - **no Amazon link in the article** (`no_amazon_links`)
@@ -42,7 +52,7 @@ No tracking ID is approved for this site yet: create one in Associates Central a
 - **not in Google's index (URL Inspection)** (`not_in_google`)
   Request indexing in Search Console if the page matters.
 
-### https://www.outdoormisting.com/outdoor-cooling-solutions-hot-climates/
+### https://www.outdoormisting.com/how-outdoor-cooling-solutions-work/
 
 - **no Amazon link in the article** (`no_amazon_links`)
   If the page recommends products, link the products it names (or add a product box after the introduction). Otherwise leave it.
@@ -56,10 +66,12 @@ No tracking ID is approved for this site yet: create one in Associates Central a
 - **not in Google's index (URL Inspection)** (`not_in_google`)
   Request indexing in Search Console if the page matters.
 
-### https://www.outdoormisting.com/environmental-impact-outdoor-cooling/
+### https://www.outdoormisting.com/types-outdoor-cooling-solutions/
 
 - **no Amazon link in the article** (`no_amazon_links`)
   If the page recommends products, link the products it names (or add a product box after the introduction). Otherwise leave it.
+- **not in Google's index (URL Inspection)** (`not_in_google`)
+  Request indexing in Search Console if the page matters.
 
 ### https://www.outdoormisting.com/benefits-outdoor-cooling-solutions/
 
@@ -68,21 +80,7 @@ No tracking ID is approved for this site yet: create one in Associates Central a
 - **not in Google's index (URL Inspection)** (`not_in_google`)
   Request indexing in Search Console if the page matters.
 
-### https://www.outdoormisting.com/installation-tips-outdoor-cooling-solutions/
-
-- **no Amazon link in the article** (`no_amazon_links`)
-  If the page recommends products, link the products it names (or add a product box after the introduction). Otherwise leave it.
-- **not in Google's index (URL Inspection)** (`not_in_google`)
-  Request indexing in Search Console if the page matters.
-
 ### https://www.outdoormisting.com/troubleshooting-outdoor-cooling-solutions/
-
-- **no Amazon link in the article** (`no_amazon_links`)
-  If the page recommends products, link the products it names (or add a product box after the introduction). Otherwise leave it.
-- **not in Google's index (URL Inspection)** (`not_in_google`)
-  Request indexing in Search Console if the page matters.
-
-### https://www.outdoormisting.com/types-outdoor-cooling-solutions/
 
 - **no Amazon link in the article** (`no_amazon_links`)
   If the page recommends products, link the products it names (or add a product box after the introduction). Otherwise leave it.
@@ -99,6 +97,13 @@ No tracking ID is approved for this site yet: create one in Associates Central a
 - **no Amazon link in the article** (`no_amazon_links`)
   If the page recommends products, link the products it names (or add a product box after the introduction). Otherwise leave it.
 - **claims first-hand testing ("we tested", "our testers"): keep it only where the testing happened** (`experience_claim`)
+- **not in Google's index (URL Inspection)** (`not_in_google`)
+  Request indexing in Search Console if the page matters.
+
+### https://www.outdoormisting.com/installation-tips-outdoor-cooling-solutions/
+
+- **no Amazon link in the article** (`no_amazon_links`)
+  If the page recommends products, link the products it names (or add a product box after the introduction). Otherwise leave it.
 - **not in Google's index (URL Inspection)** (`not_in_google`)
   Request indexing in Search Console if the page matters.
 
@@ -143,13 +148,6 @@ No tracking ID is approved for this site yet: create one in Associates Central a
   ```html
   <p><em>As an Amazon Associate, Outdoor Misting earns from qualifying purchases.</em></p>
   ```
-- **not in Google's index (URL Inspection)** (`not_in_google`)
-  Request indexing in Search Console if the page matters.
-
-### https://www.outdoormisting.com/how-outdoor-cooling-solutions-work/
-
-- **no Amazon link in the article** (`no_amazon_links`)
-  If the page recommends products, link the products it names (or add a product box after the introduction). Otherwise leave it.
 - **not in Google's index (URL Inspection)** (`not_in_google`)
   Request indexing in Search Console if the page matters.
 

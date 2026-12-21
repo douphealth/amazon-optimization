@@ -1,21 +1,28 @@
 source,medium,channel,sessions,engaged_sessions
-(direct),(none),Direct,388,37
-m.facebook.com,referral,Organic Social,16,16
-facebook.com,referral,Organic Social,11,10
-bing,organic,Organic Search,9,8
-google,organic,Organic Search,4,4
-aiseotracker.com,(not set),Unassigned,3,0
+(direct),(none),Direct,732,67
+facebook.com,referral,Organic Social,26,26
+m.facebook.com,referral,Organic Social,22,22
+bing,organic,Organic Search,14,10
+google,organic,Organic Search,5,4
+aiseotracker.com,(not set),Unassigned,4,0
+127.0.0.1:8811,referral,Referral,3,1
 (not set),(not set),Unassigned,2,0
 127.0.0.1:8961,referral,Referral,2,2
 cn.bing.com,referral,Organic Search,2,0
-duckduckgo,organic,Organic Search,2,1
 172.17.100.57:1003,referral,Referral,1,0
 Pinterest,organic,Organic Social,1,1
 alice.yandex.ru,referral,Organic Search,1,0
-gipkd.com,referral,Referral,1,0
+duckduckgo,organic,Organic Search,1,0
 google.com,referral,Referral,1,0
-l.facebook.com,referral,Organic Social,1,1
-paid.outbrain.com,referral,Referral,1,0
+instagram.com,referral,Organic Social,1,0
+lh12480,(not set),Unassigned,1,0
+lh15895,(not set),Unassigned,1,0
+lh19479,(not set),Unassigned,1,0
+lh21931,(not set),Unassigned,1,1
+lh21956,(not set),Unassigned,1,0
+lh2854,(not set),Unassigned,1,0
 perplexity,(not set),Unassigned,1,0
 serpcraft.online,referral,Referral,1,0
-sites.dartmouth.edu,referral,Referral,1,1
+w1797627721425,(not set),Unassigned,1,0
+w1797627730902,(not set),Unassigned,1,0
+yahoo,organic,Organic Search,1,1

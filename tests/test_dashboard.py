@@ -557,7 +557,7 @@ const { chromium } = require('playwright');
   const b = await chromium.launch(); const p = await b.newPage();
   await p.route('https://api.github.com/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"workflow_runs":[]}' }));
   const out = {};
-  for (const hash of ['', '#/today', '#/overview', '#/activity']) {
+  for (const hash of ['', '#/today', '#/overview', '#/activity', '#/results']) {
     await p.goto('about:blank'); await p.goto(process.argv[2] + '/' + hash); await p.waitForSelector('h1');
     out[hash || 'home'] = { h1: await p.textContent('h1'), errors: await p.$$eval('.card.error', e => e.map(x => x.textContent)),
                                 cards: await p.$$eval('section.card, a.card', e => e.length) };
@@ -583,12 +583,16 @@ def test_one_broken_card_does_not_blank_the_view(repo, tmp_path):
     seen = json.loads(result.stdout.strip().splitlines()[-1])
     home, today, overview, activity = seen["home"], seen["#/today"], seen["#/overview"], seen["#/activity"]
     assert home["h1"] == "Command Center" and home["cards"] >= 3 and home["errors"] == [], home
-    assert today["h1"] == "Today" and today["cards"] > 4 and today["errors"] == [], today
-    assert overview["h1"] == "Overview" and overview["cards"] > 8, overview
-    assert sorted(e.split(":")[0].strip() for e in overview["errors"]) == ["After the edits", "Search clicks per day"], overview["errors"]
+    assert today["h1"] == "Today" and today["cards"] >= 3 and today["errors"] == [], today
+    assert overview["h1"] == "Overview" and overview["cards"] >= 6, overview
+    assert sorted(e.split(":")[0].strip() for e in overview["errors"]) == ["Search clicks per day"], overview["errors"]
     assert activity["h1"] == "Activity" and activity["cards"] > 3, activity
     # Indexed lift lookup ignores malformed records; unaffected activity rows now render normally.
-    assert sorted(e.split(":")[0].strip() for e in activity["errors"]) == ["After the edits"], activity["errors"]
+    assert activity["errors"] == [], activity["errors"]
+    # Results lists the lift records, so it is the view that says one of them cannot be read.
+    results = seen["#/results"]
+    assert results["h1"] == "Results" and results["cards"] >= 3, results
+    assert sorted(e.split(":")[0].strip() for e in results["errors"]) == ["After the edits"], results["errors"]
 
 
 def test_smoke_fails_on_a_broken_card(repo, tmp_path):

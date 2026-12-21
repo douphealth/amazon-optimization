@@ -509,13 +509,14 @@ def search_alerts(doc: dict | None) -> list[Alert]:
             idle.append(f"- {site}: {'never had' if e['state'] == 'never_ranked' else 'has had no'} search demand"
                         + (f" since {e['last_week_with_demand']}" if e.get("last_week_with_demand") else "")
                         + f" ({e.get('recent_clicks_per_week', 0):g} clicks, {e.get('recent_impressions_per_week', 0)} impressions a week)")
+    count = len(idle)  # before the notes below, which are lines about these sites, not more sites
     shared = doc.get("shared_drop_weeks") or {}
     if shared:
         idle.append("")
         idle += [f"{len(s)} sites lost their demand in the same week, {w} ({', '.join(s)}): look for a change they share "
                  "(hosting, theme, plugin, CDN, a migration) in that week before treating them separately." for w, s in shared.items()]
     if idle:
-        out.append(Alert("search-demand", "warning", f"{len(idle)} site(s) have no Google search demand to monetize",
+        out.append(Alert("search-demand", "warning", f"{count} site(s) have no Google search demand to monetize",
                          "Product boxes and links on these sites reach almost no search visitors; their growth work is "
                          "search visibility first (content quality, topical focus, links), monetization second:\n\n" + "\n".join(idle)))
     return out

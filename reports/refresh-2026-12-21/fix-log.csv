@@ -1,0 +1,30 @@
+site,url,post_id,fixes,status,changes,still_failing_on_live_page,run
+mysticaldigits.com,https://mysticaldigits.com/love-and-harmony-numerology-number-9-marriage/,,,held_site_guard_open,,,50730831111
+mysticaldigits.com,https://mysticaldigits.com/house-numerology-calculator-guide/,,,held_site_guard_open,,,50730831111
+mysticaldigits.com,https://mysticaldigits.com/life-path-number-calculator/,,,held_site_guard_open,,,50730831111
+gearuptofit.com,https://gearuptofit.com/fitness/video-workout/full-body-stretch-routine-15-mins/,,,held_edits_paused,edits paused in sites.yaml: growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here,,50730831111
+gearuptofit.com,https://gearuptofit.com/review/best-budget-smartwatches-for-fitness-tracking/,,,held_edits_paused,edits paused in sites.yaml: growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here,,50730831111
+mysticaldigits.com,https://mysticaldigits.com/life-path-number-6-traits-compatibility-and-more/,,,held_site_guard_open,,,50730831111
+gearuptofit.com,https://gearuptofit.com/nutrition/ranking-the-best-psyllium-husk/,,,routed_to_index_engine,noindex: see data/evidence/index-opportunities.csv,,50730831111
+mysticaldigits.com,https://mysticaldigits.com/angel-number-999-meaning/,,,held_site_guard_open,,,50730831111
+mysticaldigits.com,https://mysticaldigits.com/life-path-number-7/,,,held_site_guard_open,,,50730831111
+mysticaldigits.com,https://mysticaldigits.com/angel-number-2222-meaning/,,,held_site_guard_open,,,50730831111
+mysticaldigits.com,https://mysticaldigits.com/angel-number-111-meaning-in-love-twin-flames-career/,,,held_site_guard_open,,,50730831111
+mysticaldigits.com,https://mysticaldigits.com/numerology-career-guidance/,,,held_site_guard_open,,,50730831111
+mysticaldigits.com,https://mysticaldigits.com/the-power-trio-decoding-numerology-numbers-11-22-and-33/,,,held_site_guard_open,,,50730831111
+frenchyfab.com,https://frenchyfab.com/why-french-bulldogs-fart-so-much/,3708,box,live_stale_cache,box_updated=1 | B00FPKNRF0 (search); B0777NRJ2C (search) | lock token 3,box_not_live old_box_still_live,50730831111
+gearuptofit.com,https://gearuptofit.com/fitness/plyometric-training-guide/,78795,box,live_stale_cache,box_updated=1 | B0HN16GLQQ (search); B0GCZ1JCMZ (search) | lock token 5,box_not_live old_box_still_live,50730831111
+gearuptofit.com,https://gearuptofit.com/review/apple-watch-ultra-4/,103394,box,live_stale_cache,box_updated=1 | B0HJBCYKFN (search) | lock token 6,box_not_live old_box_still_live,50730831111
+gearuptofit.com,https://gearuptofit.com/running/best-running-sunglasses/,88016,box,live_stale_cache,box_updated=1 | B0D97BWLZ4 (search) | lock token 5,box_not_live old_box_still_live,50730831111
+frenchyfab.com,https://frenchyfab.com/baby-proofing-your-home-for-a-french-bulldog-puppy/,,box,not_in_wordpress,,,50730831111
+frenchyfab.com,https://frenchyfab.com/french-bulldog-dietary-supplements-guide/,,box,not_in_wordpress,,,50730831111
+frenchyfab.com,https://frenchyfab.com/french-bulldog-exercise-needs-and-activities/,,box,not_in_wordpress,,,50730831111
+frenchyfab.com,https://frenchyfab.com/french-bulldog-feeding-guide/,,box,not_in_wordpress,,,50730831111
+frenchyfab.com,https://frenchyfab.com/french-bulldog-health-101-guide/,,box,not_in_wordpress,,,50730831111
+frenchyfab.com,https://frenchyfab.com/french-bulldog-health-and-wellness/,,box,not_in_wordpress,,,50730831111
+frenchyfab.com,https://frenchyfab.com/french-bulldog-training-essentials/,,box,not_in_wordpress,,,50730831111
+gearuptofit.com,https://gearuptofit.com/fitness-and-health-calculators/body-fat-calculator/,,box,not_in_wordpress,,,50730831111
+gearuptofit.com,https://gearuptofit.com/fitness/vo2-max-improving-running-performance/,,box,not_in_wordpress,,,50730831111
+gearuptofit.com,https://gearuptofit.com/nutrition/how-to-gain-weight-with-a-fast-metabolism/,,box,not_in_wordpress,,,50730831111
+gearuptofit.com,https://gearuptofit.com/review/saucony-endorphin-elite-3/,91249,box,held_keep_modified_unavailable,"the helper kept the modified date on this site, but this post's date moved on 2026-12-17 (2026-12-16T07:11:29 to 2026-12-17T23:03:24): its optional saves wait until 2027-01-16; deadline work still goes out",,50730831111
+gearuptofit.com,https://gearuptofit.com/running/running-outside-for-beginners/,,box,not_in_wordpress,,,50730831111

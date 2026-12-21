@@ -1,78 +1,6 @@
 {
  "entries": [
   {
-   "url": "https://efficientgptprompts.com/the-rhythm-of-the-rain/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-17T23:14:33Z",
-   "run": "control-2026-12-17-50168925032-50168925032"
-  },
-  {
-   "url": "https://frenchyfab.com/french-bulldog-dietary-supplements-guide/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-17T23:14:33Z",
-   "run": "control-2026-12-17-50168925032-50168925032"
-  },
-  {
-   "url": "https://frenchyfab.com/french-bulldog-exercise-needs-and-activities/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-17T23:14:33Z",
-   "run": "control-2026-12-17-50168925032-50168925032"
-  },
-  {
-   "url": "https://frenchyfab.com/french-bulldog-health-101-guide/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-17T23:14:33Z",
-   "run": "control-2026-12-17-50168925032-50168925032"
-  },
-  {
-   "url": "https://frenchyfab.com/french-bulldog-health-and-wellness/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-17T23:14:33Z",
-   "run": "control-2026-12-17-50168925032-50168925032"
-  },
-  {
-   "url": "https://frenchyfab.com/french-bulldog-feeding-guide/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-17T23:14:33Z",
-   "run": "control-2026-12-17-50168925032-50168925032"
-  },
-  {
-   "url": "https://frenchyfab.com/french-bulldog-training-essentials/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-17T23:14:33Z",
-   "run": "control-2026-12-17-50168925032-50168925032"
-  },
-  {
-   "url": "https://frenchyfab.com/baby-proofing-your-home-for-a-french-bulldog-puppy/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-17T23:14:33Z",
-   "run": "control-2026-12-17-50168925032-50168925032"
-  },
-  {
-   "url": "https://gearuptofit.com/nutrition/how-to-gain-weight-with-a-fast-metabolism/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-17T23:14:33Z",
-   "run": "control-2026-12-17-50168925032-50168925032"
-  },
-  {
-   "url": "https://gearuptofit.com/fitness-and-health-calculators/body-fat-calculator/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-17T23:14:33Z",
-   "run": "control-2026-12-17-50168925032-50168925032"
-  },
-  {
-   "url": "https://gearuptofit.com/fitness/vo2-max-improving-running-performance/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-17T23:14:33Z",
-   "run": "control-2026-12-17-50168925032-50168925032"
-  },
-  {
-   "url": "https://gearuptofit.com/review/saucony-endorphin-elite-3/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-17T23:14:33Z",
-   "run": "control-2026-12-17-50168925032-50168925032"
-  },
-  {
    "url": "https://affiliatemarketingforsuccess.com/ai/copywriting-frameworks/",
    "expect": "data-asins=\"0470051248\"",
    "saved": "2026-12-18T11:07:29Z",
@@ -709,12 +637,6 @@
    "run": "refresh-2026-12-18-50281514399"
   },
   {
-   "url": "https://frenchyfab.com/why-french-bulldogs-fart-so-much/",
-   "expect": "data-asins=\"B00FPKNRF0,B0777NRJ2C\"",
-   "saved": "2026-12-18T11:07:29Z",
-   "run": "refresh-2026-12-18-50281514399"
-  },
-  {
    "url": "https://gearuptofit.com/fitness-and-health-calculators/bmi-guide-for-beginners/",
    "expect": "data-asins=\"B01HI1W1V4,B00DEGIVVW\"",
    "saved": "2026-12-18T11:07:29Z",
@@ -1035,12 +957,6 @@
   {
    "url": "https://gearuptofit.com/fitness/negative-side-effects-of-rebounding/",
    "expect": "data-asins=\"B08K2XNWJP\"",
-   "saved": "2026-12-18T11:07:29Z",
-   "run": "refresh-2026-12-18-50281514399"
-  },
-  {
-   "url": "https://gearuptofit.com/fitness/plyometric-training-guide/",
-   "expect": "data-asins=\"B07PXKYX5M,B0GCZ1JCMZ\"",
    "saved": "2026-12-18T11:07:29Z",
    "run": "refresh-2026-12-18-50281514399"
   },
@@ -1527,12 +1443,6 @@
   {
    "url": "https://gearuptofit.com/review/apple-watch-ultra-3/",
    "expect": "data-asins=\"B0FQFTSWFM\"",
-   "saved": "2026-12-18T11:07:29Z",
-   "run": "refresh-2026-12-18-50281514399"
-  },
-  {
-   "url": "https://gearuptofit.com/review/apple-watch-ultra-4/",
-   "expect": "data-asins=\"B0HJB6C34Y\"",
    "saved": "2026-12-18T11:07:29Z",
    "run": "refresh-2026-12-18-50281514399"
   },
@@ -2175,12 +2085,6 @@
   {
    "url": "https://gearuptofit.com/running/best-running-shoes-outdoor-workouts/",
    "expect": "data-asins=\"B0F5NR4J85,B089VXHHT3\"",
-   "saved": "2026-12-18T11:07:29Z",
-   "run": "refresh-2026-12-18-50281514399"
-  },
-  {
-   "url": "https://gearuptofit.com/running/best-running-sunglasses/",
-   "expect": "data-asins=\"B0F28L2J8G\"",
    "saved": "2026-12-18T11:07:29Z",
    "run": "refresh-2026-12-18-50281514399"
   },
@@ -2849,6 +2753,30 @@
    "expect": "data-asins=\"1984818325,0143126563,0735211299\"",
    "saved": "2026-12-20T04:56:19Z",
    "run": "refresh-2026-12-20-50582757312"
+  },
+  {
+   "url": "https://frenchyfab.com/why-french-bulldogs-fart-so-much/",
+   "expect": "data-asins=\"B00FPKNRF0,B0777NRJ2C\"",
+   "saved": "2026-12-21T04:55:33Z",
+   "run": "refresh-2026-12-21-50730831111"
+  },
+  {
+   "url": "https://gearuptofit.com/fitness/plyometric-training-guide/",
+   "expect": "data-asins=\"B0HN16GLQQ,B0GCZ1JCMZ\"",
+   "saved": "2026-12-21T04:55:33Z",
+   "run": "refresh-2026-12-21-50730831111"
+  },
+  {
+   "url": "https://gearuptofit.com/review/apple-watch-ultra-4/",
+   "expect": "data-asins=\"B0HJBCYKFN\"",
+   "saved": "2026-12-21T04:55:33Z",
+   "run": "refresh-2026-12-21-50730831111"
+  },
+  {
+   "url": "https://gearuptofit.com/running/best-running-sunglasses/",
+   "expect": "data-asins=\"B0D97BWLZ4\"",
+   "saved": "2026-12-21T04:55:33Z",
+   "run": "refresh-2026-12-21-50730831111"
   }
  ]
 }

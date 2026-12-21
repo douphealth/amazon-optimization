@@ -1,0 +1,22 @@
+{
+ "checked": "2026-12-21T04:55:32Z",
+ "run": "refresh-2026-12-21",
+ "sites": {
+  "frenchyfab.com": {
+   "deferred": 0,
+   "helper": true,
+   "kept": 1,
+   "moved": 0,
+   "reason": "",
+   "state": "ok"
+  },
+  "gearuptofit.com": {
+   "deferred": 0,
+   "helper": true,
+   "kept": 3,
+   "moved": 0,
+   "reason": "",
+   "state": "ok"
+  }
+ }
+}

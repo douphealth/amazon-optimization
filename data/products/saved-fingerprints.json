@@ -3510,6 +3510,14 @@
     "sha": "1b90e03f3255b5ebc7eced003af2e9363eb16067569f1f0c77a1d085ae5634f6",
     "before": "c00fa8580004922e95c2e7577fde18bfa66f7e24b4a40ffd79439163d1220440",
     "backup": "backups/frenchyfab.com/3708-refresh-2026-12-18.html"
+   },
+   {
+    "run": "refresh-2026-12-21",
+    "date": "2026-12-21",
+    "saved_at": "2026-12-21T04:54:37Z",
+    "sha": "5a9b46e07306e076f639e7dea1450fafa4b02fc195fefa27508be32645db7e71",
+    "before": "1b90e03f3255b5ebc7eced003af2e9363eb16067569f1f0c77a1d085ae5634f6",
+    "backup": "backups/frenchyfab.com/3708-refresh-2026-12-21.html"
    }
   ]
  },
@@ -5744,6 +5752,14 @@
     "sha": "2bb668d69b87783f7212c52d19fdbf6c20702abf244ec6b98afaff651956523d",
     "before": "d47b894e2c8229d3e3a44ec8db097498253d36633046b30ac1d06f7150353fca",
     "backup": "backups/gearuptofit.com/78795-refresh-2026-12-18.html"
+   },
+   {
+    "run": "refresh-2026-12-21",
+    "date": "2026-12-21",
+    "saved_at": "2026-12-21T04:54:55Z",
+    "sha": "13d304c04ad55de8a8c01a979b0b643d6a658d167aae28580d496e2900a20e0a",
+    "before": "4d2d764781a30f2026185996ab06f4e533e525bfed94402e3c902f973cbf5f90",
+    "backup": "backups/gearuptofit.com/78795-refresh-2026-12-21.html"
    }
   ]
  },
@@ -8921,6 +8937,14 @@
     "sha": "9fc0e01e963855b29c856dc74685e67f472f426b9577a1ec19f9c4e2bba5ded0",
     "before": "4c7e5e5fd940dd0403d882f39060549a8decb3159981ec98399ca8c007a0f7b8",
     "backup": "backups/gearuptofit.com/103394-refresh-2026-12-18.html"
+   },
+   {
+    "run": "refresh-2026-12-21",
+    "date": "2026-12-21",
+    "saved_at": "2026-12-21T04:55:15Z",
+    "sha": "f69800e40789271bccc03afb72cf07199538c7be21c279806a2f319420dfa5f1",
+    "before": "9fc0e01e963855b29c856dc74685e67f472f426b9577a1ec19f9c4e2bba5ded0",
+    "backup": "backups/gearuptofit.com/103394-refresh-2026-12-21.html"
    }
   ]
  },
@@ -14056,6 +14080,14 @@
     "sha": "47df4ce0b0ed88c05d3d40b71e42ad45507c1c7d403942b98726003f0a72b1d0",
     "before": "fe8ddb3d16343c7b70c3d414189461e639f1acd703ffdacd50ccf07380babc2e",
     "backup": "backups/gearuptofit.com/88016-refresh-2026-12-18.html"
+   },
+   {
+    "run": "refresh-2026-12-21",
+    "date": "2026-12-21",
+    "saved_at": "2026-12-21T04:55:26Z",
+    "sha": "98102fa3dfc3259c4354b62893e84f8f873b641558792e45a0e03229b6b4a1cf",
+    "before": "a3059d98d72da2e296be448c61ebaae91b0d0c8081354572e2d075a6cd646bc3",
+    "backup": "backups/gearuptofit.com/88016-refresh-2026-12-21.html"
    }
   ]
  },

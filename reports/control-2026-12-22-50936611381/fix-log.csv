@@ -1,0 +1,3 @@
+site,url,post_id,fixes,status,changes,still_failing_on_live_page,run
+gearuptofit.com,https://gearuptofit.com/nutrition/ranking-the-best-paleo-protein-powders/,29205,box,live_stale_cache,box_fallback=1 | B01E4XSABY (fallback); B004HY325K (fallback); B08KD2VYYX (fallback) | lock token 4,old_box_still_live,50936611381
+gearuptofit.com,https://gearuptofit.com/nutrition/plant-based-pre-workout-foods/,73018,box,fixed,box_fallback=1 | B00J074W7Q (fallback); B08PY3Q8XS (fallback) | lock token 3,,50936611381

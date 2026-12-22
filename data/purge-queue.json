@@ -311,6 +311,18 @@
    "expect": "How to Grow Philodendron",
    "saved": "2026-12-21T06:31:26Z",
    "run": "seo-2026-12-21-50742060445"
+  },
+  {
+   "url": "https://gearuptofit.com/nutrition/ranking-the-best-paleo-protein-powders/",
+   "expect": "data-ace-fallback=\"1\"",
+   "saved": "2026-12-22T00:38:20Z",
+   "run": "control-2026-12-22-50936611381-50936611381"
+  },
+  {
+   "url": "https://gearuptofit.com/nutrition/plant-based-pre-workout-foods/",
+   "expect": "data-ace-fallback=\"1\"",
+   "saved": "2026-12-22T00:38:20Z",
+   "run": "control-2026-12-22-50936611381-50936611381"
   }
  ]
 }

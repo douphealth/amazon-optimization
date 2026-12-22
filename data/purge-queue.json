@@ -209,6 +209,18 @@
    "expect": "data-asins=\"B000HJ79Y4,B0C9S5PMSD\"",
    "saved": "2026-12-22T04:57:41Z",
    "run": "refresh-2026-12-22-50975484836"
+  },
+  {
+   "url": "https://frenchyfab.com/french-bulldog-diet-for-seniors/",
+   "expect": "data-ace-fallback=\"1\"",
+   "saved": "2026-12-22T23:09:16Z",
+   "run": "control-2026-12-22-51193877662-51193877662"
+  },
+  {
+   "url": "https://gearuptofit.com/review/nike-vomero-18/",
+   "expect": "data-ace-fallback=\"1\"",
+   "saved": "2026-12-22T23:09:16Z",
+   "run": "control-2026-12-22-51193877662-51193877662"
   }
  ]
 }

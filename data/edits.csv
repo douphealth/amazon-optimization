@@ -3864,3 +3864,5 @@ date,site,url,post_id,change,asins,run,detail
 2026-12-22,micegoneguide.com,https://micegoneguide.com/rodent-infestation-cleanup-protocols/,881,box_updated,B0C9S5PMSD B01DCG0GPC B008MCUZZS,refresh-2026-12-22,live_stale_cache; box_updated=1; still failing: box_not_live old_box_still_live
 2026-12-22,micegoneguide.com,https://micegoneguide.com/snap-traps-for-mice/,3892,box_updated,B01MZ19B3O B0C9S5PMSD,refresh-2026-12-22,live_stale_cache; box_updated=1; still failing: box_not_live old_box_still_live
 2026-12-22,micegoneguide.com,https://micegoneguide.com/the-hidden-health-risks-of-a-mouse-infestation/,515,box_updated,B000HJ79Y4 B0C9S5PMSD,refresh-2026-12-22,live_stale_cache; box_updated=1; still failing: box_not_live old_box_still_live
+2026-12-22,frenchyfab.com,https://frenchyfab.com/french-bulldog-diet-for-seniors/,4316,box_fallback,B00YFZ4QQA,control-2026-12-22-51193877662,fixed; box_fallback=1
+2026-12-22,gearuptofit.com,https://gearuptofit.com/review/nike-vomero-18/,92083,box_fallback,B0FRNCPK7G,control-2026-12-22-51193877662,fixed; box_fallback=1

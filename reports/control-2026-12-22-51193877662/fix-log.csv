@@ -1,0 +1,3 @@
+site,url,post_id,fixes,status,changes,still_failing_on_live_page,run
+frenchyfab.com,https://frenchyfab.com/french-bulldog-diet-for-seniors/,4316,box,fixed,box_fallback=1 | B00YFZ4QQA (fallback) | lock token 3,,51193877662
+gearuptofit.com,https://gearuptofit.com/review/nike-vomero-18/,92083,box,fixed,box_fallback=1 | B0FRNCPK7G (fallback) | lock token 5,,51193877662

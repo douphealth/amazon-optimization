@@ -154,14 +154,6 @@ jobs:
           if [ -z "$ACE_VAULT_URL" ]; then exit 0; fi
           python -m ace vault push && python -m ace vault verify --new
 
-      # What this run really did: data/health.json and data/last-refresh.json (the daily run record).
-      - name: Record what this run did
-        id: health
-        if: ${{ always() }}
-        env:
-          S_REFRESH: "${{ steps.refresh.outcome }}:${{ steps.refresh.outputs.skip }}"
-        run: python -m ace health --record data/last-refresh.json --step "refresh=$S_REFRESH" --event "${{ inputs.catch_up && 'catch_up' || github.event_name }}"
-
       # Re-judge every edit with today's engine and reports before the alerts read data/lift.json:
       # without it a verdict the engine has since corrected (an empty crawl read as "lost all Amazon
       # links") stays open until the Monday audit. Reads only files in the repo; never fails the run.
@@ -169,6 +161,15 @@ jobs:
         if: ${{ always() }}
         continue-on-error: true
         run: python -m ace lift
+
+      # What this run really did: data/health.json and data/last-refresh.json (the daily run record).
+      # After the re-judging above, which also updates data/guard.json: health names the sites the guard holds.
+      - name: Record what this run did
+        id: health
+        if: ${{ always() }}
+        env:
+          S_REFRESH: "${{ steps.refresh.outcome }}:${{ steps.refresh.outputs.skip }}"
+        run: python -m ace health --record data/last-refresh.json --step "refresh=$S_REFRESH" --event "${{ inputs.catch_up && 'catch_up' || github.event_name }}"
 
       # One GitHub issue per open condition (label ace-alert). This daily pass also notices a weekly
       # audit that missed its schedule. Never fails the run.

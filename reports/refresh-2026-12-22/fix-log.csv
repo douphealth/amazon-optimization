@@ -1,0 +1,42 @@
+site,url,post_id,fixes,status,changes,still_failing_on_live_page,run
+mysticaldigits.com,https://mysticaldigits.com/the-zodiac-signs-in-other-cultures/,,,held_site_guard_open,,,50975484836
+mysticaldigits.com,https://mysticaldigits.com/love-and-harmony-numerology-number-9-marriage/,,,held_site_guard_open,,,50975484836
+mysticaldigits.com,https://mysticaldigits.com/house-numerology-calculator-guide/,,,held_site_guard_open,,,50975484836
+gearuptofit.com,https://gearuptofit.com/fitness/video-workout/full-body-stretch-routine-15-mins/,,,held_edits_paused,edits paused in sites.yaml: growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here,,50975484836
+gearuptofit.com,https://gearuptofit.com/review/best-budget-smartwatches-for-fitness-tracking/,,,held_edits_paused,edits paused in sites.yaml: growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here,,50975484836
+mysticaldigits.com,https://mysticaldigits.com/life-path-number-6-traits-compatibility-and-more/,,,held_site_guard_open,,,50975484836
+mysticaldigits.com,https://mysticaldigits.com/life-path-number-7/,,,held_site_guard_open,,,50975484836
+mysticaldigits.com,https://mysticaldigits.com/angel-number-999-meaning/,,,held_site_guard_open,,,50975484836
+gearuptofit.com,https://gearuptofit.com/nutrition/ranking-the-best-psyllium-husk/,,,routed_to_index_engine,noindex: see data/evidence/index-opportunities.csv,,50975484836
+mysticaldigits.com,https://mysticaldigits.com/angel-number-2222-meaning/,,,held_site_guard_open,,,50975484836
+mysticaldigits.com,https://mysticaldigits.com/the-vibrant-world-of-number-5-in-numerology/,,,held_site_guard_open,,,50975484836
+mysticaldigits.com,https://mysticaldigits.com/angel-number-111-meaning-in-love-twin-flames-career/,,,held_site_guard_open,,,50975484836
+mysticaldigits.com,https://mysticaldigits.com/numerology-career-guidance/,,,held_site_guard_open,,,50975484836
+gearuptofit.com,https://gearuptofit.com/nutrition/plant-based-pre-workout-foods/,73018,box,live_stale_cache,box_updated=1 | B00J074W7Q (search); B08PY3Q8XS (search) | lock token 4,box_not_live,50975484836
+gearuptofit.com,https://gearuptofit.com/nutrition/ranking-the-best-lecithin-supplements/,23722,box,live_stale_cache,box_updated=1 | B003BHZ71G (page); B07BKR77N6 (page); B01FKJEOJ8 (page) | lock token 4,box_not_live old_box_still_live,50975484836
+gearuptofit.com,https://gearuptofit.com/nutrition/ranking-the-best-paleo-protein-powders/,29205,box,live_stale_cache,box_updated=1 | B0D6RZPCZT (search); B004HY325K (search); B08KD2VYYX (page) | lock token 5,box_not_live old_box_still_live,50975484836
+gearuptofit.com,https://gearuptofit.com/review/headphones/aftershokz-trekz-air-review/,48693,box,live_stale_cache,box_updated=1 | B09BW1QVVT (page); B08BZF5W7N (page); B075FMK7SD (page) | lock token 3,box_not_live old_box_still_live,50975484836
+gearuptofit.com,https://gearuptofit.com/review/hoka-bondi-9/,81146,box,live_stale_cache,box_updated=1 | B0DN3ZV1YL (search) | lock token 5,box_not_live old_box_still_live,50975484836
+gearuptofit.com,https://gearuptofit.com/review/hoka-speedgoat-7/,88020,box,live_stale_cache,box_updated=1 | B0F9QN6W9L (search); B0F9LJKWXS (page) | lock token 6,box_not_live old_box_still_live,50975484836
+gearuptofit.com,https://gearuptofit.com/running/adidas-ultraboost-2020-review/,16036,box,live_stale_cache,box_updated=1 | B0DM9YQ7X9 (search) | lock token 5,box_not_live old_box_still_live,50975484836
+gearuptofit.com,https://gearuptofit.com/running/benefits-of-aqua-jogging-for-runners/,10513,box,live_stale_cache,box_updated=1 | B0B23TYJMJ (search); B071VHNVVK (search) | lock token 3,box_not_live old_box_still_live,50975484836
+gearuptogrow.com,https://gearuptogrow.com/mental-wellness/journaling-benefits/,1059,box,live_stale_cache,box_updated=1 | B0C5P9PJL3 (search); B019QBOG3U (search) | lock token 3,box_not_live old_box_still_live,50975484836
+gearuptogrow.com,https://gearuptogrow.com/personal-development/journaling-self-improvement/,1160,box,live_stale_cache,box_updated=1 | B0C5P9PJL3 (search); B019QBOG3U (search) | lock token 3,box_not_live old_box_still_live,50975484836
+micegoneguide.com,https://micegoneguide.com/diseases-from-mice/,37,box,live_stale_cache,box_updated=1 | B000HJ79Y4 (search); B0C9S5PMSD (search) | lock token 3,box_not_live old_box_still_live,50975484836
+micegoneguide.com,https://micegoneguide.com/mice-allergy-risks/,1147,box,live_stale_cache,box_updated=1 | B07VVK39F7 (search); B0C9S5PMSD (search) | lock token 2,box_not_live old_box_still_live,50975484836
+micegoneguide.com,https://micegoneguide.com/mouse-droppings/,3533,box,live_stale_cache,box_updated=1 | B000HJ79Y4 (search); B0C9S5PMSD (search) | lock token 2,box_not_live old_box_still_live,50975484836
+micegoneguide.com,https://micegoneguide.com/mouse-removal/,3155,box,live_stale_cache,box_updated=1 | B01MZ19B3O (search); B0C9S5PMSD (search); B08L7JFSSC (search) | lock token 2,box_not_live old_box_still_live,50975484836
+micegoneguide.com,https://micegoneguide.com/rodent-infestation-cleanup-protocols/,881,box,live_stale_cache,box_updated=1 | B0C9S5PMSD (search); B01DCG0GPC (search); B008MCUZZS (search) | lock token 3,box_not_live old_box_still_live,50975484836
+micegoneguide.com,https://micegoneguide.com/snap-traps-for-mice/,3892,box,live_stale_cache,box_updated=1 | B01MZ19B3O (search); B0C9S5PMSD (search) | lock token 2,box_not_live old_box_still_live,50975484836
+micegoneguide.com,https://micegoneguide.com/the-hidden-health-risks-of-a-mouse-infestation/,515,box,live_stale_cache,box_updated=1 | B000HJ79Y4 (search); B0C9S5PMSD (search) | lock token 2,box_not_live old_box_still_live,50975484836
+frenchyfab.com,https://frenchyfab.com/baby-proofing-your-home-for-a-french-bulldog-puppy/,,box,not_in_wordpress,,,50975484836
+frenchyfab.com,https://frenchyfab.com/french-bulldog-dietary-supplements-guide/,,box,not_in_wordpress,,,50975484836
+frenchyfab.com,https://frenchyfab.com/french-bulldog-exercise-needs-and-activities/,,box,not_in_wordpress,,,50975484836
+frenchyfab.com,https://frenchyfab.com/french-bulldog-feeding-guide/,,box,not_in_wordpress,,,50975484836
+frenchyfab.com,https://frenchyfab.com/french-bulldog-health-101-guide/,,box,not_in_wordpress,,,50975484836
+frenchyfab.com,https://frenchyfab.com/french-bulldog-health-and-wellness/,,box,not_in_wordpress,,,50975484836
+frenchyfab.com,https://frenchyfab.com/french-bulldog-training-essentials/,,box,not_in_wordpress,,,50975484836
+gearuptofit.com,https://gearuptofit.com/fitness-and-health-calculators/body-fat-calculator/,,box,not_in_wordpress,,,50975484836
+gearuptofit.com,https://gearuptofit.com/fitness/vo2-max-improving-running-performance/,,box,not_in_wordpress,,,50975484836
+gearuptofit.com,https://gearuptofit.com/nutrition/how-to-gain-weight-with-a-fast-metabolism/,,box,not_in_wordpress,,,50975484836
+gearuptofit.com,https://gearuptofit.com/review/saucony-endorphin-elite-3/,91249,box,held_keep_modified_unavailable,"the helper kept the modified date on this site, but this post's date moved on 2026-12-17 (2026-12-16T07:11:29 to 2026-12-17T23:03:24): its optional saves wait until 2027-01-16; deadline work still goes out",,50975484836

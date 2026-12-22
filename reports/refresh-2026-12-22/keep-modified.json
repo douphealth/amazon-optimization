@@ -1,0 +1,30 @@
+{
+ "checked": "2026-12-22T04:57:41Z",
+ "run": "refresh-2026-12-22",
+ "sites": {
+  "gearuptofit.com": {
+   "deferred": 0,
+   "helper": true,
+   "kept": 8,
+   "moved": 0,
+   "reason": "",
+   "state": "ok"
+  },
+  "gearuptogrow.com": {
+   "deferred": 0,
+   "helper": true,
+   "kept": 2,
+   "moved": 0,
+   "reason": "",
+   "state": "ok"
+  },
+  "micegoneguide.com": {
+   "deferred": 0,
+   "helper": true,
+   "kept": 7,
+   "moved": 0,
+   "reason": "",
+   "state": "ok"
+  }
+ }
+}

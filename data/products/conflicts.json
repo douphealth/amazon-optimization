@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-21",
+ "generated": "2026-12-22",
  "sites": {
   "affiliatemarketingforsuccess.com": {
    "counts": {
@@ -55,8 +55,8 @@
   "gearuptofit.com": {
    "counts": {
     "lost_in_rewrite": 5,
-    "ok": 303,
-    "post_gone": 29
+    "ok": 307,
+    "post_gone": 25
    },
    "pages": {
     "lost_in_rewrite": [
@@ -82,13 +82,9 @@
      "https://gearuptofit.com/nutrition/nutrition-plan-for-an-athlete/",
      "https://gearuptofit.com/nutrition/what-to-eat-before-a-half-marathon/",
      "https://gearuptofit.com/review/adidas-ultra-boost-uncaged-review/",
-     "https://gearuptofit.com/review/apple-watch-vs-garmin/",
      "https://gearuptofit.com/review/best-gps-running-watches-for-marathon-beginners/",
      "https://gearuptofit.com/review/best-protein-powders-for-muscle-gain/",
      "https://gearuptofit.com/review/best-running-shoes-for-overpronation/",
-     "https://gearuptofit.com/review/hoka-clifton-pro/",
-     "https://gearuptofit.com/review/new-balance-1080v15/",
-     "https://gearuptofit.com/review/nike-vomero-18/",
      "https://gearuptofit.com/running/best-running-shoes-outdoor-workouts/",
      "https://gearuptofit.com/running/how-to-choose-the-right-running-shoes/",
      "https://gearuptofit.com/running/long-run-nutrition/",
@@ -125,7 +121,7 @@
    "counts": {
     "edited": 1,
     "lost_in_rewrite": 33,
-    "ok": 268,
+    "ok": 267,
     "redirected": 96
    },
    "pages": {

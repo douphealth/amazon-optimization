@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-22T00:38:22+00:00",
+ "generated": "2026-12-22T04:57:46+00:00",
  "alerts": [
   {
    "key": "link-loss:affiliatemarketingforsuccess.com",
@@ -60,19 +60,6 @@
    "urls": [
     "https://efficientgptprompts.com/the-rhythm-of-the-rain/",
     "https://efficientgptprompts.com/nature-and-environment-journal-prompts/"
-   ],
-   "since": "2026-12-14"
-  },
-  {
-   "key": "regression:gearuptofit.com",
-   "severity": "critical",
-   "title": "gearuptofit.com: 4 page(s) did worse after an edit",
-   "body": "4 page(s) on gearuptofit.com did worse after an engine edit (6 edit(s)); 2 by a rule that needs no statistics.\n\n- lost all Amazon links after the edit: 4\n\nPages:\n\n- https://gearuptofit.com/fitness/how-carbs-can-impact-performance/\n- https://gearuptofit.com/nutrition/how-to-gain-weight-with-a-fast-metabolism/\n- https://gearuptofit.com/nutrition/nutrition-plan-for-an-athlete/\n- https://gearuptofit.com/review/best-smartwatches-for-kids/\n\nEach page's before/after numbers are in data/lift.json and on the dashboard. Before undoing anything, open the page and confirm the loss is live (a crawl that read the page as empty is not a lost box). `python -m ace rollback --url <page>` is a dry run that names the backup it would restore; restoring a backup from before the box takes the box's Amazon links down with it. Add --apply only after that check.",
-   "urls": [
-    "https://gearuptofit.com/fitness/how-carbs-can-impact-performance/",
-    "https://gearuptofit.com/nutrition/how-to-gain-weight-with-a-fast-metabolism/",
-    "https://gearuptofit.com/nutrition/nutrition-plan-for-an-athlete/",
-    "https://gearuptofit.com/review/best-smartwatches-for-kids/"
    ],
    "since": "2026-12-14"
   },
@@ -389,6 +376,17 @@
    "since": "2026-12-14"
   },
   {
+   "key": "regression:gearuptofit.com",
+   "severity": "warning",
+   "title": "gearuptofit.com: 2 page(s) did worse after an edit",
+   "body": "2 page(s) on gearuptofit.com did worse after an engine edit (2 edit(s)); 0 by a rule that needs no statistics.\n\nPages:\n\n- https://gearuptofit.com/nutrition/nutrition-plan-for-an-athlete/\n- https://gearuptofit.com/review/best-smartwatches-for-kids/\n\nEach page's before/after numbers are in data/lift.json and on the dashboard. Before undoing anything, open the page and confirm the loss is live (a crawl that read the page as empty is not a lost box). `python -m ace rollback --url <page>` is a dry run that names the backup it would restore; restoring a backup from before the box takes the box's Amazon links down with it. Add --apply only after that check.",
+   "urls": [
+    "https://gearuptofit.com/nutrition/nutrition-plan-for-an-athlete/",
+    "https://gearuptofit.com/review/best-smartwatches-for-kids/"
+   ],
+   "since": "2026-12-14"
+  },
+  {
    "key": "regression:micegoneguide.com",
    "severity": "warning",
    "title": "micegoneguide.com: 1 page(s) did worse after an edit",
@@ -467,14 +465,6 @@
    "since": "2026-12-15"
   },
   {
-   "key": "site-guard:gearuptofit.com",
-   "severity": "warning",
-   "title": "New boxes and affiliate links paused on gearuptofit.com",
-   "body": "The site's circuit breaker opened on 2026-12-21:\n\n- 2 pages broke a hard rule (lost index, noindex or Amazon links gone) after an engine edit since 2026-11-23\n- 2 unresolved hard-rule incidents; fresh recovery evidence required\n\nCompliance fixes and box upkeep continue. Hard-rule incidents require fresh positive crawl or inspection evidence; an aged-out or rolled-back ledger row is not recovery. Use `ace incident-audit` to investigate. Do not disable the guard to manufacture recovery.",
-   "urls": [],
-   "since": "2026-12-21"
-  },
-  {
    "key": "site-guard:mysticaldigits.com",
    "severity": "warning",
    "title": "New boxes and affiliate links paused on mysticaldigits.com",
@@ -494,7 +484,7 @@
   }
  ],
  "checked": [
-  "breaker:weekly-commission-audit",
+  "breaker:daily-product-box-refresh",
   "conflict-edited",
   "conflict-hidden",
   "conflict-lost",
@@ -512,8 +502,8 @@
   "push-failed",
   "regression",
   "revenue-data",
-  "run-failed:weekly-commission-audit",
-  "run-idle:weekly-commission-audit",
+  "run-failed:daily-product-box-refresh",
+  "run-idle:daily-product-box-refresh",
   "schedule:daily",
   "schedule:weekly",
   "search-demand",

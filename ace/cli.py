@@ -529,11 +529,17 @@ def safeio_write_json(path: Path, doc: dict) -> None:
     tmp.replace(path)
 
 
+# Waits (seconds) between looks at a page a cache still serves the old copy of: 330 s in all, past the
+# 5-minute edge cache in front of gearuptofit.com.
+EXPIRY_RECHECKS = (60, 120, 150)
+
+
 def cmd_expire_boxes(cfg, args) -> None:
     """Independent, API-free expiry sweep: degrade only previously registered product boxes."""
     import time
     from . import locks, transform, verification
     from urllib.parse import urlsplit
+    started = time.monotonic()
     picker = _picker(cfg, need_client=False, no_client=True)
     registry = products.load_registry()
     now = time.time()
@@ -577,24 +583,41 @@ def cmd_expire_boxes(cfg, args) -> None:
     # Recheck the public page, not merely a successful WordPress response. Retain uncertainty.
     registry = products.load_registry()  # the writer and today's refresh may have confirmed boxes since
     by_norm = {norm_url(u): u for u in registry}
-    now = time.time()
-    for url in list(pending):
-        rec = registry.get(url) or {}
-        if args.site and rec.get("site") not in args.site:
-            continue
-        try:
-            sc = cfg.site(rec.get("site") or urlsplit(url).hostname)
-            if norm_url(url).split("/", 1)[0] != norm_url("https://" + sc.domain).split("/", 1)[0]:
+
+    def look() -> bool:
+        """Drop the pages that are settled now. True when a page that loaded still shows the old box."""
+        stale = False
+        for url in list(pending):
+            rec = registry.get(url) or {}
+            if args.site and rec.get("site") not in args.site:
                 continue
-            page, html = verification.live_page(url, sc)
-            if page.status == 200 and html:
-                # A redirect serves another page's box: judge it by that page's own record.
-                final = page.final_url or url
-                key = url if norm_url(final) == norm_url(url) else by_norm.get(norm_url(final))
-                if products.deadline_resolved(registry.get(key) if key else None, transform.find_box(html), now):
-                    del pending[url]
-        except Exception:
-            pass
+            try:
+                sc = cfg.site(rec.get("site") or urlsplit(url).hostname)
+                if norm_url(url).split("/", 1)[0] != norm_url("https://" + sc.domain).split("/", 1)[0]:
+                    continue
+                page, html = verification.live_page(url, sc)
+                if page.status == 200 and html:
+                    # A redirect serves another page's box: judge it by that page's own record.
+                    final = page.final_url or url
+                    key = url if norm_url(final) == norm_url(url) else by_norm.get(norm_url(final))
+                    if products.deadline_resolved(registry.get(key) if key else None, transform.find_box(html), time.time()):
+                        del pending[url]
+                    else:
+                        stale = True
+            except Exception:
+                pass
+        return stale
+
+    # The save is seconds old and a cache may serve the old copy for minutes: look again before calling it
+    # unconfirmed. What still shows expiring content after the last look fails the run, as before.
+    stale = look()
+    for wait in EXPIRY_RECHECKS:
+        if not stale or (args.max_minutes and time.monotonic() - started + wait > args.max_minutes * 60):
+            break
+        print(f"Deadline sweep: {len(pending)} not confirmed live yet; looking again in {wait} s")
+        time.sleep(wait)
+        stale = look()
+    now = time.time()
     safeio.write_text(health_path, json.dumps({"checked": ledger.stamp(now), "due": len(due),
         "unresolved": pending}, indent=2) + "\n")
     if pending:

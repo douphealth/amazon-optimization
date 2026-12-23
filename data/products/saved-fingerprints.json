@@ -1849,6 +1849,14 @@
     "sha": "3b59eeacf6bb5fbf8fe256590f3c6ae1244c02195cf518e43b1d3b9584f17911",
     "before": "6072165fd0701e7427178664b430d794a057381a1354b1186a6761e3e7f08d2d",
     "backup": "backups/frenchyfab.com/4316-control-2026-12-22-51193877662.html"
+   },
+   {
+    "run": "refresh-2026-12-23",
+    "date": "2026-12-23",
+    "saved_at": "2026-12-23T04:54:10Z",
+    "sha": "4cebb72b818428d437f4cf520d9ddea4626a24e35f44aa2a4e8623615f0ad133",
+    "before": "3b59eeacf6bb5fbf8fe256590f3c6ae1244c02195cf518e43b1d3b9584f17911",
+    "backup": "backups/frenchyfab.com/4316-refresh-2026-12-23.html"
    }
   ]
  },
@@ -18870,6 +18878,14 @@
     "sha": "12451ed2a7f2c61572965183d731b0d79da8f2c6d4aa502396d610b7df66cdc5",
     "before": "4fc6425e2d7244bb36356c6ad198149d9cc3d3ae4050030576fc658c66e8d6ad",
     "backup": "backups/mysticaldigits.com/5994-refresh-2026-12-18.html"
+   },
+   {
+    "run": "refresh-2026-12-23",
+    "date": "2026-12-23",
+    "saved_at": "2026-12-23T04:54:38Z",
+    "sha": "ab554bb1dc2016033b93b3ddb077282f4f53f3650d59c4cf50e375e883642fe4",
+    "before": "12451ed2a7f2c61572965183d731b0d79da8f2c6d4aa502396d610b7df66cdc5",
+    "backup": "backups/mysticaldigits.com/5994-refresh-2026-12-23.html"
    }
   ]
  },
@@ -20274,6 +20290,34 @@
    }
   ]
  },
+ "plantastichaven.com/how-to-propagate-a-philodendron-birkin": {
+  "site": "plantastichaven.com",
+  "post_id": 3386,
+  "saves": [
+   {
+    "run": "refresh-2026-12-23",
+    "date": "2026-12-23",
+    "saved_at": "2026-12-23T04:54:57Z",
+    "sha": "ecce33339c39737084a96c97f2cfe9374f964d8d533d093393d557ddcdeca281",
+    "before": "5cfdcd41a4c209bfc7823b1d075e57abba62d3fb8d55d007704e3b69938643df",
+    "backup": "backups/plantastichaven.com/3386-refresh-2026-12-23.html"
+   }
+  ]
+ },
+ "plantastichaven.com/how-to-propagate-philodendron-selloum": {
+  "site": "plantastichaven.com",
+  "post_id": 3385,
+  "saves": [
+   {
+    "run": "refresh-2026-12-23",
+    "date": "2026-12-23",
+    "saved_at": "2026-12-23T04:55:04Z",
+    "sha": "1f3a557fd2dd66d6cfb1810008d143e68af1deb242edc78981bdbf492adbadb3",
+    "before": "fc740adb83ef94267b3bab669fba0a7906ab9d47e3397e99417230b2d7dade8d",
+    "backup": "backups/plantastichaven.com/3385-refresh-2026-12-23.html"
+   }
+  ]
+ },
  "plantastichaven.com/how-to-repot-houseplants": {
   "site": "plantastichaven.com",
   "post_id": 7048,
@@ -20448,6 +20492,20 @@
    }
   ]
  },
+ "plantastichaven.com/philodendron-propagation-methods-guide": {
+  "site": "plantastichaven.com",
+  "post_id": 3410,
+  "saves": [
+   {
+    "run": "refresh-2026-12-23",
+    "date": "2026-12-23",
+    "saved_at": "2026-12-23T04:55:11Z",
+    "sha": "a01960178bece6b0c4149ff9a50a96eeae91af41ee5625eafc22303572ff97e6",
+    "before": "0c2845ad0dbd5245671a3028cdd1de1b8c59ea069760f23fbce21350d685fd19",
+    "backup": "backups/plantastichaven.com/3410-refresh-2026-12-23.html"
+   }
+  ]
+ },
  "plantastichaven.com/pink-spider-plant": {
   "site": "plantastichaven.com",
   "post_id": 3332,
@@ -20462,6 +20520,20 @@
    }
   ]
  },
+ "plantastichaven.com/plant-propagation-guide": {
+  "site": "plantastichaven.com",
+  "post_id": 7047,
+  "saves": [
+   {
+    "run": "refresh-2026-12-23",
+    "date": "2026-12-23",
+    "saved_at": "2026-12-23T04:55:20Z",
+    "sha": "f0c14c807d71ef81c0a15f9f7fef7f6697e7c1050bfaabb8fa4b6cd5c9abadb7",
+    "before": "15927ec5146c39d351e5a8d21f281639f205dda5d83f2e65949080ba8744cf16",
+    "backup": "backups/plantastichaven.com/7047-refresh-2026-12-23.html"
+   }
+  ]
+ },
  "plantastichaven.com/plant-room-in-house": {
   "site": "plantastichaven.com",
   "post_id": 3339,
@@ -20472,6 +20544,20 @@
     "sha": "15ac859b9c8d90e6f78bcde7a01450151abd72dca6cedea70afcf7fae8c55391",
     "before": "ca2b1fcb20ce6a2a40bf07fc760b2ad600a4d83bd95c47b87d1fe407df1ec39e",
     "backup": "backups/plantastichaven.com/3339-refresh-2026-12-07.html"
+   }
+  ]
+ },
+ "plantastichaven.com/pothos-propagation": {
+  "site": "plantastichaven.com",
+  "post_id": 8453,
+  "saves": [
+   {
+    "run": "refresh-2026-12-23",
+    "date": "2026-12-23",
+    "saved_at": "2026-12-23T04:55:25Z",
+    "sha": "bcc89bee2b6c20a8b828de1af10b16f544bd4a2b1db034a37d22034172dce2a9",
+    "before": "153565f0b4b7bfa240dc6f55b863f6af350b2a6a3dba224f5373e68d717a5db0",
+    "backup": "backups/plantastichaven.com/8453-refresh-2026-12-23.html"
    }
   ]
  },
@@ -20516,6 +20602,20 @@
    }
   ]
  },
+ "plantastichaven.com/pruning-and-shaping-philodendron-plants": {
+  "site": "plantastichaven.com",
+  "post_id": 3417,
+  "saves": [
+   {
+    "run": "refresh-2026-12-23",
+    "date": "2026-12-23",
+    "saved_at": "2026-12-23T04:55:31Z",
+    "sha": "c01697caa30744dc0b34039ca095b56500dfbd9a5196cfac5f3e0000b125d966",
+    "before": "53e845fdbf402c5d5f3233cbe4e956ee0f887d4d73923e8e2e15bfa220513bd5",
+    "backup": "backups/plantastichaven.com/3417-refresh-2026-12-23.html"
+   }
+  ]
+ },
  "plantastichaven.com/purple-spider-plant": {
   "site": "plantastichaven.com",
   "post_id": 3347,
@@ -20541,6 +20641,20 @@
     "sha": "906e22b9c3b637a68ea09927c42518ed5b6f93e9b576c0de527f6fef98b14298",
     "before": "651fcd694a824cfef3fa6d7e6d2ed90b6056b2b912b77fa0e82c92c56573741e",
     "backup": "backups/plantastichaven.com/3397-2026-12-13.html"
+   }
+  ]
+ },
+ "plantastichaven.com/snake-plant-propagation": {
+  "site": "plantastichaven.com",
+  "post_id": 9897,
+  "saves": [
+   {
+    "run": "refresh-2026-12-23",
+    "date": "2026-12-23",
+    "saved_at": "2026-12-23T04:55:37Z",
+    "sha": "b08fc7d01472fb2b9cab81a32ca9c4e05f567e4b7e916f37aba4f08a78984258",
+    "before": "b2ce81e81733b8d2f3054c08b8bf18da57f1b21074cb9384d2ab4cad9881d985",
+    "backup": "backups/plantastichaven.com/9897-refresh-2026-12-23.html"
    }
   ]
  },

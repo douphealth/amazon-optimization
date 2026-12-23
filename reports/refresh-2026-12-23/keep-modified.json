@@ -1,0 +1,38 @@
+{
+ "checked": "2026-12-23T04:55:39Z",
+ "run": "refresh-2026-12-23",
+ "sites": {
+  "frenchyfab.com": {
+   "deferred": 0,
+   "helper": true,
+   "kept": 1,
+   "moved": 0,
+   "reason": "",
+   "state": "ok"
+  },
+  "gearuptofit.com": {
+   "deferred": 0,
+   "helper": true,
+   "kept": 0,
+   "moved": 0,
+   "reason": "",
+   "state": "ok"
+  },
+  "mysticaldigits.com": {
+   "deferred": 0,
+   "helper": true,
+   "kept": 1,
+   "moved": 0,
+   "reason": "",
+   "state": "ok"
+  },
+  "plantastichaven.com": {
+   "deferred": 0,
+   "helper": true,
+   "kept": 7,
+   "moved": 0,
+   "reason": "",
+   "state": "ok"
+  }
+ }
+}

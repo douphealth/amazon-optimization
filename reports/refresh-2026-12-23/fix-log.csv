@@ -1,0 +1,37 @@
+site,url,post_id,fixes,status,changes,still_failing_on_live_page,run
+mysticaldigits.com,https://mysticaldigits.com/the-zodiac-signs-in-other-cultures/,,,held_site_guard_open,,,51250514813
+mysticaldigits.com,https://mysticaldigits.com/love-and-harmony-numerology-number-9-marriage/,,,held_site_guard_open,,,51250514813
+mysticaldigits.com,https://mysticaldigits.com/house-numerology-calculator-guide/,,,held_site_guard_open,,,51250514813
+gearuptofit.com,https://gearuptofit.com/fitness/video-workout/full-body-stretch-routine-15-mins/,,,held_edits_paused,edits paused in sites.yaml: growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here,,51250514813
+gearuptofit.com,https://gearuptofit.com/review/best-budget-smartwatches-for-fitness-tracking/,,,held_edits_paused,edits paused in sites.yaml: growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here,,51250514813
+mysticaldigits.com,https://mysticaldigits.com/life-path-number-6-traits-compatibility-and-more/,,,held_site_guard_open,,,51250514813
+mysticaldigits.com,https://mysticaldigits.com/life-path-number-7/,,,held_site_guard_open,,,51250514813
+mysticaldigits.com,https://mysticaldigits.com/angel-number-999-meaning/,,,held_site_guard_open,,,51250514813
+gearuptofit.com,https://gearuptofit.com/nutrition/ranking-the-best-psyllium-husk/,,,routed_to_index_engine,noindex: see data/evidence/index-opportunities.csv,,51250514813
+mysticaldigits.com,https://mysticaldigits.com/angel-number-2222-meaning/,,,held_site_guard_open,,,51250514813
+mysticaldigits.com,https://mysticaldigits.com/the-vibrant-world-of-number-5-in-numerology/,,,held_site_guard_open,,,51250514813
+mysticaldigits.com,https://mysticaldigits.com/angel-number-111-meaning-in-love-twin-flames-career/,,,held_site_guard_open,,,51250514813
+mysticaldigits.com,https://mysticaldigits.com/numerology-career-guidance/,,,held_site_guard_open,,,51250514813
+frenchyfab.com,https://frenchyfab.com/french-bulldog-diet-for-seniors/,4316,box,live_stale_cache,box_updated=1 | B01MTCOI2A (search); B01AMTU1ZM (search) | lock token 4,box_not_live old_box_still_live,51250514813
+mysticaldigits.com,https://mysticaldigits.com/planetary-transits-and-astrology/,5994,box,live_stale_cache,box_updated=1 | 1592336833 (search); 1916625509 (search) | lock token 3,box_not_live old_box_still_live,51250514813
+plantastichaven.com,https://plantastichaven.com/how-to-propagate-a-philodendron-birkin/,3386,box,live_stale_cache,box_updated=1 | B096VDR4TM (page); B000BX1HGC (search); B01EWH83FU (page) | lock token 1,box_not_live old_box_still_live,51250514813
+plantastichaven.com,https://plantastichaven.com/how-to-propagate-philodendron-selloum/,3385,box,live_stale_cache,box_updated=1 | B01EWH83FU (page); B000BX1HGC (search); B004Z71IHS (search) | lock token 1,box_not_live old_box_still_live,51250514813
+plantastichaven.com,https://plantastichaven.com/philodendron-propagation-methods-guide/,3410,box,live_stale_cache,box_updated=1 | B096VDR4TM (page); B09XR21RZQ (page); B000BX1HGC (search) | lock token 1,box_not_live old_box_still_live,51250514813
+plantastichaven.com,https://plantastichaven.com/plant-propagation-guide/,7047,box,live_stale_cache,box_updated=1 | B0F13MXNR5 (search); B000BX1HGC (search); B0CNRJW3WM (search) | lock token 1,box_not_live old_box_still_live,51250514813
+plantastichaven.com,https://plantastichaven.com/pothos-propagation/,8453,box,live_stale_cache,box_updated=1 | B0F13MXNR5 (search); B0CNRJW3WM (search); B000BX1HGC (search) | lock token 1,box_not_live old_box_still_live,51250514813
+plantastichaven.com,https://plantastichaven.com/pruning-and-shaping-philodendron-plants/,3417,box,live_stale_cache,box_updated=1 | B01EWH83FU (page); B088GVCMZH (page); B000BX1HGC (search) | lock token 1,box_not_live old_box_still_live,51250514813
+plantastichaven.com,https://plantastichaven.com/snake-plant-propagation/,9897,box,live_stale_cache,box_updated=1 | B0BV2YW11X (search); B0CNRJW3WM (search); B000BX1HGC (search) | lock token 1,box_not_live old_box_still_live,51250514813
+frenchyfab.com,https://frenchyfab.com/baby-proofing-your-home-for-a-french-bulldog-puppy/,,box,not_in_wordpress,,,51250514813
+frenchyfab.com,https://frenchyfab.com/french-bulldog-dietary-supplements-guide/,,box,not_in_wordpress,,,51250514813
+frenchyfab.com,https://frenchyfab.com/french-bulldog-exercise-needs-and-activities/,,box,not_in_wordpress,,,51250514813
+frenchyfab.com,https://frenchyfab.com/french-bulldog-feeding-guide/,,box,not_in_wordpress,,,51250514813
+frenchyfab.com,https://frenchyfab.com/french-bulldog-health-101-guide/,,box,not_in_wordpress,,,51250514813
+frenchyfab.com,https://frenchyfab.com/french-bulldog-health-and-wellness/,,box,not_in_wordpress,,,51250514813
+frenchyfab.com,https://frenchyfab.com/french-bulldog-training-essentials/,,box,not_in_wordpress,,,51250514813
+gearuptofit.com,https://gearuptofit.com/fitness-and-health-calculators/body-fat-calculator/,,box,not_in_wordpress,,,51250514813
+gearuptofit.com,https://gearuptofit.com/fitness/boxing-for-weight-loss-results-the-complete-guide/,61044,box,no_access,403 from https://gearuptofit.com/wp-json/wp/v2/posts/61044,,51250514813
+gearuptofit.com,https://gearuptofit.com/fitness/vo2-max-improving-running-performance/,,box,no_access,,,51250514813
+gearuptofit.com,https://gearuptofit.com/nutrition/how-to-gain-weight-with-a-fast-metabolism/,,box,no_access,,,51250514813
+gearuptofit.com,https://gearuptofit.com/review/fitbit-air/,,box,no_access,,,51250514813
+gearuptofit.com,https://gearuptofit.com/review/nike-vomero-18/,,box,no_access,,,51250514813
+gearuptofit.com,https://gearuptofit.com/review/saucony-endorphin-elite-3/,,box,no_access,,,51250514813

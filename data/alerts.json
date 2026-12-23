@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-22T23:09:18+00:00",
+ "generated": "2026-12-23T04:55:44+00:00",
  "alerts": [
   {
    "key": "link-loss:affiliatemarketingforsuccess.com",
@@ -70,16 +70,6 @@
    "body": "Google clicks fell from 71.6 to 13.7 a week (2026-09-21..2026-11-09 vs 2026-11-23..2026-12-07); average position 11.9 -> 34.0.\nThe drop starts in the week of 2026-11-16.\nIt coincides with: November 2026 core update. Coinciding is not proof of cause; after a core update Google advises judging the week after the rollout ends against the week before it began, and improving the content of the pages that lost the most rather than making site-wide changes.\n\nRuled out:\n- robots.txt does not block Google\n- the home page is indexed and fetched successfully\n- Google keeps the site's own canonical for the home page\n- no sitemap errors in Search Console",
    "urls": [],
    "since": "2026-12-15"
-  },
-  {
-   "key": "conflict-lost:affiliatemarketingforsuccess.com",
-   "severity": "warning",
-   "title": "affiliatemarketingforsuccess.com: 1 boxes dropped by another writer's rewrite",
-   "body": "Another editor or agent rewrote these posts and did not carry the box over. The engine puts each box back once the post has been quiet for 48 hours (ace integrity --restore). If an agent keeps doing this, have it keep `div.ace-quick-picks` when it rewrites.",
-   "urls": [
-    "https://affiliatemarketingforsuccess.com/affiliate-marketing/beginners-guide/"
-   ],
-   "since": "2026-12-18"
   },
   {
    "key": "conflict-lost:efficientgptprompts.com",

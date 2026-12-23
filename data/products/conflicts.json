@@ -1,13 +1,13 @@
 {
- "generated": "2026-12-22",
+ "generated": "2026-12-23",
  "sites": {
   "affiliatemarketingforsuccess.com": {
    "counts": {
-    "lost_in_rewrite": 1,
-    "ok": 2
+    "ok": 2,
+    "removed": 1
    },
    "pages": {
-    "lost_in_rewrite": [
+    "removed": [
      "https://affiliatemarketingforsuccess.com/affiliate-marketing/beginners-guide/"
     ]
    }

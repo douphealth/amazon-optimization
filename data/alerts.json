@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-23T04:55:44+00:00",
+ "generated": "2026-12-23T06:07:46+00:00",
  "alerts": [
   {
    "key": "link-loss:affiliatemarketingforsuccess.com",
@@ -41,6 +41,16 @@
     "https://mysticaldigits.com/how-to-use-astrology-dice/"
    ],
    "since": "2026-12-13"
+  },
+  {
+   "key": "product-deadline:unverified",
+   "severity": "critical",
+   "title": "1 product expiry changes are not live-confirmed",
+   "body": "The independent expiry sweep could not prove that cached product content is gone. Check WordPress, cache purge and authentication.",
+   "urls": [
+    "https://gearuptofit.com/review/fitbit-air/"
+   ],
+   "since": "2026-12-23"
   },
   {
    "key": "regression:efficientgptprompts.com",

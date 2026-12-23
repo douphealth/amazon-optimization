@@ -1,0 +1,2 @@
+site,url,post_id,fixes,status,changes,still_failing_on_live_page,run
+gearuptofit.com,https://gearuptofit.com/review/fitbit-air/,91162,box,no_access,403 from https://gearuptofit.com/wp-json/wp/v2/posts/91162,,51261436091

@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-23T13:57:05+00:00",
+ "generated": "2026-12-23T23:03:41+00:00",
  "alerts": [
   {
    "key": "link-loss:affiliatemarketingforsuccess.com",
@@ -45,10 +45,14 @@
   {
    "key": "product-deadline:unverified",
    "severity": "critical",
-   "title": "1 product expiry changes are not live-confirmed",
+   "title": "5 product expiry changes are not live-confirmed",
    "body": "The independent expiry sweep could not prove that cached product content is gone. Check WordPress, cache purge and authentication.",
    "urls": [
-    "https://gearuptofit.com/review/fitbit-air/"
+    "https://gearuptofit.com/fitness-and-health-calculators/the-effectiveness-of-digital-blood-pressure-monitors/",
+    "https://gearuptofit.com/fitness/boxing-for-weight-loss-results-the-complete-guide/",
+    "https://gearuptofit.com/review/amazfit-active-max/",
+    "https://gearuptofit.com/review/fitbit-air/",
+    "https://gearuptofit.com/review/google-pixel-watch-4/"
    ],
    "since": "2026-12-23"
   },

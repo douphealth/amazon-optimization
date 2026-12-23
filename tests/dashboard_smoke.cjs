@@ -115,9 +115,12 @@ const { chromium } = require('playwright');
     await visit('');
     if (await p.$eval('html', e => e.dataset.theme) !== 'dark') fail('Studio: default theme is not dark');
     if (await p.locator('.command-kpis .tile').count() !== 6) fail('Studio: missing KPI tiles');
-    if (await p.locator('.command-bento > div').count() !== 4) fail('Studio: missing dashboard panels');
+    if (await p.locator('.verdict, .command-decisions .card, .command-status .card, .command-missions .card, .pf').count() !== 5) fail('Studio: missing dashboard panels');
     if (await p.evaluate(() => fetch('data.json').then(r => r.json()).then(d => !!d.editorial_review)) && !(await p.getByRole('heading', { name: 'Editorial review' }).isVisible())) fail('Studio: missing editorial review');
     if (!(await p.locator('#site-select').isVisible())) fail('Studio: website selector missing on mobile');
+    await visit('#/queue');  // what to do must be readable on a phone without scrolling the table sideways
+    const todo = p.locator('#view tr.row td.do').first();
+    if (await todo.count()) { const at = await todo.boundingBox(); if (!at || at.x < 0 || at.x + at.width > 376) fail('Studio: the work queue hides what to do on a phone'); }
     if (domains.length) {
       await p.selectOption('#site-select', domains[0]);
       await p.waitForFunction(d => location.hash === '#/site/' + d && document.querySelector('#view h1') && !document.querySelector('#view').hasAttribute('aria-busy') && document.querySelector('#site-select').value === d, domains[0]);

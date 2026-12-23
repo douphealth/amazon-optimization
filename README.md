@@ -29,9 +29,9 @@ the buttons, the alerts and the few things only you can do.
 stylesheet, one script, `data.json` and `links.json`. No framework and no files loaded from other
 servers. Light and dark themes; works on a phone.
 
-For a fast first screen, `data.json` holds only what Today needs to start drawing (sites, alerts,
-findings, the monetization summary). The big sections (pages, the edit ledger, fix log, lift,
-product boxes, notes, monetization leaders) are `data-<section>.<hash>.json` files, named in
+For a fast first screen, `data.json` holds only what the Command Center needs to start drawing (sites,
+weekly search clicks, alerts, findings, the monetization summary). The big sections (pages, the edit ledger, fix log, lift,
+product boxes, notes, monetization leaders, the pages behind each alert) are `data-<section>.<hash>.json` files, named in
 `data.json` → `parts`, that a view fetches the first time it needs them (with a loading card, and a
 "Try again" card if a fetch fails). The script and stylesheet are named by their content
 (`app.<hash>.js`), so the sign-in middleware lets a signed-in browser keep them for a year; HTML and
@@ -40,12 +40,16 @@ script (`CSP` in `ace/site.py` and `functions/_middleware.js`).
 
 | View | What it shows |
 |---|---|
-| Overview | A briefing written from the data, the engine's last and next run, totals with the change since the previous report (trend lines once three reports exist), what needs a decision, what changed, the pages sending most people to Amazon, one card per site |
+| Command Center | The start page: search clicks for the last four weeks against the four before, week by week, with the sites behind the change; the headline numbers; what to do next, most urgent first; whether the engine is running; pages with room to grow; every site in one table |
+| Today | What needs you, what the engine is handling, and the pages worth work today |
+| Monetization | Readiness score and what it is made of, revenue levers, tracking checks, click measurement per site, a scenario calculator |
+| Overview | Totals with the change since the previous report (trend lines once three reports exist), what changed, the pages sending most people to Amazon, affiliate programs, one card per site |
 | Work queue | Pages where measured demand meets a gap in Amazon links, highest priority first. Tick pages off as you handle them (kept in your browser); pages the engine fixed are ticked for you |
 | Findings | Every check across all sites: pages affected, change since the last report, sites affected, and whether the engine fixes it on its own, could but is switched off, or leaves it to you |
 | Pages | Every audited page: search, one-click filters per finding, sort by any column, export or copy the filtered list |
 | Site | Where the first Amazon link sits, findings with their change, tracking IDs in use, submissions, the pages to work on first, changes the engine made |
-| Activity | Engine runs (live from GitHub), page changes (live, or saved but not visible) and submissions to search engines |
+| Activity | Engine runs (live from GitHub), page changes in plain words (live, or saved but not visible) and submissions to search engines |
+| Results | Clicks before and after each edit: pages that gained, pages that lost, and those with too little data to call |
 | Notes | The full report and the files in `docs/` |
 | Controls | Links into this repository on GitHub: run the engine, edit `sites.yaml`, add a product box, upload data, manage secrets, browse past reports |
 
@@ -58,11 +62,12 @@ GitHub; `repository` in `sites.yaml` tells it where that is. The run status is t
 makes, to GitHub's public API, and it only works while the repository is public.
 
 Optional signals appear once the engine writes their files, and the dashboard looks exactly as
-before while they are absent: open alerts (`data/alerts.json`: a banner on Overview, the full list
-under Findings), what the last run really did (`data/health.json`: steps that ran, were skipped or
-failed, the Amazon breaker, stale sources), clicks before and after each edit (`data/lift.json`: an
-"After the edit" column in Activity, a regressions card on Overview, and pages that lost clicks go
-back to the top of the Work queue), every live save including the daily box refresh
+before while they are absent: open alerts (`data/alerts.json`: grouped by kind under "Do this next" on
+the Command Center, with every page behind them under Findings; alerts the engine resolves itself are
+marked "Engine handles it"), what the last run really did (`data/health.json`: steps that ran, were skipped or
+failed, the Amazon breaker, stale sources), clicks before and after each edit (`data/lift.json`: the
+Results view, an "After the edit" column in Activity, and pages that lost clicks go back to the top of
+the Work queue; an edit already undone or a page since redirected no longer counts as a loss), every live save including the daily box refresh
 (`data/edits.csv`), boxes an editor removed (never re-added), each site's OneLink state and Amazon
 widgets (information only) and action packs (`data/actionpacks/`). One card that cannot be drawn shows
 an inline error; the rest of the view still renders.

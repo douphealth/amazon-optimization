@@ -1768,6 +1768,14 @@
     "sha": "6065811f67e89821a1fe1f5c76cb81027c223c9ea980fe43cd30e36afa4396e3",
     "before": "7d6a36ab35dfbf17dda484fe86eda95e73e0d914e0ccfe1ff1eaba7de9355eb6",
     "backup": "backups/frenchyfab.com/5264-refresh-2026-12-19.html"
+   },
+   {
+    "run": "refresh-2026-12-24",
+    "date": "2026-12-24",
+    "saved_at": "2026-12-24T04:53:54Z",
+    "sha": "601f472be5e1eb61e56de32176fc800e74be039c804d9af006585c9ee7b32cea",
+    "before": "6065811f67e89821a1fe1f5c76cb81027c223c9ea980fe43cd30e36afa4396e3",
+    "backup": "backups/frenchyfab.com/5264-refresh-2026-12-24.html"
    }
   ]
  },
@@ -1972,6 +1980,14 @@
     "sha": "62c2007adf58c55ed502cd3ca2bbaf0f7d243a453edea6ee35ad7d8d504137a9",
     "before": "1940e6e96aff204b36bc75c6bde7564692d2e28deb08b6a1b8dad447f7fa25f4",
     "backup": "backups/frenchyfab.com/1815-refresh-2026-12-19.html"
+   },
+   {
+    "run": "refresh-2026-12-24",
+    "date": "2026-12-24",
+    "saved_at": "2026-12-24T04:54:02Z",
+    "sha": "aa9dea88ab86a12a29a728eaca58985ee6686ba9020f618efee89bb7966fb9d8",
+    "before": "c292ae3fd0365d406970e20b9927c6fa0448f3acbd49df9bc889a1ab0a2be075",
+    "backup": "backups/frenchyfab.com/1815-refresh-2026-12-24.html"
    }
   ]
  },
@@ -2198,6 +2214,14 @@
     "sha": "feccea6e4408d1c7675383c5f7557d5e2e7a746385c911becac568c57def8ffb",
     "before": "93919d2fff2a7343be17b195e29b090ee418e351ee7f49f5b3b4033d2d4c4a9d",
     "backup": "backups/frenchyfab.com/6131-refresh-2026-12-18.html"
+   },
+   {
+    "run": "refresh-2026-12-24",
+    "date": "2026-12-24",
+    "saved_at": "2026-12-24T04:54:11Z",
+    "sha": "69263e9f3e3e411c0968429f88e093b74340064ea32d0174b806e439909a136e",
+    "before": "546dc054860b59633c18a6a742dd56b58f4996860af1dd0cafbd131bac83f40b",
+    "backup": "backups/frenchyfab.com/6131-refresh-2026-12-24.html"
    }
   ]
  },
@@ -20168,6 +20192,20 @@
    }
   ]
  },
+ "plantastichaven.com/choosing-the-perfect-pot-for-your-spider-plant": {
+  "site": "plantastichaven.com",
+  "post_id": 3355,
+  "saves": [
+   {
+    "run": "refresh-2026-12-24",
+    "date": "2026-12-24",
+    "saved_at": "2026-12-24T04:54:35Z",
+    "sha": "94a40d50512a71e4ca8b0e6373d00339c7c0869bdbbe99007108d1237dd90363",
+    "before": "c0f09f2895fc9f7ef35f6b73faa58ce1a1347f245e296b46cdc8a836cb963095",
+    "backup": "backups/plantastichaven.com/3355-refresh-2026-12-24.html"
+   }
+  ]
+ },
  "plantastichaven.com/fuzzy-petiole-philodendron-care": {
   "site": "plantastichaven.com",
   "post_id": 3344,
@@ -20315,6 +20353,20 @@
     "sha": "1f3a557fd2dd66d6cfb1810008d143e68af1deb242edc78981bdbf492adbadb3",
     "before": "fc740adb83ef94267b3bab669fba0a7906ab9d47e3397e99417230b2d7dade8d",
     "backup": "backups/plantastichaven.com/3385-refresh-2026-12-23.html"
+   }
+  ]
+ },
+ "plantastichaven.com/how-to-repot-a-philodendron": {
+  "site": "plantastichaven.com",
+  "post_id": 3381,
+  "saves": [
+   {
+    "run": "refresh-2026-12-24",
+    "date": "2026-12-24",
+    "saved_at": "2026-12-24T04:54:41Z",
+    "sha": "e261fa9cb109aee1d0e2dd5cef94623564b672d646b97c535aa62b7b3676d227",
+    "before": "27217755a125166687bb6d36f97578954f13142f07372cfc459a1483e54a1306",
+    "backup": "backups/plantastichaven.com/3381-refresh-2026-12-24.html"
    }
   ]
  },
@@ -20503,6 +20555,20 @@
     "sha": "a01960178bece6b0c4149ff9a50a96eeae91af41ee5625eafc22303572ff97e6",
     "before": "0c2845ad0dbd5245671a3028cdd1de1b8c59ea069760f23fbce21350d685fd19",
     "backup": "backups/plantastichaven.com/3410-refresh-2026-12-23.html"
+   }
+  ]
+ },
+ "plantastichaven.com/philodendron-soil-mix": {
+  "site": "plantastichaven.com",
+  "post_id": 3425,
+  "saves": [
+   {
+    "run": "refresh-2026-12-24",
+    "date": "2026-12-24",
+    "saved_at": "2026-12-24T04:54:47Z",
+    "sha": "20fb3489df06636fd6f74179a18b101dd1183a4dc7d7d0347356a515ed230b59",
+    "before": "d6d302f1bd5eca806674cf02ace6b4e3ba8ebb2d196a4e75b5c7c7f86bdb1587",
+    "backup": "backups/plantastichaven.com/3425-refresh-2026-12-24.html"
    }
   ]
  },

@@ -1,0 +1,30 @@
+{
+ "checked": "2026-12-24T04:54:48Z",
+ "run": "refresh-2026-12-24",
+ "sites": {
+  "frenchyfab.com": {
+   "deferred": 0,
+   "helper": true,
+   "kept": 3,
+   "moved": 0,
+   "reason": "",
+   "state": "ok"
+  },
+  "gearuptofit.com": {
+   "deferred": 0,
+   "helper": true,
+   "kept": 0,
+   "moved": 0,
+   "reason": "",
+   "state": "ok"
+  },
+  "plantastichaven.com": {
+   "deferred": 0,
+   "helper": true,
+   "kept": 3,
+   "moved": 0,
+   "reason": "",
+   "state": "ok"
+  }
+ }
+}

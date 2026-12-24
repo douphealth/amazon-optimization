@@ -197,6 +197,42 @@
    "expect": "data-asins=\"B0BV2YW11X,B0CNRJW3WM,B000BX1HGC\"",
    "saved": "2026-12-23T04:55:39Z",
    "run": "refresh-2026-12-23-51250514813"
+  },
+  {
+   "url": "https://frenchyfab.com/french-bulldog-care-guide/",
+   "expect": "data-asins=\"B073HFC82B,B0DN6Z9PRH,B01IMU8XS0\"",
+   "saved": "2026-12-24T04:54:49Z",
+   "run": "refresh-2026-12-24-51512407345"
+  },
+  {
+   "url": "https://frenchyfab.com/french-bulldog-exercise-requirements-and-tips/",
+   "expect": "data-asins=\"B01IMU8XS0,B08TLM91CK\"",
+   "saved": "2026-12-24T04:54:49Z",
+   "run": "refresh-2026-12-24-51512407345"
+  },
+  {
+   "url": "https://frenchyfab.com/french-bulldog-hiking/",
+   "expect": "data-asins=\"B01IMU8XS0,B07VT1468W,B0CD2P7KGM\"",
+   "saved": "2026-12-24T04:54:49Z",
+   "run": "refresh-2026-12-24-51512407345"
+  },
+  {
+   "url": "https://plantastichaven.com/choosing-the-perfect-pot-for-your-spider-plant/",
+   "expect": "data-asins=\"B0CF48K7FY,B0C9J5RKRB\"",
+   "saved": "2026-12-24T04:54:49Z",
+   "run": "refresh-2026-12-24-51512407345"
+  },
+  {
+   "url": "https://plantastichaven.com/how-to-repot-a-philodendron/",
+   "expect": "data-asins=\"B0CZPPGMWN,B09XR21RZQ,B0BM9ZQRDF\"",
+   "saved": "2026-12-24T04:54:49Z",
+   "run": "refresh-2026-12-24-51512407345"
+  },
+  {
+   "url": "https://plantastichaven.com/philodendron-soil-mix/",
+   "expect": "data-asins=\"B0CZPPGMWN,B07CND4WV9\"",
+   "saved": "2026-12-24T04:54:49Z",
+   "run": "refresh-2026-12-24-51512407345"
   }
  ]
 }

@@ -1,16 +1,11 @@
 {
- "generated": "2026-12-23",
+ "generated": "2026-12-24",
  "sites": {
   "affiliatemarketingforsuccess.com": {
    "counts": {
-    "ok": 2,
-    "removed": 1
+    "ok": 2
    },
-   "pages": {
-    "removed": [
-     "https://affiliatemarketingforsuccess.com/affiliate-marketing/beginners-guide/"
-    ]
-   }
+   "pages": {}
   },
   "efficientgptprompts.com": {
    "counts": {

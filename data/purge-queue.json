@@ -1,30 +1,6 @@
 {
  "entries": [
   {
-   "url": "https://frenchyfab.com/why-french-bulldogs-fart-so-much/",
-   "expect": "data-asins=\"B00FPKNRF0,B0777NRJ2C\"",
-   "saved": "2026-12-21T04:55:33Z",
-   "run": "refresh-2026-12-21-50730831111"
-  },
-  {
-   "url": "https://gearuptofit.com/fitness/plyometric-training-guide/",
-   "expect": "data-asins=\"B0HN16GLQQ,B0GCZ1JCMZ\"",
-   "saved": "2026-12-21T04:55:33Z",
-   "run": "refresh-2026-12-21-50730831111"
-  },
-  {
-   "url": "https://gearuptofit.com/review/apple-watch-ultra-4/",
-   "expect": "data-asins=\"B0HJBCYKFN\"",
-   "saved": "2026-12-21T04:55:33Z",
-   "run": "refresh-2026-12-21-50730831111"
-  },
-  {
-   "url": "https://gearuptofit.com/running/best-running-sunglasses/",
-   "expect": "data-asins=\"B0D97BWLZ4\"",
-   "saved": "2026-12-21T04:55:33Z",
-   "run": "refresh-2026-12-21-50730831111"
-  },
-  {
    "url": "https://mysticaldigits.com/the-mysteries-revealed-delving-into-life-path-number-3/",
    "expect": "!data-ace-box",
    "saved": "2026-12-21T06:31:19Z",

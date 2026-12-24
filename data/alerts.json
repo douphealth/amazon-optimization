@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-24T04:54:53+00:00",
+ "generated": "2026-12-24T06:12:37+00:00",
  "alerts": [
   {
    "key": "link-loss:affiliatemarketingforsuccess.com",
@@ -45,14 +45,17 @@
   {
    "key": "product-deadline:unverified",
    "severity": "critical",
-   "title": "5 product expiry changes are not live-confirmed",
+   "title": "8 product expiry changes are not live-confirmed",
    "body": "The independent expiry sweep could not prove that cached product content is gone. Check WordPress, cache purge and authentication.",
    "urls": [
     "https://gearuptofit.com/fitness-and-health-calculators/the-effectiveness-of-digital-blood-pressure-monitors/",
     "https://gearuptofit.com/fitness/boxing-for-weight-loss-results-the-complete-guide/",
+    "https://gearuptofit.com/health/supplements/ranking-the-best-calcium-supplement-for-women/",
+    "https://gearuptofit.com/nutrition/ranking-the-best-superfoods/",
     "https://gearuptofit.com/review/amazfit-active-max/",
     "https://gearuptofit.com/review/fitbit-air/",
-    "https://gearuptofit.com/review/google-pixel-watch-4/"
+    "https://gearuptofit.com/review/google-pixel-watch-4/",
+    "https://gearuptofit.com/weight-loss/13-tasty-smoothies-to-lose-belly-fat-fast/"
    ],
    "since": "2026-12-23"
   },

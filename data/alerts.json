@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-25T13:55:34+00:00",
+ "generated": "2026-12-25T23:02:50+00:00",
  "alerts": [
   {
    "key": "link-loss:affiliatemarketingforsuccess.com",
@@ -45,9 +45,10 @@
   {
    "key": "product-deadline:unverified",
    "severity": "critical",
-   "title": "14 product expiry changes are not live-confirmed",
+   "title": "15 product expiry changes are not live-confirmed",
    "body": "The independent expiry sweep could not prove that cached product content is gone. Check WordPress, cache purge and authentication.",
    "urls": [
+    "https://gearuptofit.com/fitness-and-health-calculators/the-effectiveness-of-digital-blood-pressure-monitors/",
     "https://gearuptofit.com/fitness/beginners-guide-to-pilates/",
     "https://gearuptofit.com/fitness/boxing-for-weight-loss-results-the-complete-guide/",
     "https://gearuptofit.com/health/supplements/ranking-the-best-calcium-supplement-for-women/",

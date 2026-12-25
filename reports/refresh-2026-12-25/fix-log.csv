@@ -1,0 +1,43 @@
+site,url,post_id,fixes,status,changes,still_failing_on_live_page,run
+mysticaldigits.com,https://mysticaldigits.com/love-and-harmony-numerology-number-9-marriage/,,,held_site_guard_open,,,51727268739
+mysticaldigits.com,https://mysticaldigits.com/house-numerology-calculator-guide/,,,held_site_guard_open,,,51727268739
+mysticaldigits.com,https://mysticaldigits.com/life-path-number-calculator/,,,held_site_guard_open,,,51727268739
+gearuptofit.com,https://gearuptofit.com/fitness/video-workout/full-body-stretch-routine-15-mins/,,,held_edits_paused,edits paused in sites.yaml: growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here,,51727268739
+gearuptofit.com,https://gearuptofit.com/review/best-budget-smartwatches-for-fitness-tracking/,,,held_edits_paused,edits paused in sites.yaml: growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here,,51727268739
+mysticaldigits.com,https://mysticaldigits.com/the-power-trio-decoding-numerology-numbers-11-22-and-33/,,,held_site_guard_open,,,51727268739
+mysticaldigits.com,https://mysticaldigits.com/life-path-number-6-traits-compatibility-and-more/,,,held_site_guard_open,,,51727268739
+mysticaldigits.com,https://mysticaldigits.com/life-path-number-7/,,,held_site_guard_open,,,51727268739
+mysticaldigits.com,https://mysticaldigits.com/angel-number-999-meaning/,,,held_site_guard_open,,,51727268739
+gearuptofit.com,https://gearuptofit.com/nutrition/ranking-the-best-psyllium-husk/,,,routed_to_index_engine,noindex: see data/evidence/index-opportunities.csv,,51727268739
+mysticaldigits.com,https://mysticaldigits.com/angel-number-2222-meaning/,,,held_site_guard_open,,,51727268739
+mysticaldigits.com,https://mysticaldigits.com/angel-number-111-meaning-in-love-twin-flames-career/,,,held_site_guard_open,,,51727268739
+mysticaldigits.com,https://mysticaldigits.com/numerology-career-guidance/,,,held_site_guard_open,,,51727268739
+frenchyfab.com,https://frenchyfab.com/french-bulldog-hydration-tips/,4204,box,live_stale_cache,box_updated=1 | B0D5B6RLYY (search); B09F5ZYV7M (search) | lock token 3,box_not_live old_box_still_live,51727268739
+frenchyfab.com,https://frenchyfab.com/baby-proofing-your-home-for-a-french-bulldog-puppy/,,box,not_in_wordpress,,,51727268739
+frenchyfab.com,https://frenchyfab.com/french-bulldog-dietary-supplements-guide/,,box,not_in_wordpress,,,51727268739
+frenchyfab.com,https://frenchyfab.com/french-bulldog-exercise-needs-and-activities/,,box,not_in_wordpress,,,51727268739
+frenchyfab.com,https://frenchyfab.com/french-bulldog-feeding-guide/,,box,not_in_wordpress,,,51727268739
+frenchyfab.com,https://frenchyfab.com/french-bulldog-health-101-guide/,,box,not_in_wordpress,,,51727268739
+frenchyfab.com,https://frenchyfab.com/french-bulldog-health-and-wellness/,,box,not_in_wordpress,,,51727268739
+frenchyfab.com,https://frenchyfab.com/french-bulldog-training-essentials/,,,held_daily_refresh_cap,"1 box refresh saves on frenchyfab.com on 2026-12-25, the cap is 1 (1% of 144 pages); Google update: December 2026 core update (2026-12-16 to 2026-12-18): held until 2026-12-28: a later day",,51727268739
+gearuptofit.com,https://gearuptofit.com/fitness-and-health-calculators/body-fat-calculator/,,box,not_in_wordpress,,,51727268739
+gearuptofit.com,https://gearuptofit.com/fitness/beginners-guide-to-pilates/,71748,box,no_access,403 from https://gearuptofit.com/wp-json/wp/v2/posts/71748,,51727268739
+gearuptofit.com,https://gearuptofit.com/fitness/boxing-for-weight-loss-results-the-complete-guide/,,box,no_access,,,51727268739
+gearuptofit.com,https://gearuptofit.com/fitness/vo2-max-improving-running-performance/,,box,no_access,,,51727268739
+gearuptofit.com,https://gearuptofit.com/health/supplements/ranking-the-best-calcium-supplement-for-women/,,box,no_access,,,51727268739
+gearuptofit.com,https://gearuptofit.com/health/supplements/ranking-the-best-fish-oil-supplements/,,box,no_access,,,51727268739
+gearuptofit.com,https://gearuptofit.com/nutrition/best-almonds/,,box,no_access,,,51727268739
+gearuptofit.com,https://gearuptofit.com/nutrition/how-to-gain-weight-with-a-fast-metabolism/,,box,no_access,,,51727268739
+gearuptofit.com,https://gearuptofit.com/nutrition/ranking-the-best-superfoods/,,box,no_access,,,51727268739
+gearuptofit.com,https://gearuptofit.com/review/adidas-takumi-sen-11/,,box,no_access,,,51727268739
+gearuptofit.com,https://gearuptofit.com/review/amazfit-active-max/,,box,no_access,,,51727268739
+gearuptofit.com,https://gearuptofit.com/review/asics-megablast/,,box,no_access,,,51727268739
+gearuptofit.com,https://gearuptofit.com/review/best-running-shoes-for-overpronation/,,box,no_access,,,51727268739
+gearuptofit.com,https://gearuptofit.com/review/calisthenics-bars/,,box,no_access,,,51727268739
+gearuptofit.com,https://gearuptofit.com/review/fitbit-air/,,box,no_access,,,51727268739
+gearuptofit.com,https://gearuptofit.com/review/google-pixel-watch-4/,,box,no_access,,,51727268739
+gearuptofit.com,https://gearuptofit.com/review/nike-acg-pegasus-trail/,,box,no_access,,,51727268739
+gearuptofit.com,https://gearuptofit.com/review/nike-vomero-18/,,box,no_access,,,51727268739
+gearuptofit.com,https://gearuptofit.com/review/saucony-endorphin-elite-3/,,box,no_access,,,51727268739
+gearuptofit.com,https://gearuptofit.com/weight-loss/13-tasty-smoothies-to-lose-belly-fat-fast/,,box,no_access,,,51727268739
+gearuptofit.com,https://gearuptofit.com/weight-loss/what-to-wear-in-a-sauna-to-lose-weight/,,box,no_access,,,51727268739

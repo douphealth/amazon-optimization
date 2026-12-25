@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-24",
+ "generated": "2026-12-25",
  "sites": {
   "affiliatemarketingforsuccess.com": {
    "counts": {
@@ -24,11 +24,15 @@
   },
   "frenchyfab.com": {
    "counts": {
-    "ok": 79,
+    "edited": 1,
+    "ok": 78,
     "post_gone": 7,
     "redirected": 5
    },
    "pages": {
+    "edited": [
+     "https://frenchyfab.com/best-harness-for-french-bulldog-that-pulls/"
+    ],
     "post_gone": [
      "https://frenchyfab.com/baby-proofing-your-home-for-a-french-bulldog-puppy/",
      "https://frenchyfab.com/french-bulldog-dietary-supplements-guide/",

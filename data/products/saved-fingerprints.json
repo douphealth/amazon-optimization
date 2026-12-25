@@ -2266,6 +2266,14 @@
     "sha": "ce464d60ba8fe9016aacf16e060033b3939fa40e99582d68c89ca684421f277e",
     "before": "57fe5ec92baef213198fe87928b41f58ced857af88f0c25434156ca146b6eee8",
     "backup": "backups/frenchyfab.com/4204-refresh-2026-12-18.html"
+   },
+   {
+    "run": "refresh-2026-12-25",
+    "date": "2026-12-25",
+    "saved_at": "2026-12-25T04:54:26Z",
+    "sha": "3166a222cd602d9eca4d86d6be82567bae937c30387e3faf153e14438e06087f",
+    "before": "3c140b59116077ad7331b781702e5dbaa2910c84f83c2e45cda7c7af7ad406ff",
+    "backup": "backups/frenchyfab.com/4204-refresh-2026-12-25.html"
    }
   ]
  },

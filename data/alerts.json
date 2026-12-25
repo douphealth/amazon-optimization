@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-24T23:03:11+00:00",
+ "generated": "2026-12-25T04:54:45+00:00",
  "alerts": [
   {
    "key": "link-loss:affiliatemarketingforsuccess.com",
@@ -473,6 +473,16 @@
    "body": "The site's circuit breaker opened on 2026-12-13:\n\n- 2 unresolved hard-rule incidents; fresh recovery evidence required\n\nCompliance fixes and box upkeep continue. Hard-rule incidents require fresh positive crawl or inspection evidence; an aged-out or rolled-back ledger row is not recovery. Use `ace incident-audit` to investigate. Do not disable the guard to manufacture recovery.",
    "urls": [],
    "since": "2026-12-13"
+  },
+  {
+   "key": "conflict-edited:frenchyfab.com",
+   "severity": "info",
+   "title": "frenchyfab.com: 1 boxes edited by someone else",
+   "body": "Someone changed the products in these boxes. The engine adopted the change: products taken out stay out on every rebuild.",
+   "urls": [
+    "https://frenchyfab.com/best-harness-for-french-bulldog-that-pulls/"
+   ],
+   "since": "2026-12-25"
   },
   {
    "key": "conflict-edited:mysticaldigits.com",

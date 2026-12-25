@@ -1,0 +1,14 @@
+{
+ "checked": "2026-12-25T06:01:52Z",
+ "run": "control-2026-12-25-51735949127",
+ "sites": {
+  "gearuptofit.com": {
+   "deferred": 0,
+   "helper": true,
+   "kept": 0,
+   "moved": 0,
+   "reason": "",
+   "state": "ok"
+  }
+ }
+}

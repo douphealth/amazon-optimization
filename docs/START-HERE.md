@@ -49,7 +49,7 @@ Buttons appear only on the signed-in gateway address. Each one starts a GitHub A
 ## 4. Alerts
 
 Anything that needs a person becomes a GitHub issue labelled `ace-alert` (and a message to
-`ALERT_WEBHOOK_URL` if you set one), and shows at the top of Overview. Alerts close themselves when
+`ALERT_WEBHOOK_URL` if you set one), and shows under "Do this next" on the Command Center. Alerts close themselves when
 the problem is gone, except "the run could not push its work", which tells you exactly what to do
 and closes when you close it.
 
@@ -61,7 +61,7 @@ and closes when you close it.
 
 ## 5. A five-minute weekly routine
 
-1. Monday afternoon: open Overview. Read the briefing and any open alerts.
+1. Monday afternoon: open the Command Center. Read the trend, then work down "Do this next".
 2. Work queue: the pages with the most to gain, highest first. Tick them off as you handle them.
 3. Activity: check that the Monday run and the daily box checks succeeded.
 4. If a page looks wrong after an engine change: open it in Pages and press **Undo last change**.

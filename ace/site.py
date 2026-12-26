@@ -39,9 +39,10 @@ ASSETS = Path(__file__).parent / "dashboard"
 # (data.json stays under FIRST_LOAD_BUDGET bytes on the committed report). Each goes to its own file,
 # named in data.json's "parts", and the dashboard fetches it when a view needs it (app.js NEEDS/WORK).
 # "intelligence" is everything Monetization reads but its page lists; "leaders" is intelligence.leaders;
-# "site_detail" is {domain: the SITE_DETAIL fields of that site} (only the site view and Overview read them).
+# "site_detail" is {domain: the SITE_DETAIL fields of that site} (only the site view and Overview read them);
+# "alert_detail" is the full text of each alert, in order (data.json keeps its first paragraph).
 PARTS = ("pages", "edits", "fixes", "lift", "product_boxes", "box_plan", "box_blocked", "affiliates", "notes",
-         "intelligence", "leaders", "site_detail")
+         "intelligence", "leaders", "site_detail", "alert_detail")
 SITE_DETAIL = ("prev", "tags_seen", "trend", "history", "ga_audit", "ga_sources", "sitemaps", "bing_crawl", "coverage")
 FIRST_LOAD_BUDGET = 100_000
 # Assets named by their content (app.<8 hex>.js): the host may let browsers keep these for a year.
@@ -849,6 +850,25 @@ def _held_fixes(dirs: list[Path], refreshes: list[Path], controls: list[Path]) -
     return out
 
 
+def _weeks(trend: dict | None, count: int = 12, stopped_after: int = 10) -> dict | None:
+    """A site's search clicks per week, Google and Bing together, for the site comparison: {"end": the last day,
+    "v": [oldest .. newest]}. The weeks end on the last day every source still reporting has data for; a week with
+    a missing day is None, never a partial sum. A source more than `stopped_after` days behind is left out."""
+    dates = (trend or {}).get("dates") or []
+    series = {k: trend[k] for k in ("google", "bing") if any(v is not None for v in (trend or {}).get(k) or [])}
+    if not dates or not series:
+        return None
+    last = {k: max(i for i, v in enumerate(vals) if v is not None) for k, vals in series.items()}
+    series = {k: v for k, v in series.items() if max(last.values()) - last[k] <= stopped_after}
+    stop = min(last[k] for k in series) + 1
+    weeks: list = []
+    while stop >= 7 and len(weeks) < count:
+        days = [v for vals in series.values() for v in vals[stop - 7:stop]]
+        weeks.insert(0, None if any(v is None for v in days) else int(sum(days)))
+        stop -= 7
+    return {"end": dates[min(last[k] for k in series)], "v": weeks} if any(w is not None for w in weeks) else None
+
+
 def _today_summary(rows: list[dict], sites: list[dict], generated: str, product_boxes: dict, box_plan: dict,
                    removed_boxes: dict, edits: list[dict], fixes: list[dict], lift: dict | None) -> dict:
     """Compact summary embedded in data.json so #/today renders without eagerly loading 2+ MB of WORK parts."""
@@ -906,10 +926,11 @@ def _today_summary(rows: list[dict], sites: list[dict], generated: str, product_
     for r in rows:
         url = r.get("url") or ""
         score_val = _num(r.get("score"))
-        is_reg = url in regress
+        codes = (r.get("issues") or "").split()
+        # an address that now redirects has no search clicks of its own to lose (as app.js prepare())
+        is_reg = url in regress and "redirects" not in codes
         if not (score_val > 0 or is_reg):
             continue
-        codes = (r.get("issues") or "").split()
         f = fixed_by_url.get(url)
         if f and f.get("status") == "fixed" and not is_reg and not (f.get("date") and generated > f["date"] and any(c in TO_FIX for c in codes)):
             continue
@@ -920,6 +941,7 @@ def _today_summary(rows: list[dict], sites: list[dict], generated: str, product_
             "url": url, "path": path, "site": r.get("site") or "", "site_name": s.get("name") or r.get("site") or "",
             "wordpress": bool(s.get("wordpress", True)),
             "search": int(_num(r.get("gsc_clicks")) + _num(r.get("bing_clicks"))),
+            "impressions": int(_num(r.get("gsc_impressions")) + _num(r.get("bing_impressions"))),
             "aclicks": int(_num(r.get("ga_amazon_clicks"))),
             "codes": codes, "regression": is_reg,
             "live_box": url in product_boxes, "planned_box": url in box_plan, "removed_box": url in removed_boxes,
@@ -928,7 +950,10 @@ def _today_summary(rows: list[dict], sites: list[dict], generated: str, product_
     return {
         "boxes": {"live": live_count, "todo": todo_count, "planned": live_count + todo_count, "from_search": from_search},
         "edits": edits_summary,
-        "opportunities": [item for _, _, item in open_opps[:5]],
+        # Room to grow and pages that fell are two different jobs, so each has its own list.
+        "opportunities": [item for reg, _, item in open_opps if not reg][:6],
+        "regressions": [item for reg, _, item in open_opps if reg][:6],
+        "open": len(open_opps), "falling": sum(1 for reg, _, _ in open_opps if reg),
     }
 
 
@@ -1030,6 +1055,9 @@ def build_data(cfg=None, reports: Path = Path("reports"), docs: Path = Path("doc
     refreshes = refresh_dirs(reports)
     controls = control_dirs(reports)
     product_boxes = _product_boxes()
+    boxes_on = Counter(urlsplit(u).netloc.lower().removeprefix("www.") for u in product_boxes)
+    for s in sites:  # for the site comparison on the first screen
+        s["weeks"], s["boxes_live"] = _weeks(s.get("trend")), boxes_on.get(s["domain"], 0)
     box_plan = _box_plan()
     removed_boxes = dashdata.removed_boxes()
     fixes = all_fixes(dirs, refreshes, edits, controls)
@@ -1089,6 +1117,11 @@ def _short_hash(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()[:8]
 
 
+def _lead(body: str) -> str:
+    """An alert's first paragraph: what happened, without the page list that follows it."""
+    return body.split("\n\n", 1)[0].strip()
+
+
 def split_data(data: dict) -> tuple[dict, dict[str, str]]:
     """(data.json, {file name: text}): data.json keeps what the first screen needs and names the other
     files in "parts" ({section: file}). A section the build left empty (None) stays in data.json."""
@@ -1104,6 +1137,10 @@ def split_data(data: dict) -> tuple[dict, dict[str, str]]:
         if any(detail.values()):
             first["sites"] = [{k: v for k, v in s.items() if k not in SITE_DETAIL} for s in sites]
             sections["site_detail"] = detail
+    alerts = data.get("alerts")
+    if isinstance(alerts, dict) and alerts.get("alerts"):
+        sections["alert_detail"] = [a.get("body") or "" for a in alerts["alerts"]]
+        first["alerts"] = {**alerts, "alerts": [{**a, "body": _lead(a.get("body") or "")} for a in alerts["alerts"]]}
     files, parts = {}, {}
     for key, value in sections.items():
         text = json.dumps(value, separators=(",", ":"))
@@ -1118,13 +1155,15 @@ def read_built(out: Path) -> dict:
     """A built dashboard's data as one object: data.json with its parts put back in place."""
     data = json.loads((out / "data.json").read_text(encoding="utf-8"))
     parts = {key: json.loads((out / name).read_text(encoding="utf-8")) for key, name in (data.pop("parts", None) or {}).items()}
-    leaders, detail = parts.pop("leaders", None), parts.pop("site_detail", None)
+    leaders, detail, bodies = parts.pop("leaders", None), parts.pop("site_detail", None), parts.pop("alert_detail", None)
     data.update(parts)
     if leaders is not None:
         data.setdefault("intelligence", {})["leaders"] = leaders
     if detail:
         for s in data.get("sites") or []:
             s.update(detail.get(s.get("domain"), {}))
+    for a, body in zip((data.get("alerts") or {}).get("alerts") or [], bodies or []):
+        a["body"] = body
     return data
 
 

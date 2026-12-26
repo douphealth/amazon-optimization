@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-26T04:55:33+00:00",
+ "generated": "2026-12-26T06:01:04+00:00",
  "alerts": [
   {
    "key": "link-loss:affiliatemarketingforsuccess.com",
@@ -45,7 +45,7 @@
   {
    "key": "product-deadline:unverified",
    "severity": "critical",
-   "title": "15 product expiry changes are not live-confirmed",
+   "title": "16 product expiry changes are not live-confirmed",
    "body": "The independent expiry sweep could not prove that cached product content is gone. Check WordPress, cache purge and authentication.",
    "urls": [
     "https://gearuptofit.com/fitness-and-health-calculators/the-effectiveness-of-digital-blood-pressure-monitors/",
@@ -59,6 +59,7 @@
     "https://gearuptofit.com/review/amazfit-active-max/",
     "https://gearuptofit.com/review/calisthenics-bars/",
     "https://gearuptofit.com/review/fitbit-air/",
+    "https://gearuptofit.com/review/garmin-venu-sq-2/",
     "https://gearuptofit.com/review/google-pixel-watch-4/",
     "https://gearuptofit.com/review/nike-acg-pegasus-trail/",
     "https://gearuptofit.com/weight-loss/13-tasty-smoothies-to-lose-belly-fat-fast/",

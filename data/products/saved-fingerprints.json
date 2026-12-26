@@ -1462,6 +1462,14 @@
     "sha": "bba309dab6fecba271bbf06871dc1e3f2493ff762fe651a9e972d012a88b650c",
     "before": "6c9838b1926bc8fb2a3b20e0d9fee95b775890903b0c4e39e38e3e43f5c1a54a",
     "backup": "backups/frenchyfab.com/7046-refresh-2026-12-18.html"
+   },
+   {
+    "run": "refresh-2026-12-26",
+    "date": "2026-12-26",
+    "saved_at": "2026-12-26T04:55:06Z",
+    "sha": "45c1e6356ad5a11c7a42af48fa957a6171f2a41499bf8f556cc308aa073e7aa0",
+    "before": "bba309dab6fecba271bbf06871dc1e3f2493ff762fe651a9e972d012a88b650c",
+    "backup": "backups/frenchyfab.com/7046-refresh-2026-12-26.html"
    }
   ]
  },
@@ -2274,6 +2282,14 @@
     "sha": "3166a222cd602d9eca4d86d6be82567bae937c30387e3faf153e14438e06087f",
     "before": "3c140b59116077ad7331b781702e5dbaa2910c84f83c2e45cda7c7af7ad406ff",
     "backup": "backups/frenchyfab.com/4204-refresh-2026-12-25.html"
+   },
+   {
+    "run": "refresh-2026-12-26",
+    "date": "2026-12-26",
+    "saved_at": "2026-12-26T04:55:15Z",
+    "sha": "7fd3a8507d4c8a01ada945d5248750c9156ae9f06040623f264c05f169c12d35",
+    "before": "5810bbf38dcbe49f3e0a739366840d9322da60796b2c227edc02d37441389a50",
+    "backup": "backups/frenchyfab.com/4204-refresh-2026-12-26.html"
    }
   ]
  },

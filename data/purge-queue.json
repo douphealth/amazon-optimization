@@ -1,12 +1,6 @@
 {
  "entries": [
   {
-   "url": "https://gearuptofit.com/review/nike-vomero-18/",
-   "expect": "data-ace-fallback=\"1\"",
-   "saved": "2026-12-22T23:09:16Z",
-   "run": "control-2026-12-22-51193877662-51193877662"
-  },
-  {
    "url": "https://frenchyfab.com/french-bulldog-diet-for-seniors/",
    "expect": "data-asins=\"B01MTCOI2A,B01AMTU1ZM\"",
    "saved": "2026-12-23T04:55:39Z",
@@ -97,10 +91,16 @@
    "run": "refresh-2026-12-24-51512407345"
   },
   {
+   "url": "https://frenchyfab.com/best-hypoallergenic-dog-food-french-bulldogs/",
+   "expect": "data-asins=\"B0GS3GM358,B0G1CR1MDP,B0GZLQHZC8\"",
+   "saved": "2026-12-26T04:55:29Z",
+   "run": "refresh-2026-12-26-51899023533"
+  },
+  {
    "url": "https://frenchyfab.com/french-bulldog-hydration-tips/",
-   "expect": "data-asins=\"B0D5B6RLYY,B09F5ZYV7M\"",
-   "saved": "2026-12-25T04:54:40Z",
-   "run": "refresh-2026-12-25-51727268739"
+   "expect": "data-asins=\"B0GYJDWDKZ,B09F5ZYV7M\"",
+   "saved": "2026-12-26T04:55:29Z",
+   "run": "refresh-2026-12-26-51899023533"
   }
  ]
 }

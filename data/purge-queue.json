@@ -11,6 +11,12 @@
    "expect": "data-asins=\"B0GYJDWDKZ,B09F5ZYV7M\"",
    "saved": "2026-12-26T04:55:29Z",
    "run": "refresh-2026-12-26-51899023533"
+  },
+  {
+   "url": "https://micegoneguide.com/identifying-mouse-nests-in-your-home/",
+   "expect": "data-ace-box",
+   "saved": "2026-12-28T06:30:18Z",
+   "run": "2026-12-28-52238516716"
   }
  ]
 }

@@ -1,48 +1,48 @@
 {
- "generated": "2026-12-21T06:31:33+00:00",
- "report": "2026-12-21",
- "total": 366,
+ "generated": "2026-12-28T06:30:28+00:00",
+ "report": "2026-12-28",
+ "total": 157,
  "by_reason": {
   "box_not_rendered": 1,
-  "not_wordpress": 284,
-  "noindex": 2,
-  "edits_paused": 55,
+  "not_wordpress": 70,
+  "noindex": 1,
+  "edits_paused": 62,
   "breaker_open": 2,
-  "no_product": 2,
+  "no_product": 1,
   "plan_no_box": 20
  },
- "owner_actions": 362,
+ "owner_actions": 154,
  "sites": {
   "gearuptogrow.com": {
    "plan_no_box": 5
   },
   "plantastichaven.com": {
-   "no_product": 2,
+   "no_product": 1,
    "plan_no_box": 4
   },
   "efficientgptprompts.com": {
    "plan_no_box": 4
   },
   "gearuptofit.com": {
-   "edits_paused": 23,
-   "not_wordpress": 283,
-   "noindex": 2
+   "edits_paused": 31,
+   "not_wordpress": 69,
+   "noindex": 1
+  },
+  "outdoormisting.com": {
+   "not_wordpress": 1
   },
   "mysticaldigits.com": {
    "breaker_open": 2,
    "box_not_rendered": 1
   },
-  "outdoormisting.com": {
-   "not_wordpress": 1
-  },
   "frenchyfab.com": {
    "plan_no_box": 6
   },
+  "affiliatemarketingforsuccess.com": {
+   "edits_paused": 31
+  },
   "micegoneguide.com": {
    "plan_no_box": 1
-  },
-  "affiliatemarketingforsuccess.com": {
-   "edits_paused": 32
   }
  },
  "text": {
@@ -66,18 +66,8 @@
    "detail": "Compares software apps only",
    "owner": "owner",
    "in_google": true,
-   "impressions": 499,
+   "impressions": 528,
    "clicks": 1
-  },
-  {
-   "url": "https://plantastichaven.com/spider-plant-vs-dracaena/",
-   "site": "plantastichaven.com",
-   "reason": "no_product",
-   "detail": "box_no_safe_place",
-   "owner": "engine",
-   "in_google": true,
-   "impressions": 288,
-   "clicks": 5
   },
   {
    "url": "https://gearuptogrow.com/productivity/best-habit-tracker-apps/",
@@ -86,18 +76,18 @@
    "detail": "Compares software apps only",
    "owner": "owner",
    "in_google": true,
-   "impressions": 287,
+   "impressions": 309,
    "clicks": 0
   },
   {
-   "url": "https://plantastichaven.com/blue-house-plants/",
+   "url": "https://plantastichaven.com/spider-plant-vs-dracaena/",
    "site": "plantastichaven.com",
    "reason": "no_product",
-   "detail": "hand_box_present",
+   "detail": "box_no_safe_place",
    "owner": "engine",
    "in_google": true,
-   "impressions": 198,
-   "clicks": 1
+   "impressions": 300,
+   "clicks": 6
   },
   {
    "url": "https://plantastichaven.com/airplane-plant-vs-spider-plant/",
@@ -106,8 +96,8 @@
    "detail": "Naming/identification page; no product needed",
    "owner": "owner",
    "in_google": true,
-   "impressions": 111,
-   "clicks": 0
+   "impressions": 120,
+   "clicks": 2
   },
   {
    "url": "https://efficientgptprompts.com/claude-project-instructions-legal-contract-redlining/",
@@ -116,7 +106,7 @@
    "detail": "Prompt page with no physical or book product tied to its subject",
    "owner": "owner",
    "in_google": true,
-   "impressions": 42,
+   "impressions": 37,
    "clicks": 0
   },
   {
@@ -126,7 +116,7 @@
    "detail": "auto: the title, links and searches name no product",
    "owner": "owner",
    "in_google": true,
-   "impressions": 33,
+   "impressions": 34,
    "clicks": 0
   },
   {
@@ -136,7 +126,7 @@
    "detail": "About browser software only",
    "owner": "owner",
    "in_google": true,
-   "impressions": 27,
+   "impressions": 30,
    "clicks": 0
   },
   {
@@ -146,27 +136,17 @@
    "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
    "owner": "owner",
    "in_google": true,
-   "impressions": 22,
-   "clicks": 3
+   "impressions": 24,
+   "clicks": 4
   },
   {
-   "url": "https://efficientgptprompts.com/best-ai-prompts-for-agencies-2026-guide/",
-   "site": "efficientgptprompts.com",
-   "reason": "plan_no_box",
-   "detail": "Prompt page with no physical or book product tied to its subject",
+   "url": "https://www.outdoormisting.com/user-reviews-outdoor-cooling-solutions/",
+   "site": "outdoormisting.com",
+   "reason": "not_wordpress",
+   "detail": "",
    "owner": "owner",
    "in_google": true,
-   "impressions": 16,
-   "clicks": 0
-  },
-  {
-   "url": "https://efficientgptprompts.com/best-ai-prompts-for-founders-2026-guide/",
-   "site": "efficientgptprompts.com",
-   "reason": "plan_no_box",
-   "detail": "Prompt page with no physical or book product tied to its subject",
-   "owner": "owner",
-   "in_google": true,
-   "impressions": 16,
+   "impressions": 19,
    "clicks": 0
   },
   {
@@ -180,23 +160,33 @@
    "clicks": 0
   },
   {
+   "url": "https://efficientgptprompts.com/best-ai-prompts-for-founders-2026-guide/",
+   "site": "efficientgptprompts.com",
+   "reason": "plan_no_box",
+   "detail": "Prompt page with no physical or book product tied to its subject",
+   "owner": "owner",
+   "in_google": true,
+   "impressions": 15,
+   "clicks": 0
+  },
+  {
+   "url": "https://efficientgptprompts.com/best-ai-prompts-for-agencies-2026-guide/",
+   "site": "efficientgptprompts.com",
+   "reason": "plan_no_box",
+   "detail": "Prompt page with no physical or book product tied to its subject",
+   "owner": "owner",
+   "in_google": true,
+   "impressions": 14,
+   "clicks": 0
+  },
+  {
    "url": "https://mysticaldigits.com/best-numerology-calculator/",
    "site": "mysticaldigits.com",
    "reason": "breaker_open",
    "detail": "2 unresolved hard-rule incidents; fresh recovery evidence required",
    "owner": "engine",
    "in_google": true,
-   "impressions": 14,
-   "clicks": 0
-  },
-  {
-   "url": "https://www.outdoormisting.com/user-reviews-outdoor-cooling-solutions/",
-   "site": "outdoormisting.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": true,
-   "impressions": 9,
+   "impressions": 8,
    "clicks": 0
   },
   {
@@ -206,7 +196,7 @@
    "detail": "Review methodology page",
    "owner": "owner",
    "in_google": true,
-   "impressions": 4,
+   "impressions": 8,
    "clicks": 0
   },
   {
@@ -220,6 +210,26 @@
    "clicks": 0
   },
   {
+   "url": "https://gearuptofit.com/reviews/",
+   "site": "gearuptofit.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 1,
+   "clicks": 0
+  },
+  {
+   "url": "https://frenchyfab.com/french-bulldog-reverse-sneezing-vs-choking/",
+   "site": "frenchyfab.com",
+   "reason": "plan_no_box",
+   "detail": "Breathing emergency info page",
+   "owner": "owner",
+   "in_google": true,
+   "impressions": 1,
+   "clicks": 0
+  },
+  {
    "url": "https://frenchyfab.com/french-bulldog-vs-other-breeds-a-comparison/",
    "site": "frenchyfab.com",
    "reason": "plan_no_box",
@@ -230,57 +240,7 @@
    "clicks": 0
   },
   {
-   "url": "https://micegoneguide.com/review-methodology/",
-   "site": "micegoneguide.com",
-   "reason": "plan_no_box",
-   "detail": "Policy page",
-   "owner": "owner",
-   "in_google": true,
-   "impressions": 1,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/compare/adidas-adios-pro-4-vs-asics-superblast-3/",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/compare/adidas-boston-13-vs-adidas-adios-pro-4/",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/compare/hoka-bondi-9-vs-asics-gel-nimbus-28/",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
    "url": "https://gearuptofit.com/watch-match/compare/amazfit-active-2-vs-amazfit-active-max",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/amazfit-active-2-vs-apple-watch-se-3",
    "site": "gearuptofit.com",
    "reason": "not_wordpress",
    "detail": "",
@@ -310,47 +270,7 @@
    "clicks": 0
   },
   {
-   "url": "https://gearuptofit.com/watch-match/compare/amazfit-bip-5-vs-amazfit-bip-6",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/amazfit-bip-5-vs-fitbit-charge-6",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/amazfit-cheetah-2-ultra-vs-garmin-forerunner-970",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
    "url": "https://gearuptofit.com/watch-match/compare/amazfit-t-rex-3-pro-vs-coros-nomad/",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/amazfit-t-rex-3-vs-amazfit-t-rex-dual-solar",
    "site": "gearuptofit.com",
    "reason": "not_wordpress",
    "detail": "",
@@ -370,127 +290,7 @@
    "clicks": 0
   },
   {
-   "url": "https://gearuptofit.com/watch-match/compare/apple-watch-se-2-vs-apple-watch-series-10",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/apple-watch-se-2-vs-apple-watch-series-11",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/apple-watch-se-2-vs-apple-watch-ultra-2",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/apple-watch-se-2-vs-apple-watch-ultra-3",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/apple-watch-se-2-vs-garmin-forerunner-165",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/apple-watch-se-2-vs-google-pixel-watch-3",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/apple-watch-se-2-vs-google-pixel-watch-4",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/apple-watch-se-2-vs-samsung-galaxy-watch-7",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/apple-watch-se-2-vs-samsung-galaxy-watch-8",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/apple-watch-se-2-vs-samsung-galaxy-watch-ultra",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/apple-watch-se-2-vs-samsung-galaxy-watch-ultra-2025",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
    "url": "https://gearuptofit.com/watch-match/compare/apple-watch-series-10-vs-apple-watch-series-11",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/apple-watch-series-10-vs-apple-watch-ultra-2",
    "site": "gearuptofit.com",
    "reason": "not_wordpress",
    "detail": "",
@@ -510,77 +310,7 @@
    "clicks": 0
   },
   {
-   "url": "https://gearuptofit.com/watch-match/compare/apple-watch-series-10-vs-garmin-forerunner-265",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/apple-watch-series-10-vs-garmin-forerunner-965",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/apple-watch-series-10-vs-google-pixel-watch-3",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/apple-watch-series-10-vs-google-pixel-watch-4",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/apple-watch-series-10-vs-samsung-galaxy-watch-7",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/apple-watch-series-10-vs-samsung-galaxy-watch-8",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/apple-watch-series-10-vs-samsung-galaxy-watch-ultra",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/apple-watch-series-10-vs-samsung-galaxy-watch-ultra-2025",
+   "url": "https://gearuptofit.com/watch-match/compare/apple-watch-series-10-vs-samsung-galaxy-watch-ultra-2025/",
    "site": "gearuptofit.com",
    "reason": "not_wordpress",
    "detail": "",
@@ -610,97 +340,7 @@
    "clicks": 0
   },
   {
-   "url": "https://gearuptofit.com/watch-match/compare/apple-watch-series-11-vs-apple-watch-ultra-3",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/apple-watch-series-11-vs-garmin-forerunner-570",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
    "url": "https://gearuptofit.com/watch-match/compare/apple-watch-series-11-vs-garmin-venu-4",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/apple-watch-series-11-vs-google-pixel-watch-3",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/apple-watch-series-11-vs-google-pixel-watch-4",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/apple-watch-series-11-vs-samsung-galaxy-watch-7",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/apple-watch-series-11-vs-samsung-galaxy-watch-8",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/apple-watch-series-11-vs-samsung-galaxy-watch-ultra",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/apple-watch-series-11-vs-samsung-galaxy-watch-ultra-2025",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/apple-watch-series-12-vs-google-pixel-watch-5",
    "site": "gearuptofit.com",
    "reason": "not_wordpress",
    "detail": "",
@@ -730,66 +370,6 @@
    "clicks": 0
   },
   {
-   "url": "https://gearuptofit.com/watch-match/compare/apple-watch-ultra-2-vs-google-pixel-watch-3",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/apple-watch-ultra-2-vs-google-pixel-watch-4",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/apple-watch-ultra-2-vs-samsung-galaxy-watch-7",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/apple-watch-ultra-2-vs-samsung-galaxy-watch-8",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/apple-watch-ultra-2-vs-samsung-galaxy-watch-ultra",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/apple-watch-ultra-2-vs-samsung-galaxy-watch-ultra-2025",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
    "url": "https://gearuptofit.com/watch-match/compare/apple-watch-ultra-3-vs-apple-watch-ultra-4",
    "site": "gearuptofit.com",
    "reason": "not_wordpress",
@@ -810,66 +390,6 @@
    "clicks": 0
   },
   {
-   "url": "https://gearuptofit.com/watch-match/compare/apple-watch-ultra-3-vs-google-pixel-watch-3",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/apple-watch-ultra-3-vs-google-pixel-watch-4",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/apple-watch-ultra-3-vs-samsung-galaxy-watch-7",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/apple-watch-ultra-3-vs-samsung-galaxy-watch-8",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/apple-watch-ultra-3-vs-samsung-galaxy-watch-ultra",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/apple-watch-ultra-3-vs-samsung-galaxy-watch-ultra-2025",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
    "url": "https://gearuptofit.com/watch-match/compare/apple-watch-ultra-4-vs-garmin-fenix-9-pro",
    "site": "gearuptofit.com",
    "reason": "not_wordpress",
@@ -880,7 +400,7 @@
    "clicks": 0
   },
   {
-   "url": "https://gearuptofit.com/watch-match/compare/coros-apex-4-46mm-vs-garmin-fenix-8",
+   "url": "https://gearuptofit.com/watch-match/compare/coros-apex-2-pro-vs-garmin-instinct-3/",
    "site": "gearuptofit.com",
    "reason": "not_wordpress",
    "detail": "",
@@ -890,7 +410,27 @@
    "clicks": 0
   },
   {
-   "url": "https://gearuptofit.com/watch-match/compare/coros-apex-4-46mm-vs-suunto-vertical-2",
+   "url": "https://gearuptofit.com/watch-match/compare/coros-apex-4-46mm-vs-garmin-fenix-8/",
+   "site": "gearuptofit.com",
+   "reason": "not_wordpress",
+   "detail": "",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://gearuptofit.com/watch-match/compare/coros-apex-4-46mm-vs-suunto-vertical-2/",
+   "site": "gearuptofit.com",
+   "reason": "not_wordpress",
+   "detail": "",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://gearuptofit.com/watch-match/compare/coros-nomad-vs-coros-pace-pro/",
    "site": "gearuptofit.com",
    "reason": "not_wordpress",
    "detail": "",
@@ -920,117 +460,7 @@
    "clicks": 0
   },
   {
-   "url": "https://gearuptofit.com/watch-match/compare/coros-pace-3-vs-coros-vertix-2s",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/coros-pace-3-vs-garmin-fenix-8",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
    "url": "https://gearuptofit.com/watch-match/compare/coros-pace-3-vs-garmin-forerunner-165",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/coros-pace-3-vs-garmin-forerunner-265",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/coros-pace-3-vs-garmin-forerunner-570",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/coros-pace-3-vs-garmin-forerunner-965",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/coros-pace-3-vs-garmin-forerunner-970",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/coros-pace-3-vs-garmin-instinct-3",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/coros-pace-3-vs-garmin-instinct-3-amoled",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/coros-pace-3-vs-polar-vantage-v3",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/coros-pace-3-vs-suunto-race",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/coros-pace-3-vs-suunto-vertical",
    "site": "gearuptofit.com",
    "reason": "not_wordpress",
    "detail": "",
@@ -1060,207 +490,17 @@
    "clicks": 0
   },
   {
+   "url": "https://gearuptofit.com/watch-match/compare/coros-pace-4-vs-garmin-forerunner-165",
+   "site": "gearuptofit.com",
+   "reason": "not_wordpress",
+   "detail": "",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
    "url": "https://gearuptofit.com/watch-match/compare/coros-pace-4-vs-garmin-forerunner-570",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/coros-pace-pro-vs-coros-vertix-2s",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/coros-pace-pro-vs-garmin-fenix-8",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/coros-pace-pro-vs-garmin-forerunner-265",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/coros-pace-pro-vs-garmin-forerunner-570",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/coros-pace-pro-vs-garmin-forerunner-965",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/coros-pace-pro-vs-garmin-forerunner-970",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/coros-pace-pro-vs-garmin-instinct-3",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/coros-pace-pro-vs-garmin-instinct-3-amoled",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/coros-pace-pro-vs-polar-vantage-v3",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/coros-pace-pro-vs-suunto-race",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/coros-pace-pro-vs-suunto-vertical",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/coros-vertix-2s-vs-garmin-fenix-8",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/coros-vertix-2s-vs-garmin-forerunner-265",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/coros-vertix-2s-vs-garmin-forerunner-570",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/coros-vertix-2s-vs-garmin-forerunner-965",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/coros-vertix-2s-vs-garmin-forerunner-970",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/coros-vertix-2s-vs-garmin-instinct-3",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/coros-vertix-2s-vs-garmin-instinct-3-amoled",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/coros-vertix-2s-vs-polar-vantage-v3",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/coros-vertix-2s-vs-suunto-race",
    "site": "gearuptofit.com",
    "reason": "not_wordpress",
    "detail": "",
@@ -1280,7 +520,7 @@
    "clicks": 0
   },
   {
-   "url": "https://gearuptofit.com/watch-match/compare/fitbit-air-vs-fitbit-inspire-3/",
+   "url": "https://gearuptofit.com/watch-match/compare/fitbit-air-vs-fitbit-inspire-3",
    "site": "gearuptofit.com",
    "reason": "not_wordpress",
    "detail": "",
@@ -1290,57 +530,7 @@
    "clicks": 0
   },
   {
-   "url": "https://gearuptofit.com/watch-match/compare/fitbit-charge-6-vs-huawei-watch-fit-3",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/fitbit-charge-6-vs-whoop-4",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/fitbit-charge-6-vs-xiaomi-smart-band-9",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/garmin-fenix-8-vs-garmin-fenix-9-pro",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/garmin-fenix-8-vs-garmin-forerunner-265",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/garmin-fenix-8-vs-garmin-forerunner-570",
+   "url": "https://gearuptofit.com/watch-match/compare/fitbit-air-vs-whoop-5",
    "site": "gearuptofit.com",
    "reason": "not_wordpress",
    "detail": "",
@@ -1370,57 +560,17 @@
    "clicks": 0
   },
   {
-   "url": "https://gearuptofit.com/watch-match/compare/garmin-fenix-8-vs-garmin-instinct-3",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/garmin-fenix-8-vs-garmin-instinct-3-amoled",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/garmin-fenix-8-vs-polar-vantage-v3",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/garmin-fenix-8-vs-samsung-galaxy-watch-ultra",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/garmin-fenix-8-vs-suunto-race",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
    "url": "https://gearuptofit.com/watch-match/compare/garmin-fenix-8-vs-suunto-vertical",
+   "site": "gearuptofit.com",
+   "reason": "not_wordpress",
+   "detail": "",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://gearuptofit.com/watch-match/compare/garmin-fenix-8-vs-suunto-vertical-2",
    "site": "gearuptofit.com",
    "reason": "not_wordpress",
    "detail": "",
@@ -1460,7 +610,7 @@
    "clicks": 0
   },
   {
-   "url": "https://gearuptofit.com/watch-match/compare/garmin-forerunner-165-vs-suunto-run-2",
+   "url": "https://gearuptofit.com/watch-match/compare/garmin-forerunner-165-vs-suunto-run-2/",
    "site": "gearuptofit.com",
    "reason": "not_wordpress",
    "detail": "",
@@ -1510,7 +660,7 @@
    "clicks": 0
   },
   {
-   "url": "https://gearuptofit.com/watch-match/compare/garmin-forerunner-265-vs-garmin-instinct-3",
+   "url": "https://gearuptofit.com/watch-match/compare/garmin-forerunner-265-vs-garmin-instinct-3-amoled/",
    "site": "gearuptofit.com",
    "reason": "not_wordpress",
    "detail": "",
@@ -1520,7 +670,7 @@
    "clicks": 0
   },
   {
-   "url": "https://gearuptofit.com/watch-match/compare/garmin-forerunner-265-vs-garmin-instinct-3-amoled",
+   "url": "https://gearuptofit.com/watch-match/compare/garmin-forerunner-265-vs-polar-vantage-v3/",
    "site": "gearuptofit.com",
    "reason": "not_wordpress",
    "detail": "",
@@ -1530,7 +680,7 @@
    "clicks": 0
   },
   {
-   "url": "https://gearuptofit.com/watch-match/compare/garmin-forerunner-265-vs-polar-vantage-v3",
+   "url": "https://gearuptofit.com/watch-match/compare/garmin-forerunner-265-vs-samsung-galaxy-watch-8/",
    "site": "gearuptofit.com",
    "reason": "not_wordpress",
    "detail": "",
@@ -1540,37 +690,7 @@
    "clicks": 0
   },
   {
-   "url": "https://gearuptofit.com/watch-match/compare/garmin-forerunner-265-vs-samsung-galaxy-watch-8",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/garmin-forerunner-265-vs-suunto-race",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/garmin-forerunner-265-vs-suunto-vertical",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/garmin-forerunner-55-vs-garmin-forerunner-70/",
+   "url": "https://gearuptofit.com/watch-match/compare/garmin-forerunner-55-vs-garmin-forerunner-70",
    "site": "gearuptofit.com",
    "reason": "not_wordpress",
    "detail": "",
@@ -1600,77 +720,7 @@
    "clicks": 0
   },
   {
-   "url": "https://gearuptofit.com/watch-match/compare/garmin-forerunner-570-vs-garmin-instinct-3",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/garmin-forerunner-570-vs-garmin-instinct-3-amoled",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/garmin-forerunner-570-vs-google-pixel-watch-4",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/garmin-forerunner-570-vs-polar-vantage-v3",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/garmin-forerunner-570-vs-suunto-race",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/garmin-forerunner-570-vs-suunto-vertical",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
    "url": "https://gearuptofit.com/watch-match/compare/garmin-forerunner-70-vs-garmin-instinct-e-45mm/",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/garmin-forerunner-70-vs-polar-street-x",
    "site": "gearuptofit.com",
    "reason": "not_wordpress",
    "detail": "",
@@ -1690,7 +740,7 @@
    "clicks": 0
   },
   {
-   "url": "https://gearuptofit.com/watch-match/compare/garmin-forerunner-965-vs-garmin-instinct-3",
+   "url": "https://gearuptofit.com/watch-match/compare/garmin-forerunner-965-vs-garmin-instinct-3-amoled/",
    "site": "gearuptofit.com",
    "reason": "not_wordpress",
    "detail": "",
@@ -1700,57 +750,7 @@
    "clicks": 0
   },
   {
-   "url": "https://gearuptofit.com/watch-match/compare/garmin-forerunner-965-vs-garmin-instinct-3-amoled",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/garmin-forerunner-965-vs-polar-vantage-v3",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/garmin-forerunner-965-vs-suunto-race",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/garmin-forerunner-965-vs-suunto-vertical",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/garmin-forerunner-970-vs-garmin-instinct-3",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/garmin-forerunner-970-vs-garmin-instinct-3-amoled",
+   "url": "https://gearuptofit.com/watch-match/compare/garmin-forerunner-970-vs-garmin-instinct-3-amoled/",
    "site": "gearuptofit.com",
    "reason": "not_wordpress",
    "detail": "",
@@ -1770,97 +770,7 @@
    "clicks": 0
   },
   {
-   "url": "https://gearuptofit.com/watch-match/compare/garmin-forerunner-970-vs-polar-vantage-v3",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/garmin-forerunner-970-vs-suunto-race",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/garmin-forerunner-970-vs-suunto-race-2",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/garmin-forerunner-970-vs-suunto-vertical",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/garmin-instinct-3-amoled-vs-garmin-instinct-crossover-amoled",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/garmin-instinct-3-amoled-vs-polar-vantage-v3",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/garmin-instinct-3-amoled-vs-suunto-race",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/garmin-instinct-3-amoled-vs-suunto-vertical",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/garmin-instinct-3-vs-garmin-instinct-3-amoled",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/garmin-instinct-3-vs-polar-vantage-v3",
+   "url": "https://gearuptofit.com/watch-match/compare/garmin-instinct-3-vs-garmin-instinct-3-amoled/",
    "site": "gearuptofit.com",
    "reason": "not_wordpress",
    "detail": "",
@@ -1871,16 +781,6 @@
   },
   {
    "url": "https://gearuptofit.com/watch-match/compare/garmin-instinct-3-vs-suunto-race",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/garmin-instinct-3-vs-suunto-vertical",
    "site": "gearuptofit.com",
    "reason": "not_wordpress",
    "detail": "",
@@ -1910,16 +810,6 @@
    "clicks": 0
   },
   {
-   "url": "https://gearuptofit.com/watch-match/compare/garmin-venu-4-vs-samsung-galaxy-watch-8",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
    "url": "https://gearuptofit.com/watch-match/compare/garmin-venu-sq-2-vs-garmin-vivoactive-5/",
    "site": "gearuptofit.com",
    "reason": "not_wordpress",
@@ -1940,46 +830,6 @@
    "clicks": 0
   },
   {
-   "url": "https://gearuptofit.com/watch-match/compare/google-pixel-watch-3-vs-samsung-galaxy-watch-7",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/google-pixel-watch-3-vs-samsung-galaxy-watch-8",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/google-pixel-watch-3-vs-samsung-galaxy-watch-ultra",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/google-pixel-watch-3-vs-samsung-galaxy-watch-ultra-2025",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
    "url": "https://gearuptofit.com/watch-match/compare/google-pixel-watch-4-vs-google-pixel-watch-5",
    "site": "gearuptofit.com",
    "reason": "not_wordpress",
@@ -1990,7 +840,7 @@
    "clicks": 0
   },
   {
-   "url": "https://gearuptofit.com/watch-match/compare/google-pixel-watch-4-vs-samsung-galaxy-watch-7",
+   "url": "https://gearuptofit.com/watch-match/compare/google-pixel-watch-4-vs-samsung-galaxy-watch-7/",
    "site": "gearuptofit.com",
    "reason": "not_wordpress",
    "detail": "",
@@ -2001,46 +851,6 @@
   },
   {
    "url": "https://gearuptofit.com/watch-match/compare/google-pixel-watch-4-vs-samsung-galaxy-watch-8",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/google-pixel-watch-4-vs-samsung-galaxy-watch-ultra",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/google-pixel-watch-4-vs-samsung-galaxy-watch-ultra-2025",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/google-pixel-watch-5-vs-samsung-galaxy-watch-8",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/huawei-watch-fit-3-vs-whoop-4",
    "site": "gearuptofit.com",
    "reason": "not_wordpress",
    "detail": "",
@@ -2070,47 +880,7 @@
    "clicks": 0
   },
   {
-   "url": "https://gearuptofit.com/watch-match/compare/polar-vantage-v3-vs-suunto-race",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/polar-vantage-v3-vs-suunto-vertical",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
    "url": "https://gearuptofit.com/watch-match/compare/samsung-galaxy-watch-7-vs-samsung-galaxy-watch-8",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/samsung-galaxy-watch-7-vs-samsung-galaxy-watch-ultra",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/samsung-galaxy-watch-7-vs-samsung-galaxy-watch-ultra-2025",
    "site": "gearuptofit.com",
    "reason": "not_wordpress",
    "detail": "",
@@ -2130,37 +900,7 @@
    "clicks": 0
   },
   {
-   "url": "https://gearuptofit.com/watch-match/compare/samsung-galaxy-watch-8-vs-samsung-galaxy-watch-ultra-2025",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/samsung-galaxy-watch-ultra-vs-samsung-galaxy-watch-ultra-2025",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
    "url": "https://gearuptofit.com/watch-match/compare/suunto-race-vs-suunto-race-2",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/compare/suunto-race-vs-suunto-vertical",
    "site": "gearuptofit.com",
    "reason": "not_wordpress",
    "detail": "",
@@ -2190,897 +930,7 @@
    "clicks": 0
   },
   {
-   "url": "https://gearuptofit.com/watch-match/watch/amazfit-active-2",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/amazfit-active-max",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/amazfit-balance-2",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/amazfit-bip-5",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/amazfit-bip-6",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/amazfit-cheetah-2-ultra",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/amazfit-cheetah-pro",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/amazfit-gtr-4",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/amazfit-t-rex-2",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/amazfit-t-rex-3",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/amazfit-t-rex-3-pro",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/amazfit-t-rex-dual-solar",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/apple-watch-se-2",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/apple-watch-se-3",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/apple-watch-series-10",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/apple-watch-series-11",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/apple-watch-series-12",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/apple-watch-ultra-2",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/apple-watch-ultra-3",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/apple-watch-ultra-4",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/casio-gshock-gbd-h2000",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/coros-apex-2-pro",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/coros-apex-4-46mm",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/coros-nomad",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/coros-pace-2",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/coros-pace-3",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/coros-pace-4",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/coros-pace-4-pro",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/coros-pace-pro",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/coros-vertix-2s",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/fitbit-air",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/fitbit-charge-6",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/fitbit-inspire-3",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/fitbit-sense-2",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/fitbit-versa-4",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/garmin-enduro-3",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/garmin-epix-pro-gen2-47",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/garmin-fenix-7-pro-sapphire-solar",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/garmin-fenix-8",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/garmin-fenix-9-pro",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/garmin-forerunner-165",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/garmin-forerunner-170-music",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/garmin-forerunner-265",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/garmin-forerunner-55",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/garmin-forerunner-570",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/garmin-forerunner-70",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/garmin-forerunner-965",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/garmin-forerunner-970",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/garmin-instinct-3",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/garmin-instinct-3-amoled",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/garmin-instinct-crossover-amoled",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/garmin-instinct-e-45mm",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/garmin-lily-2-active",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/garmin-tactix-7-amoled",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/garmin-venu-4",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/garmin-venu-sq-2",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/garmin-vivoactive-5",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/garmin-vivoactive-6",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/google-pixel-watch-3",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/google-pixel-watch-4",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/google-pixel-watch-5",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/huawei-watch-fit-3",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/huawei-watch-gt-5-pro",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/huawei-watch-ultimate",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/mobvoi-ticwatch-pro-5",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/oneplus-watch-3",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/polar-grit-x2-pro",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/polar-ignite-3",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/polar-pacer-pro",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/polar-street-x",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/polar-vantage-v3",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/samsung-galaxy-watch-7",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/samsung-galaxy-watch-8",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/samsung-galaxy-watch-8-classic",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/samsung-galaxy-watch-ultra",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/samsung-galaxy-watch-ultra-2025",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/suunto-9-peak-pro",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/suunto-race",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/suunto-race-2",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/suunto-run-2",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/suunto-vertical",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/suunto-vertical-2",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/wahoo-elemnt-rival",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/whoop-4",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/withings-scanwatch-2",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/withings-scanwatch-nova",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/xiaomi-smart-band-9",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/watch-match/watch/xiaomi-watch-s3",
-   "site": "gearuptofit.com",
-   "reason": "not_wordpress",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
    "url": "https://gearuptofit.com/fitness/crossfit-vs-pilates/",
-   "site": "gearuptofit.com",
-   "reason": "noindex",
-   "detail": "",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
-   "url": "https://gearuptofit.com/health/ranking-the-best-vitamins-that-help-with-anxiety/",
    "site": "gearuptofit.com",
    "reason": "noindex",
    "detail": "",
@@ -3400,16 +1250,6 @@
    "clicks": 0
   },
   {
-   "url": "https://affiliatemarketingforsuccess.com/web-hosting/web-hosting-comparison/",
-   "site": "affiliatemarketingforsuccess.com",
-   "reason": "edits_paused",
-   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
    "url": "https://gearuptofit.com/fitness/crossfit-vs-bodybuilding/",
    "site": "gearuptofit.com",
    "reason": "edits_paused",
@@ -3560,16 +1400,6 @@
    "clicks": 0
   },
   {
-   "url": "https://gearuptofit.com/reviews/",
-   "site": "gearuptofit.com",
-   "reason": "edits_paused",
-   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
    "url": "https://gearuptofit.com/running/best-running-routes/",
    "site": "gearuptofit.com",
    "reason": "edits_paused",
@@ -3601,6 +1431,86 @@
   },
   {
    "url": "https://gearuptofit.com/running/running-vs-walking-calories/",
+   "site": "gearuptofit.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://gearuptofit.com/supplement-match/compare/calcium-vs-vitamin-d",
+   "site": "gearuptofit.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://gearuptofit.com/supplement-match/compare/creatine-vs-protein",
+   "site": "gearuptofit.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://gearuptofit.com/supplement-match/compare/iron-vs-vitamin-b12",
+   "site": "gearuptofit.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://gearuptofit.com/supplement-match/compare/magnesium-vs-melatonin",
+   "site": "gearuptofit.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://gearuptofit.com/supplement-match/compare/omega-3-vs-vitamin-d",
+   "site": "gearuptofit.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://gearuptofit.com/supplement-match/compare/probiotics-vs-multivitamin",
+   "site": "gearuptofit.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://gearuptofit.com/supplement-match/compare/vitamin-d-vs-magnesium",
+   "site": "gearuptofit.com",
+   "reason": "edits_paused",
+   "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
+   "owner": "owner",
+   "in_google": false,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
+   "url": "https://gearuptofit.com/supplement-match/compare/zinc-vs-vitamin-c",
    "site": "gearuptofit.com",
    "reason": "edits_paused",
    "detail": "growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here",
@@ -3670,16 +1580,6 @@
    "clicks": 0
   },
   {
-   "url": "https://frenchyfab.com/french-bulldog-reverse-sneezing-vs-choking/",
-   "site": "frenchyfab.com",
-   "reason": "plan_no_box",
-   "detail": "Breathing emergency info page",
-   "owner": "owner",
-   "in_google": false,
-   "impressions": 0,
-   "clicks": 0
-  },
-  {
    "url": "https://frenchyfab.com/french-bulldog-vs-pug/",
    "site": "frenchyfab.com",
    "reason": "plan_no_box",
@@ -3710,12 +1610,22 @@
    "clicks": 0
   },
   {
+   "url": "https://micegoneguide.com/review-methodology/",
+   "site": "micegoneguide.com",
+   "reason": "plan_no_box",
+   "detail": "Policy page",
+   "owner": "owner",
+   "in_google": true,
+   "impressions": 0,
+   "clicks": 0
+  },
+  {
    "url": "https://plantastichaven.com/review-methodology/",
    "site": "plantastichaven.com",
    "reason": "plan_no_box",
    "detail": "Review methodology page",
    "owner": "owner",
-   "in_google": true,
+   "in_google": false,
    "impressions": 0,
    "clicks": 0
   }

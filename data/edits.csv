@@ -3884,3 +3884,4 @@ date,site,url,post_id,change,asins,run,detail
 2026-12-25,frenchyfab.com,https://frenchyfab.com/french-bulldog-hydration-tips/,4204,box_updated,B0D5B6RLYY B09F5ZYV7M,refresh-2026-12-25,live_stale_cache; box_updated=1; still failing: box_not_live old_box_still_live
 2026-12-26,frenchyfab.com,https://frenchyfab.com/best-hypoallergenic-dog-food-french-bulldogs/,7046,box_updated,B0GS3GM358 B0G1CR1MDP B0GZLQHZC8,refresh-2026-12-26,live_stale_cache; box_updated=1; still failing: box_not_live old_box_still_live
 2026-12-26,frenchyfab.com,https://frenchyfab.com/french-bulldog-hydration-tips/,4204,box_updated,B0GYJDWDKZ B09F5ZYV7M,refresh-2026-12-26,live_stale_cache; box_updated=1; still failing: box_not_live old_box_still_live
+2026-12-28,micegoneguide.com,https://micegoneguide.com/identifying-mouse-nests-in-your-home/,514,box_added,B01MZ19B3O B0DJQF83C2 B0BR7SGFCJ,2026-12-28,live_stale_cache; box_added=1; still failing: box_not_live

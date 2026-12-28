@@ -1,17 +1,17 @@
 {
  "site_url": "https://outdoormisting.com/",
- "pulled": "2026-12-21",
+ "pulled": "2026-12-28",
  "weeks": 4,
- "start": "2026-11-20",
- "end": "2026-12-17",
+ "start": "2026-11-27",
+ "end": "2026-12-24",
  "daily_start": "2026-03-03",
- "daily_end": "2026-12-19",
- "site_clicks_in_window": 1,
- "page_clicks_in_window": 1,
- "page_share_of_clicks": 1.0,
+ "daily_end": "2026-12-26",
+ "site_clicks_in_window": 0,
+ "page_clicks_in_window": 0,
+ "page_share_of_clicks": null,
  "note": "Bing Webmaster API. Pages and queries are weekly and omit low-volume rows; daily totals are complete.",
  "page_weekly": {
   "start": "2026-02-27",
-  "end": "2026-12-17"
+  "end": "2026-12-24"
  }
 }

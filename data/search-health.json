@@ -1,6 +1,6 @@
 {
- "data_through": "2026-12-18",
- "generated": "2026-12-21",
+ "data_through": "2026-12-25",
+ "generated": "2026-12-28",
  "shared_drop_weeks": {
   "2026-04-27": [
    "frenchyfab.com",
@@ -10,19 +10,19 @@
  },
  "sites": {
   "affiliatemarketingforsuccess.com": {
-   "baseline_clicks_per_week": 0.4,
-   "baseline_impressions_per_week": 7,
-   "baseline_position": 7.9,
-   "baseline_weeks": "2026-09-21..2026-11-09",
+   "baseline_clicks_per_week": 0.5,
+   "baseline_impressions_per_week": 8,
+   "baseline_position": 6.7,
+   "baseline_weeks": "2026-09-28..2026-11-16",
    "last_week_with_demand": null,
    "peak_clicks": 2,
-   "peak_impressions": 5,
-   "peak_week": "2026-11-30",
+   "peak_impressions": 6,
+   "peak_week": "2026-12-14",
    "property": "sc-domain:affiliatemarketingforsuccess.com",
-   "recent_clicks_per_week": 0.7,
-   "recent_impressions_per_week": 4,
-   "recent_position": 1.1,
-   "recent_weeks": "2026-11-23..2026-12-07",
+   "recent_clicks_per_week": 1.3,
+   "recent_impressions_per_week": 6,
+   "recent_position": 10.8,
+   "recent_weeks": "2026-11-30..2026-12-14",
    "ruled_out": [
     "robots.txt does not block Google",
     "the home page is indexed and fetched successfully",
@@ -35,7 +35,7 @@
      "coverageState": "Submitted and indexed",
      "googleCanonical": "https://affiliatemarketingforsuccess.com/",
      "indexingState": "INDEXING_ALLOWED",
-     "lastCrawlTime": "2026-12-18T15:31:53Z",
+     "lastCrawlTime": "2026-12-25T01:51:29Z",
      "pageFetchState": "SUCCESSFUL",
      "robotsTxtState": "ALLOWED",
      "userCanonical": "https://affiliatemarketingforsuccess.com/",
@@ -43,34 +43,34 @@
     },
     "robots": "allows",
     "sitemap_errors": 0,
-    "sitemap_mismatch": "Google's read of https://affiliatemarketingforsuccess.com/sitemap_index.xml on 2026-12-20 counted 390 URLs; the site serves 99 now",
+    "sitemap_mismatch": "Google's read of https://affiliatemarketingforsuccess.com/sitemap_index.xml on 2026-12-26 counted 390 URLs; the site serves 95 now",
     "sitemaps": [
      {
       "errors": 0,
       "google_urls": 11,
-      "last_downloaded": "2026-12-20",
+      "last_downloaded": "2026-12-26",
       "path": "https://affiliatemarketingforsuccess.com/feed/",
       "warnings": 0
      },
      {
       "errors": 0,
       "google_urls": 390,
-      "last_downloaded": "2026-12-20",
-      "live_urls": 99,
+      "last_downloaded": "2026-12-26",
+      "live_urls": 95,
       "path": "https://affiliatemarketingforsuccess.com/sitemap_index.xml",
       "warnings": 0
      },
      {
       "errors": 0,
       "google_urls": 7,
-      "last_downloaded": "2026-11-27",
+      "last_downloaded": "2026-12-27",
       "path": "https://affiliatemarketingforsuccess.com/category-sitemap.xml",
       "warnings": 0
      },
      {
       "errors": 0,
-      "google_urls": 18,
-      "last_downloaded": "2026-11-27",
+      "google_urls": 16,
+      "last_downloaded": "2026-12-26",
       "path": "https://affiliatemarketingforsuccess.com/page-sitemap.xml",
       "warnings": 0
      },
@@ -84,12 +84,6 @@
     ]
    },
    "weeks": [
-    [
-     "2026-06-15",
-     0,
-     10,
-     1.2
-    ],
     [
      "2026-06-22",
      0,
@@ -239,23 +233,29 @@
      0,
      7,
      1.1
+    ],
+    [
+     "2026-12-14",
+     2,
+     6,
+     30.3
     ]
    ]
   },
   "efficientgptprompts.com": {
-   "baseline_clicks_per_week": 1.1,
-   "baseline_impressions_per_week": 202,
-   "baseline_position": 45.2,
-   "baseline_weeks": "2026-09-21..2026-11-09",
-   "last_week_with_demand": "2026-12-07",
+   "baseline_clicks_per_week": 1.0,
+   "baseline_impressions_per_week": 285,
+   "baseline_position": 35.7,
+   "baseline_weeks": "2026-09-28..2026-11-16",
+   "last_week_with_demand": "2026-12-14",
    "peak_clicks": 33,
    "peak_impressions": 769,
    "peak_week": "2025-09-22",
    "property": "sc-domain:efficientgptprompts.com",
-   "recent_clicks_per_week": 4.7,
-   "recent_impressions_per_week": 572,
-   "recent_position": 30.7,
-   "recent_weeks": "2026-11-23..2026-12-07",
+   "recent_clicks_per_week": 4.3,
+   "recent_impressions_per_week": 641,
+   "recent_position": 27.8,
+   "recent_weeks": "2026-11-30..2026-12-14",
    "ruled_out": [
     "robots.txt does not block Google",
     "the home page is indexed and fetched successfully",
@@ -268,7 +268,7 @@
      "coverageState": "Submitted and indexed",
      "googleCanonical": "https://efficientgptprompts.com/",
      "indexingState": "INDEXING_ALLOWED",
-     "lastCrawlTime": "2026-12-17T17:06:37Z",
+     "lastCrawlTime": "2026-12-28T00:33:29Z",
      "pageFetchState": "SUCCESSFUL",
      "robotsTxtState": "ALLOWED",
      "userCanonical": "https://efficientgptprompts.com/",
@@ -279,49 +279,43 @@
     "sitemaps": [
      {
       "errors": 0,
-      "google_urls": 507,
-      "last_downloaded": "2026-12-20",
-      "live_urls": 487,
-      "path": "https://efficientgptprompts.com/sitemap_index.xml",
-      "warnings": 0
-     },
-     {
-      "errors": 0,
       "google_urls": 11,
-      "last_downloaded": "2026-12-19",
+      "last_downloaded": "2026-12-26",
       "path": "https://efficientgptprompts.com/feed/",
       "warnings": 0
      },
      {
       "errors": 0,
+      "google_urls": 485,
+      "last_downloaded": "2026-12-27",
+      "live_urls": 484,
+      "path": "https://efficientgptprompts.com/sitemap_index.xml",
+      "warnings": 0
+     },
+     {
+      "errors": 0,
       "google_urls": 23,
-      "last_downloaded": "2026-12-20",
+      "last_downloaded": "2026-12-26",
       "path": "https://efficientgptprompts.com/page-sitemap.xml",
       "warnings": 0
      },
      {
       "errors": 0,
-      "google_urls": 465,
-      "last_downloaded": "2026-12-17",
+      "google_urls": 443,
+      "last_downloaded": "2026-12-25",
       "path": "https://efficientgptprompts.com/post-sitemap.xml",
       "warnings": 0
      },
      {
       "errors": 0,
       "google_urls": 17,
-      "last_downloaded": "2026-12-20",
+      "last_downloaded": "2026-12-26",
       "path": "https://efficientgptprompts.com/category-sitemap.xml",
       "warnings": 0
      }
     ]
    },
    "weeks": [
-    [
-     "2026-06-15",
-     2,
-     290,
-     68.7
-    ],
     [
      "2026-06-22",
      1,
@@ -471,14 +465,20 @@
      3,
      835,
      21.2
+    ],
+    [
+     "2026-12-14",
+     5,
+     567,
+     26.4
     ]
    ]
   },
   "frenchyfab.com": {
    "baseline_clicks_per_week": 0.0,
-   "baseline_impressions_per_week": 23,
-   "baseline_position": 4.2,
-   "baseline_weeks": "2026-09-21..2026-11-09",
+   "baseline_impressions_per_week": 19,
+   "baseline_position": 6.1,
+   "baseline_weeks": "2026-09-28..2026-11-16",
    "coincides_with": [],
    "drop_week": "2026-04-27",
    "last_week_with_demand": "2026-04-20",
@@ -487,9 +487,9 @@
    "peak_week": "2026-08-31",
    "property": "sc-domain:frenchyfab.com",
    "recent_clicks_per_week": 0.0,
-   "recent_impressions_per_week": 10,
-   "recent_position": 34.2,
-   "recent_weeks": "2026-11-23..2026-12-07",
+   "recent_impressions_per_week": 11,
+   "recent_position": 28.1,
+   "recent_weeks": "2026-11-30..2026-12-14",
    "ruled_out": [
     "robots.txt does not block Google",
     "the home page is indexed and fetched successfully",
@@ -502,7 +502,7 @@
      "coverageState": "Submitted and indexed",
      "googleCanonical": "https://frenchyfab.com/",
      "indexingState": "INDEXING_ALLOWED",
-     "lastCrawlTime": "2026-12-19T08:30:06Z",
+     "lastCrawlTime": "2026-12-23T04:31:15Z",
      "pageFetchState": "SUCCESSFUL",
      "robotsTxtState": "ALLOWED",
      "userCanonical": "https://frenchyfab.com/",
@@ -513,28 +513,22 @@
     "sitemaps": [
      {
       "errors": 0,
-      "google_urls": 143,
-      "last_downloaded": "2026-12-20",
-      "live_urls": 146,
-      "path": "https://frenchyfab.com/sitemap_index.xml",
+      "google_urls": 11,
+      "last_downloaded": "2026-12-26",
+      "path": "https://frenchyfab.com/feed/",
       "warnings": 0
      },
      {
       "errors": 0,
-      "google_urls": 11,
-      "last_downloaded": "2026-12-19",
-      "path": "https://frenchyfab.com/feed/",
+      "google_urls": 147,
+      "last_downloaded": "2026-12-27",
+      "live_urls": 147,
+      "path": "https://frenchyfab.com/sitemap_index.xml",
       "warnings": 0
      }
     ]
    },
    "weeks": [
-    [
-     "2026-06-15",
-     0,
-     8,
-     46.8
-    ],
     [
      "2026-06-22",
      0,
@@ -684,14 +678,20 @@
      0,
      6,
      39.5
+    ],
+    [
+     "2026-12-14",
+     0,
+     16,
+     20.6
     ]
    ]
   },
   "gearuptofit.com": {
-   "baseline_clicks_per_week": 0.5,
-   "baseline_impressions_per_week": 9,
-   "baseline_position": 3.5,
-   "baseline_weeks": "2026-09-21..2026-11-09",
+   "baseline_clicks_per_week": 0.2,
+   "baseline_impressions_per_week": 10,
+   "baseline_position": 6.7,
+   "baseline_weeks": "2026-09-28..2026-11-16",
    "coincides_with": [],
    "drop_week": "2026-04-27",
    "last_week_with_demand": "2026-04-20",
@@ -699,10 +699,10 @@
    "peak_impressions": 692,
    "peak_week": "2026-02-23",
    "property": "https://gearuptofit.com/",
-   "recent_clicks_per_week": 1.0,
-   "recent_impressions_per_week": 5,
-   "recent_position": 9.5,
-   "recent_weeks": "2026-11-23..2026-12-07",
+   "recent_clicks_per_week": 1.3,
+   "recent_impressions_per_week": 6,
+   "recent_position": 8.3,
+   "recent_weeks": "2026-11-30..2026-12-14",
    "ruled_out": [
     "robots.txt does not block Google",
     "the home page is indexed and fetched successfully",
@@ -715,7 +715,7 @@
      "coverageState": "Submitted and indexed",
      "googleCanonical": "https://gearuptofit.com/",
      "indexingState": "INDEXING_ALLOWED",
-     "lastCrawlTime": "2026-12-17T17:35:48Z",
+     "lastCrawlTime": "2026-12-25T13:56:11Z",
      "pageFetchState": "SUCCESSFUL",
      "robotsTxtState": "ALLOWED",
      "userCanonical": "https://gearuptofit.com/",
@@ -723,27 +723,35 @@
     },
     "robots": "allows",
     "sitemap_errors": 0,
+    "sitemap_mismatch": "Google's read of https://gearuptofit.com/sitemap_index.xml on 2026-12-26 counted 1262 URLs; the site serves 603 now",
     "sitemaps": [
      {
       "errors": 0,
       "google_urls": 11,
-      "last_downloaded": "2026-12-20",
+      "last_downloaded": "2026-12-26",
       "path": "https://gearuptofit.com/feed/",
       "warnings": 0
      },
      {
       "errors": 0,
-      "google_urls": 1262,
-      "last_downloaded": "2026-12-20",
-      "live_urls": 710,
-      "path": "https://gearuptofit.com/sitemap_index.xml",
+      "google_urls": 52,
+      "last_downloaded": "2026-12-26",
+      "path": "https://gearuptofit.com/watch-match/sitemap.xml",
       "warnings": 0
      },
      {
       "errors": 0,
-      "google_urls": 273,
-      "last_downloaded": "2026-12-20",
-      "path": "https://gearuptofit.com/watch-match/sitemap.xml",
+      "google_urls": 50,
+      "last_downloaded": "2026-12-26",
+      "path": "https://gearuptofit.com/sitemap-released.xml",
+      "warnings": 0
+     },
+     {
+      "errors": 0,
+      "google_urls": 1262,
+      "last_downloaded": "2026-12-26",
+      "live_urls": 603,
+      "path": "https://gearuptofit.com/sitemap_index.xml",
       "warnings": 0
      },
      {
@@ -756,7 +764,7 @@
      {
       "errors": 0,
       "google_urls": 12,
-      "last_downloaded": "2026-11-27",
+      "last_downloaded": "2026-12-22",
       "path": "https://gearuptofit.com/category-sitemap.xml",
       "warnings": 0
      },
@@ -777,12 +785,6 @@
     ]
    },
    "weeks": [
-    [
-     "2026-06-15",
-     2,
-     126,
-     2.5
-    ],
     [
      "2026-06-22",
      0,
@@ -932,23 +934,29 @@
      3,
      9,
      2.7
+    ],
+    [
+     "2026-12-14",
+     1,
+     4,
+     1.0
     ]
    ]
   },
   "gearuptogrow.com": {
    "baseline_clicks_per_week": 1.0,
-   "baseline_impressions_per_week": 145,
-   "baseline_position": 53.7,
-   "baseline_weeks": "2026-09-21..2026-11-09",
-   "last_week_with_demand": "2026-12-07",
+   "baseline_impressions_per_week": 241,
+   "baseline_position": 40.6,
+   "baseline_weeks": "2026-09-28..2026-11-16",
+   "last_week_with_demand": "2026-12-14",
    "peak_clicks": 3,
    "peak_impressions": 187,
    "peak_week": "2026-11-02",
    "property": "sc-domain:gearuptogrow.com",
-   "recent_clicks_per_week": 1.3,
-   "recent_impressions_per_week": 724,
-   "recent_position": 32.8,
-   "recent_weeks": "2026-11-23..2026-12-07",
+   "recent_clicks_per_week": 1.0,
+   "recent_impressions_per_week": 885,
+   "recent_position": 33.3,
+   "recent_weeks": "2026-11-30..2026-12-14",
    "ruled_out": [
     "robots.txt does not block Google",
     "the home page is indexed and fetched successfully",
@@ -961,7 +969,7 @@
      "coverageState": "Submitted and indexed",
      "googleCanonical": "https://gearuptogrow.com/",
      "indexingState": "INDEXING_ALLOWED",
-     "lastCrawlTime": "2026-12-18T18:53:59Z",
+     "lastCrawlTime": "2026-12-22T18:59:14Z",
      "pageFetchState": "SUCCESSFUL",
      "robotsTxtState": "ALLOWED",
      "userCanonical": "https://gearuptogrow.com/",
@@ -973,14 +981,14 @@
      {
       "errors": 0,
       "google_urls": 11,
-      "last_downloaded": "2026-12-20",
+      "last_downloaded": "2026-12-26",
       "path": "https://gearuptogrow.com/feed/",
       "warnings": 0
      },
      {
       "errors": 0,
-      "google_urls": 79,
-      "last_downloaded": "2026-12-20",
+      "google_urls": 80,
+      "last_downloaded": "2026-12-26",
       "live_urls": 80,
       "path": "https://gearuptogrow.com/sitemap_index.xml",
       "warnings": 0
@@ -988,12 +996,6 @@
     ]
    },
    "weeks": [
-    [
-     "2026-06-15",
-     0,
-     37,
-     15.6
-    ],
     [
      "2026-06-22",
      0,
@@ -1143,23 +1145,29 @@
      2,
      853,
      29.1
+    ],
+    [
+     "2026-12-14",
+     0,
+     925,
+     36.9
     ]
    ]
   },
   "micegoneguide.com": {
    "baseline_clicks_per_week": 0.1,
-   "baseline_impressions_per_week": 143,
-   "baseline_position": 50.9,
-   "baseline_weeks": "2026-09-21..2026-11-09",
-   "last_week_with_demand": "2026-12-07",
+   "baseline_impressions_per_week": 195,
+   "baseline_position": 48.9,
+   "baseline_weeks": "2026-09-28..2026-11-16",
+   "last_week_with_demand": "2026-12-14",
    "peak_clicks": 1,
    "peak_impressions": 672,
    "peak_week": "2026-08-24",
    "property": "sc-domain:micegoneguide.com",
-   "recent_clicks_per_week": 0.3,
-   "recent_impressions_per_week": 545,
-   "recent_position": 46.5,
-   "recent_weeks": "2026-11-23..2026-12-07",
+   "recent_clicks_per_week": 0.0,
+   "recent_impressions_per_week": 966,
+   "recent_position": 45.5,
+   "recent_weeks": "2026-11-30..2026-12-14",
    "ruled_out": [
     "robots.txt does not block Google",
     "the home page is indexed and fetched successfully",
@@ -1184,14 +1192,14 @@
      {
       "errors": 0,
       "google_urls": 11,
-      "last_downloaded": "2026-12-19",
+      "last_downloaded": "2026-12-25",
       "path": "https://micegoneguide.com/feed/",
       "warnings": 0
      },
      {
       "errors": 0,
       "google_urls": 47,
-      "last_downloaded": "2026-12-19",
+      "last_downloaded": "2026-12-25",
       "live_urls": 47,
       "path": "https://micegoneguide.com/sitemap_index.xml",
       "warnings": 0
@@ -1199,19 +1207,13 @@
      {
       "errors": 0,
       "google_urls": 47,
-      "last_downloaded": "2026-12-19",
+      "last_downloaded": "2026-12-26",
       "path": "https://micegoneguide.com/sitemap.xml",
       "warnings": 0
      }
     ]
    },
    "weeks": [
-    [
-     "2026-06-15",
-     0,
-     325,
-     77.9
-    ],
     [
      "2026-06-22",
      0,
@@ -1361,14 +1363,20 @@
      0,
      621,
      48.2
+    ],
+    [
+     "2026-12-14",
+     0,
+     1721,
+     44.2
     ]
    ]
   },
   "mysticaldigits.com": {
    "baseline_clicks_per_week": 0.0,
-   "baseline_impressions_per_week": 2,
-   "baseline_position": 1.2,
-   "baseline_weeks": "2026-09-21..2026-11-09",
+   "baseline_impressions_per_week": 12,
+   "baseline_position": 36.3,
+   "baseline_weeks": "2026-09-28..2026-11-16",
    "coincides_with": [],
    "drop_week": "2026-04-27",
    "last_week_with_demand": "2026-04-20",
@@ -1376,10 +1384,10 @@
    "peak_impressions": 417,
    "peak_week": "2026-11-23",
    "property": "sc-domain:mysticaldigits.com",
-   "recent_clicks_per_week": 0.3,
-   "recent_impressions_per_week": 152,
-   "recent_position": 52.8,
-   "recent_weeks": "2026-11-23..2026-12-07",
+   "recent_clicks_per_week": 0.0,
+   "recent_impressions_per_week": 14,
+   "recent_position": 13.1,
+   "recent_weeks": "2026-11-30..2026-12-14",
    "ruled_out": [
     "robots.txt does not block Google",
     "the home page is indexed and fetched successfully",
@@ -1392,7 +1400,7 @@
      "coverageState": "Submitted and indexed",
      "googleCanonical": "https://mysticaldigits.com/",
      "indexingState": "INDEXING_ALLOWED",
-     "lastCrawlTime": "2026-12-17T07:40:11Z",
+     "lastCrawlTime": "2026-12-24T06:56:07Z",
      "pageFetchState": "SUCCESSFUL",
      "robotsTxtState": "ALLOWED",
      "userCanonical": "https://mysticaldigits.com/",
@@ -1403,28 +1411,22 @@
     "sitemaps": [
      {
       "errors": 0,
-      "google_urls": 11,
-      "last_downloaded": "2026-12-20",
-      "path": "https://mysticaldigits.com/feed/",
+      "google_urls": 149,
+      "last_downloaded": "2026-12-27",
+      "live_urls": 149,
+      "path": "https://mysticaldigits.com/sitemap_index.xml",
       "warnings": 0
      },
      {
       "errors": 0,
-      "google_urls": 139,
-      "last_downloaded": "2026-12-20",
-      "live_urls": 139,
-      "path": "https://mysticaldigits.com/sitemap_index.xml",
+      "google_urls": 11,
+      "last_downloaded": "2026-12-28",
+      "path": "https://mysticaldigits.com/feed/",
       "warnings": 0
      }
     ]
    },
    "weeks": [
-    [
-     "2026-06-15",
-     0,
-     5,
-     32.6
-    ],
     [
      "2026-06-22",
      0,
@@ -1574,23 +1576,29 @@
      0,
      33,
      10.0
+    ],
+    [
+     "2026-12-14",
+     0,
+     4,
+     27.8
     ]
    ]
   },
   "outdoormisting.com": {
-   "baseline_clicks_per_week": 1.2,
-   "baseline_impressions_per_week": 342,
-   "baseline_position": 22.2,
-   "baseline_weeks": "2026-09-21..2026-11-09",
-   "last_week_with_demand": "2026-12-07",
+   "baseline_clicks_per_week": 1.6,
+   "baseline_impressions_per_week": 366,
+   "baseline_position": 23.0,
+   "baseline_weeks": "2026-09-28..2026-11-16",
+   "last_week_with_demand": "2026-12-14",
    "peak_clicks": 25,
    "peak_impressions": 1122,
    "peak_week": "2026-06-29",
    "property": "sc-domain:outdoormisting.com",
-   "recent_clicks_per_week": 2.3,
-   "recent_impressions_per_week": 634,
-   "recent_position": 25.6,
-   "recent_weeks": "2026-11-23..2026-12-07",
+   "recent_clicks_per_week": 2.0,
+   "recent_impressions_per_week": 688,
+   "recent_position": 27.3,
+   "recent_weeks": "2026-11-30..2026-12-14",
    "ruled_out": [
     "robots.txt does not block Google",
     "Google keeps the site's own canonical for the home page",
@@ -1602,7 +1610,7 @@
      "coverageState": "Page with redirect",
      "googleCanonical": "https://www.outdoormisting.com/",
      "indexingState": "INDEXING_ALLOWED",
-     "lastCrawlTime": "2026-12-06T16:53:59Z",
+     "lastCrawlTime": "2026-12-23T09:23:38Z",
      "pageFetchState": "SUCCESSFUL",
      "robotsTxtState": "ALLOWED",
      "userCanonical": "https://www.outdoormisting.com/",
@@ -1628,12 +1636,6 @@
     ]
    },
    "weeks": [
-    [
-     "2026-06-15",
-     11,
-     694,
-     16.8
-    ],
     [
      "2026-06-22",
      18,
@@ -1783,15 +1785,21 @@
      2,
      677,
      25.7
+    ],
+    [
+     "2026-12-14",
+     1,
+     695,
+     29.9
     ]
    ]
   },
   "plantastichaven.com": {
-   "baseline_clicks_per_week": 71.6,
-   "baseline_impressions_per_week": 6157,
-   "baseline_position": 11.9,
-   "baseline_weeks": "2026-09-21..2026-11-09",
-   "clicks_share": 0.191,
+   "baseline_clicks_per_week": 65.1,
+   "baseline_impressions_per_week": 5921,
+   "baseline_position": 12.9,
+   "baseline_weeks": "2026-09-28..2026-11-16",
+   "clicks_share": 0.194,
    "coincides_with": [
     "November 2026 core update"
    ],
@@ -1800,10 +1808,10 @@
    "peak_impressions": 6904,
    "peak_week": "2026-10-12",
    "property": "sc-domain:plantastichaven.com",
-   "recent_clicks_per_week": 13.7,
-   "recent_impressions_per_week": 4668,
-   "recent_position": 34.0,
-   "recent_weeks": "2026-11-23..2026-12-07",
+   "recent_clicks_per_week": 12.7,
+   "recent_impressions_per_week": 5096,
+   "recent_position": 31.5,
+   "recent_weeks": "2026-11-30..2026-12-14",
    "ruled_out": [
     "robots.txt does not block Google",
     "the home page is indexed and fetched successfully",
@@ -1828,21 +1836,21 @@
      {
       "errors": 0,
       "google_urls": 11,
-      "last_downloaded": "2026-12-20",
+      "last_downloaded": "2026-12-27",
       "path": "https://plantastichaven.com/feed/",
       "warnings": 0
      },
      {
       "errors": 0,
       "google_urls": 134,
-      "last_downloaded": "2026-12-20",
+      "last_downloaded": "2026-12-27",
       "path": "https://plantastichaven.com/post-sitemap.xml",
       "warnings": 0
      },
      {
       "errors": 0,
       "google_urls": 172,
-      "last_downloaded": "2026-12-20",
+      "last_downloaded": "2026-12-28",
       "live_urls": 172,
       "path": "https://plantastichaven.com/sitemap_index.xml",
       "warnings": 0
@@ -1850,12 +1858,6 @@
     ]
    },
    "weeks": [
-    [
-     "2026-06-15",
-     36,
-     3703,
-     20.2
-    ],
     [
      "2026-06-22",
      29,
@@ -2005,6 +2007,12 @@
      14,
      5423,
      31.8
+    ],
+    [
+     "2026-12-14",
+     15,
+     4981,
+     24.8
     ]
    ]
   }

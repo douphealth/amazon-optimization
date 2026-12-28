@@ -1,23 +1,23 @@
 source,medium,channel,sessions,engaged_sessions
-(direct),(none),Direct,1958,108
-bing,organic,Organic Search,157,94
-wp-content-optimizer,internal-link,Unassigned,70,0
-Pinterest,organic,Organic Social,65,9
-(not set),(not set),Unassigned,21,0
-m.facebook.com,referral,Organic Social,18,2
-facebook.com,referral,Organic Social,13,10
-follow.it,(not set),Unassigned,5,0
-google,organic,Organic Search,5,4
-search.google.com,referral,Organic Search,5,4
-l.meta.ai,referral,Referral,3,0
+(direct),(none),Direct,1841,99
+bing,organic,Organic Search,144,82
+wp-content-optimizer,internal-link,Unassigned,69,0
+Pinterest,organic,Organic Social,59,9
+(not set),(not set),Unassigned,16,0
+m.facebook.com,referral,Organic Social,13,2
+facebook.com,referral,Organic Social,11,9
+search.google.com,referral,Organic Search,8,7
+follow.it,(not set),Unassigned,6,0
+google,organic,Organic Search,4,3
 chatgpt.com,ai-assistant,AI Assistant,2,0
+perplexity.ai,ai-assistant,AI Assistant,2,2
+pinterest.com,referral,Organic Social,2,2
 DonanimHaber,referral,Referral,1,0
-donanimhaber/,referral,Referral,1,0
 go.mail.ru,organic,Organic Search,1,0
 google.com,referral,Referral,1,0
+huaban.com,referral,Referral,1,0
+lm.facebook.com,referral,Organic Social,1,0
+online.seranking.com,referral,Referral,1,0
 perplexity,(not set),Unassigned,1,1
-perplexity.ai,ai-assistant,AI Assistant,1,1
-ph.pinterest.com,referral,Organic Social,1,1
-pinterest.com,referral,Organic Social,1,1
 ru.pinterest.com,referral,Organic Social,1,1
 yandex.ru,referral,Organic Search,1,1

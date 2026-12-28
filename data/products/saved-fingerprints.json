@@ -16617,6 +16617,20 @@
    }
   ]
  },
+ "micegoneguide.com/identifying-mouse-nests-in-your-home": {
+  "site": "micegoneguide.com",
+  "post_id": 514,
+  "saves": [
+   {
+    "run": "2026-12-28",
+    "date": "2026-12-28",
+    "saved_at": "2026-12-28T06:30:16Z",
+    "sha": "01c81577df651467e347b9c82ff1b1851c656239df860134fc98afc18d7f573f",
+    "before": "bd80b2635a9c69e92f4c6175fdeea0dcbf1b0876507515578d49e946fe790d44",
+    "backup": "backups/micegoneguide.com/514-2026-12-28.html"
+   }
+  ]
+ },
  "micegoneguide.com/mice-allergy-risks": {
   "site": "micegoneguide.com",
   "post_id": 1147,

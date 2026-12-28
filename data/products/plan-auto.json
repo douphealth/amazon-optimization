@@ -1,45 +1,21 @@
 {
+ "frenchyfab.com/french-bulldog-dry-nose": {
+  "url": "https://frenchyfab.com/french-bulldog-dry-nose/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
  "gearuptofit.com/about/alexios-papaioannou": {
   "url": "https://gearuptofit.com/about/alexios-papaioannou/",
   "box": false,
   "topic": "",
   "why": "auto: about or contact page",
-  "picks": [],
-  "source": "auto",
-  "critic": {
-   "passed": true,
-   "reasons": []
-  }
- },
- "gearuptofit.com/compare/adidas-adios-pro-4-vs-asics-superblast-3": {
-  "url": "https://gearuptofit.com/compare/adidas-adios-pro-4-vs-asics-superblast-3/",
-  "box": false,
-  "topic": "",
-  "why": "not WordPress: the engine does not edit this section",
-  "picks": [],
-  "source": "auto",
-  "critic": {
-   "passed": true,
-   "reasons": []
-  }
- },
- "gearuptofit.com/compare/adidas-boston-13-vs-adidas-adios-pro-4": {
-  "url": "https://gearuptofit.com/compare/adidas-boston-13-vs-adidas-adios-pro-4/",
-  "box": false,
-  "topic": "",
-  "why": "not WordPress: the engine does not edit this section",
-  "picks": [],
-  "source": "auto",
-  "critic": {
-   "passed": true,
-   "reasons": []
-  }
- },
- "gearuptofit.com/compare/hoka-bondi-9-vs-asics-gel-nimbus-28": {
-  "url": "https://gearuptofit.com/compare/hoka-bondi-9-vs-asics-gel-nimbus-28/",
-  "box": false,
-  "topic": "",
-  "why": "not WordPress: the engine does not edit this section",
   "picks": [],
   "source": "auto",
   "critic": {
@@ -143,49 +119,12 @@
    "reasons": []
   }
  },
- "gearuptofit.com/fitness/how-to-recover-from-workouts": {
-  "url": "https://gearuptofit.com/fitness/how-to-recover-from-workouts/",
-  "box": false,
-  "topic": "",
-  "why": "auto: the title, links and searches name no product",
-  "picks": [],
-  "source": "auto",
-  "critic": {
-   "passed": true,
-   "reasons": []
-  }
- },
  "gearuptofit.com/fitness/leading-a-healthy-life-in-lockdown": {
   "url": "https://gearuptofit.com/fitness/leading-a-healthy-life-in-lockdown/",
   "box": false,
   "topic": "",
   "why": "auto: the title, links and searches name no product",
   "picks": [],
-  "source": "auto",
-  "critic": {
-   "passed": true,
-   "reasons": []
-  }
- },
- "gearuptofit.com/fitness/pre-workout-vs-post-workout": {
-  "url": "https://gearuptofit.com/fitness/pre-workout-vs-post-workout/",
-  "box": true,
-  "topic": "whey protein",
-  "why": "auto: from link text, headings",
-  "picks": [
-   {
-    "keywords": "whey protein",
-    "index": "HealthPersonalCare",
-    "must": [
-     "whey"
-    ],
-    "avoid": [
-     "bar",
-     "shaker"
-    ],
-    "role": ""
-   }
-  ],
   "source": "auto",
   "critic": {
    "passed": true,
@@ -360,33 +299,6 @@
    "reasons": []
   }
  },
- "gearuptofit.com/health/ranking-the-best-vitamins-that-help-with-anxiety": {
-  "url": "https://gearuptofit.com/health/ranking-the-best-vitamins-that-help-with-anxiety/",
-  "box": true,
-  "topic": "vitamins for anxiety & stress",
-  "why": "auto: from title",
-  "picks": [
-   {
-    "keywords": "Vitamins for Anxiety & Stress",
-    "index": "All",
-    "must": [
-     "vitamin"
-    ],
-    "avoid": [],
-    "role": ""
-   }
-  ],
-  "source": "auto",
-  "critic": {
-   "passed": false,
-   "reasons": [
-    "medical wording in page URL: 'anxiety'",
-    "medical wording in page title: 'anxiety'",
-    "medical wording in topic: 'anxiety'",
-    "medical wording in keywords: 'anxiety'"
-   ]
-  }
- },
  "gearuptofit.com/health/why-reconnecting-with-nature-is-vital-to-your-health": {
   "url": "https://gearuptofit.com/health/why-reconnecting-with-nature-is-vital-to-your-health/",
   "box": false,
@@ -449,6 +361,18 @@
    "reasons": []
   }
  },
+ "gearuptofit.com/nutrition/nutritional-planning": {
+  "url": "https://gearuptofit.com/nutrition/nutritional-planning/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
  "gearuptofit.com/nutrition/what-is-the-primary-role-of-carbohydrates": {
   "url": "https://gearuptofit.com/nutrition/what-is-the-primary-role-of-carbohydrates/",
   "box": false,
@@ -472,6 +396,36 @@
    "passed": true,
    "reasons": []
   }
+ },
+ "gearuptofit.com/review/adidas-adizero-adios-pro-5": {
+  "url": "https://gearuptofit.com/review/adidas-adizero-adios-pro-5/",
+  "box": true,
+  "topic": "adidas adizero adios pro 5",
+  "why": "auto: from title",
+  "picks": [
+   {
+    "keywords": "Adidas Adizero Adios Pro 5",
+    "index": "All",
+    "must": [
+     "adidas",
+     "adizero",
+     "adios",
+     "pro 5"
+    ],
+    "avoid": [
+     "compatible",
+     "replacement",
+     "protector"
+    ],
+    "role": ""
+   }
+  ],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  },
+  "verified_at": "2026-12-28"
  },
  "gearuptofit.com/review/adidas-adizero-boston-13": {
   "url": "https://gearuptofit.com/review/adidas-adizero-boston-13/",
@@ -528,6 +482,29 @@
    "reasons": []
   },
   "verified_at": "2026-12-21"
+ },
+ "gearuptofit.com/review/best-foam-rollers-for-muscle-recovery": {
+  "url": "https://gearuptofit.com/review/best-foam-rollers-for-muscle-recovery/",
+  "box": true,
+  "topic": "foam rollers for muscle recovery",
+  "why": "auto: from title",
+  "picks": [
+   {
+    "keywords": "Foam Rollers for Muscle Recovery",
+    "index": "SportsAndOutdoors",
+    "must": [
+     "roller"
+    ],
+    "avoid": [],
+    "role": ""
+   }
+  ],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  },
+  "verified_at": "2026-12-28"
  },
  "gearuptofit.com/review/best-protein-for-crossfit": {
   "url": "https://gearuptofit.com/review/best-protein-for-crossfit/",
@@ -640,6 +617,91 @@
    "reasons": []
   },
   "verified_at": "2026-12-21"
+ },
+ "gearuptofit.com/review/running-shoes/nike-pegasus-turbo-review": {
+  "url": "https://gearuptofit.com/review/running-shoes/nike-pegasus-turbo-review/",
+  "box": true,
+  "topic": "nike pegasus turbo",
+  "why": "auto: from title, link text, headings",
+  "picks": [
+   {
+    "keywords": "Nike Pegasus Turbo",
+    "index": "All",
+    "must": [
+     "nike",
+     "pegasus",
+     "turbo"
+    ],
+    "avoid": [
+     "compatible",
+     "replacement",
+     "protector"
+    ],
+    "role": ""
+   },
+   {
+    "keywords": "running shoes",
+    "index": "Shoes",
+    "must": [
+     "shoe"
+    ],
+    "avoid": [
+     "kids",
+     "insole",
+     "lace"
+    ],
+    "role": ""
+   }
+  ],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  },
+  "verified_at": "2026-12-28"
+ },
+ "gearuptofit.com/review/saucony-triumph-24": {
+  "url": "https://gearuptofit.com/review/saucony-triumph-24/",
+  "box": true,
+  "topic": "saucony triumph 24 review",
+  "why": "auto: from title, page's Amazon searches",
+  "picks": [
+   {
+    "keywords": "Saucony Triumph 24 Review",
+    "index": "All",
+    "must": [
+     "saucony",
+     "triumph 24",
+     "review"
+    ],
+    "avoid": [
+     "compatible",
+     "replacement",
+     "protector"
+    ],
+    "role": ""
+   },
+   {
+    "keywords": "Saucony Triumph 24",
+    "index": "All",
+    "must": [
+     "saucony",
+     "triumph 24"
+    ],
+    "avoid": [
+     "compatible",
+     "replacement",
+     "protector"
+    ],
+    "role": ""
+   }
+  ],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  },
+  "verified_at": "2026-12-28"
  },
  "gearuptofit.com/review/sports-watch/imoo-watch-phone-z6-kids-smart-watch": {
   "url": "https://gearuptofit.com/review/sports-watch/imoo-watch-phone-z6-kids-smart-watch/",
@@ -805,6 +867,1294 @@
    "reasons": []
   }
  },
+ "gearuptofit.com/shoe-finder/best-running-shoes/brand/adidas": {
+  "url": "https://gearuptofit.com/shoe-finder/best-running-shoes/brand/adidas/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/best-running-shoes/brand/altra": {
+  "url": "https://gearuptofit.com/shoe-finder/best-running-shoes/brand/altra/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/best-running-shoes/brand/asics": {
+  "url": "https://gearuptofit.com/shoe-finder/best-running-shoes/brand/asics/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/best-running-shoes/brand/brooks": {
+  "url": "https://gearuptofit.com/shoe-finder/best-running-shoes/brand/brooks/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/best-running-shoes/brand/hoka": {
+  "url": "https://gearuptofit.com/shoe-finder/best-running-shoes/brand/hoka/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/best-running-shoes/brand/mizuno": {
+  "url": "https://gearuptofit.com/shoe-finder/best-running-shoes/brand/mizuno/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/best-running-shoes/brand/new-balance": {
+  "url": "https://gearuptofit.com/shoe-finder/best-running-shoes/brand/new-balance/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/best-running-shoes/brand/nike": {
+  "url": "https://gearuptofit.com/shoe-finder/best-running-shoes/brand/nike/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/best-running-shoes/brand/on": {
+  "url": "https://gearuptofit.com/shoe-finder/best-running-shoes/brand/on/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/best-running-shoes/brand/saucony": {
+  "url": "https://gearuptofit.com/shoe-finder/best-running-shoes/brand/saucony/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/best-running-shoes/budget": {
+  "url": "https://gearuptofit.com/shoe-finder/best-running-shoes/budget/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/best-running-shoes/daily-trainer": {
+  "url": "https://gearuptofit.com/shoe-finder/best-running-shoes/daily-trainer/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/best-running-shoes/marathon": {
+  "url": "https://gearuptofit.com/shoe-finder/best-running-shoes/marathon/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/best-running-shoes/max-cushion": {
+  "url": "https://gearuptofit.com/shoe-finder/best-running-shoes/max-cushion/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/best-running-shoes/stability": {
+  "url": "https://gearuptofit.com/shoe-finder/best-running-shoes/stability/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/best-running-shoes/trail": {
+  "url": "https://gearuptofit.com/shoe-finder/best-running-shoes/trail/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/compare/adidas-adios-pro-4-vs-asics-superblast-3": {
+  "url": "https://gearuptofit.com/shoe-finder/compare/adidas-adios-pro-4-vs-asics-superblast-3/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/compare/adidas-boston-13-vs-adidas-adios-pro-4": {
+  "url": "https://gearuptofit.com/shoe-finder/compare/adidas-boston-13-vs-adidas-adios-pro-4/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/compare/adidas-boston-13-vs-adidas-evo-sl": {
+  "url": "https://gearuptofit.com/shoe-finder/compare/adidas-boston-13-vs-adidas-evo-sl/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/compare/asics-gel-kayano-32-vs-asics-gel-kayano-33": {
+  "url": "https://gearuptofit.com/shoe-finder/compare/asics-gel-kayano-32-vs-asics-gel-kayano-33/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/compare/asics-gel-kayano-32-vs-brooks-adrenaline-gts-25": {
+  "url": "https://gearuptofit.com/shoe-finder/compare/asics-gel-kayano-32-vs-brooks-adrenaline-gts-25/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/compare/asics-novablast-5-vs-asics-novablast-4": {
+  "url": "https://gearuptofit.com/shoe-finder/compare/asics-novablast-5-vs-asics-novablast-4/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/compare/asics-novablast-5-vs-asics-novablast-6": {
+  "url": "https://gearuptofit.com/shoe-finder/compare/asics-novablast-5-vs-asics-novablast-6/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/compare/asics-superblast-3-vs-hoka-mach-6": {
+  "url": "https://gearuptofit.com/shoe-finder/compare/asics-superblast-3-vs-hoka-mach-6/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/compare/brooks-ghost-17-vs-asics-gel-nimbus-28": {
+  "url": "https://gearuptofit.com/shoe-finder/compare/brooks-ghost-17-vs-asics-gel-nimbus-28/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/compare/brooks-ghost-17-vs-brooks-ghost-18": {
+  "url": "https://gearuptofit.com/shoe-finder/compare/brooks-ghost-17-vs-brooks-ghost-18/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/compare/brooks-ghost-18-vs-brooks-glycerin-23": {
+  "url": "https://gearuptofit.com/shoe-finder/compare/brooks-ghost-18-vs-brooks-glycerin-23/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/compare/hoka-bondi-9-vs-asics-gel-nimbus-28": {
+  "url": "https://gearuptofit.com/shoe-finder/compare/hoka-bondi-9-vs-asics-gel-nimbus-28/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/compare/hoka-bondi-9-vs-brooks-glycerin-max-2": {
+  "url": "https://gearuptofit.com/shoe-finder/compare/hoka-bondi-9-vs-brooks-glycerin-max-2/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/compare/hoka-bondi-9-vs-hoka-clifton-10": {
+  "url": "https://gearuptofit.com/shoe-finder/compare/hoka-bondi-9-vs-hoka-clifton-10/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/compare/hoka-mach-6-vs-hoka-mach-7": {
+  "url": "https://gearuptofit.com/shoe-finder/compare/hoka-mach-6-vs-hoka-mach-7/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/compare/hoka-mach-6-vs-saucony-kinvara-15": {
+  "url": "https://gearuptofit.com/shoe-finder/compare/hoka-mach-6-vs-saucony-kinvara-15/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/compare/hoka-speedgoat-6-vs-brooks-cascadia-20": {
+  "url": "https://gearuptofit.com/shoe-finder/compare/hoka-speedgoat-6-vs-brooks-cascadia-20/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/compare/nb-1080-v14-vs-hoka-bondi-9": {
+  "url": "https://gearuptofit.com/shoe-finder/compare/nb-1080-v14-vs-hoka-bondi-9/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/compare/nb-1080-v14-vs-nb-1080-v15": {
+  "url": "https://gearuptofit.com/shoe-finder/compare/nb-1080-v14-vs-nb-1080-v15/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/compare/nike-alphafly-3-vs-nike-vaporfly-3": {
+  "url": "https://gearuptofit.com/shoe-finder/compare/nike-alphafly-3-vs-nike-vaporfly-3/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/compare/nike-pegasus-41-vs-asics-novablast-5": {
+  "url": "https://gearuptofit.com/shoe-finder/compare/nike-pegasus-41-vs-asics-novablast-5/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/compare/nike-pegasus-41-vs-brooks-ghost-17": {
+  "url": "https://gearuptofit.com/shoe-finder/compare/nike-pegasus-41-vs-brooks-ghost-17/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/compare/nike-pegasus-41-vs-nike-pegasus-42": {
+  "url": "https://gearuptofit.com/shoe-finder/compare/nike-pegasus-41-vs-nike-pegasus-42/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/compare/nike-pegasus-41-vs-nike-pegasus-premium": {
+  "url": "https://gearuptofit.com/shoe-finder/compare/nike-pegasus-41-vs-nike-pegasus-premium/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/compare/nike-vaporfly-3-vs-adidas-adios-pro-4": {
+  "url": "https://gearuptofit.com/shoe-finder/compare/nike-vaporfly-3-vs-adidas-adios-pro-4/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/compare/nike-vaporfly-4-vs-nike-alphafly-3": {
+  "url": "https://gearuptofit.com/shoe-finder/compare/nike-vaporfly-4-vs-nike-alphafly-3/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/compare/on-cloudsurfer-2-vs-nike-pegasus-41": {
+  "url": "https://gearuptofit.com/shoe-finder/compare/on-cloudsurfer-2-vs-nike-pegasus-41/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/compare/salomon-speedcross-6-vs-hoka-speedgoat-6": {
+  "url": "https://gearuptofit.com/shoe-finder/compare/salomon-speedcross-6-vs-hoka-speedgoat-6/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/compare/saucony-endorphin-pro-4-vs-nike-vaporfly-3": {
+  "url": "https://gearuptofit.com/shoe-finder/compare/saucony-endorphin-pro-4-vs-nike-vaporfly-3/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/compare/saucony-ride-19-vs-brooks-ghost-17": {
+  "url": "https://gearuptofit.com/shoe-finder/compare/saucony-ride-19-vs-brooks-ghost-17/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/methodology": {
+  "url": "https://gearuptofit.com/shoe-finder/methodology/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/results/neutral-10k-road-high-arch": {
+  "url": "https://gearuptofit.com/shoe-finder/results/neutral-10k-road-high-arch/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/results/neutral-10k-road-wide": {
+  "url": "https://gearuptofit.com/shoe-finder/results/neutral-10k-road-wide/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/results/neutral-10k-trail-high-arch": {
+  "url": "https://gearuptofit.com/shoe-finder/results/neutral-10k-trail-high-arch/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/results/neutral-10k-trail-wide": {
+  "url": "https://gearuptofit.com/shoe-finder/results/neutral-10k-trail-wide/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/results/neutral-5k-road-neutral": {
+  "url": "https://gearuptofit.com/shoe-finder/results/neutral-5k-road-neutral/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/results/neutral-5k-track-high-arch": {
+  "url": "https://gearuptofit.com/shoe-finder/results/neutral-5k-track-high-arch/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/results/neutral-5k-track-neutral": {
+  "url": "https://gearuptofit.com/shoe-finder/results/neutral-5k-track-neutral/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/results/neutral-5k-trail-neutral": {
+  "url": "https://gearuptofit.com/shoe-finder/results/neutral-5k-trail-neutral/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/results/neutral-half-marathon-road-high-arch": {
+  "url": "https://gearuptofit.com/shoe-finder/results/neutral-half-marathon-road-high-arch/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/results/neutral-half-marathon-road-neutral": {
+  "url": "https://gearuptofit.com/shoe-finder/results/neutral-half-marathon-road-neutral/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/results/neutral-half-marathon-road-wide": {
+  "url": "https://gearuptofit.com/shoe-finder/results/neutral-half-marathon-road-wide/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/results/neutral-half-marathon-trail-neutral": {
+  "url": "https://gearuptofit.com/shoe-finder/results/neutral-half-marathon-trail-neutral/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/results/neutral-marathon-road-high-arch": {
+  "url": "https://gearuptofit.com/shoe-finder/results/neutral-marathon-road-high-arch/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/results/neutral-marathon-road-neutral": {
+  "url": "https://gearuptofit.com/shoe-finder/results/neutral-marathon-road-neutral/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/results/neutral-marathon-road-wide": {
+  "url": "https://gearuptofit.com/shoe-finder/results/neutral-marathon-road-wide/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/results/neutral-marathon-trail-neutral": {
+  "url": "https://gearuptofit.com/shoe-finder/results/neutral-marathon-trail-neutral/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/results/neutral-mixed-mixed-neutral": {
+  "url": "https://gearuptofit.com/shoe-finder/results/neutral-mixed-mixed-neutral/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/results/neutral-ultra-trail-neutral": {
+  "url": "https://gearuptofit.com/shoe-finder/results/neutral-ultra-trail-neutral/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/results/overpronation-10k-road-neutral": {
+  "url": "https://gearuptofit.com/shoe-finder/results/overpronation-10k-road-neutral/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/results/overpronation-5k-road-neutral": {
+  "url": "https://gearuptofit.com/shoe-finder/results/overpronation-5k-road-neutral/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/results/overpronation-half-marathon-road-neutral": {
+  "url": "https://gearuptofit.com/shoe-finder/results/overpronation-half-marathon-road-neutral/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/results/overpronation-marathon-road-neutral": {
+  "url": "https://gearuptofit.com/shoe-finder/results/overpronation-marathon-road-neutral/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/results/overpronation-marathon-road-wide": {
+  "url": "https://gearuptofit.com/shoe-finder/results/overpronation-marathon-road-wide/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/results/underpronation-10k-road-high-arch": {
+  "url": "https://gearuptofit.com/shoe-finder/results/underpronation-10k-road-high-arch/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/results/underpronation-10k-road-neutral": {
+  "url": "https://gearuptofit.com/shoe-finder/results/underpronation-10k-road-neutral/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/results/underpronation-half-marathon-road-high-arch": {
+  "url": "https://gearuptofit.com/shoe-finder/results/underpronation-half-marathon-road-high-arch/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/results/underpronation-half-marathon-road-neutral": {
+  "url": "https://gearuptofit.com/shoe-finder/results/underpronation-half-marathon-road-neutral/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/results/underpronation-marathon-road-high-arch": {
+  "url": "https://gearuptofit.com/shoe-finder/results/underpronation-marathon-road-high-arch/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/results/underpronation-marathon-road-neutral": {
+  "url": "https://gearuptofit.com/shoe-finder/results/underpronation-marathon-road-neutral/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/shoes/asics-novablast-5": {
+  "url": "https://gearuptofit.com/shoe-finder/shoes/asics-novablast-5/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/shoes/brooks-ghost-17": {
+  "url": "https://gearuptofit.com/shoe-finder/shoes/brooks-ghost-17/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/shoes/hoka-bondi-9": {
+  "url": "https://gearuptofit.com/shoe-finder/shoes/hoka-bondi-9/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/shoe-finder/stories/59-running-shoes": {
+  "url": "https://gearuptofit.com/shoe-finder/stories/59-running-shoes/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/supplement-match/about": {
+  "url": "https://gearuptofit.com/supplement-match/about",
+  "box": false,
+  "topic": "",
+  "why": "auto: about or contact page",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/supplement-match/affiliate-disclosure": {
+  "url": "https://gearuptofit.com/supplement-match/affiliate-disclosure",
+  "box": false,
+  "topic": "",
+  "why": "auto: legal page",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/supplement-match/calcium": {
+  "url": "https://gearuptofit.com/supplement-match/calcium",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/supplement-match/compare/calcium-vs-vitamin-d": {
+  "url": "https://gearuptofit.com/supplement-match/compare/calcium-vs-vitamin-d",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/supplement-match/compare/creatine-vs-protein": {
+  "url": "https://gearuptofit.com/supplement-match/compare/creatine-vs-protein",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/supplement-match/compare/iron-vs-vitamin-b12": {
+  "url": "https://gearuptofit.com/supplement-match/compare/iron-vs-vitamin-b12",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/supplement-match/compare/magnesium-vs-melatonin": {
+  "url": "https://gearuptofit.com/supplement-match/compare/magnesium-vs-melatonin",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/supplement-match/compare/omega-3-vs-vitamin-d": {
+  "url": "https://gearuptofit.com/supplement-match/compare/omega-3-vs-vitamin-d",
+  "box": true,
+  "topic": "omega-3 vs vitamin d",
+  "why": "auto: from title",
+  "picks": [
+   {
+    "keywords": "Omega-3",
+    "index": "All",
+    "must": [
+     "omega-3"
+    ],
+    "avoid": [
+     "compatible",
+     "replacement",
+     "protector"
+    ],
+    "role": ""
+   },
+   {
+    "keywords": "Vitamin D",
+    "index": "All",
+    "must": [
+     "vitamin d"
+    ],
+    "avoid": [
+     "compatible",
+     "replacement",
+     "protector"
+    ],
+    "role": ""
+   }
+  ],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  },
+  "verified_at": "2026-12-28"
+ },
+ "gearuptofit.com/supplement-match/compare/probiotics-vs-multivitamin": {
+  "url": "https://gearuptofit.com/supplement-match/compare/probiotics-vs-multivitamin",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/supplement-match/compare/vitamin-d-vs-magnesium": {
+  "url": "https://gearuptofit.com/supplement-match/compare/vitamin-d-vs-magnesium",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/supplement-match/compare/zinc-vs-vitamin-c": {
+  "url": "https://gearuptofit.com/supplement-match/compare/zinc-vs-vitamin-c",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/supplement-match/creatine": {
+  "url": "https://gearuptofit.com/supplement-match/creatine",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/supplement-match/faq": {
+  "url": "https://gearuptofit.com/supplement-match/faq",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/supplement-match/iron": {
+  "url": "https://gearuptofit.com/supplement-match/iron",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/supplement-match/magnesium": {
+  "url": "https://gearuptofit.com/supplement-match/magnesium",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/supplement-match/melatonin": {
+  "url": "https://gearuptofit.com/supplement-match/melatonin",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/supplement-match/methodology": {
+  "url": "https://gearuptofit.com/supplement-match/methodology",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/supplement-match/multivitamin": {
+  "url": "https://gearuptofit.com/supplement-match/multivitamin",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/supplement-match/omega-3": {
+  "url": "https://gearuptofit.com/supplement-match/omega-3",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/supplement-match/probiotics": {
+  "url": "https://gearuptofit.com/supplement-match/probiotics",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/supplement-match/topic": {
+  "url": "https://gearuptofit.com/supplement-match/topic",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/supplement-match/vitamin-b12": {
+  "url": "https://gearuptofit.com/supplement-match/vitamin-b12",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/supplement-match/vitamin-c": {
+  "url": "https://gearuptofit.com/supplement-match/vitamin-c",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/supplement-match/vitamin-d": {
+  "url": "https://gearuptofit.com/supplement-match/vitamin-d",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/supplement-match/zinc": {
+  "url": "https://gearuptofit.com/supplement-match/zinc",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
  "gearuptofit.com/video-workout": {
   "url": "https://gearuptofit.com/video-workout/",
   "box": false,
@@ -853,8 +2203,68 @@
    "reasons": []
   }
  },
+ "gearuptofit.com/watch-match/compare/coros-apex-2-pro-vs-garmin-instinct-3": {
+  "url": "https://gearuptofit.com/watch-match/compare/coros-apex-2-pro-vs-garmin-instinct-3/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/watch-match/compare/coros-nomad-vs-coros-pace-pro": {
+  "url": "https://gearuptofit.com/watch-match/compare/coros-nomad-vs-coros-pace-pro/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/watch-match/compare/coros-pace-4-vs-garmin-forerunner-165": {
+  "url": "https://gearuptofit.com/watch-match/compare/coros-pace-4-vs-garmin-forerunner-165",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
  "gearuptofit.com/watch-match/compare/fitbit-air-vs-fitbit-inspire-3": {
-  "url": "https://gearuptofit.com/watch-match/compare/fitbit-air-vs-fitbit-inspire-3/",
+  "url": "https://gearuptofit.com/watch-match/compare/fitbit-air-vs-fitbit-inspire-3",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/watch-match/compare/fitbit-air-vs-whoop-5": {
+  "url": "https://gearuptofit.com/watch-match/compare/fitbit-air-vs-whoop-5",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/watch-match/compare/garmin-fenix-8-vs-suunto-vertical-2": {
+  "url": "https://gearuptofit.com/watch-match/compare/garmin-fenix-8-vs-suunto-vertical-2",
   "box": false,
   "topic": "",
   "why": "not WordPress: the engine does not edit this section",
@@ -866,7 +2276,7 @@
   }
  },
  "gearuptofit.com/watch-match/compare/garmin-forerunner-55-vs-garmin-forerunner-70": {
-  "url": "https://gearuptofit.com/watch-match/compare/garmin-forerunner-55-vs-garmin-forerunner-70/",
+  "url": "https://gearuptofit.com/watch-match/compare/garmin-forerunner-55-vs-garmin-forerunner-70",
   "box": false,
   "topic": "",
   "why": "not WordPress: the engine does not edit this section",
@@ -963,6 +2373,18 @@
  },
  "gearuptofit.com/watch-match/compare/withings-scanwatch-2-vs-withings-scanwatch-nova": {
   "url": "https://gearuptofit.com/watch-match/compare/withings-scanwatch-2-vs-withings-scanwatch-nova/",
+  "box": false,
+  "topic": "",
+  "why": "not WordPress: the engine does not edit this section",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "gearuptofit.com/watch-match/data": {
+  "url": "https://gearuptofit.com/watch-match/data",
   "box": false,
   "topic": "",
   "why": "not WordPress: the engine does not edit this section",
@@ -1094,8 +2516,67 @@
    "reasons": []
   }
  },
+ "mysticaldigits.com/life-path-calculation-methods-compared": {
+  "url": "https://mysticaldigits.com/life-path-calculation-methods-compared/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "mysticaldigits.com/life-path-number-4": {
+  "url": "https://mysticaldigits.com/life-path-number-4/",
+  "box": false,
+  "topic": "",
+  "why": "auto: the title, links and searches name no product",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "mysticaldigits.com/life-path-number-8-mastery": {
+  "url": "https://mysticaldigits.com/life-path-number-8-mastery/",
+  "box": true,
+  "topic": "book",
+  "why": "auto: from link text",
+  "picks": [
+   {
+    "keywords": "book",
+    "index": "Books",
+    "must": [
+     "book"
+    ],
+    "avoid": [],
+    "role": ""
+   }
+  ],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  },
+  "verified_at": "2026-12-28"
+ },
  "plantastichaven.com/category/monstera": {
   "url": "https://plantastichaven.com/category/monstera/",
+  "box": false,
+  "topic": "",
+  "why": "auto: category, tag or author archive",
+  "picks": [],
+  "source": "auto",
+  "critic": {
+   "passed": true,
+   "reasons": []
+  }
+ },
+ "plantastichaven.com/category/snake-plants": {
+  "url": "https://plantastichaven.com/category/snake-plants/",
   "box": false,
   "topic": "",
   "why": "auto: category, tag or author archive",

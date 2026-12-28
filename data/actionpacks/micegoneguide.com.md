@@ -1,8 +1,8 @@
 # Action pack: Mice Gone Guide (micegoneguide.com)
 
-Generated 2026-12-21 from the audit in `reports/2026-12-21`. Read-only: nothing here has been changed on the site.
+Generated 2026-12-28 from the audit in `reports/2026-12-28`. Read-only: nothing here has been changed on the site.
 
-SEO plugin: Squirrly SEO (from the page HTML).
+SEO plugin: unknown (from the page HTML).
 
 Link, disclosure and product-box fixes on this site are made by the fixer (`ace fix`); this pack only carries SEO copy.
 

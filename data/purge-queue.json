@@ -17,6 +17,36 @@
    "expect": "data-ace-box",
    "saved": "2026-12-28T06:30:18Z",
    "run": "2026-12-28-52238516716"
+  },
+  {
+   "url": "https://frenchyfab.com/bite-prevention-in-french-bulldogs/",
+   "expect": "data-asins=\"B0002AR18C,B08TLM91CK,B08GQCRG4P\"",
+   "saved": "2026-12-29T04:54:48Z",
+   "run": "refresh-2026-12-29-52451705766"
+  },
+  {
+   "url": "https://frenchyfab.com/french-bulldog-behavior-issues-guide/",
+   "expect": "data-asins=\"B08RY2YRFG,B08GQCRG4P,B0002AR18C\"",
+   "saved": "2026-12-29T04:54:48Z",
+   "run": "refresh-2026-12-29-52451705766"
+  },
+  {
+   "url": "https://frenchyfab.com/french-bulldog-socialization-guide/",
+   "expect": "data-asins=\"B08W74QDW5,B0CQQF67P1,B01M6YASY1\"",
+   "saved": "2026-12-29T04:54:48Z",
+   "run": "refresh-2026-12-29-52451705766"
+  },
+  {
+   "url": "https://plantastichaven.com/pet-friendly-houseplants/",
+   "expect": "data-asins=\"B0DG6QMXPG,B0DFBYRXG5,B09234GQXV\"",
+   "saved": "2026-12-29T04:54:48Z",
+   "run": "refresh-2026-12-29-52451705766"
+  },
+  {
+   "url": "https://plantastichaven.com/philodendron-soil-mix/",
+   "expect": "data-asins=\"B0CZPPGMWN\"",
+   "saved": "2026-12-29T04:54:48Z",
+   "run": "refresh-2026-12-29-52451705766"
   }
  ]
 }

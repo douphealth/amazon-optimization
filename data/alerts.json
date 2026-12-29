@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-29T04:54:52+00:00",
+ "generated": "2026-12-29T07:15:42+00:00",
  "alerts": [
   {
    "key": "link-loss:affiliatemarketingforsuccess.com",
@@ -44,15 +44,19 @@
   {
    "key": "product-deadline:unverified",
    "severity": "critical",
-   "title": "17 product expiry changes are not live-confirmed",
+   "title": "23 product expiry changes are not live-confirmed",
    "body": "The independent expiry sweep could not prove that cached product content is gone. Check WordPress, cache purge and authentication.",
    "urls": [
+    "https://gearuptofit.com/fitness-and-health-calculators/bmi-guide-for-beginners/",
+    "https://gearuptofit.com/fitness-and-health-calculators/bmi-reduction-tips/",
+    "https://gearuptofit.com/fitness-and-health-calculators/body-mass-index-calculation-tool/",
     "https://gearuptofit.com/fitness-and-health-calculators/the-effectiveness-of-digital-blood-pressure-monitors/",
     "https://gearuptofit.com/fitness/beginners-guide-to-pilates/",
     "https://gearuptofit.com/fitness/boxing-for-weight-loss-results-the-complete-guide/",
     "https://gearuptofit.com/health/supplements/ranking-the-best-calcium-supplement-for-women/",
     "https://gearuptofit.com/health/supplements/ranking-the-best-fish-oil-supplements/",
-    "https://gearuptofit.com/nutrition/best-almonds/",
+    "https://gearuptofit.com/health/supplements/ranking-the-best-protein-powder-for-weight-loss-female/",
+    "https://gearuptofit.com/nutrition/post-workout-protein-shakes-recipes/",
     "https://gearuptofit.com/nutrition/ranking-the-best-superfoods/",
     "https://gearuptofit.com/review/adidas-takumi-sen-11/",
     "https://gearuptofit.com/review/amazfit-active-max/",
@@ -61,7 +65,9 @@
     "https://gearuptofit.com/review/garmin-instinct-3-crossover-amoled/",
     "https://gearuptofit.com/review/garmin-venu-sq-2/",
     "https://gearuptofit.com/review/google-pixel-watch-4/",
+    "https://gearuptofit.com/review/most-comfortable-shoes/",
     "https://gearuptofit.com/review/nike-acg-pegasus-trail/",
+    "https://gearuptofit.com/review/nike-vaporfly-4/",
     "https://gearuptofit.com/weight-loss/13-tasty-smoothies-to-lose-belly-fat-fast/",
     "https://gearuptofit.com/weight-loss/what-to-wear-in-a-sauna-to-lose-weight/"
    ],

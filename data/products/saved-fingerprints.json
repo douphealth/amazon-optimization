@@ -16801,6 +16801,14 @@
     "sha": "be1726aa6705450b4b77c4f0e6e724aa3a8cfd9b7f075e8b57434071dcd0d49d",
     "before": "f08db572a5de2b325fa204bc0ed30a8ab3236ac25de507d7af8d83a826845737",
     "backup": "backups/micegoneguide.com/96-2026-11-30.html"
+   },
+   {
+    "run": "refresh-2026-12-30",
+    "date": "2026-12-30",
+    "saved_at": "2026-12-30T04:53:55Z",
+    "sha": "8da3900db636bdc13604494701bb32d7c904e235416de443567ece5afa02e0d4",
+    "before": "804c58f55582239240c18fd2fd797eb372dccc1070e300221a3e725c2c7c396d",
+    "backup": "backups/micegoneguide.com/96-refresh-2026-12-30.html"
    }
   ]
  },

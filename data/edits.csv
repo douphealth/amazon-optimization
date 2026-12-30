@@ -3890,3 +3890,4 @@ date,site,url,post_id,change,asins,run,detail
 2026-12-29,frenchyfab.com,https://frenchyfab.com/french-bulldog-socialization-guide/,4264,box_updated,B08W74QDW5 B0CQQF67P1 B01M6YASY1,refresh-2026-12-29,live_stale_cache; box_updated=1; still failing: box_not_live old_box_still_live
 2026-12-29,plantastichaven.com,https://plantastichaven.com/pet-friendly-houseplants/,3433,box_updated,B0DG6QMXPG B0DFBYRXG5 B09234GQXV,refresh-2026-12-29,live_stale_cache; box_updated=1; still failing: box_not_live old_box_still_live
 2026-12-29,plantastichaven.com,https://plantastichaven.com/philodendron-soil-mix/,3425,box_updated,B0CZPPGMWN,refresh-2026-12-29,live_stale_cache; box_updated=1; still failing: box_not_live old_box_still_live
+2026-12-30,micegoneguide.com,https://micegoneguide.com/signs-of-mice-infestation/,96,box_updated,B000HJ79Y4 B09HH64G4G,refresh-2026-12-30,live_stale_cache; box_updated=1; still failing: box_not_live old_box_still_live

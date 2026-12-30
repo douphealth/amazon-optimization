@@ -35,6 +35,12 @@
    "expect": "data-asins=\"B0CZPPGMWN\"",
    "saved": "2026-12-29T04:54:48Z",
    "run": "refresh-2026-12-29-52451705766"
+  },
+  {
+   "url": "https://micegoneguide.com/signs-of-mice-infestation/",
+   "expect": "data-asins=\"B000HJ79Y4,B09HH64G4G\"",
+   "saved": "2026-12-30T04:53:56Z",
+   "run": "refresh-2026-12-30-52681972261"
   }
  ]
 }

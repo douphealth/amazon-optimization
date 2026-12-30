@@ -1,0 +1,58 @@
+site,url,post_id,fixes,status,changes,still_failing_on_live_page,run
+mysticaldigits.com,https://mysticaldigits.com/delve-into-the-meaning-of-26-through-number-numerology/,,,held_site_guard_open,,,52681972261
+mysticaldigits.com,https://mysticaldigits.com/love-and-harmony-numerology-number-9-marriage/,,,held_site_guard_open,,,52681972261
+gearuptofit.com,https://gearuptofit.com/fitness/video-workout/full-body-stretch-routine-15-mins/,,,held_edits_paused,edits paused in sites.yaml: growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here,,52681972261
+gearuptofit.com,https://gearuptofit.com/review/best-budget-smartwatches-for-fitness-tracking/,,,held_edits_paused,edits paused in sites.yaml: growth control room pilot 2026-12-11: aeo-optimization is the only optional editor here,,52681972261
+mysticaldigits.com,https://mysticaldigits.com/life-path-number-6-traits-compatibility-and-more/,,,held_site_guard_open,,,52681972261
+mysticaldigits.com,https://mysticaldigits.com/life-path-number-7/,,,held_site_guard_open,,,52681972261
+gearuptofit.com,https://gearuptofit.com/nutrition/ranking-the-best-psyllium-husk/,,,routed_to_index_engine,noindex: see data/evidence/index-opportunities.csv,,52681972261
+mysticaldigits.com,https://mysticaldigits.com/angel-number-111-meaning-in-love-twin-flames-career/,,,held_site_guard_open,,,52681972261
+mysticaldigits.com,https://mysticaldigits.com/angel-number-2222-meaning/,,,held_site_guard_open,,,52681972261
+mysticaldigits.com,https://mysticaldigits.com/angel-number-999-meaning/,,,held_site_guard_open,,,52681972261
+mysticaldigits.com,https://mysticaldigits.com/house-numerology-calculator-guide/,,,held_site_guard_open,,,52681972261
+mysticaldigits.com,https://mysticaldigits.com/life-path-number-calculator/,,,held_site_guard_open,,,52681972261
+micegoneguide.com,https://micegoneguide.com/signs-of-mice-infestation/,96,box,live_stale_cache,box_updated=1 | B000HJ79Y4 (search); B09HH64G4G (search) | lock token 1,box_not_live old_box_still_live,52681972261
+frenchyfab.com,https://frenchyfab.com/baby-proofing-your-home-for-a-french-bulldog-puppy/,,box,not_in_wordpress,,,52681972261
+frenchyfab.com,https://frenchyfab.com/french-bulldog-dietary-supplements-guide/,,box,not_in_wordpress,,,52681972261
+frenchyfab.com,https://frenchyfab.com/french-bulldog-exercise-needs-and-activities/,,box,not_in_wordpress,,,52681972261
+frenchyfab.com,https://frenchyfab.com/french-bulldog-feeding-guide/,,box,not_in_wordpress,,,52681972261
+frenchyfab.com,https://frenchyfab.com/french-bulldog-health-101-guide/,,box,not_in_wordpress,,,52681972261
+frenchyfab.com,https://frenchyfab.com/french-bulldog-health-and-wellness/,,box,not_in_wordpress,,,52681972261
+frenchyfab.com,https://frenchyfab.com/french-bulldog-training-essentials/,,box,not_in_wordpress,,,52681972261
+gearuptofit.com,https://gearuptofit.com/fitness-and-health-calculators/bmi-guide-for-beginners/,72840,box,no_access,403 from https://gearuptofit.com/wp-json/wp/v2/posts/72840,,52681972261
+gearuptofit.com,https://gearuptofit.com/fitness-and-health-calculators/bmi-reduction-tips/,,box,no_access,,,52681972261
+gearuptofit.com,https://gearuptofit.com/fitness-and-health-calculators/body-fat-calculator/,,box,no_access,,,52681972261
+gearuptofit.com,https://gearuptofit.com/fitness-and-health-calculators/body-mass-index-calculation-tool/,,box,no_access,,,52681972261
+gearuptofit.com,https://gearuptofit.com/fitness-and-health-calculators/the-effectiveness-of-digital-blood-pressure-monitors/,,box,no_access,,,52681972261
+gearuptofit.com,https://gearuptofit.com/fitness/beginners-guide-to-pilates/,,box,no_access,,,52681972261
+gearuptofit.com,https://gearuptofit.com/fitness/boxing-for-weight-loss-results-the-complete-guide/,,box,no_access,,,52681972261
+gearuptofit.com,https://gearuptofit.com/fitness/fascia-release-methods/,,box,no_access,,,52681972261
+gearuptofit.com,https://gearuptofit.com/fitness/mobility-flow-routines/,,box,no_access,,,52681972261
+gearuptofit.com,https://gearuptofit.com/fitness/mobility-training/,,box,no_access,,,52681972261
+gearuptofit.com,https://gearuptofit.com/fitness/push-ups-with-rings/,,box,no_access,,,52681972261
+gearuptofit.com,https://gearuptofit.com/fitness/the-best-full-body-stretching-routine-for-flexibility/,,box,no_access,,,52681972261
+gearuptofit.com,https://gearuptofit.com/fitness/vo2-max-improving-running-performance/,,box,no_access,,,52681972261
+gearuptofit.com,https://gearuptofit.com/health/supplements/ranking-the-best-calcium-supplement-for-women/,,box,no_access,,,52681972261
+gearuptofit.com,https://gearuptofit.com/health/supplements/ranking-the-best-fish-oil-supplements/,,box,no_access,,,52681972261
+gearuptofit.com,https://gearuptofit.com/health/supplements/ranking-the-best-protein-powder-for-weight-loss-female/,,box,no_access,,,52681972261
+gearuptofit.com,https://gearuptofit.com/nutrition/how-to-gain-weight-with-a-fast-metabolism/,,box,no_access,,,52681972261
+gearuptofit.com,https://gearuptofit.com/nutrition/post-workout-protein-shakes-recipes/,,box,no_access,,,52681972261
+gearuptofit.com,https://gearuptofit.com/nutrition/ranking-the-best-superfoods/,,box,no_access,,,52681972261
+gearuptofit.com,https://gearuptofit.com/review/adidas-takumi-sen-11/,,box,no_access,,,52681972261
+gearuptofit.com,https://gearuptofit.com/review/amazfit-active-max/,,box,no_access,,,52681972261
+gearuptofit.com,https://gearuptofit.com/review/best-protein-for-crossfit/,,box,no_access,,,52681972261
+gearuptofit.com,https://gearuptofit.com/review/best-running-shoes-for-overpronation/,,box,no_access,,,52681972261
+gearuptofit.com,https://gearuptofit.com/review/best-smartwatches-for-seniors/,,box,no_access,,,52681972261
+gearuptofit.com,https://gearuptofit.com/review/calisthenics-bars/,,box,no_access,,,52681972261
+gearuptofit.com,https://gearuptofit.com/review/fitbit-air/,,box,no_access,,,52681972261
+gearuptofit.com,https://gearuptofit.com/review/garmin-instinct-3-crossover-amoled/,,box,no_access,,,52681972261
+gearuptofit.com,https://gearuptofit.com/review/garmin-venu-sq-2/,,box,no_access,,,52681972261
+gearuptofit.com,https://gearuptofit.com/review/google-pixel-watch-4/,,box,no_access,,,52681972261
+gearuptofit.com,https://gearuptofit.com/review/most-comfortable-shoes/,,box,no_access,,,52681972261
+gearuptofit.com,https://gearuptofit.com/review/nike-acg-pegasus-trail/,,box,no_access,,,52681972261
+gearuptofit.com,https://gearuptofit.com/review/nike-vaporfly-4/,,box,no_access,,,52681972261
+gearuptofit.com,https://gearuptofit.com/review/nike-vomero-18/,,box,no_access,,,52681972261
+gearuptofit.com,https://gearuptofit.com/review/saucony-endorphin-elite-3/,,box,no_access,,,52681972261
+gearuptofit.com,https://gearuptofit.com/running/adidas-ultraboost-2020-review/,,box,no_access,,,52681972261
+gearuptofit.com,https://gearuptofit.com/weight-loss/13-tasty-smoothies-to-lose-belly-fat-fast/,,box,no_access,,,52681972261
+gearuptofit.com,https://gearuptofit.com/weight-loss/what-to-wear-in-a-sauna-to-lose-weight/,,box,no_access,,,52681972261

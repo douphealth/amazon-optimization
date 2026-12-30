@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-30T04:54:01+00:00",
+ "generated": "2026-12-30T06:35:28+00:00",
  "alerts": [
   {
    "key": "link-loss:affiliatemarketingforsuccess.com",
@@ -44,7 +44,7 @@
   {
    "key": "product-deadline:unverified",
    "severity": "critical",
-   "title": "24 product expiry changes are not live-confirmed",
+   "title": "30 product expiry changes are not live-confirmed",
    "body": "The independent expiry sweep could not prove that cached product content is gone. Check WordPress, cache purge and authentication.",
    "urls": [
     "https://gearuptofit.com/fitness-and-health-calculators/bmi-guide-for-beginners/",
@@ -53,6 +53,11 @@
     "https://gearuptofit.com/fitness-and-health-calculators/the-effectiveness-of-digital-blood-pressure-monitors/",
     "https://gearuptofit.com/fitness/beginners-guide-to-pilates/",
     "https://gearuptofit.com/fitness/boxing-for-weight-loss-results-the-complete-guide/",
+    "https://gearuptofit.com/fitness/fascia-release-methods/",
+    "https://gearuptofit.com/fitness/mobility-flow-routines/",
+    "https://gearuptofit.com/fitness/mobility-training/",
+    "https://gearuptofit.com/fitness/push-ups-with-rings/",
+    "https://gearuptofit.com/fitness/the-best-full-body-stretching-routine-for-flexibility/",
     "https://gearuptofit.com/health/supplements/ranking-the-best-calcium-supplement-for-women/",
     "https://gearuptofit.com/health/supplements/ranking-the-best-fish-oil-supplements/",
     "https://gearuptofit.com/health/supplements/ranking-the-best-protein-powder-for-weight-loss-female/",
@@ -66,11 +71,7 @@
     "https://gearuptofit.com/review/garmin-instinct-3-crossover-amoled/",
     "https://gearuptofit.com/review/garmin-venu-sq-2/",
     "https://gearuptofit.com/review/google-pixel-watch-4/",
-    "https://gearuptofit.com/review/most-comfortable-shoes/",
-    "https://gearuptofit.com/review/nike-acg-pegasus-trail/",
-    "https://gearuptofit.com/review/nike-vaporfly-4/",
-    "https://gearuptofit.com/weight-loss/13-tasty-smoothies-to-lose-belly-fat-fast/",
-    "https://gearuptofit.com/weight-loss/what-to-wear-in-a-sauna-to-lose-weight/"
+    "https://gearuptofit.com/review/most-comfortable-shoes/"
    ],
    "since": "2026-12-23"
   },

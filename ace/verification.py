@@ -20,6 +20,7 @@ FIXED, STALE, UNVERIFIED, UNCHANGED = "fixed", "live_stale_cache", "live_unverif
 # Every status that means the post body was saved (fix-log rows with these are kept).
 SAVED = (FIXED, UNCHANGED, STALE, UNVERIFIED)
 NOT_LOADED = "live page did not load"
+REFUSED = "the site refused the save: "   # starts a deadline-health.json reason (cli.cmd_expire_boxes, alerts.deadline_alert)
 ASIN_LIST = re.compile(r"[A-Z0-9]+(?:,[A-Z0-9]+)*")
 # A box expectation and problem: the rebuilt box has nothing the live page could tell from the old one.
 UNTELLABLE = "box_change_not_visible_on_page"

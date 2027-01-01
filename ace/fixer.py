@@ -565,6 +565,7 @@ def run(
     expansion_limit = int((guard or {}).get("expansion_cap") or sitegate.EXPANSION_CAP)
     clients: dict[str, WordPress] = {}
     locked_sites: set[str] = set()
+    refused: dict[str, str] = {}  # site -> how it refused the login or the save (wp.NoAccess)
     errors_in_a_row: Counter = Counter()
     # 0 (or less) minutes left means no time: start no page. None means no budget.
     deadline = time.monotonic() + max_minutes * 60 if max_minutes is not None else None
@@ -624,6 +625,8 @@ def run(
             continue
         if site.domain in locked_sites:
             action.status = "no_access" if errors_in_a_row[site.domain] < 5 else "site_unavailable"
+            if site.domain in refused:
+                action.detail = f"not tried: the site already refused this run ({refused[site.domain]})"
             continue
         wp = clients.setdefault(site.domain, wp_factory(site.domain, site.user_agent))
         if apply and not no_store and site.domain not in reconciled:
@@ -804,8 +807,9 @@ def run(
                     dates[site.domain]["deferred"] += 1
                     action.status, action.detail = quiet.HELD_KEEP_MODIFIED, str(exc)
                     continue
-                except NoAccess:
-                    journal.outcome(journal_file, eid, "refused", detail="no write access")
+                except NoAccess as exc:
+                    journal.outcome(journal_file, eid, "refused", detail="no write access"
+                                    + (f" ({exc.code})" if getattr(exc, "code", "") else ""))
                     raise
                 except Exception as exc:  # a timeout or 5xx can arrive after WordPress applied the save
                     try:
@@ -846,6 +850,7 @@ def run(
                     expansion_used[(site.domain, "affiliate_links")] += 1
         except NoAccess as exc:
             locked_sites.add(site.domain)
+            refused[site.domain] = str(exc)
             action.status, action.detail = "no_access", str(exc)
             log(f"[{site.domain}] no write access: {exc}")
             continue

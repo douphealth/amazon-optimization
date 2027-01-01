@@ -17,6 +17,7 @@ content change never moves the date by accident (ace/quiet.py).
 """
 from __future__ import annotations
 
+import json
 import os
 import re
 import secrets
@@ -28,8 +29,33 @@ import requests
 from .config import norm_url
 
 
+GATE = "gutf_gate"  # the error codes of the owner's own write switch start with this (see `refusal_code`)
+
+
 class NoAccess(Exception):
-    """The site refused to show or save raw post content (missing or wrong credentials)."""
+    """The site refused to show or save raw post content. `code` is the reason the site itself gave (its REST
+    error code), "" when it gave none: a missing login, a user without the right and the owner's write switch
+    all answer 401 or 403, and only the code tells them apart."""
+
+    def __init__(self, message: str = "", code: str = ""):
+        super().__init__(message)
+        self.code = code
+
+
+def refusal_code(resp) -> str:
+    """The REST error code of a refused request, e.g. `rest_cannot_edit`, or `gutf_gate_blocked_source` from
+    the owner's write switch (the "Single Writer Gate" plugin, set in Writer Control). Only the code: the
+    answer's text may name accounts and never reaches the public logs."""
+    text = getattr(resp, "text", "") or ""
+    try:
+        data = json.loads(text)
+        code = data.get("code") if isinstance(data, dict) else ""
+    except (TypeError, ValueError):
+        code = ""
+    code = code if isinstance(code, str) and re.fullmatch(r"[A-Za-z0-9_-]{1,60}", code) else ""
+    if not code.startswith(GATE) and "Single Writer Gate" in str(text)[:4000]:  # its later stop answers with wp_die
+        return GATE
+    return code
 
 
 class KeepModifiedUnavailable(Exception):
@@ -62,7 +88,8 @@ class WordPress:
 
     def _check(self, resp: requests.Response) -> requests.Response:
         if resp.status_code in (401, 403):
-            raise NoAccess(f"{resp.status_code} from {resp.url.split('?')[0]}")
+            code = refusal_code(resp)
+            raise NoAccess(f"{resp.status_code}{f' ({code})' if code else ''} from {resp.url.split('?')[0]}", code)
         resp.raise_for_status()
         return resp
 

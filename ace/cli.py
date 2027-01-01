@@ -573,11 +573,15 @@ def cmd_expire_boxes(cfg, args) -> None:
         return
     picker.fallback = fallback
     picker.known -= set(fallback)
+    refused: dict[str, str] = {}  # page -> why its site refused the save
     if rows:
         try:
-            fixer.run(cfg, rows, args.out, apply=True, require_login=args.only_with_login,
-                      picker=picker, registry=products.REGISTRY, max_minutes=args.max_minutes,
-                      edits=ledger.EDITS, locker=locks.locker_from(), only=fixer.BOX_FIXES)
+            actions = fixer.run(cfg, rows, args.out, apply=True, require_login=args.only_with_login,
+                                picker=picker, registry=products.REGISTRY, max_minutes=args.max_minutes,
+                                edits=ledger.EDITS, locker=locks.locker_from(), only=fixer.BOX_FIXES)
+            refused = {a.row.page.url: a.detail for a in actions or [] if a.status == "no_access"}
+            # Recorded with the page: the alert (alerts.deadline_alert) then names the cause instead of guessing.
+            pending.update({u: f"{verification.REFUSED}{why}" for u, why in refused.items() if u in pending})
         except Exception as exc:
             print(f"::error::Deadline writer failed: {type(exc).__name__}")
     # Recheck the public page, not merely a successful WordPress response. Retain uncertainty.
@@ -621,7 +625,12 @@ def cmd_expire_boxes(cfg, args) -> None:
     safeio.write_text(health_path, json.dumps({"checked": ledger.stamp(now), "due": len(due),
         "unresolved": pending}, indent=2) + "\n")
     if pending:
-        raise SystemExit(f"Deadline sweep: {len(pending)} pages still require live verification")
+        left = [u for u in refused if u in pending]
+        for domain in sorted({urlsplit(u).hostname or "" for u in left}):
+            why = next(refused[u] for u in left if (urlsplit(u).hostname or "") == domain)
+            print(f"::error::{domain} refused the saves, so expiring product content stays on its pages: {why}")
+        raise SystemExit(f"Deadline sweep: {len(pending)} pages still require live verification"
+                         + (f"; {len(left)} of them because the site refused the save" if left else ""))
 
 
 def _restore_rows(cfg, rows: list) -> list:

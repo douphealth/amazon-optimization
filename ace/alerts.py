@@ -33,6 +33,10 @@ Conditions (each has a stable key; one open issue per key):
                             24-hour rule, box takedowns) goes out and moves the date (ace/quiet.py). From the newest
                             reports/*/keep-modified.json that names the site; it closes when a later
                             run's saves keep the date again
+    product-deadline:unverified
+                            pages whose product content is past Amazon's 24-hour limit and is not proven gone
+                            (data/products/deadline-health.json, `ace expire-boxes`), per site with the reason
+                            a site gave for refusing the save and what removes it
     push-failed:<workflow>:<run id>
                             the run could not push its work (`ace alerts --push-failed ARTIFACT`,
                             run by the workflow after a failed push): its live edits are only in
@@ -71,7 +75,7 @@ import requests
 from . import safeio
 from . import data, health
 from .config import norm_url
-from .lift import AMAZON_REMOVALS as REMOVALS
+from .lift import AMAZON_REMOVALS as REMOVALS, edit_status
 
 ALERTS = Path("data/alerts.json")
 LABEL = "ace-alert"
@@ -509,13 +513,14 @@ def search_alerts(doc: dict | None) -> list[Alert]:
             idle.append(f"- {site}: {'never had' if e['state'] == 'never_ranked' else 'has had no'} search demand"
                         + (f" since {e['last_week_with_demand']}" if e.get("last_week_with_demand") else "")
                         + f" ({e.get('recent_clicks_per_week', 0):g} clicks, {e.get('recent_impressions_per_week', 0)} impressions a week)")
+    count = len(idle)  # before the notes below, which are lines about these sites, not more sites
     shared = doc.get("shared_drop_weeks") or {}
     if shared:
         idle.append("")
         idle += [f"{len(s)} sites lost their demand in the same week, {w} ({', '.join(s)}): look for a change they share "
                  "(hosting, theme, plugin, CDN, a migration) in that week before treating them separately." for w, s in shared.items()]
     if idle:
-        out.append(Alert("search-demand", "warning", f"{len(idle)} site(s) have no Google search demand to monetize",
+        out.append(Alert("search-demand", "warning", f"{count} site(s) have no Google search demand to monetize",
                          "Product boxes and links on these sites reach almost no search visitors; their growth work is "
                          "search visibility first (content quality, topical focus, links), monetization second:\n\n" + "\n".join(idle)))
     return out
@@ -640,7 +645,7 @@ def conflict_alerts(data_root: Path = Path("data")) -> tuple[list[Alert], bool]:
     `conflict-hidden:<site>` (critical) when stored boxes are stripped at render, naming the filter;
     `conflict-rewritten:<site>` when a render layer swaps the site's tracking ID; `conflict-lost:<site>`
     when an agent's rewrites drop boxes (they go back by themselves once the post is quiet); `conflict-edited:<site>`
-    when someone changed the products in a box (adopted, never undone). Each closes when its pages are clear."""
+    when someone changed the products in a box (what they took out stays out). Each closes when its pages are clear."""
     try:
         doc = json.loads((data_root / "products" / "conflicts.json").read_text())
     except (OSError, ValueError):
@@ -672,12 +677,54 @@ def conflict_alerts(data_root: Path = Path("data")) -> tuple[list[Alert], bool]:
                  "ID. The engine does not edit them back (two writers would trade edits forever): stop the other writer, "
                  "and the next rebuild writes the site's own tag."),
                 ("edited", "conflict-edited", "info", "boxes edited by someone else",
-                 "Someone changed the products in these boxes. The engine adopted the change: products taken out stay "
-                 "out on every rebuild.")):
+                 "Someone changed the products in these boxes. Products they took out stay out on every rebuild. A product "
+                 "they added or swapped in is not in the engine's record, so its price, name and image are not kept "
+                 "current and a later rebuild of that box can replace it.")):
             urls = pages.get(cls) or []
             if urls:
                 out.append(Alert(f"{key}:{site}", sev, f"{site}: {len(urls)} {title}", body, urls=urls))
     return out, True
+
+
+def lost_boxes(data_root: Path = Path("data")) -> set[str]:
+    """Pages whose box another writer's rewrite dropped, as proven by the post's revisions (data/products/
+    conflicts.json, class lost_in_rewrite). `conflict-lost:<site>` carries them, with their one answer (the
+    box goes back by itself), so no second alert reports the same missing links."""
+    try:
+        doc = json.loads((data_root / "products" / "conflicts.json").read_text())
+        return {u for entry in (doc.get("sites") or {}).values() for u in (entry.get("pages") or {}).get("lost_in_rewrite") or []}
+    except (OSError, ValueError, TypeError, AttributeError):
+        return set()
+
+
+def deadline_alert(pending: dict[str, str]) -> Alert:
+    """`product-deadline:unverified`: pages that still show product content past Amazon's 24-hour limit
+    (data/products/deadline-health.json). Per site, why: a site that refused the save answers with a reason
+    (wp.NoAccess), and each reason has its own remedy. `pending` is {url: why}."""
+    from .verification import REFUSED
+    from .wp import GATE
+    by_site: dict[str, list[str]] = {}
+    for url in sorted(pending):
+        by_site.setdefault(urlsplit(url).netloc.lower().removeprefix("www."), []).append(url)
+    lines = ["The expiry sweep could not take expiring product content off these pages, or could not prove that it is gone.", ""]
+    for site, urls in by_site.items():
+        why = next((str(pending[u])[len(REFUSED):] for u in urls if str(pending[u]).startswith(REFUSED)), "")
+        if not why:
+            lines.append(f"- {site}, {len(urls)} page(s): the live page still shows the old box or did not load. Check "
+                         "WordPress and the cache purge.")
+        elif GATE in why:
+            lines.append(f"- {site}, {len(urls)} page(s): the site's own write switch is off for this engine ({why}). The "
+                         "login works; the \"Single Writer Gate\" plugin refuses the save. Only the owner changes that: "
+                         "Writer Control > the site, or wp-admin > Tools on the site itself. Until then this engine can "
+                         "neither renew nor take down a product box there, and every sweep fails.")
+        elif re.search(r"\b401\b", why):
+            lines.append(f"- {site}, {len(urls)} page(s): WordPress did not accept the login ({why}). Renew the site's "
+                         "application password and its WP_AUTH secret.")
+        else:
+            lines.append(f"- {site}, {len(urls)} page(s): the site refused the save ({why}). Check the engine user's role and "
+                         "the site's security plugins.")
+    return Alert("product-deadline:unverified", "critical", f"{len(pending)} product expiry changes are not live-confirmed",
+                 "\n".join(lines), urls=sorted(pending))
 
 
 def index_alerts(data_root: Path = Path("data")) -> tuple[list[Alert], bool]:
@@ -711,13 +758,21 @@ def _read_lift(path: Path) -> dict | None:
     return raw if isinstance(raw, dict) else None
 
 
-def regression_alerts(lift: dict) -> list[Alert]:
+def _only_lost_its_box(e: dict, lost) -> bool:
+    """Another writer dropped this page's box after the engine's save (lost_boxes), and nothing else speaks
+    against the edit: the missing Amazon links are its only rule and no measured window fell."""
+    return e["url"] in lost and e.get("hard_rules") == ["amazon_links_gone"] \
+        and edit_status(e.get("windows") or {}, []) != "regression"
+
+
+def regression_alerts(lift: dict, lost: set[str] | frozenset = frozenset()) -> list[Alert]:
     """One alert per site with edits that fell afterwards (data/lift.json). The body holds only the
-    pages' URLs and counts."""
+    pages' URLs and counts. A page that only lost its box to another writer (`lost`, see lost_boxes) is
+    not counted."""
     by_site: dict[str, list[dict]] = {}
     for e in lift.get("edits") or []:
         if isinstance(e, dict) and e.get("status") == "regression" and e.get("site") and e.get("url") \
-                and not e.get("undone"):  # the owner already rolled it back
+                and not e.get("undone") and not _only_lost_its_box(e, lost):  # undone: the owner already rolled it back
             by_site.setdefault(e["site"], []).append(e)
     groups: dict[str, list[dict]] = {}
     for c in lift.get("cohorts") or []:
@@ -755,14 +810,15 @@ def regression_alerts(lift: dict) -> list[Alert]:
     return out
 
 
-def sibling_removed_alerts(lift: dict) -> list[Alert]:
+def sibling_removed_alerts(lift: dict, lost: set[str] | frozenset = frozenset()) -> list[Alert]:
     """One alert per site whose pages lost every Amazon link after the engine's save left them in place
     (data/lift.json `removed_by`): an aeo save, or a site filter that strips the box at render. Not an
-    engine regression: no breaker, no heal, no automatic restore. The owner decides whether it stays."""
+    engine regression: no breaker, no heal, no automatic restore. The owner decides whether it stays. Pages in
+    `lost` (lost_boxes) are left to their conflict-lost alert, which restores them."""
     by_site: dict[str, dict[str, dict]] = {}
     for e in lift.get("edits") or []:
         r = e.get("removed_by") if isinstance(e, dict) else None
-        if isinstance(r, dict) and e.get("site") and e.get("url") and not e.get("undone"):
+        if isinstance(r, dict) and e.get("site") and e.get("url") and not e.get("undone") and e["url"] not in lost:
             by_site.setdefault(e["site"], {}).setdefault(e["url"], r)
     out = []
     for site, pages in sorted(by_site.items()):
@@ -954,15 +1010,14 @@ def compute(cfg, h: dict | None = None, reports_root: Path = Path("reports"), da
             pending = status.get("unresolved") or {}
             checked.append("product-deadline")
             if pending:
-                alerts.append(Alert("product-deadline:unverified", "critical",
-                                    f"{len(pending)} product expiry changes are not live-confirmed",
-                                    "The independent expiry sweep could not prove that cached product content is gone. Check WordPress, cache purge and authentication.", urls=sorted(pending)))
+                alerts.append(deadline_alert(pending))
         except (OSError, ValueError, TypeError, AttributeError):
             pass
     lift = _read_lift(data_root / "lift.json")
     if lift is not None:  # without lift.json nothing was checked, so no regression issue closes
-        alerts += regression_alerts(lift)
-        alerts += sibling_removed_alerts(lift)
+        lost = lost_boxes(data_root)
+        alerts += regression_alerts(lift, lost)
+        alerts += sibling_removed_alerts(lift, lost)
         checked += ["regression", "sibling-removed"]
     found, scope = schedule_alerts(last_run, last_refresh, now, runs, cron_of(workflows / "weekly-audit.yml"),
                                    cron_of(workflows / "daily-boxes.yml"))
